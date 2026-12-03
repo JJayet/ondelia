@@ -5,6 +5,56 @@ ready to paste into App Store Connect, in English and French: promotional text (
 subtitle (max 30), keywords (max 100, comma-separated, no spaces, no words already in the name
 or subtitle) and "What's New".
 
+## 1.10 (1) — 2026-12-03
+
+### English
+
+Promotional text
+The lock screen bar now follows the chapter. Your last book is ready the moment you open the app, and Spotlight plays a book straight from search.
+
+Subtitle
+Audiobooks & AudiobookShelf
+
+Keywords
+m4b,mp3,flac,player,chapters,offline,sleep,bookmarks,carplay,watch,selfhosted,hardcover,foldable,duo
+
+What's New
+
+Player
+
+- The lock screen and Control Center progress bar spans the current chapter, like the player's. Choose the chapter or the whole book in Settings › Playback › Progress bar spans.
+- Seek From Lock Screen: turn it off in Settings › Playback so a brushed lock screen bar no longer moves your place.
+- The book you were listening to is ready as soon as you open the app, so Play starts right away. Music from other apps keeps playing until you press Play.
+
+Search
+
+- Tap Search again to jump straight into the search field.
+- A book found in Spotlight offers Play Audiobook.
+
+### Français
+
+Texte promotionnel
+La barre de l'écran verrouillé suit désormais le chapitre. Votre dernier livre est prêt dès l'ouverture, et Spotlight lance un livre depuis la recherche.
+
+Sous-titre
+Livre audio & AudiobookShelf
+
+Mots-clés
+m4b,mp3,lecteur,chapitres,hors,ligne,sommeil,signets,montre,carplay,hardcover,streaming,pliable,duo
+
+Nouveautés
+
+Lecteur
+
+- La barre de progression de l'écran verrouillé et du Centre de contrôle couvre le chapitre en cours, comme celle du lecteur. Choisissez le chapitre ou le livre entier dans Réglages › Lecture › Portée de la barre de progression.
+- Naviguer depuis l’écran verrouillé : désactivez-le dans Réglages › Lecture pour qu'un effleurement de la barre ne déplace plus votre position.
+- Le livre en cours est prêt dès l'ouverture de l'app : Lecture démarre aussitôt. La musique des autres apps continue jusqu'à ce que vous appuyiez sur Lecture.
+
+Rechercher
+
+- Touchez à nouveau Rechercher pour aller directement dans le champ de recherche.
+- Un livre trouvé dans Spotlight propose Lire un livre audio.
+
 ## 1.9.4 (1) — 2026-11-03
 
 ### English
