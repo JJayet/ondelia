@@ -14,6 +14,8 @@ struct SettingsView: View {
     @AppStorage(AudiobookManager.autoSeriesCollectionsKey) var autoSeriesCollections = true
     @AppStorage(CollectionGroup.showMissingKey) var showMissingSeriesBooks = true
     @AppStorage(GlobalAudioManager.deleteOnCompletionKey) var deleteOnCompletion = false
+    @AppStorage(GlobalAudioManager.remoteScrubbingKey) var remoteScrubbing = true
+    @AppStorage(GlobalAudioManager.scrubsBookKey) var scrubsBook = false
     @State var showingGoalEditor = false
     @State var tempGoal: Double = 0
     @State var showResetStatsConfirm = false

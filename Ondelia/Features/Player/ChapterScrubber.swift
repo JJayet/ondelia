@@ -15,7 +15,7 @@ struct ChapterScrubber: View {
     @AppStorage(ChapterScrubber.showChapterTimesKey) private var showsChapterTimes = true
     /// Whether the bar spans the book. Off — the chapter — by default: a twelve-hour bar never
     /// visibly moves.
-    @AppStorage("player.scrubsBook") private var scrubsBook = false
+    @AppStorage(GlobalAudioManager.scrubsBookKey) private var scrubsBook = false
 
     var height: CGFloat = 6
     /// Touchable height. The line itself is hairline-thin; a finger is not.
@@ -27,10 +27,7 @@ struct ChapterScrubber: View {
 
     /// The span of the chapter around `time`, or nil when the book has none there.
     private func chapterRange(at time: TimeInterval) -> ClosedRange<TimeInterval>? {
-        guard let chapter = chapters.last(where: { $0.startTime <= time }) ?? chapters.first,
-              chapter.endTime > chapter.startTime
-        else { return nil }
-        return chapter.startTime...chapter.endTime
+        chapters.span(at: time)
     }
 
     /// What the bar spans. Pinned to playback, not the finger, so it holds still during a drag.
@@ -85,6 +82,8 @@ struct ChapterScrubber: View {
             }
             .buttonStyle(.plain)
             .disabled(chapters.isEmpty)
+            // The lock screen bar follows the same choice.
+            .onChange(of: scrubsBook) { GlobalAudioManager.shared.updateNowPlayingInfo() }
             .accessibilityLabel(NSLocalizedString("Progress bar spans", comment: "Player: what the scrubber covers"))
             .accessibilityValue(
                 scrubsBook

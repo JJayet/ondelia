@@ -22,9 +22,20 @@ extension GlobalAudioManager {
         addCommand(center.nextTrackCommand) { $0.skipToNextChapter() }
         addCommand(center.previousTrackCommand) { $0.skipToPreviousChapter() }
 
-        addPositionCommand(center.changePlaybackPositionCommand) { $0.seek(to: $1) }
+        // The bar may span the chapter, so its position is relative to where the span starts.
+        addPositionCommand(center.changePlaybackPositionCommand) { $0.seek(to: $0.nowPlayingSpan().lowerBound + $1) }
 
         applyRemoteSkipInterval()
+        applyRemoteScrubbing()
+    }
+
+    /// Settings key: off, dragging the lock screen and Control Center bar no longer seeks.
+    /// iOS offers no way to hide the bar itself, only to stop it from moving the book.
+    static let remoteScrubbingKey = "player.remoteScrubbing"
+
+    func applyRemoteScrubbing() {
+        MPRemoteCommandCenter.shared().changePlaybackPositionCommand.isEnabled =
+            UserDefaults.standard.object(forKey: Self.remoteScrubbingKey) as? Bool ?? true
     }
 
     /// The lock screen shows the interval in its button glyph, so it has to be re-published
@@ -137,9 +148,30 @@ extension GlobalAudioManager {
            let image = CoverImageCache.image(for: book) {
             info[MPMediaItemPropertyArtwork] = Self.artwork(for: image)
         }
-        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = getCurrentTime()
-        info[MPMediaItemPropertyPlaybackDuration] = getDuration()
+        let span = nowPlayingSpan()
+        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = getCurrentTime() - span.lowerBound
+        info[MPMediaItemPropertyPlaybackDuration] = span.upperBound - span.lowerBound
         info[MPNowPlayingInfoPropertyPlaybackRate] = playbackState == .playing ? getPlaybackRate() : 0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// What the lock screen bar spans: the same as the player's bar, so the chapter around the
+    /// playhead unless the listener switched the player to the whole book.
+    func nowPlayingSpan() -> ClosedRange<TimeInterval> {
+        Self.nowPlayingSpan(
+            at: getCurrentTime(),
+            duration: getDuration(),
+            chapters: currentAudiobook?.sortedChapters ?? [],
+            scrubsBook: UserDefaults.standard.bool(forKey: Self.scrubsBookKey)
+        )
+    }
+
+    static func nowPlayingSpan(
+        at time: TimeInterval,
+        duration: TimeInterval,
+        chapters: [ChapterModel],
+        scrubsBook: Bool
+    ) -> ClosedRange<TimeInterval> {
+        (scrubsBook ? nil : chapters.span(at: time)) ?? 0...max(duration, 0)
     }
 }

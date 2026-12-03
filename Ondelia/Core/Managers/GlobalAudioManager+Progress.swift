@@ -24,6 +24,8 @@ extension GlobalAudioManager {
                 // No timeline reload: the widget interpolates from `updatedAt` and the rate, and
                 // reloading every few seconds burns the widget's refresh budget for nothing.
                 self.publishPlaybackSnapshot()
+                // The lock screen only extrapolates within one chapter; this moves it to the next.
+                self.updateNowPlayingInfo()
             }
         }
     }

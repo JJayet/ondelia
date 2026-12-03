@@ -4822,6 +4822,17 @@
         }
       }
     },
+    "Seek From Lock Screen" : {
+      "comment" : "Lock screen progress bar seek toggle",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naviguer depuis l’écran verrouillé"
+          }
+        }
+      }
+    },
     "Select" : {
       "comment" : "Enter library selection mode",
       "localizations" : {

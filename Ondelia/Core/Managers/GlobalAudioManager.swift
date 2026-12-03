@@ -37,6 +37,9 @@ final class GlobalAudioManager {
 
     // Session and remote controls are process-wide; see `+AudioSession` and `+RemoteCommands`.
     var hasActivatedAudioSession = false
+    /// Set by a load that left the session off (the book opened at launch), so the first play
+    /// turns it on. Until then other apps' audio plays on. See `resumePlayback`.
+    var audioSessionDeferred = false
     var wasPlayingBeforeInterruption = false
     var sessionObservers: [any NSObjectProtocol] = []
     /// `addTarget` hands back an opaque token, so `Any` is what there is to keep.
@@ -44,6 +47,8 @@ final class GlobalAudioManager {
 
     /// Settings key: a book that plays to its end is deleted from the library.
     static let deleteOnCompletionKey = "playback.deleteOnCompletion"
+    /// Settings key, set from the player: its bar and the lock screen's span the book, not the chapter.
+    static let scrubsBookKey = "player.scrubsBook"
 
     enum PlaybackState {
         case stopped
@@ -60,7 +65,9 @@ final class GlobalAudioManager {
 
     // MARK: - Loading
 
-    func loadAudiobook(_ audiobook: AudiobookModel) {
+    /// `activatesSession` off opens the book without taking audio from other apps; the first
+    /// play activates the session instead.
+    func loadAudiobook(_ audiobook: AudiobookModel, activatesSession: Bool = true) {
         // Do not start a second load for the same book while its player is being prepared.
         if let current = currentAudiobook, current.id == audiobook.id, isLoading || player != nil {
             Log.audio.debug("🎵 GlobalAudioManager: Already loaded \(audiobook.title ?? "Unknown")")
@@ -91,10 +98,11 @@ final class GlobalAudioManager {
         playbackState = .loading
         pendingAutoplay = false
         pendingSeek = nil
+        audioSessionDeferred = !activatesSession && !hasActivatedAudioSession
 
         loadTask = Task { [weak self] in
             guard let self else { return }
-            await self.activateAudioSession()
+            if activatesSession { await self.activateAudioSession() }
             guard !Task.isCancelled else { return }
             // The server's position first, when it is newer: `finishLoad` seeks to the stored one.
             await AudiobookShelfService.shared.pullProgress(for: audiobook)
@@ -150,7 +158,7 @@ final class GlobalAudioManager {
         publishPlaybackSnapshot(reloadTimeline: true)
     }
 
-    private func startPendingPlaybackIfNeeded() {
+    func startPendingPlaybackIfNeeded() {
         guard pendingAutoplay else { return }
         pendingAutoplay = false
         resumePlayback()
