@@ -84,6 +84,9 @@ enum SpotlightIndex {
             let attributes = CSSearchableItemAttributeSet(contentType: .audio)
             attributes.title = entry.title
             attributes.contentDescription = entry.author
+            if let uuid = UUID(uuidString: id) {
+                attributes.associateAppEntity(AudiobookEntity(id: uuid, title: entry.title, author: entry.author), priority: 1)
+            }
             return CSSearchableItem(
                 uniqueIdentifier: id,
                 domainIdentifier: SpotlightIndex.domain,
