@@ -82,6 +82,7 @@ extension SearchView {
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
+                .focused($isSearchFocused)
             if !query.isEmpty {
                 Button {
                     withHapticFeedback { query = "" }

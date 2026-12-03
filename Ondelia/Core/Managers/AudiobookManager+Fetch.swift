@@ -64,6 +64,8 @@ extension AudiobookManager {
             SpotlightIndex.reindex(valid.map {
                 (id: $0.id, title: $0.title ?? AudiobookModel.unknownTitle, author: $0.author ?? AudiobookModel.unknownAuthor)
             })
+            // Siri's "Play <book>" phrases are built from the entities; Apple asks for this on change.
+            AudiobookShortcuts.updateAppShortcutParameters()
             self.processPendingImports()
             // The one funnel every library mutation goes through — import, delete, rename,
             // mark as read, new cover — so the watch hears about all of them from here.

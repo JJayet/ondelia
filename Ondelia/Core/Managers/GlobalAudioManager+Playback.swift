@@ -22,6 +22,17 @@ extension GlobalAudioManager {
             if isLoading { pendingAutoplay = true }
             return
         }
+        // Opened at launch with the session off: turn it on first. Queued like a load, so a
+        // pause in between still wins. Cleared before the hop so a failed activation cannot loop.
+        if audioSessionDeferred {
+            audioSessionDeferred = false
+            pendingAutoplay = true
+            Task {
+                await activateAudioSession()
+                startPendingPlaybackIfNeeded()
+            }
+            return
+        }
         // A finished book sits at its end: playing it again means from the start.
         if let book = currentAudiobook, book.isFinished {
             if player.currentTime >= player.duration - ListenerState.finishThreshold {

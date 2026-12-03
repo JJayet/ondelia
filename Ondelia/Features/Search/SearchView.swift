@@ -3,6 +3,9 @@ import UIKit
 
 struct SearchView: View {
     @Binding var query: String
+    /// Changes when the Search tab is tapped again: the field takes focus.
+    var focusRequest = 0
+    @FocusState var isSearchFocused: Bool
     private let audiobookManager = AudiobookManager.shared
     private let catalog = AudiobookShelfCatalog.shared
     /// Redraws the results when server audiobooks are switched on or off.
@@ -79,11 +82,16 @@ struct SearchView: View {
 
     var body: some View {
         // Around the fold the left half carries its own field: the system's would cross it.
-        if isFoldSplit {
-            stack
-        } else {
-            stack.searchable(text: $query)
+        Group {
+            if isFoldSplit {
+                stack
+            } else {
+                stack.searchable(text: $query)
+                    .searchFocused($isSearchFocused)
+            }
         }
+        // Outside the branches so the fold's own field (in `+Fold`) gets it too.
+        .onChange(of: focusRequest) { isSearchFocused = true }
     }
 
     private var stack: some View {

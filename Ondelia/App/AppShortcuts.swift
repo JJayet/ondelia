@@ -55,8 +55,9 @@ struct SleepEndOfChapterIntent: AudioPlaybackIntent {
     }
 }
 
-/// One audiobook, as Siri and Shortcuts see it.
-struct AudiobookEntity: AppEntity {
+/// One audiobook, as Siri and Shortcuts see it. Indexed, so a book found in Spotlight offers
+/// the intents that take one (Play Audiobook). Nonisolated: `SpotlightIndex` builds it off the main actor.
+nonisolated struct AudiobookEntity: IndexedEntity {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Audiobook")
     static let defaultQuery = AudiobookEntityQuery()
 

@@ -28,6 +28,20 @@ enum PlaybackCommands {
         return book
     }
 
+    /// Opens the book in progress at launch, paused, so Play starts as fast as it does from
+    /// Control Center. Leaves the audio session off: other apps' audio keeps playing.
+    static func preloadBookInProgress() {
+        let audio = GlobalAudioManager.shared
+        guard audio.currentAudiobook == nil,
+              !ProcessInfo.processInfo.arguments.contains("--uitesting") else { return }
+        var descriptor = FetchDescriptor<AudiobookModel>(sortBy: [SortDescriptor(\.lastPlayed, order: .reverse)])
+        descriptor.fetchLimit = 1
+        // Only the last book listened to, and only while it is under way.
+        guard let book = try? SwiftDataController.shared.context.fetch(descriptor).first,
+              !book.isFinished, book.currentPosition > 0 else { return }
+        audio.loadAudiobook(book, activatesSession: false)
+    }
+
     /// The book a media intent names: by donated identifier, else by title, else the one that
     /// would resume anyway. Waits for the store, since Siri can cold-launch the app.
     static func book(identifier: String?, named name: String?) async -> AudiobookModel? {

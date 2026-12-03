@@ -11,6 +11,8 @@ struct MainTabView: View {
     @State private var playerRouter = PlayerRouter()
     @State private var selectedTab = "library"
     @State private var searchText: String = ""
+    /// Bumped when the Search tab is tapped while already shown; the search field takes focus.
+    @State private var searchFocusRequest = 0
     @State private var showingImporter = false
     /// iPhone Duo laid out around its fold: the mini player is a row of the left half then.
     @State private var isFoldSplit = false
@@ -73,7 +75,11 @@ struct MainTabView: View {
     /// label and launch the app in English.
     @ViewBuilder
     private var tabs: some View {
-        TabView(selection: $selectedTab) {
+        // A custom binding: its setter also runs for a tap on the tab already selected.
+        TabView(selection: Binding(get: { selectedTab }, set: { tab in
+            if tab == selectedTab, tab == "search" { searchFocusRequest += 1 }
+            selectedTab = tab
+        })) {
             // No TabSection: on iPad's floating tab bar a section collapses to one entry that
             // only opens the sidebar, which hid Statistics.
             // Sidebar only (iPad landscape, Mac): the player as a pane, design 6a. Built in
@@ -116,7 +122,7 @@ struct MainTabView: View {
                 role: .search
             ) {
                 // Searchable inside: around the iPhone Duo's fold the view draws its own field.
-                SearchView(query: $searchText)
+                SearchView(query: $searchText, focusRequest: searchFocusRequest)
             }
 
             // One sidebar entry per collection, opening straight onto it.

@@ -25,3 +25,14 @@ final class ChapterModel {
         self.endTime = endTime
     }
 }
+
+extension [ChapterModel] {
+    /// The span of the chapter around `time` (the first one before it starts), or nil when
+    /// there is none with a length. Expects the chapters sorted by start time.
+    func span(at time: TimeInterval) -> ClosedRange<TimeInterval>? {
+        guard let chapter = last(where: { $0.startTime <= time }) ?? first,
+              chapter.endTime > chapter.startTime
+        else { return nil }
+        return chapter.startTime...chapter.endTime
+    }
+}

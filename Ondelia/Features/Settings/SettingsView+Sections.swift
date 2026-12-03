@@ -151,6 +151,28 @@ extension SettingsView {
 
             SettingsDivider()
 
+            // The same choice as tapping the times in the player; the lock screen bar follows it.
+            SettingsRow(title: NSLocalizedString("Progress bar spans", comment: "Player: what the scrubber covers")) {
+                Picker("", selection: $scrubsBook) {
+                    Text(NSLocalizedString("The chapter", comment: "Player: scrubber spans the chapter")).tag(false)
+                    Text(NSLocalizedString("The book", comment: "Player: scrubber spans the book")).tag(true)
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .onChange(of: scrubsBook) { GlobalAudioManager.shared.updateNowPlayingInfo() }
+            }
+
+            SettingsDivider()
+
+            // On by default. Off keeps a brushed lock screen bar from moving the book.
+            SettingsRow(title: NSLocalizedString("Seek From Lock Screen", comment: "Lock screen progress bar seek toggle")) {
+                Toggle("", isOn: $remoteScrubbing)
+                    .labelsHidden()
+                    .onChange(of: remoteScrubbing) { GlobalAudioManager.shared.applyRemoteScrubbing() }
+            }
+
+            SettingsDivider()
+
             // Off by default: a speed picked for one narrator rarely suits the next one.
             SettingsRow(title: NSLocalizedString("Same Speed For All Books", comment: "Global playback speed toggle")) {
                 Toggle(
