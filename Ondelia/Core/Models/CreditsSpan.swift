@@ -28,13 +28,13 @@ struct CreditsSpan: Identifiable, Equatable, Sendable {
     var range: Range<TimeInterval> { start..<max(end, start) }
 
     func contains(_ time: TimeInterval) -> Bool { time >= start && time < end }
-}
 
-extension [CreditsSpan] {
     /// How far a span may start after, or end before, a chapter's own bounds and still be the
     /// whole chapter: chapter marks and detected spans rarely agree to the frame.
     static let boundsSlack: TimeInterval = 1
+}
 
+extension [CreditsSpan] {
     /// The span under `time`, if any.
     func span(at time: TimeInterval) -> CreditsSpan? {
         first { $0.contains(time) }
@@ -43,7 +43,7 @@ extension [CreditsSpan] {
     /// The span that takes up the whole of `range`, such as a chapter that is nothing but credits.
     func covering(_ range: Range<TimeInterval>) -> CreditsSpan? {
         first {
-            $0.start <= range.lowerBound + Self.boundsSlack && $0.end >= range.upperBound - Self.boundsSlack
+            $0.start <= range.lowerBound + CreditsSpan.boundsSlack && $0.end >= range.upperBound - CreditsSpan.boundsSlack
         }
     }
 
@@ -54,7 +54,7 @@ extension [CreditsSpan] {
         var end = span.end
         var passed = [span]
         for next in self where next.id != span.id && next.start >= span.start {
-            guard next.start <= end + Self.boundsSlack else { continue }
+            guard next.start <= end + CreditsSpan.boundsSlack else { continue }
             if next.end > end { end = next.end }
             passed.append(next)
         }
