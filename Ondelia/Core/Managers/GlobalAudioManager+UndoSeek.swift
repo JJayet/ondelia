@@ -30,6 +30,10 @@ extension GlobalAudioManager {
     /// Back to where the last seek started. Does not itself become undoable.
     func undoLastSeek() {
         guard let origin = undoSeekOrigin else { return }
+        // Going back to credits that were skipped is asking to hear them.
+        if let skippedCredits, skippedCredits.origin == origin {
+            heldCredits.formUnion(skippedCredits.spans.map(\.id))
+        }
         clearUndoSeek()
         performSeek(to: origin)
     }
@@ -38,5 +42,6 @@ extension GlobalAudioManager {
         undoSeekTask?.cancel()
         undoSeekTask = nil
         undoSeekOrigin = nil
+        skippedCredits = nil
     }
 }

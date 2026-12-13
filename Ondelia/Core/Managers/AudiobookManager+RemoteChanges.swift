@@ -28,6 +28,7 @@ extension AudiobookManager {
             Log.library.debug("🔄 AudiobookManager: Refetching after a remote change")
             self.fetchAudiobooks()
             ReadingStatistics.shared.reload()
+            CreditsStore.shared.reload()
             // A book deleted on another device may be the one loaded here. Checked on the model
             // itself, not by membership in `audiobooks`: a book the player holds from elsewhere
             // must not be torn down by a refetch.

@@ -11,22 +11,34 @@ struct ChapterListItem: Identifiable, Equatable, Sendable {
     let title: String?
     let startTime: TimeInterval
     let endTime: TimeInterval
+    /// Set when the chapter is nothing but opening or closing credits.
+    let credits: CreditsSpan.Kind?
 
-    init(id: UUID, number: Int, title: String?, startTime: TimeInterval, endTime: TimeInterval) {
+    init(
+        id: UUID,
+        number: Int,
+        title: String?,
+        startTime: TimeInterval,
+        endTime: TimeInterval,
+        credits: CreditsSpan.Kind? = nil
+    ) {
         self.id = id
         self.number = number
         self.title = title
         self.startTime = startTime
         self.endTime = endTime
+        self.credits = credits
     }
 
-    init(_ chapter: ChapterModel) {
+    init(_ chapter: ChapterModel, credits spans: [CreditsSpan] = []) {
+        let range = chapter.startTime..<max(chapter.endTime, chapter.startTime)
         self.init(
             id: chapter.id,
             number: Int(chapter.chapterNumber),
             title: chapter.title,
             startTime: chapter.startTime,
-            endTime: chapter.endTime
+            endTime: chapter.endTime,
+            credits: range.isEmpty ? nil : spans.covering(range)?.kind
         )
     }
 }
@@ -62,7 +74,9 @@ struct ChapterListView: View, Equatable {
 
     var body: some View {
         // Read here, so Observation rebuilds the list when the chapters themselves change.
-        let items = audiobook.sortedChapters.map { ChapterListItem($0) }
+        // The credits too: marking a chapter below has to redraw it.
+        let credits = CreditsStore.shared.spans(for: audiobook.id)
+        let items = audiobook.sortedChapters.map { ChapterListItem($0, credits: credits) }
         NavigationStack {
             ChapterListClock(audiobook: audiobook, items: items, onTap: onChapterTap)
                 .background(TintedBackground(intensity: 0.55))
@@ -94,7 +108,15 @@ private struct ChapterListClock: View {
             items: items,
             currentID: items.current(at: time)?.id,
             isPlaying: isLoaded && audio.playbackState == .playing,
-            onTap: onTap
+            onTap: onTap,
+            onMark: { item, kind in
+                let range = item.startTime..<item.endTime
+                if let kind {
+                    CreditsStore.shared.mark(range, as: kind, in: audiobook.id)
+                } else {
+                    CreditsStore.shared.unmark(range, in: audiobook.id)
+                }
+            }
         )
         .equatable()
     }
@@ -107,6 +129,8 @@ private struct ChapterRows: View, Equatable {
     let currentID: ChapterListItem.ID?
     let isPlaying: Bool
     let onTap: (ChapterListItem) -> Void
+    /// The listener marks a chapter as opening or closing credits, or, with nil, as neither.
+    let onMark: (ChapterListItem, CreditsSpan.Kind?) -> Void
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.currentID == rhs.currentID && lhs.isPlaying == rhs.isPlaying && lhs.items == rhs.items
@@ -118,6 +142,7 @@ private struct ChapterRows: View, Equatable {
                 ChapterRowView(chapter: item, isCurrent: item.id == currentID, isPlaying: isPlaying) {
                     onTap(item)
                 }
+                .contextMenu { creditsMenu(for: item) }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 2, leading: 12, bottom: 2, trailing: 12))
@@ -130,6 +155,51 @@ private struct ChapterRows: View, Equatable {
                 guard let currentID else { return }
                 proxy.scrollTo(currentID, anchor: .center)
             }
+        }
+    }
+}
+
+extension ChapterRows {
+    /// A chapter that is nothing but credits is marked as a whole; credits inside a chapter
+    /// are not something this list can point at.
+    @ViewBuilder
+    fileprivate func creditsMenu(for item: ChapterListItem) -> some View {
+        if item.credits != nil {
+            Button {
+                withHapticFeedback { onMark(item, nil) }
+            } label: {
+                Label(
+                    NSLocalizedString("Not credits", comment: "Chapter list: this chapter is not opening or closing credits"),
+                    systemImage: "text.badge.xmark"
+                )
+            }
+        } else if item.endTime > item.startTime {
+            Button {
+                withHapticFeedback { onMark(item, .opening) }
+            } label: {
+                Label(
+                    NSLocalizedString("Mark as opening credits", comment: "Chapter list: mark a chapter as opening credits"),
+                    systemImage: "text.badge.checkmark"
+                )
+            }
+            Button {
+                withHapticFeedback { onMark(item, .closing) }
+            } label: {
+                Label(
+                    NSLocalizedString("Mark as closing credits", comment: "Chapter list: mark a chapter as closing credits"),
+                    systemImage: "text.badge.checkmark"
+                )
+            }
+        }
+    }
+}
+
+extension CreditsSpan.Kind {
+    /// "Opening credits" or "Closing credits".
+    var title: String {
+        switch self {
+        case .opening: NSLocalizedString("Opening credits", comment: "The credits at the start of an audiobook or one of its parts")
+        case .closing: NSLocalizedString("Closing credits", comment: "The credits at the end of an audiobook or one of its parts")
         }
     }
 }
@@ -172,11 +242,19 @@ struct ChapterRowView: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
 
-                    Text(chapter.startTime.clockFormatted)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                    HStack(spacing: 6) {
+                        Text(chapter.startTime.clockFormatted)
+                            .monospacedDigit()
+                        if let credits = chapter.credits {
+                            Text(verbatim: "·")
+                            Text(credits.title)
+                        }
+                    }
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
                 }
+                // Credits read as set aside, whether or not playback skips them.
+                .opacity(chapter.credits != nil && !isCurrent ? 0.55 : 1)
 
                 Spacer(minLength: 0)
             }

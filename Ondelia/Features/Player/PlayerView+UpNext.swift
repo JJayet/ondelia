@@ -8,6 +8,17 @@ extension PlayerView {
     @ViewBuilder
     var upNextSection: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let credits = audioManager.creditsAtPlayhead {
+                Button {
+                    withHapticFeedback { audioManager.skipCreditsAtPlayhead() }
+                } label: {
+                    skipCreditsRow(credits.kind)
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, 4)
+                .accessibilityIdentifier(AccessibilityIdentifiers.Player.skipCreditsRow)
+            }
+
             if let origin = audioManager.undoSeekOrigin {
                 Button {
                     withHapticFeedback { audioManager.undoLastSeek() }
@@ -86,12 +97,45 @@ extension PlayerView {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.tint)
 
-            Text(String(
-                format: NSLocalizedString("Back to %@", comment: "Player: undo the last seek, with the position it left"),
-                origin.clockFormatted
-            ))
+            Text(undoSeekTitle(origin))
             .font(.system(size: 13, weight: .medium))
             .monospacedDigit()
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+        .glassCard(cornerRadius: 18)
+        .contentShape(Rectangle())
+    }
+
+    /// "Back to 12:34", or what was skipped when the jump was the player's own.
+    private func undoSeekTitle(_ origin: TimeInterval) -> String {
+        let back = String(
+            format: NSLocalizedString("Back to %@", comment: "Player: undo the last seek, with the position it left"),
+            origin.clockFormatted
+        )
+        guard let skipped = audioManager.skippedCredits, skipped.origin == origin else { return back }
+        let what = switch skipped.kind {
+        case .opening: NSLocalizedString("Skipped opening credits", comment: "Player: playback just skipped the opening credits")
+        case .closing: NSLocalizedString("Skipped closing credits", comment: "Player: playback just skipped the closing credits")
+        }
+        return "\(what) · \(back)"
+    }
+
+    /// Offered while credits play: one tap goes to where the audiobook picks up again.
+    private func skipCreditsRow(_ kind: CreditsSpan.Kind) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "forward.end.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.tint)
+
+            Text(
+                kind == .opening
+                    ? NSLocalizedString("Skip opening credits", comment: "Player: skip the opening credits playing now")
+                    : NSLocalizedString("Skip closing credits", comment: "Player: skip the closing credits playing now")
+            )
+            .font(.system(size: 13, weight: .medium))
 
             Spacer(minLength: 0)
         }

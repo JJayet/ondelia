@@ -139,6 +139,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Core/Models/AudiobookShelfAccount.swift,
+				Core/Models/CreditsSpan.swift,
 				Core/Models/HardcoverLink.swift,
 				Core/Models/SwiftData/AudiobookModel.swift,
 				"Core/Models/SwiftData/AudiobookModel+Display.swift",
@@ -149,6 +150,8 @@
 				Core/Models/SwiftData/ChapterModel.swift,
 				Core/Models/SwiftData/ChapterTranscriptionModel.swift,
 				Core/Models/SwiftData/CollectionModel.swift,
+				Core/Models/SwiftData/CreditsScanModel.swift,
+				Core/Models/SwiftData/CreditsSpanModel.swift,
 				Core/Models/SwiftData/HardcoverClosedReadModel.swift,
 				Core/Models/SwiftData/HiddenServerEntryModel.swift,
 				Core/Models/SwiftData/IsoraSchema.swift,

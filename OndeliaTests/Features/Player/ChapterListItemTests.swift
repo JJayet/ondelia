@@ -31,4 +31,15 @@ struct ChapterListItemTests {
         #expect(items([(5, 10)]).current(at: 2) == nil)
         #expect(items([]).current(at: 2) == nil)
     }
+
+    @Test("A chapter that is nothing but credits says which kind")
+    func chapterTakesItsCredits() {
+        let chapter = ChapterModel(title: "Closing Credits", chapterNumber: 7, startTime: 100, endTime: 160)
+        let closing = CreditsSpan(id: UUID(), start: 100, end: 160, kind: .closing)
+        let inside = CreditsSpan(id: UUID(), start: 100, end: 120, kind: .opening)
+
+        #expect(ChapterListItem(chapter, credits: [closing]).credits == .closing)
+        #expect(ChapterListItem(chapter, credits: [inside]).credits == nil)
+        #expect(ChapterListItem(chapter).credits == nil)
+    }
 }

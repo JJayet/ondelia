@@ -19,6 +19,7 @@ enum AccessibilityIdentifiers {
         static let upNextSection = "player_up_next_section"
         static let sleepTimerRow = "player_sleep_timer_row"
         static let undoSeekRow = "player_undo_seek_row"
+        static let skipCreditsRow = "player_skip_credits_row"
     }
     
     // MARK: - Library View

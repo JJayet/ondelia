@@ -31,7 +31,8 @@ struct SchemaMigrationTests {
     /// store written by the released app then matches no version: SwiftData refuses to open it
     /// ("Cannot use staged migration with an unknown model version"). Add a new entity in a new
     /// version instead; only then add its hash here. `HardcoverClosedReadModel` arrived in V5,
-    /// `AudiobookShelfItemServerModel` and `HiddenServerEntryModel` in V6.
+    /// `AudiobookShelfItemServerModel` and `HiddenServerEntryModel` in V6, `CreditsScanModel`
+    /// and `CreditsSpanModel` in V7.
     static let shippedEntityHashes: [String: String] = [
         "AudiobookModel": "3s9I63Vn2ai2Qal6du88xDrLoVcDqM36WmM2WN0EWVo=",
         "AudiobookShelfItemServerModel": "ivcXynB3StNWl/4bxia89XdB3tKLStNhDZwkfZwJKqM=",

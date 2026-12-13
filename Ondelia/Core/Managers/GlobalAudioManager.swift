@@ -34,6 +34,10 @@ final class GlobalAudioManager {
     /// Where the last sizeable seek started, while the player still offers to go back. See `+UndoSeek`.
     var undoSeekOrigin: TimeInterval?
     var undoSeekTask: Task<Void, Never>?
+    /// The credits the last automatic skip passed, while its undo is on offer. See `+Credits`.
+    var skippedCredits: SkippedCredits?
+    /// Credits to play through: the listener seeked into them, or came back after a skip.
+    var heldCredits: Set<CreditsSpan.ID> = []
 
     // Session and remote controls are process-wide; see `+AudioSession` and `+RemoteCommands`.
     var hasActivatedAudioSession = false
@@ -137,6 +141,10 @@ final class GlobalAudioManager {
         newPlayer.onPlaybackFailed = { [weak self] in
             self?.handlePlaybackFailed()
         }
+        newPlayer.onTick = { [weak self] previous, current in
+            self?.skipCreditsIfEntered(from: previous, to: current)
+        }
+        heldCredits = []
         player = newPlayer
 
         // A chapter or bookmark chosen while this book was still loading wins over the saved

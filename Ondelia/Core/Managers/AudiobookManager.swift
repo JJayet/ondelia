@@ -114,8 +114,8 @@ final class AudiobookManager {
             try? FileManager.default.removeItem(at: fileURL)
         }
         
-        // Delete from Core Data. Transcript windows, AudiobookShelf links and closed Hardcover
-        // reads have no relationship to cascade through.
+        // Delete from Core Data. Transcript windows, AudiobookShelf links, closed Hardcover
+        // reads and credits have no relationship to cascade through.
         let bookID = audiobook.id
         let windows = try? swiftDataController.context.fetch(
             FetchDescriptor<TranscriptWindowModel>(predicate: #Predicate { $0.audiobookID == bookID })
@@ -129,6 +129,7 @@ final class AudiobookManager {
             FetchDescriptor<HardcoverClosedReadModel>(predicate: #Predicate { $0.audiobookID == bookID })
         )
         for read in closedReads ?? [] { swiftDataController.context.delete(read) }
+        CreditsStore.shared.deleteAll(for: bookID)
         swiftDataController.context.delete(audiobook)
         swiftDataController.save()
         fetchAudiobooks()
