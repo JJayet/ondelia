@@ -260,8 +260,9 @@ final class HardcoverService {
     /// skipped without touching the network. Pass `force` to re-ask Hardcover for a book that
     /// came back standalone.
     func refreshSeries(for audiobook: AudiobookModel, force: Bool = false) async {
-        guard let link = audiobook.hardcover, let token = await validToken() else { return }
-        guard force || link.seriesChecked != true else { return }
+        // The cheap check first: the Library asks this for every book each time it appears.
+        guard let link = audiobook.hardcover, force || link.seriesChecked != true else { return }
+        guard let token = await validToken() else { return }
 
         do {
             let options = try await HardcoverAPI.seriesOptions(bookID: link.id, token: token)
