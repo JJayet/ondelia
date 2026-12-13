@@ -78,9 +78,9 @@ struct PlayerView: View {
         .onChange(of: SortedChapterCache.Key(audiobook), initial: true) { _, key in
             sortedChapterCache = SortedChapterCache(audiobookID: key.audiobookID, chapters: audiobook.sortedChapters)
         }
-        .onChange(of: nextEntry?.id, initial: true) { _, id in
-            QueueTip.hasNext = id != nil
-        }
+        // Its own view: what plays next takes a pass over the library and its files to work
+        // out, and in this body it was worked out again on every playback tick.
+        .background { NextEntryTipUpdater(audiobook: audiobook).equatable() }
         .sheet(isPresented: $showingBookmarks) {
             BookmarksView(
                 audiobook: audiobook,

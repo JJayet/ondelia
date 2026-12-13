@@ -8,12 +8,19 @@ import SwiftData
 /// treat it like any other book. The player asks here for its tracks when it has no file.
 extension AudiobookShelfService {
     /// The server item a library book came from, if any.
+    ///
+    /// Memoised per `linksVersion`, like `libraryBooks`: this is asked on every progress write
+    /// and by every row that offers streaming, and each ask used to be a fetch.
     func itemID(for book: AudiobookModel) -> String? {
         guard SwiftDataController.shared.isLoaded else { return nil }
-        let id = book.id
-        var descriptor = FetchDescriptor<AudiobookShelfLinkModel>(predicate: #Predicate { $0.audiobookID == id })
-        descriptor.fetchLimit = 1
-        return (try? SwiftDataController.shared.context.fetch(descriptor))?.first?.itemID
+        let version = linksVersion
+        if let cached = itemIDsCache, cached.version == version { return cached.items[book.id] }
+        var items: [UUID: String] = [:]
+        for link in Self.links() where items[link.audiobookID] == nil {
+            items[link.audiobookID] = link.itemID
+        }
+        itemIDsCache = (version, items)
+        return items[book.id]
     }
 
     /// Whether the book can play from the server: linked, signed in to its server, and not on

@@ -7,14 +7,16 @@ extension MiniPlayerBar {
     // chapter and its times, both skips, and the speed and sleep menus.
     @ViewBuilder
     var wideBar: some View {
+        // Once per pass: finding it sorts the chapters, and this bar redraws on every tick.
+        let chapter = currentChapter
         HStack(spacing: 16) {
             CoverArtView(audiobook: book, size: 40, cornerRadius: 9)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(chapterOrTitle)
+                Text(chapterOrTitle(chapter))
                     .font(.system(size: 14.5, weight: .semibold))
                     .lineLimit(1)
-                Text(chapterTimes)
+                Text(chapterTimes(chapter))
                     .font(.system(size: 12.5))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -105,8 +107,8 @@ extension MiniPlayerBar {
         return book.sortedChapters.first { now >= $0.startTime && now < $0.endTime }
     }
 
-    private var chapterOrTitle: String {
-        if let chapter = currentChapter {
+    private func chapterOrTitle(_ chapter: ChapterModel?) -> String {
+        if let chapter {
             return chapter.title ?? String(
                 format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"),
                 chapter.chapterNumber
@@ -116,10 +118,10 @@ extension MiniPlayerBar {
     }
 
     /// "17:22 · -33:38" inside the chapter, or the book's own position and time left.
-    private var chapterTimes: String {
+    private func chapterTimes(_ chapter: ChapterModel?) -> String {
         let now = audio.getCurrentTime()
-        let start = currentChapter?.startTime ?? 0
-        let end = currentChapter?.endTime ?? audio.getDuration()
+        let start = chapter?.startTime ?? 0
+        let end = chapter?.endTime ?? audio.getDuration()
         let left = String(format: NSLocalizedString("-%@", comment: "Player: time remaining, negative clock format"), max(end - now, 0).clockFormatted)
         return "\((now - start).clockFormatted) · \(left)"
     }

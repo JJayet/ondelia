@@ -23,6 +23,9 @@ extension AudiobookManager {
         remoteRefetchTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let self, self.swiftDataController.isLoaded else { return }
+            // Each of these refetches the whole library. If one follows every progress save
+            // while a book plays, the store is reporting this app's own writes as remote.
+            Log.library.debug("🔄 AudiobookManager: Refetching after a remote change")
             self.fetchAudiobooks()
             ReadingStatistics.shared.reload()
             // A book deleted on another device may be the one loaded here. Checked on the model

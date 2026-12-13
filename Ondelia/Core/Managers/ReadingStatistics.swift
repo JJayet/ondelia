@@ -33,6 +33,10 @@ final class ReadingStatistics {
     private static let sessionGap: TimeInterval = 120
     private var openSession: ListeningSessionModel?
     private var lastTickAt: Date = .distantPast
+    /// Listening time moves the hour and streak badges slowly, and checking them scans the
+    /// whole log: once a minute is plenty for a tick that comes every five seconds.
+    private static let milestoneCheckInterval: TimeInterval = 60
+    private var lastMilestoneCheckAt: Date = .distantPast
 
     init(store: SwiftDataController = .shared) {
         self.store = store
@@ -69,7 +73,10 @@ final class ReadingStatistics {
             openSession = session
         }
         lastTickAt = at
-        checkMilestones()
+        if abs(at.timeIntervalSince(lastMilestoneCheckAt)) >= Self.milestoneCheckInterval {
+            lastMilestoneCheckAt = at
+            checkMilestones()
+        }
     }
 
     /// The book just went from unfinished to finished. Rides on the open session when one is

@@ -248,6 +248,7 @@ final class AudiobookShelfService {
 
     @ObservationIgnored private var libraryBooksCache: (version: Int, books: [String: AudiobookModel])?
     @ObservationIgnored var itemServersCache: (version: Int, servers: [String: String])?
+    @ObservationIgnored var itemIDsCache: (version: Int, items: [UUID: String])?
     /// The server the AudiobookShelf browser shows, for the screens it opens to know where to
     /// ask. Nil: the first server.
     var browsingAccountID: String?
