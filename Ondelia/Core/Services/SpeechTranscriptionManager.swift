@@ -50,7 +50,7 @@ final class SpeechTranscriptionManager {
 
     /// The locale to recognise a file in: the reader's choice for the book, else the language
     /// the file itself declares, else the device language. Nil when none is supported.
-    private static func resolvedLocale(for url: URL, preferred: String?) async -> Locale? {
+    static func resolvedLocale(for url: URL, preferred: String?) async -> Locale? {
         let chosen = preferred.map { Locale(identifier: $0) }
         for candidate in [chosen, await declaredLocale(for: url), Locale.current].compactMap({ $0 }) {
             if let supported = await SpeechTranscriber.supportedLocale(equivalentTo: candidate) {
@@ -217,7 +217,7 @@ final class SpeechTranscriptionManager {
         }
     }
 
-    private static func makeTranscriber(locale: Locale) -> SpeechTranscriber {
+    static func makeTranscriber(locale: Locale) -> SpeechTranscriber {
         // `.audioTimeRange` is what makes the transcript scrubbable: without it the result
         // carries text but no per-word timing to line up against playback.
         SpeechTranscriber(

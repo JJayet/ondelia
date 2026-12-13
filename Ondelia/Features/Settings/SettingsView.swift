@@ -45,6 +45,9 @@ struct SettingsView: View {
                     integrationsSection
                     WatchSettingsSection()
                     aboutSection
+                    #if DEBUG
+                    debugSection
+                    #endif
                 }
             } fallback: {
                 // One column everywhere else; a wide window centres it instead of stretching rows.
@@ -58,6 +61,9 @@ struct SettingsView: View {
                     dataSection
                     // TipJarSection() // Hidden until the products exist in App Store Connect.
                     aboutSection
+                    #if DEBUG
+                    debugSection
+                    #endif
                 }
             }
             .navigationTitle(NSLocalizedString("Settings", comment: "Settings view title"))

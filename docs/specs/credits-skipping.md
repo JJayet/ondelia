@@ -50,6 +50,10 @@ playback tick (`AudiobookPlayer.onTick`).
    in the player, chapter skips stepping over credits.
 2. **Spike**: a debug action that scans one audiobook and logs recognition speed, whether
    analysis keeps running in the background during playback, and battery. Sets the caps below.
+   Built: Settings → Debug → "Scan the playing audiobook for credits" (debug builds). Play a
+   downloaded audiobook, start the scan, lock the screen, and read the report in the same place
+   afterwards. It saves no spans. The candidate windows (`CreditsCandidates`) and the classifier
+   (`CreditsClassifier`, with tests) it runs are the Phase 3 ones.
 3. **Detection**: a background lane in `SpeechTranscriptionManager` that the transcript view
    pre-empts; candidates; the classifier with transcript fixtures; scheduling; "Detect credits".
 4. **Polish**: a review sheet listing every span of an audiobook; a tip; the release notes.
