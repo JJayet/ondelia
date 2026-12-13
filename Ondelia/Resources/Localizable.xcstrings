@@ -1111,6 +1111,17 @@
         }
       }
     },
+    "Back to current line" : {
+      "comment" : "Transcript: scroll back to the line being spoken and follow playback again",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à la ligne en cours"
+          }
+        }
+      }
+    },
     "Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXV…" : {
       "comment" : "A placeholder for the user's Hardcover access token.",
       "extractionState" : "stale",

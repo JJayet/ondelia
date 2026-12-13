@@ -48,8 +48,16 @@ struct PlayerView: View {
         CoverImageCache.image(for: audiobook)
     }
 
+    /// The audiobook's chapters in order, sorted once per book rather than on every tick.
+    @State var sortedChapterCache = SortedChapterCache()
+
     var chapters: [ChapterModel] {
-        audiobook.sortedChapters
+        // The count is read live, so a book whose chapters arrive or change is never served stale.
+        if sortedChapterCache.audiobookID == audiobook.id,
+           sortedChapterCache.chapters.count == audiobook.chapters.count {
+            return sortedChapterCache.chapters
+        }
+        return audiobook.sortedChapters
     }
 
     var bookmarks: [BookmarkModel] {
@@ -67,6 +75,9 @@ struct PlayerView: View {
             audioManager.loadAudiobook(openedBook)
             Task { await AppTips.playerOpened.donate() }
         }
+        .onChange(of: SortedChapterCache.Key(audiobook), initial: true) { _, key in
+            sortedChapterCache = SortedChapterCache(audiobookID: key.audiobookID, chapters: audiobook.sortedChapters)
+        }
         .onChange(of: nextEntry?.id, initial: true) { _, id in
             QueueTip.hasNext = id != nil
         }
@@ -77,15 +88,13 @@ struct PlayerView: View {
             )
         }
         .sheet(isPresented: $showingChapterList) {
-            ChapterListView(
-                chapters: chapters,
-                currentChapter: currentChapter,
-                onChapterTap: { chapter in
-                    audioManager.seek(to: chapter.startTime)
-                    audioManager.resumePlayback()
-                    showingChapterList = false
-                }
-            )
+            // Equatable: this body runs on every playback tick, the list must not.
+            ChapterListView(audiobook: audiobook) { chapter in
+                audioManager.seek(to: chapter.startTime)
+                audioManager.resumePlayback()
+                showingChapterList = false
+            }
+            .equatable()
         }
         .sheet(isPresented: $showingTranscription) {
             TranscriptionView(audiobook: audiobook)
@@ -96,6 +105,24 @@ struct PlayerView: View {
                 audioManager.startPlaybackAfterOpeningBook()
                 PlayQueue.shared.remove(book)
             }
+        }
+    }
+}
+
+/// The player reads its chapters several times per playback tick; the relationship has no
+/// order of its own, so each read used to sort it again.
+struct SortedChapterCache {
+    var audiobookID: UUID?
+    var chapters: [ChapterModel] = []
+
+    struct Key: Equatable {
+        let audiobookID: UUID
+        let count: Int
+
+        @MainActor
+        init(_ audiobook: AudiobookModel) {
+            audiobookID = audiobook.id
+            count = audiobook.chapters.count
         }
     }
 }

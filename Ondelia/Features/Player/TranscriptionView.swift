@@ -36,6 +36,9 @@ struct TranscriptionView: View {
     @State private var searchMatches: [TranscriptMatch] = []
     @State private var searchIndex: Int?
     @State private var showingLanguagePicker = false
+    /// False while the listener has scrolled away from the line being spoken. The list then
+    /// stays put, and so does the window: swapping it would replace the text being read.
+    @State private var followsPlayback = true
     /// The chapter under the playhead, refreshed with the window: a window is not a chapter, so
     /// a long chapter two would otherwise be titled from the track (chapter one).
     @State private var chapter: ChapterModel?
@@ -118,7 +121,12 @@ struct TranscriptionView: View {
                         Spacer()
                     }
                 } else if !sentences.isEmpty {
-                    TranscriptSyncView(sentences: sentences, searchText: searchText, searchFocus: searchFocus) { time in
+                    TranscriptSyncView(
+                        sentences: sentences,
+                        searchText: searchText,
+                        searchFocus: searchFocus,
+                        isFollowing: $followsPlayback
+                    ) { time in
                         audio.seek(to: time)
                     }
                 } else {
@@ -144,6 +152,10 @@ struct TranscriptionView: View {
             // Typing restarts at the first match; a growing or new window keeps the place.
             .onChange(of: searchText) { refreshMatches(restart: true) }
             .onChange(of: sentences) { refreshMatches(restart: false) }
+            // Back to following: catch up with a window the playhead reached in the meantime.
+            .onChange(of: followsPlayback) { _, follows in
+                if follows { updateRequest() }
+            }
             .navigationTitle(chapterTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -216,7 +228,7 @@ struct TranscriptionView: View {
     /// Moves to the window under the playhead whenever playback leaves the current one.
     private func followPlayhead() async {
         while !Task.isCancelled {
-            updateRequest()
+            if followsPlayback || request == nil { updateRequest() }
             try? await Task.sleep(for: .seconds(2))
         }
     }
@@ -256,6 +268,9 @@ struct TranscriptionView: View {
         guard !Task.isCancelled, key == loadKey else { return }
         transcription = nil
         groupedSentences = []
+        // A new window has no place to keep, and the pill that resumes following lives in the
+        // list this just emptied.
+        followsPlayback = true
         failed = false
         streamed = false
         guard let request = key.request else { return }
