@@ -41,6 +41,8 @@ struct SchemaMigrationTests {
         "ChapterModel": "rKqBj9eJlgMK3daNSzSq8FkksgVjGNHmZWbWQfmt6FQ=",
         "ChapterTranscriptionModel": "K8AI3+DzTKtnvtCSt4MbotKWks6FtKblV7vp3reTWMc=",
         "CollectionModel": "jbrLGOvFz3d6YQ/jikx55Yp+EU1SzFATltepfA5/btw=",
+        "CreditsScanModel": "iL9MwIR4Zp7pAilOevZnNUJV7vefEWfCcFi+ir45QGI=",
+        "CreditsSpanModel": "mhAgU6zUw3qFcKryATxkVvla6AiioB5nRKgt31YEd/Q=",
         "HardcoverClosedReadModel": "YCkXNhQPiGYIH0SmnoDPQn2f5tUg7pNSczN1Fo3+MCA=",
         "HiddenServerEntryModel": "2noVwomWrto3eas7h9UT8xGTOZxhR5MzDt4sAf++rwQ=",
         "ListeningSessionModel": "VfD4JzNW0cYCwa4mcueuXH3Ze83Ud5DquJ5QXWBh11U=",
