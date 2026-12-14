@@ -207,17 +207,6 @@
         }
       }
     },
-    "%@ is looking…" : {
-      "comment" : "Recommendations: the persona's name, picking",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ cherche…"
-          }
-        }
-      }
-    },
     "%@ left" : {
       "comment" : "Player: time left in the chapter\nRemaining listening time",
       "localizations" : {
@@ -336,17 +325,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@×"
-          }
-        }
-      }
-    },
-    "%1$@ again, like %2$@. At least the author changes." : {
-      "comment" : "Recommendations: Tom; a genre, then a book the listener played",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encore un « %1$@ », comme %2$@. Au moins, l’auteur change."
           }
         }
       }
@@ -838,17 +816,6 @@
         }
       }
     },
-    "A cosy companion for quiet listening" : {
-      "comment" : "Recommendations: Plume, in the personality menu",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une compagne douce pour les écoutes au calme"
-          }
-        }
-      }
-    },
     "A few things worth knowing. Tips will point them out as you go." : {
       "comment" : "Onboarding: ready body",
       "localizations" : {
@@ -867,17 +834,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Belle traversée. Trois directions pour la suite : à vous de choisir."
-          }
-        }
-      }
-    },
-    "A gentle change from your usual authors." : {
-      "comment" : "Recommendations: Plume; no shared genre to name",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un doux changement par rapport à vos auteurs habituels."
           }
         }
       }
@@ -905,34 +861,12 @@
       }
     },
     "A new voice I think you'll like." : {
-      "comment" : "Recommendations: Ondine; no shared genre to name",
+      "comment" : "Recommendations: the Librarian; no shared genre to name",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une nouvelle plume qui devrait vous plaire."
-          }
-        }
-      }
-    },
-    "A warm librarian who loves a good story" : {
-      "comment" : "Recommendations: Ondine, in the personality menu",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une bibliothécaire chaleureuse qui adore les belles histoires"
-          }
-        }
-      }
-    },
-    "A witty critic with a soft spot for you" : {
-      "comment" : "Recommendations: Tom, in the personality menu",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un critique plein d’esprit, qui vous aime bien au fond"
           }
         }
       }
@@ -1772,6 +1706,9 @@
           }
         }
       }
+    },
+    "Close" : {
+      "comment" : "Close button"
     },
     "Close Player" : {
       "comment" : "Close player accessibility label",
@@ -3016,7 +2953,7 @@
       }
     },
     "I pulled a few from the shelves for you." : {
-      "comment" : "Recommendations: Ondine's opening line",
+      "comment" : "Recommendations: the Librarian's opening line",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3193,17 +3130,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans la série"
-          }
-        }
-      }
-    },
-    "In the vein of %2$@: %1$@, gently done." : {
-      "comment" : "Recommendations: Plume; a genre, then a book the listener played",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans la veine de %2$@ : un « %1$@ », tout en douceur."
           }
         }
       }
@@ -3494,6 +3420,17 @@
         }
       }
     },
+    "Looking through the shelves…" : {
+      "comment" : "Recommendations: the Librarian is picking, first line",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je parcours les rayons…"
+          }
+        }
+      }
+    },
     "Make it yours" : {
       "comment" : "Onboarding: appearance title",
       "localizations" : {
@@ -3764,17 +3701,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lu par %@"
-          }
-        }
-      }
-    },
-    "New author. Live a little." : {
-      "comment" : "Recommendations: Tom; no shared genre to name",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouvel auteur. Osez un peu."
           }
         }
       }
@@ -4496,17 +4422,6 @@
         }
       }
     },
-    "Personality" : {
-      "comment" : "Recommendations: who speaks, a menu",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personnalité"
-          }
-        }
-      }
-    },
     "Pick a book in the library to start listening." : {
       "comment" : "Now Playing pane: hint when no book is loaded",
       "localizations" : {
@@ -4812,6 +4727,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publié le %@"
+          }
+        }
+      }
+    },
+    "Pulling out a few I like…" : {
+      "comment" : "Recommendations: the Librarian is picking, second line",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J’en sors quelques-uns que j’aime…"
           }
         }
       }
@@ -5300,17 +5226,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La reprise recule un peu, davantage après une longue pause, pour ne jamais retomber au milieu d’une phrase."
-          }
-        }
-      }
-    },
-    "Right. Let's fix your listening habits." : {
-      "comment" : "Recommendations: Tom's opening line",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bon. Occupons-nous de vos habitudes d’écoute."
           }
         }
       }
@@ -6061,17 +5976,6 @@
         }
       }
     },
-    "Something gentle for your next quiet moment." : {
-      "comment" : "Recommendations: Plume's opening line",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un peu de douceur pour votre prochain moment calme."
-          }
-        }
-      }
-    },
     "Sort by" : {
       "comment" : "Search sort picker label",
       "localizations" : {
@@ -6491,6 +6395,17 @@
         }
       }
     },
+    "The Librarian" : {
+      "comment" : "Recommendations: who speaks, the bookseller",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Libraire"
+          }
+        }
+      }
+    },
     "The next book starts when this one ends" : {
       "comment" : "Collection toggle explanation",
       "localizations" : {
@@ -6564,6 +6479,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thème, accent, icône"
+          }
+        }
+      }
+    },
+    "Thinking of what you played…" : {
+      "comment" : "Recommendations: the Librarian is picking, third line",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je repense à vos écoutes…"
           }
         }
       }
@@ -7172,7 +7098,7 @@
       }
     },
     "You enjoyed %2$@? This one shares its %1$@ side." : {
-      "comment" : "Recommendations: Ondine; a genre, then a book the listener played",
+      "comment" : "Recommendations: the Librarian; a genre, then a book the listener played",
       "localizations" : {
         "fr" : {
           "stringUnit" : {

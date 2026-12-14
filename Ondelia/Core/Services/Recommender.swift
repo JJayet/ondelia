@@ -3,12 +3,12 @@ import FoundationModels
 
 /// "What next?" in at least three picks: the book to continue and the next volume of a series
 /// the listener finished a volume of, when there are such, then something different for every
-/// slot left. Said by a `Persona`, who then takes requests ("something shorter") and picks again.
+/// slot left. Said by the `Librarian`, who then takes requests ("something cosier") and picks again.
 ///
 /// The first two are facts the app knows, so it states them itself. The rest is the model's:
 /// Apple's on-device model, which knows little about books by itself, picks by number from a
 /// shortlist of books the listener can already play, with their blurbs, and speaks in the
-/// persona's voice. Nothing leaves the device.
+/// Librarian's voice. Nothing leaves the device.
 @MainActor
 enum Recommender {
     struct Pick: Identifiable {
@@ -34,11 +34,11 @@ enum Recommender {
         books: [AudiobookModel],
         collections: [CollectionModel],
         server: [AudiobookShelfAPI.Item],
-        persona: Persona,
         mood: Mood = .base,
-        ask: String? = nil,
+        ask: Suggestion? = nil,
         earlier: [Exchange] = [],
         rejected: Set<String> = [],
+        shown: Set<String> = [],
         useModel: Bool = isModelAvailable
     ) async throws -> Reply {
         guard !history(books).isEmpty else { throw Failure.noHistory }
@@ -48,7 +48,7 @@ enum Recommender {
                 .filter { !rejected.contains($0.id) }
             : []
         let different = await different(
-            Conversation(persona: persona, mood: mood, ask: ask, already: picks, earlier: earlier, rejected: rejected),
+            Conversation(mood: mood, ask: ask, already: picks, earlier: earlier, rejected: rejected, shown: shown),
             count: pickCount - picks.count,
             books: books,
             collections: collections,
@@ -61,15 +61,16 @@ enum Recommender {
     /// What the model is told besides the books: who it is, what the listener asked, what the
     /// app already picked, and what was said so far.
     struct Conversation {
-        let persona: Persona
         var mood: Mood = .base
         /// A suggested answer the listener tapped, as the model wrote it.
-        var ask: String?
+        var ask: Suggestion?
         let already: [Pick]
         let earlier: [Exchange]
         var rejected: Set<String> = []
+        /// Books suggested earlier this week: still allowed, but after the others.
+        var shown: Set<String> = []
 
-        var request: String? { ask ?? mood.request }
+        var request: String? { ask?.label ?? mood.request }
     }
 
     /// The book most recently played and not finished, past a sample.
@@ -117,7 +118,7 @@ enum Recommender {
 
     /// `count` books away from the listener's authors and series, picked by the model. What it
     /// does not fill — out of range, repeated, or no model on this device — the shortlist's
-    /// order fills, with a reason and an opening line the persona has ready.
+    /// order fills, with a reason and an opening line the Librarian has ready.
     static func different(
         _ conversation: Conversation,
         count: Int,
@@ -126,14 +127,22 @@ enum Recommender {
         server: [AudiobookShelfAPI.Item],
         useModel: Bool
     ) async -> Reply {
-        let persona = conversation.persona
         let history = Array(history(books).prefix(historySize))
         let excluded = conversation.rejected.union(conversation.already.map(\.id))
         // A book in the Library and on the server is two candidates with one title: one pick.
         var titles = Set(conversation.already.map { normalizedTitle($0.candidate.title) })
-        let shortlist = shortlist(for: conversation.mood, books: books, collections: collections, server: server, excluding: excluded, atLeast: count)
+        let shortlist = shortlist(
+            for: conversation.mood,
+            ask: conversation.ask,
+            books: books,
+            collections: collections,
+            server: server,
+            excluding: excluded,
+            shown: conversation.shown,
+            atLeast: count
+        )
             .filter { titles.insert(normalizedTitle($0.title)).inserted }
-        guard count > 0, !history.isEmpty, !shortlist.isEmpty else { return Reply(intro: persona.greeting, picks: []) }
+        guard count > 0, !history.isEmpty, !shortlist.isEmpty else { return Reply(intro: Librarian.greeting, picks: []) }
 
         var picks: [Pick] = []
         var taken = Set<Int>()
@@ -158,44 +167,54 @@ enum Recommender {
             ))
         }
         for (index, candidate) in shortlist.enumerated() where picks.count < count && !taken.contains(index) {
-            picks.append(Pick(kind: .different, candidate: candidate, tag: conversation.mood.tag, reason: statedReason(candidate, history: history, persona: persona)))
+            picks.append(Pick(kind: .different, candidate: candidate, tag: conversation.mood.tag, reason: statedReason(candidate, history: history)))
         }
         let intro = generated?.intro.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var seen = Set<String>()
-        let suggestions = (generated?.replies ?? [])
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)) }
-            .filter { !$0.isEmpty && $0.count <= 28 && seen.insert($0.lowercased()).inserted }
-        return Reply(intro: intro.isEmpty ? persona.greeting : intro, picks: picks, suggestions: suggestions)
+        let suggestions = (generated?.replies ?? []).compactMap { reply -> Suggestion? in
+            let label = reply.label.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+            guard !label.isEmpty, label.count <= 28, seen.insert(label.lowercased()).inserted else { return nil }
+            return Suggestion(label: label, keywords: reply.keywords)
+        }
+        return Reply(intro: intro.isEmpty ? Librarian.greeting : intro, picks: picks, suggestions: suggestions)
     }
 
     /// A genre the candidate shares with a book played, or that it is a change of author.
-    static func statedReason(_ candidate: Candidate, history: [AudiobookModel], persona: Persona) -> String {
+    static func statedReason(_ candidate: Candidate, history: [AudiobookModel]) -> String {
         for book in history {
             let genres = book.hardcover?.genres ?? []
             if let genre = candidate.genres.first(where: { genre in genres.contains { $0.caseInsensitiveCompare(genre) == .orderedSame } }) {
-                return persona.sharedGenre(genre, with: book.title ?? AudiobookModel.unknownTitle)
+                return Librarian.sharedGenre(genre, with: book.title ?? AudiobookModel.unknownTitle)
             }
         }
-        return persona.changeOfAuthor
+        return Librarian.changeOfAuthor
     }
 
-    /// Unstarted books by none of the history's authors and in none of its series, a series
-    /// entered only at its first volume, those
-    /// sharing its genres first, the rest shuffled so asking again gives other picks. Fewer
-    /// than `atLeast` and the history's authors are let back in, after the others.
-    static func differentShortlist(
+    /// The books the listener could start: unstarted, not turned down, a series entered only at
+    /// its first volume and never one already listened to. With what ranking them needs.
+    struct Pool {
+        let candidates: [Candidate]
+        let authors: Set<String>
+        let genres: Set<String>
+
+        func shared(_ candidate: Candidate) -> Int {
+            candidate.genres.filter { genres.contains($0.lowercased()) }.count
+        }
+
+        func byHistoryAuthor(_ candidate: Candidate) -> Bool {
+            authors.contains(candidate.author?.lowercased() ?? "")
+        }
+    }
+
+    static func pool(
         books: [AudiobookModel],
         collections: [CollectionModel],
         server: [AudiobookShelfAPI.Item],
-        excluding excluded: Set<String>,
-        atLeast: Int = 0,
-        limit: Int = shortlistSize
-    ) -> [Candidate] {
+        excluding excluded: Set<String>
+    ) -> Pool {
         let history = history(books)
         let started = books.filter(isStarted)
-        let authors = Set(history.compactMap { $0.author?.lowercased() })
         let titles = Set(started.compactMap { $0.title.map(normalizedTitle) })
-        let genres = Set(history.flatMap { $0.hardcover?.genres ?? [] }.map { $0.lowercased() })
         let startedIDs = Set(started.map(\.id))
         let series = seriesCollections(collections)
         let listenedSeries = Set(series.filter { $0.bookIDs.contains(where: startedIDs.contains) }.map { $0.name.lowercased() })
@@ -211,14 +230,41 @@ enum Recommender {
                 // An unknown place in a series counts as midway.
                 && (names.isEmpty || (candidate.position ?? 2) <= 1)
         }
-        func shared(_ candidate: Candidate) -> Int {
-            candidate.genres.filter { genres.contains($0.lowercased()) }.count
-        }
-        func ranked(_ candidates: [Candidate]) -> [Candidate] { candidates.shuffled().sorted { shared($0) > shared($1) } }
-        let byOthers = unstarted.filter { !authors.contains($0.author?.lowercased() ?? "") }
+        return Pool(
+            candidates: unstarted,
+            authors: Set(history.compactMap { $0.author?.lowercased() }),
+            genres: Set(history.flatMap { $0.hardcover?.genres ?? [] }.map { $0.lowercased() })
+        )
+    }
+
+    /// Best first, loosely: a large library has hundreds of books sharing a genre with the
+    /// history, so each gets a random nudge as big as two shared genres, and a book already
+    /// suggested this week falls behind. Asking again gives other books.
+    static func ranked(_ candidates: [Candidate], score: (Candidate) -> Double, shown: Set<String>) -> [Candidate] {
+        let scores = Dictionary(candidates.map { candidate in
+            (candidate.id, score(candidate) + Double.random(in: 0..<2) - (shown.contains(candidate.id) ? 3 : 0))
+        }) { first, _ in first }
+        return candidates.sorted { scores[$0.id] ?? 0 > scores[$1.id] ?? 0 }
+    }
+
+    /// Unstarted books by none of the history's authors, those sharing its genres first. Fewer
+    /// than `atLeast` and the history's authors are let back in, after the others.
+    static func differentShortlist(
+        books: [AudiobookModel],
+        collections: [CollectionModel],
+        server: [AudiobookShelfAPI.Item],
+        excluding excluded: Set<String>,
+        shown: Set<String> = [],
+        atLeast: Int = 0,
+        limit: Int = shortlistSize
+    ) -> [Candidate] {
+        let pool = pool(books: books, collections: collections, server: server, excluding: excluded)
+        let score = { (candidate: Candidate) in Double(pool.shared(candidate)) }
+        let byOthers = pool.candidates.filter { !pool.byHistoryAuthor($0) }
         let shortlist = byOthers.count >= atLeast
-            ? ranked(byOthers)
-            : ranked(byOthers) + ranked(unstarted.filter { authors.contains($0.author?.lowercased() ?? "") })
+            ? ranked(byOthers, score: score, shown: shown)
+            : ranked(byOthers, score: score, shown: shown)
+                + ranked(pool.candidates.filter(pool.byHistoryAuthor), score: score, shown: shown)
         return Array(shortlist.prefix(limit))
     }
 }

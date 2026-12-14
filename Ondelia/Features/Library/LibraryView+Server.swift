@@ -125,7 +125,7 @@ extension LibraryView {
         }
     }
 
-    /// Design 16d: the persona's card under Continue Reading.
+    /// Design 16d: the Librarian's card under Continue Reading.
     @ViewBuilder
     var libraireCard: some View {
         if offersRecommendations {

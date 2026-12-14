@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The persona's mark (design 16): a lit sphere in the accent colour that breathes, faster
+/// The Librarian's mark (design 16): a lit sphere in the accent colour that breathes, faster
 /// while it thinks.
 struct LibraireOrb: View {
     var size: CGFloat = 30
@@ -138,7 +138,7 @@ enum Libraire {
         text.replacingOccurrences(of: #"[*_]{1,2}([^*_]+)[*_]{1,2}"#, with: "$1", options: .regularExpression)
     }
 
-    /// The persona's line, cut at a sentence end when the model runs on past its 25 words.
+    /// The Librarian's line, cut at a sentence end when the model runs on past its 25 words.
     static func headline(_ text: String) -> String {
         let line = plain(text)
         guard line.count > 180 else { return line }

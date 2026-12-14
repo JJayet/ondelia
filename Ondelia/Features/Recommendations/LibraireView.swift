@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The persona's screen, pushed from the Library (design 16a/16e): one sentence, one book in
+/// The Librarian's screen, pushed from the Library (design 16a/16e): one sentence, one book in
 /// evidence and two beside it, and chips to answer with. No keyboard: each chip reshapes the
 /// picks, and "Not This One" turns the book in evidence down for good.
 struct LibraireView: View {
@@ -8,10 +8,9 @@ struct LibraireView: View {
     let collections: [CollectionModel]
     let server: [AudiobookShelfAPI.Item]
 
-    @AppStorage(Recommender.Persona.key) private var persona: Recommender.Persona = .ondine
     @State private var mood: Recommender.Mood = .base
     /// A suggested answer the listener tapped, in place of a mood.
-    @State private var ask: String?
+    @State private var ask: Recommender.Suggestion?
     @State private var reply: Recommender.Reply?
     @State private var hero = 0
     @State private var busy = false
@@ -38,10 +37,18 @@ struct LibraireView: View {
                         description: Text(failure)
                     )
                 } else if let heroPick {
-                    LibraireHeroCard(pick: heroPick) { Libraire.play(heroPick.candidate, router: playerRouter) }
-                        .padding(.top, 16)
-                        .opacity(busy ? 0.35 : 1)
-                    others.padding(.top, 12).opacity(busy ? 0.35 : 1)
+                    VStack(spacing: 12) {
+                        LibraireHeroCard(pick: heroPick) { Libraire.play(heroPick.candidate, router: playerRouter) }
+                        others
+                    }
+                    .padding(.top, 16)
+                    .opacity(busy ? 0.4 : 1)
+                    .blur(radius: busy ? 3 : 0)
+                    .scaleEffect(busy ? 0.985 : 1)
+                    .libraireShimmer(active: busy)
+                    .allowsHitTesting(!busy)
+                } else if busy {
+                    LibraireSkeleton().padding(.top, 16).transition(.opacity)
                 }
             }
             .padding(.horizontal, 16)
@@ -59,7 +66,7 @@ struct LibraireView: View {
         .toolbar(.hidden, for: .tabBar)
         .toolbar { toolbar }
         .sheet(isPresented: $showsThread) { LibraireThreadView() }
-        .task(id: persona) { await load(.base) }
+        .task { await load(.base) }
     }
 
     private static let ground = Color(red: 0.027, green: 0.031, blue: 0.039)
@@ -73,8 +80,8 @@ struct LibraireView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 LibraireOrb(busy: busy)
-                Text(persona.name).font(.system(size: 13, weight: .semibold))
-                if let answered = ask ?? (mood == .base ? nil : mood.label) {
+                Text(Recommender.Librarian.name).font(.system(size: 13, weight: .semibold))
+                if let answered = ask?.label ?? (mood == .base ? nil : mood.label) {
                     Text(String(format: NSLocalizedString("you · %@", comment: "Recommendations: the chip the listener answered with"), answered))
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(.secondary)
@@ -85,7 +92,9 @@ struct LibraireView: View {
                 }
             }
             .frame(minHeight: 30)
-            Text(busy ? String(format: NSLocalizedString("%@ is looking…", comment: "Recommendations: the persona's name, picking"), persona.name) : Libraire.headline(reply?.intro ?? ""))
+            Group {
+                if busy { LibraireThinkingLine() } else { Text(Libraire.headline(reply?.intro ?? "")) }
+            }
                 .font(.system(size: 26, weight: .semibold))
                 .tracking(-0.8)
                 .lineSpacing(-2)
@@ -128,7 +137,7 @@ struct LibraireView: View {
                 }
                 if let suggestions = reply?.suggestions, !suggestions.isEmpty {
                     ForEach(suggestions, id: \.self) { suggestion in
-                        LibraireChip(label: suggestion, pressed: ask == suggestion) {
+                        LibraireChip(label: suggestion.label, pressed: ask == suggestion) {
                             answer(.base, ask: ask == suggestion ? nil : suggestion)
                         }
                     }
@@ -162,19 +171,6 @@ struct LibraireView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Picker(NSLocalizedString("Personality", comment: "Recommendations: who speaks, a menu"), selection: $persona) {
-                    ForEach(Recommender.Persona.allCases) { option in
-                        Text(option.name).tag(option)
-                    }
-                }
-                Text(persona.summary)
-            } label: {
-                Image(systemName: "theatermasks")
-            }
-            .accessibilityLabel(NSLocalizedString("Personality", comment: "Recommendations: who speaks, a menu"))
-        }
-        ToolbarItem(placement: .topBarTrailing) {
             Button { showsThread = true } label: {
                 Label(NSLocalizedString("What We Said", comment: "Recommendations: the thread of this week"), systemImage: "clock.arrow.circlepath")
                     .labelStyle(.titleAndIcon)
@@ -183,7 +179,7 @@ struct LibraireView: View {
         }
     }
 
-    private func answer(_ next: Recommender.Mood, ask asked: String? = nil) {
+    private func answer(_ next: Recommender.Mood, ask asked: Recommender.Suggestion? = nil) {
         withHapticFeedback {}
         Task { await load(next, ask: asked) }
     }
@@ -201,20 +197,20 @@ struct LibraireView: View {
         }
     }
 
-    private func load(_ next: Recommender.Mood, ask asked: String? = nil) async {
-        busy = true
+    private func load(_ next: Recommender.Mood, ask asked: Recommender.Suggestion? = nil) async {
+        withAnimation(.easeInOut(duration: 0.3)) { busy = true }
         note = nil
-        defer { busy = false }
+        defer { withAnimation(.easeInOut(duration: 0.3)) { busy = false } }
         do {
             let result = try await Recommender.recommend(
                 books: books,
                 collections: collections,
                 server: server,
-                persona: persona,
                 mood: next,
                 ask: asked,
                 earlier: exchanges,
-                rejected: Set(thread.rejected)
+                rejected: Set(thread.rejected),
+                shown: Set(thread.entries.flatMap { $0.books.map(\.id) })
             )
             guard !Task.isCancelled else { return }
             let nothing = NSLocalizedString("Nothing stood out this time. Try again.", comment: "Recommendations: the model picked nothing usable")
@@ -230,9 +226,9 @@ struct LibraireView: View {
                 failure = nil
                 reply = result
             }
-            let answered = asked ?? (next == .base ? nil : next.label)
+            let answered = asked?.label ?? (next == .base ? nil : next.label)
             if let answered { exchanges.append(Recommender.Exchange(request: answered, reply: result.intro)) }
-            thread.record(speaker: persona.name, reply: answered, line: Libraire.headline(result.intro), picks: result.picks)
+            thread.record(speaker: Recommender.Librarian.name, reply: answered, line: Libraire.headline(result.intro), picks: result.picks)
         } catch {
             failure = error.localizedDescription
         }

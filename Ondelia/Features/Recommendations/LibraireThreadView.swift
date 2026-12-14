@@ -1,9 +1,8 @@
 import SwiftUI
 
 /// "What We Said" (design 16b/16f): the week's thread, dated, as a timeline. No bubbles: the
-/// persona's lines read as a chronicle, the listener's answers as small capsules.
+/// Librarian's lines read as a chronicle, the listener's answers as small capsules.
 struct LibraireThreadView: View {
-    @AppStorage(Recommender.Persona.key) private var persona: Recommender.Persona = .ondine
     @Environment(\.dismiss) private var dismiss
 
     private let thread = LibraireThread.shared
@@ -33,7 +32,7 @@ struct LibraireThreadView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(NSLocalizedString("What We Said", comment: "Recommendations: the thread of this week"))
                     .font(.system(size: 22, weight: .bold))
-                Text(String(format: NSLocalizedString("%@ · this week", comment: "Recommendations thread: the persona's name"), persona.name))
+                Text(String(format: NSLocalizedString("%@ · this week", comment: "Recommendations thread: the Librarian's name"), Recommender.Librarian.name))
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
             }

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// What the persona said this week and what the listener answered (design 16b), the books it
+/// What the Librarian said this week and what the listener answered (design 16b), the books it
 /// turned down, and a book just finished (16c). The Libraire screen, its thread sheet and the
 /// Library card read it back.
 ///

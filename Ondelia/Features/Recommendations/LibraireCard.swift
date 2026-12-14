@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// The persona's card in the Library, under Continue Reading (design 16d). The Library shows
-/// it only when there would be picks; a tap opens the persona's screen.
+/// The Librarian's card in the Library, under Continue Reading (design 16d). The Library shows
+/// it only when there would be picks; a tap opens the Librarian's screen.
 struct LibraireCard: View {
     /// The book in progress, to say "after it".
     let resumeTitle: String?
     let action: () -> Void
 
-    @AppStorage(Recommender.Persona.key) private var persona: Recommender.Persona = .ondine
     private let thread = LibraireThread.shared
 
     var body: some View {
@@ -16,7 +15,7 @@ struct LibraireCard: View {
             HStack(spacing: 14) {
                 LibraireOrb(size: 34)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(persona.name.uppercased())
+                    Text(Recommender.Librarian.name.uppercased())
                         .font(.system(size: 10.5, weight: .semibold))
                         .tracking(1.4)
                         .foregroundStyle(.tint)

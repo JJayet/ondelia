@@ -5,7 +5,6 @@ import SwiftUI
 struct LibraireFinishView: View {
     let book: AudiobookModel
 
-    @AppStorage(Recommender.Persona.key) private var persona: Recommender.Persona = .ondine
     @State private var directions: [Recommender.Pick] = []
     @State private var line: String?
     @State private var thinking = true
@@ -31,7 +30,7 @@ struct LibraireFinishView: View {
                 stats.padding(.top, 22)
                 HStack(spacing: 10) {
                     LibraireOrb(busy: thinking)
-                    Text(persona.name).font(.system(size: 13, weight: .semibold))
+                    Text(Recommender.Librarian.name).font(.system(size: 13, weight: .semibold))
                 }
                 .padding(.top, 28)
                 Text(line ?? Self.plainLine)
@@ -123,14 +122,13 @@ struct LibraireFinishView: View {
             books: manager.audiobooks,
             collections: manager.collections,
             server: AudiobookShelfCatalog.shared.unjoined(linked: AudiobookShelfService.shared.libraryBooks),
-            persona: persona,
             rejected: Set(LibraireThread.shared.rejected)
         )
         directions = picks
-        let spoken = await Recommender.finishLine(for: book, directions: picks, persona: persona)
+        let spoken = await Recommender.finishLine(for: book, directions: picks)
         withAnimation { line = spoken; thinking = false }
         if !picks.isEmpty {
-            LibraireThread.shared.record(speaker: persona.name, reply: nil, line: spoken ?? Self.plainLine, picks: picks)
+            LibraireThread.shared.record(speaker: Recommender.Librarian.name, reply: nil, line: spoken ?? Self.plainLine, picks: picks)
         }
     }
 }

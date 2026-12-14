@@ -129,12 +129,12 @@ struct RecommenderTests {
         let finished = book("Leviathan Wakes", author: "James S. A. Corey", finished: true)
         let server = try (1...5).map { try item("\($0)", "Book \($0)", author: "Author \($0)") }
 
-        let reply = try await Recommender.recommend(books: [finished], collections: [], server: server, persona: .tom, useModel: false)
+        let reply = try await Recommender.recommend(books: [finished], collections: [], server: server, useModel: false)
         let picks = reply.picks
 
         #expect(picks.count == 3)
         #expect(Set(picks.map(\.id)).count == 3)
-        #expect(reply.intro == Recommender.Persona.tom.greeting)
+        #expect(reply.intro == Recommender.Librarian.greeting)
     }
 
     @Test("A book both in the Library and on the server is one pick, not two")
@@ -143,9 +143,27 @@ struct RecommenderTests {
         let local = book("All Systems Red", author: "Martha Wells")
         let server = try [item("1", "All Systems Red", author: "Martha Wells"), item("2", "Dune", author: "Frank Herbert")]
 
-        let reply = try await Recommender.recommend(books: [finished, local], collections: [], server: server, persona: .tom, useModel: false)
+        let reply = try await Recommender.recommend(books: [finished, local], collections: [], server: server, useModel: false)
 
         #expect(reply.picks.map(\.candidate.title).sorted() == ["All Systems Red", "Dune"])
+    }
+
+    @Test("An answer the model suggested searches the whole library for its keywords")
+    func askFindsKeywords() throws {
+        let listened = book("He Who Fights with Monsters", author: "Shirtaloon", at: 9_000)
+        let json = { (id: String, title: String, genres: String, blurb: String) in
+            #"{"id":"\#(id)","media":{"metadata":{"title":"\#(title)","authorName":"A\#(id)","genres":[\#(genres)],"description":"\#(blurb)"}}}"#
+        }
+        let server = try [
+            json("1", "Legends & Lattes", #""Fantasy","Cozy""#, "An orc opens a coffee shop."),
+            json("2", "Grim War", #""Fantasy""#, "A dark and bloody siege."),
+            json("3", "Beware of Chicken", #""LitRPG""#, "A cosy cultivation story on a farm."),
+        ].map { try JSONDecoder().decode(AudiobookShelfAPI.Item.self, from: Data($0.utf8)) }
+        let ask = Recommender.Suggestion(label: "Plus douillet", keywords: ["cozy", "Cosy", "wholesome"])
+
+        let shortlist = Recommender.shortlist(for: .base, ask: ask, books: [listened], collections: [], server: server, excluding: [], atLeast: 1)
+
+        #expect(Set(shortlist.map(\.id)) == ["1", "3"])
     }
 
     @Test("A turned-down book is never picked again")
@@ -154,7 +172,7 @@ struct RecommenderTests {
         let server = try (1...5).map { try item("\($0)", "Book \($0)", author: "Author \($0)") }
 
         let reply = try await Recommender.recommend(
-            books: [finished], collections: [], server: server, persona: .plume, rejected: ["1", "2"], useModel: false
+            books: [finished], collections: [], server: server, rejected: ["1", "2"], useModel: false
         )
 
         #expect(Set(reply.picks.map(\.id)) == ["3", "4", "5"])
@@ -208,17 +226,17 @@ struct RecommenderTests {
         ))
         let long = try item("8", "Dune", author: "Frank Herbert")
 
-        let picks = Recommender.directions(books: [first, second], collections: [series], server: [long, breather], persona: .ondine)
+        let picks = Recommender.directions(books: [first, second], collections: [series], server: [long, breather])
 
         #expect(picks.map(\.candidate.title) == ["Golden Son", "Dune", "A Short One"])
     }
 
-    @Test("The prompt carries the persona's conversation, cut to the last turns")
+    @Test("The prompt carries the conversation, cut to the last turns")
     func conversationPrompt() throws {
         let played = AudiobookModel(title: "Leviathan Wakes", author: "James S. A. Corey", duration: 4000, currentPosition: 1000)
         let candidate = Recommender.Candidate(try item("1", "Dune", author: "Frank Herbert"))
         let earlier = (1...5).map { Recommender.Exchange(request: "ask \($0)", reply: "answer \($0)") }
-        let conversation = Recommender.Conversation(persona: .ondine, mood: .darker, already: [], earlier: earlier)
+        let conversation = Recommender.Conversation(mood: .darker, already: [], earlier: earlier)
 
         let prompt = Recommender.prompt(history: [played], shortlist: [candidate], conversation: conversation)
 

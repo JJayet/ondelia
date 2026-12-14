@@ -8,7 +8,6 @@ extension Recommender {
         books: [AudiobookModel],
         collections: [CollectionModel],
         server: [AudiobookShelfAPI.Item],
-        persona: Persona,
         rejected: Set<String> = []
     ) -> [Pick] {
         var picks: [Pick] = []
@@ -24,7 +23,7 @@ extension Recommender {
         if let breather { taken.insert(breather.id) }
         if let same = differentShortlist(books: books, collections: collections, server: server, excluding: taken, atLeast: 1).first {
             let tag = NSLocalizedString("Same Spirit", comment: "Recommendations, after a book: a book alike, by someone else")
-            picks.append(Pick(kind: .different, candidate: same, tag: tag, reason: statedReason(same, history: history, persona: persona)))
+            picks.append(Pick(kind: .different, candidate: same, tag: tag, reason: statedReason(same, history: history)))
         }
         if let breather {
             picks.append(Pick(
@@ -37,11 +36,11 @@ extension Recommender {
         return picks
     }
 
-    /// The persona's line over the directions; nil without the model, or when it fails.
-    static func finishLine(for book: AudiobookModel, directions: [Pick], persona: Persona) async -> String? {
+    /// The Librarian's line over the directions; nil without the model, or when it fails.
+    static func finishLine(for book: AudiobookModel, directions: [Pick]) async -> String? {
         guard isModelAvailable, !directions.isEmpty else { return nil }
         let session = LanguageModelSession(instructions: """
-            \(persona.voice)
+            \(Librarian.voice)
 
             The listener just finished an audiobook. In one sentence of at most 25 words, tell \
             them briefly what you make of it and invite them to choose among the directions \

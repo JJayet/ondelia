@@ -49,20 +49,26 @@ extension Recommender {
 
     /// The books a mood picks from: away from the listener's habits, except `sameWorld`, which
     /// stays in them; `shorter` keeps what fits an evening or two, `surprise` the least alike.
+    /// An answer the model suggested searches the whole library for its keywords instead.
     static func shortlist(
         for mood: Mood,
+        ask: Suggestion? = nil,
         books: [AudiobookModel],
         collections: [CollectionModel],
         server: [AudiobookShelfAPI.Item],
         excluding excluded: Set<String>,
+        shown: Set<String> = [],
         atLeast: Int
     ) -> [Candidate] {
+        if let ask, !ask.keywords.isEmpty {
+            return askShortlist(ask, books: books, collections: collections, server: server, excluding: excluded, shown: shown, atLeast: atLeast)
+        }
         func all() -> [Candidate] {
-            differentShortlist(books: books, collections: collections, server: server, excluding: excluded, atLeast: atLeast, limit: .max)
+            differentShortlist(books: books, collections: collections, server: server, excluding: excluded, shown: shown, atLeast: atLeast, limit: .max)
         }
         switch mood {
         case .base, .darker:
-            return differentShortlist(books: books, collections: collections, server: server, excluding: excluded, atLeast: atLeast)
+            return differentShortlist(books: books, collections: collections, server: server, excluding: excluded, shown: shown, atLeast: atLeast)
         case .shorter:
             let short = all().filter { ($0.duration ?? .infinity) <= Mood.shortLimit }
             let list = short.count >= atLeast ? short : all().sorted { ($0.duration ?? .infinity) < ($1.duration ?? .infinity) }
@@ -73,6 +79,36 @@ extension Recommender {
         case .sameWorld:
             return sameWorldShortlist(books: books, collections: collections, server: server, excluding: excluded)
         }
+    }
+
+    /// Books whose genres, title, series or blurb hold the answer's keywords, the most matched
+    /// first, with the history's genres as a tie-break: "cosier" finds cosy LitRPG for a LitRPG
+    /// listener. The listener's own authors are welcome here. Too few, and the usual picks follow.
+    static func askShortlist(
+        _ ask: Suggestion,
+        books: [AudiobookModel],
+        collections: [CollectionModel],
+        server: [AudiobookShelfAPI.Item],
+        excluding excluded: Set<String>,
+        shown: Set<String>,
+        atLeast: Int
+    ) -> [Candidate] {
+        let pool = pool(books: books, collections: collections, server: server, excluding: excluded)
+        let keywords = Set(ask.keywords.map(folded).filter { $0.count > 2 })
+        func hits(_ candidate: Candidate) -> Int {
+            let text = folded(([candidate.title, candidate.series ?? "", candidate.blurb] + candidate.genres).joined(separator: " "))
+            return keywords.filter(text.contains).count
+        }
+        let matching = pool.candidates.filter { hits($0) > 0 }
+        let found = ranked(matching, score: { Double(hits($0) * 3 + pool.shared($0)) }, shown: shown)
+        guard found.count < atLeast else { return Array(found.prefix(shortlistSize)) }
+        let taken = excluded.union(found.map(\.id))
+        let rest = differentShortlist(books: books, collections: collections, server: server, excluding: taken, shown: shown, atLeast: atLeast)
+        return Array((found + rest).prefix(shortlistSize))
+    }
+
+    private static func folded(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
     /// Unstarted books by the history's authors or in its series, earliest volume first.

@@ -4,7 +4,7 @@ import FoundationModels
 extension Recommender {
     /// The listener's language, named in English for the model.
     static var language: String {
-        // The app's display language, so the persona speaks the language of the screen around it.
+        // The app's display language, so the Librarian speaks the language of the screen around it.
         let code = Bundle.main.preferredLocalizations.first.map { Locale(identifier: $0).language.languageCode?.identifier ?? $0 } ?? "en"
         return Locale(identifier: "en").localizedString(forLanguageCode: code) ?? "English"
     }
@@ -19,7 +19,7 @@ extension Recommender {
     /// model's context however long the listener talks.
     static func modelReply(_ conversation: Conversation, history: [AudiobookModel], shortlist: [Candidate]) async throws -> GeneratedPicks {
         let session = LanguageModelSession(instructions: """
-            \(conversation.persona.voice)
+            \(Librarian.voice)
 
             You suggest audiobooks to a listener, as a change from what they usually play. Only \
             pick from the numbered candidates. Each reason is one short sentence, in your voice, \
@@ -80,8 +80,16 @@ struct GeneratedPicks {
     var picks: [GeneratedPick]
     @Guide(description: "One sentence of at most 25 words, in your voice, to the listener: what you make of their listening, or your answer to what they asked")
     var intro: String
-    @Guide(description: "Three short answers the listener could tap to steer your next picks, two or three words each, about mood or tone and never about length, such as Cozier, Funnier, More hopeful", .count(3))
-    var replies: [String]
+    @Guide(description: "Three short answers the listener could tap to steer your next picks, about mood, tone or theme and never about length", .count(3))
+    var replies: [GeneratedReply]
+}
+
+@Generable
+struct GeneratedReply {
+    @Guide(description: "Two or three words the listener would say, such as Cozier, Funnier, More hopeful")
+    var label: String
+    @Guide(description: "Five to eight single words or short phrases that find such books in genres and blurbs, in English and in the listener's language, such as cozy, cosy, wholesome, slice of life, feel-good")
+    var keywords: [String]
 }
 
 @Generable
