@@ -57,6 +57,17 @@ extension GlobalAudioManager {
         skip(to: target, over: run.spans, from: now)
     }
 
+    /// A scan just saved credits for `audiobookID`. If playback ran into them a moment before
+    /// they were known, it steps over them now, as it would have.
+    func creditsDetected(in audiobookID: UUID) {
+        guard currentAudiobook?.id == audiobookID, playbackState == .playing,
+              CreditsSkipMode.current == .automatic else { return }
+        let now = getCurrentTime()
+        guard let span = creditsSpans.span(at: now), !heldCredits.contains(span.id),
+              now - span.start <= CreditsSkip.lateEntry else { return }
+        skipCreditsAtPlayhead()
+    }
+
     private func skip(to target: TimeInterval, over spans: [CreditsSpan], from origin: TimeInterval) {
         guard target > origin else { return }
         heldCredits.subtract(spans.map(\.id))

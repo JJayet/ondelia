@@ -37,7 +37,7 @@ enum CreditsClassifier {
     /// A chapter whose speech is at least this much credits is credits from end to end.
     static let wholeChapterShare = 0.7
     /// Spans at or above this are sure enough to skip; below, they are only suggestions.
-    static let confident = 0.8
+    static let confident = CreditsSpan.sureConfidence
     /// Silence this long ends a sentence, whatever the punctuation says.
     static let sentenceGap: TimeInterval = 1.5
 

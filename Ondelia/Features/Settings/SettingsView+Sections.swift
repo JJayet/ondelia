@@ -178,6 +178,17 @@ extension SettingsView {
                 .pickerStyle(.menu)
             }
 
+            if creditsMode != .off {
+                SettingsDivider()
+
+                // On: an audiobook is listened through for its credits when it is imported or
+                // first played, on this device. Off: only the chapters the listener marks.
+                SettingsRow(title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits")) {
+                    Toggle("", isOn: $detectsCredits)
+                        .labelsHidden()
+                }
+            }
+
             SettingsDivider()
 
             // On by default. Off keeps a brushed lock screen bar from moving the book.

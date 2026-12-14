@@ -17,6 +17,7 @@ struct SettingsView: View {
     @AppStorage(GlobalAudioManager.remoteScrubbingKey) var remoteScrubbing = true
     @AppStorage(GlobalAudioManager.scrubsBookKey) var scrubsBook = false
     @AppStorage(CreditsSkipMode.key) var creditsMode = CreditsSkipMode.fallback
+    @AppStorage(CreditsDetector.enabledKey) var detectsCredits = true
     @State var showingGoalEditor = false
     @State var tempGoal: Double = 0
     @State var showResetStatsConfirm = false

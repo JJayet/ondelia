@@ -55,6 +55,7 @@ extension AudiobookManager {
             }
             self.audiobooks = valid
             self.isLoadingLibrary = false
+            CreditsDetector.shared.detectRecentImports(in: valid)
             AudiobookShelfService.shared.linksDidChange()
             AudiobookShelfService.shared.backfillItemServers()
             AudiobookShelfHidden.shared.reload()

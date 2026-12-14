@@ -146,6 +146,9 @@ final class GlobalAudioManager {
         }
         heldCredits = []
         player = newPlayer
+        // An audiobook played for the first time: its opening credits are found within a second
+        // or two, the rest while it plays.
+        CreditsDetector.shared.detect(audiobook, near: audiobook.currentPosition)
 
         // A chapter or bookmark chosen while this book was still loading wins over the saved
         // position: it is the newer request of the two.

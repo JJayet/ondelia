@@ -212,3 +212,24 @@ struct CreditsCandidatesTests {
         #expect(CreditsCandidates.kind(ofTitle: "Credits") == nil)
     }
 }
+
+@Suite("Credits detector")
+struct CreditsDetectorTests {
+    @Test("The stretches ahead of the playhead are heard first, then the ones behind")
+    func order() {
+        let windows: [Range<TimeInterval>] = [0..<120, 1000..<1060, 3820..<4000]
+        #expect(CreditsDetector.ordered(windows, from: 0) == windows)
+        #expect(CreditsDetector.ordered(windows, from: 1030) == [1000..<1060, 3820..<4000, 0..<120])
+        #expect(CreditsDetector.ordered(windows, from: 2000) == [3820..<4000, 0..<120, 1000..<1060])
+    }
+
+    @Test("Playback acts on the listener's marks and on sure detections only")
+    func sureness() {
+        let mark = CreditsSpan(id: UUID(), start: 0, end: 10, kind: .opening)
+        let sure = CreditsSpan(id: UUID(), start: 0, end: 10, kind: .opening, source: .detected, confidence: 0.9)
+        let unsure = CreditsSpan(id: UUID(), start: 0, end: 10, kind: .opening, source: .detected, confidence: 0.5)
+        #expect(mark.isSure)
+        #expect(sure.isSure)
+        #expect(!unsure.isSure)
+    }
+}

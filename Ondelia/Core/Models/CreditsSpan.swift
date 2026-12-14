@@ -29,6 +29,13 @@ struct CreditsSpan: Identifiable, Equatable, Sendable {
 
     func contains(_ time: TimeInterval) -> Bool { time >= start && time < end }
 
+    /// A detected span at or above this is sure enough to skip and to show; below, it is only
+    /// a suggestion for the listener to confirm.
+    static let sureConfidence = 0.8
+
+    /// Whether playback may act on the span: the listener's own, or a detection sure of itself.
+    var isSure: Bool { source == .listener || confidence >= Self.sureConfidence }
+
     /// How far a span may start after, or end before, a chapter's own bounds and still be the
     /// whole chapter: chapter marks and detected spans rarely agree to the frame.
     static let boundsSlack: TimeInterval = 1

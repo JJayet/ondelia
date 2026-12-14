@@ -43,6 +43,10 @@ enum CreditsSkip {
     /// already well inside them, is the listener choosing to hear them. `held` are the spans
     /// to leave alone: ones the listener seeked into, or went back to after a skip.
     /// - Parameter spans: the audiobook's spans, dismissed ones excluded, in start order.
+    /// A span found while playback is already this far into it is still skipped: the scan of an
+    /// audiobook played for the first time can land a moment after its opening credits start.
+    static let lateEntry: TimeInterval = 30
+
     static func decision(
         from previous: TimeInterval,
         to current: TimeInterval,

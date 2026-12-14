@@ -14,10 +14,6 @@ final class CreditsSpike {
     static let shared = CreditsSpike()
 
     private static let reportKey = "debug.creditsSpike.report"
-    /// Generous on purpose: the spike is here to find out what a sensible cap is. The first run
-    /// on a phone recognised 80 times faster than real time, so this is about two minutes of work.
-    private static let cap: TimeInterval = 3 * 60 * 60
-
     private(set) var isRunning = false
     /// Kept across launches, so a run that ended with the screen off can still be read.
     private(set) var report = UserDefaults.standard.string(forKey: CreditsSpike.reportKey) ?? ""
@@ -56,7 +52,7 @@ final class CreditsSpike {
             CreditsCandidates.Chapter(title: $0.title ?? "", range: $0.startTime..<max($0.endTime, $0.startTime))
         }
         let duration = last.end
-        let windows = CreditsCandidates.windows(chapters: chapters, duration: duration, cap: Self.cap)
+        let windows = CreditsCandidates.windows(chapters: chapters, duration: duration, cap: CreditsDetector.cap)
         let language = TranscriptionRequest.storedLanguage(for: audiobook.id)
         let resolved = await SpeechTranscriptionManager.resolvedLocale(for: first.url, preferred: language)
         guard let locale = resolved else {
@@ -94,7 +90,7 @@ final class CreditsSpike {
             let begun = Date()
             let stateBefore = Self.appState
             do {
-                let words = try await recognise(window, in: tracks, locale: locale)
+                let words = try await CreditsDetector.recognise(window, in: tracks, locale: locale)
                 let wall = Date().timeIntervalSince(begun)
                 let length = window.upperBound - window.lowerBound
                 audioTotal += length
@@ -138,30 +134,6 @@ final class CreditsSpike {
             : "unknown"
         let speed = Self.decimal(audioTotal / max(wallTotal, 0.01))
         note("Total: \(Self.clock(audioTotal)) of audio in \(Self.clock(wallTotal)) (\(speed)×), battery \(battery)")
-    }
-
-    /// The words of one window on the audiobook's timeline, across every file it spans.
-    private func recognise(
-        _ window: Range<TimeInterval>,
-        in tracks: [AudiobookTrack],
-        locale: Locale
-    ) async throws -> [CreditsClassifier.Word] {
-        var words: [CreditsClassifier.Word] = []
-        for track in tracks where track.end > window.lowerBound && track.start < window.upperBound {
-            let start = max(window.lowerBound, track.start) - track.start
-            let end = min(window.upperBound, track.end) - track.start
-            guard end > start else { continue }
-            let segments = try await SpeechTranscriptionManager.recogniseForDetection(
-                url: track.url,
-                start: start,
-                end: end,
-                locale: locale
-            )
-            words += segments.map {
-                CreditsClassifier.Word(text: $0.text, start: $0.start + track.start, end: $0.end + track.start)
-            }
-        }
-        return words
     }
 
     private static var appState: String {

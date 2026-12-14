@@ -6611,6 +6611,17 @@
           }
         }
       }
+    },
+    "Detect credits" : {
+      "comment" : "Find an audiobook's opening and closing credits",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détecter les génériques"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

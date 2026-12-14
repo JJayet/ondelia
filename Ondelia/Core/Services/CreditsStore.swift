@@ -14,6 +14,8 @@ final class CreditsStore {
     /// `spans(for:)` would otherwise miss a chapter just marked, or one synced from elsewhere.
     private(set) var version = 0
     @ObservationIgnored private var cache: [UUID: [CreditsSpan]] = [:]
+    /// The audiobooks a scan has been through, read once and kept: every load asks.
+    @ObservationIgnored private var scanned: Set<UUID>?
 
     private var context: ModelContext? {
         SwiftDataController.shared.isLoaded ? SwiftDataController.shared.context : nil
@@ -21,12 +23,13 @@ final class CreditsStore {
 
     // MARK: - Reading
 
-    /// The audiobook's credits in start order, without the ones the listener dismissed.
+    /// The audiobook's credits in start order, without the ones the listener dismissed and
+    /// without detections too unsure to act on.
     func spans(for audiobookID: UUID) -> [CreditsSpan] {
         _ = version
         if let cached = cache[audiobookID] { return cached }
         guard context != nil else { return [] }
-        let spans = Self.values(of: records(for: audiobookID))
+        let spans = Self.values(of: records(for: audiobookID)).filter(\.isSure)
         cache[audiobookID] = spans
         return spans
     }
@@ -97,6 +100,57 @@ final class CreditsStore {
         didWrite(audiobookID)
     }
 
+    // MARK: - Detection
+
+    /// A scan heard `window` and found `spans` there. Its earlier findings in the window go;
+    /// what the listener marked or dismissed stays, and wins over anything found on top of it.
+    func replaceDetected(
+        in window: Range<TimeInterval>,
+        with spans: [CreditsSpan],
+        for audiobookID: UUID,
+        detectorVersion: Int
+    ) {
+        guard let context else { return }
+        var settled: [Range<TimeInterval>] = []
+        for record in records(for: audiobookID) where Self.overlaps(record, window) {
+            if record.source == CreditsSpan.Source.detected.rawValue, !record.isDismissed {
+                context.delete(record)
+            } else {
+                settled.append(record.start..<max(record.end, record.start))
+            }
+        }
+        for span in spans where !settled.contains(where: { $0.overlaps(span.range) }) {
+            context.insert(CreditsSpanModel(
+                audiobookID: audiobookID,
+                start: span.start,
+                end: span.end,
+                kind: span.kind,
+                source: .detected,
+                confidence: span.confidence,
+                detectorVersion: detectorVersion
+            ))
+        }
+        didWrite(audiobookID)
+    }
+
+    /// Whether a scan by this detector, or a later one, went through the whole audiobook, on
+    /// this device or on another one that synced it.
+    func isScanned(_ audiobookID: UUID, detectorVersion: Int) -> Bool {
+        if let scanned { return scanned.contains(audiobookID) }
+        guard let context else { return false }
+        let records = (try? context.fetch(FetchDescriptor<CreditsScanModel>())) ?? []
+        let known = Set(records.filter { $0.detectorVersion >= detectorVersion }.map(\.audiobookID))
+        scanned = known
+        return known.contains(audiobookID)
+    }
+
+    func recordScan(of audiobookID: UUID, detectorVersion: Int, language: String?) {
+        guard let context else { return }
+        context.insert(CreditsScanModel(audiobookID: audiobookID, detectorVersion: detectorVersion, language: language))
+        SwiftDataController.shared.save()
+        scanned?.insert(audiobookID)
+    }
+
     /// Everything kept about an audiobook's credits, for when it leaves the Library. Saving is
     /// the caller's.
     func deleteAll(for audiobookID: UUID) {
@@ -106,6 +160,7 @@ final class CreditsStore {
             FetchDescriptor<CreditsScanModel>(predicate: #Predicate { $0.audiobookID == audiobookID })
         )
         for scan in scans ?? [] { context.delete(scan) }
+        scanned?.remove(audiobookID)
         cache[audiobookID] = nil
         version += 1
     }
@@ -127,6 +182,7 @@ final class CreditsStore {
     /// Records changed underneath: another device's edits arrived through iCloud.
     func reload() {
         cache.removeAll()
+        scanned = nil
         version += 1
     }
 

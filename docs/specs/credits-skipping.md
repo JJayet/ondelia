@@ -60,8 +60,18 @@ playback tick (`AudiobookPlayer.onTick`).
    credits chapter but only its two ends, because a cast list read aloud sounds like narration.
    Hence: a chapter titled like credits is taken whole once its words agree (title and words,
    never the title alone).
+   Second run, with titles as corroboration: twelve spans, one per credits chapter, each on its
+   chapter's bounds, none on the in-story commercials. 69 minutes of audio in 54 seconds.
 3. **Detection**: a background lane in `SpeechTranscriptionManager` that the transcript view
    pre-empts; candidates; the classifier with transcript fixtures; scheduling; "Detect credits".
+   Built (`CreditsDetector`): one scan per audiobook, of every candidate stretch, starting at
+   the playhead; when the audiobook is imported (added in the last ten minutes) or first
+   played. Spans are saved stretch by stretch; a span found under the playhead in its first 30
+   seconds is skipped at once. A finished scan is recorded and synced; an interrupted one is
+   simply run again. Settings → Playback → "Detect credits" (on by default), and "Detect
+   credits" in an audiobook's menu to run it again. Detections below 0.8 are saved but neither
+   shown nor skipped until the review sheet exists. Not built yet: repetition as evidence,
+   more languages in the phrase list.
 4. **Polish**: a review sheet listing every span of an audiobook; a tip; the release notes.
 5. **Later**: the on-device language model as a second classifier; audio fingerprinting for
    repeated jingles; the Watch.
