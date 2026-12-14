@@ -1,0 +1,19 @@
+Ondelia/Resources/Localizable.xcstrings
+  s_575b4e774ff6ee::t_34fe974544b266 349,3206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7720d13aaff0f58aa2ab949c2f6002950455d577",
+  "prompts": {},
+  "sessions": {
+    "s_575b4e774ff6ee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8548e856-4e7d-4ea9-8226-828ab02f355b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
