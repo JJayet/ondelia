@@ -1,0 +1,131 @@
+Ondelia/Resources/Localizable.xcstrings
+  s_309d6b0b115ae6::t_962cd2fbdea146 201,541-551,2070-2102,3479-3480,3485,3490-3491,3496,4290-4291,4296,4301-4302,4307,4499-4509,4703-4713,6250-6260,6658
+Ondelia/App/IsoraApp.swift
+  s_2727b12ffc4923::t_9f2e08387827a2 43,115-119
+Ondelia/App/LibraryUnavailableView.swift
+  s_2727b12ffc4923::t_d904b9f1c2b3a8 1,4-10,13-23,25,27-30,32-41,45-66,70-80
+Ondelia/Core/Managers/AudiobookManager+ImportBatch.swift
+  s_db71c8523662e6::t_230e06cc805c1c 86
+Ondelia/Core/Managers/AudiobookManager+ImportFolder.swift
+  s_db71c8523662e6::t_9f5dbd571ca9c0 19-20,26
+Ondelia/Core/Managers/AudiobookManager+ImportSingleFile.swift
+  s_db71c8523662e6::t_d6ac6534a10443 67-73,167
+Ondelia/Core/Managers/AudiobookManager+Merge.swift
+  s_db71c8523662e6::t_e2a90328a26159 42-43,46-51,100-105,180-182
+Ondelia/Core/Managers/AudiobookManager.swift
+  s_db71c8523662e6::t_a681900bd02955 112-120,123-131,134-135,138-139,142
+Ondelia/Core/Managers/GlobalAudioManager+Playback.swift
+  s_2b7dabba41c684::t_e1c22dfaa97323 149
+Ondelia/Core/Managers/GlobalAudioManager.swift
+  s_2b7dabba41c684::t_2b31868468e429 98-99
+Ondelia/Core/Managers/ListenerState+Outbound.swift
+  s_2b7dabba41c684::t_0978768843c4a3 47-53
+Ondelia/Core/Models/SwiftData/SwiftDataController.swift
+  s_db71c8523662e6::t_6bc13f04c3b10d 86,88-90,92,95,99
+Ondelia/Core/Services/AudiobookShelfService+Progress.swift
+  s_2727b12ffc4923::t_b069ee3bed647f 37-43,59-63,72,88-95,110-112,135-142
+Ondelia/Core/Services/AudiobookShelfService+Sessions.swift
+  s_2727b12ffc4923::t_48bacc3336d6b8 59-66,69,73,75
+Ondelia/Core/Services/AudiobookShelfService.swift
+  s_2727b12ffc4923::t_2a8158aa09aef1 71-74
+Ondelia/Core/Services/FolderImporter.swift
+  s_db71c8523662e6::t_6fda06b6639626 47,49,65-67,74,81
+Ondelia/Core/Services/SpotlightIndex.swift
+  s_2727b12ffc4923::t_fa4d3d4e6d7bc3 13,18-42,88,102,106
+Ondelia/Core/Services/Watch/WatchSyncService+Progress.swift
+  s_fbdde1af3070a9::t_bf91b4b0d5d5ae 28
+Ondelia/Core/Services/Watch/WatchSyncService+Snapshot.swift
+  s_2727b12ffc4923::t_01d72ff15613bd 55-56,67
+Ondelia/Core/Services/Watch/WatchSyncService+Transfers.swift
+  s_fbdde1af3070a9::t_ee73de2c2d3165 137-152
+Ondelia/Core/Services/Watch/WatchSyncService.swift
+  s_fbdde1af3070a9::t_407d8882d7762d 116-117,119-120,123
+Ondelia/Features/Library/AudiobookGridItemView.swift
+  s_6314307510b3f9::t_03099a6209621e 11
+Ondelia/Features/Library/ContinueReadingCardView.swift
+  s_6314307510b3f9::t_d363eb61a38d62 28
+Ondelia/Features/Library/EnhancedAudiobookRowView.swift
+  s_6314307510b3f9::t_32a101dbab2a28 13
+Ondelia/Features/Library/LibraryView.swift
+  s_6314307510b3f9::t_a77ed184bb6f4c 84,86,88,200-204
+Ondelia/Features/Search/SearchFilter.swift
+  s_6314307510b3f9::t_796b45927881a9 10-11
+Ondelia/Resources/Info.plist
+  s_2727b12ffc4923::t_15d3a29fdf8cdd 45-49
+OndeliaTests/Core/Managers/AutoSleepTimerTests.swift
+  s_2b7dabba41c684::t_f15d7469103b68 55-72
+OndeliaTests/Core/Managers/ImportFolderTests.swift
+  s_db71c8523662e6::t_977dd7aac27df3 1-48
+OndeliaTests/Core/Managers/MergeAudiobooksTests.swift
+  s_db71c8523662e6::t_6b38df014cae4a 157-184
+OndeliaTests/Core/Services/AudiobookShelfProgressTests.swift
+  s_2727b12ffc4923::t_f2dbbf2e9260d3 1-14
+OndeliaTests/Core/Services/FolderImportStyleTests.swift
+  s_db71c8523662e6::t_65c94d69ec86ac 41-64
+OndeliaTests/Core/Services/SpotlightIndexTests.swift
+  s_2727b12ffc4923::t_734820ef5de3e2 36-49
+OndeliaTests/Core/Services/Watch/WatchSyncServiceTests.swift
+  s_fbdde1af3070a9::t_0eb8111ad71877 80-104
+OndeliaTests/Features/Search/SearchFilterTests.swift
+  s_6314307510b3f9::t_c12bef8f46d8ee 1-21
+"OndeliaWatch Watch App/Info.plist"
+  s_2727b12ffc4923::t_7e80d2d19df2fd 5-9
+"OndeliaWatch Watch App/Sync/PhoneSyncService.swift"
+  s_fbdde1af3070a9::t_d29011c4906718 42,47,51,58-60,62,64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fe14a793990743ef1a1210b86689e241892af346",
+  "prompts": {},
+  "sessions": {
+    "s_2727b12ffc4923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-ab2c48a2d4bdb7acb",
+        "model": "unknown"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    },
+    "s_2b7dabba41c684": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a93b7cc430bab523d",
+        "model": "unknown"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    },
+    "s_309d6b0b115ae6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a273ed-b3fe-7f03-be84-22285391151a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    },
+    "s_6314307510b3f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-ac781ab283e434a8e",
+        "model": "unknown"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    },
+    "s_db71c8523662e6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a47fbdd2f8db63d80",
+        "model": "unknown"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    },
+    "s_fbdde1af3070a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df59e907-bbd7-4361-838c-fc850127c86e",
+        "model": "unknown"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
