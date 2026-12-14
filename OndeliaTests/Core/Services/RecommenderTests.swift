@@ -83,6 +83,35 @@ struct RecommenderTests {
         #expect(prompt.contains("- Leviathan Wakes by James S. A. Corey (25% listened)"))
         #expect(prompt.contains("1. Dune by Frank Herbert [Sci-Fi]: "))
         #expect(!prompt.contains("<b>"))
+        #expect(!candidate.blurb.contains("<"))
+    }
+
+    @Test("A series is entered at its first volume; a listened series is matched by name, not by part of it")
+    func seriesOpeners() throws {
+        let listened = book("It", author: "Stephen King", at: 9_000)
+        let series = CollectionModel(name: "It", hardcoverSeriesID: 9, bookIDs: [listened.id])
+        let server = [
+            try item("1", "Leviathan Wakes", author: "James S. A. Corey", series: "The Expanse #1"),
+            try item("2", "Caliban's War", author: "James S. A. Corey", series: "The Expanse #2"),
+            try item("3", "Kitchen Confidential", author: "Anthony Bourdain", series: "Kitchen Tales #1"),
+            try item("4", "It: Part Two", author: "Someone Else", series: "It #2, Other #1"),
+        ]
+
+        let shortlist = Recommender.differentShortlist(books: [listened], collections: [series], server: server, excluding: [])
+
+        #expect(Set(shortlist.map(\.id)) == ["1", "3"])
+    }
+
+    @Test("Offering picks reads the server catalogue only when the Library has nothing to offer")
+    func hasPicks() {
+        let listened = book("Leviathan Wakes", author: "James S. A. Corey", finished: true)
+        var asked = false
+
+        #expect(Recommender.hasPicks(books: [listened, book("Dune")]) { asked = true; return false })
+        #expect(!asked)
+        #expect(Recommender.hasPicks(books: [listened]) { asked = true; return true })
+        #expect(asked)
+        #expect(!Recommender.hasPicks(books: [book("Dune", at: 120)]) { true })
     }
 
     @Test("Too few books by other authors: the history's authors fill the shortlist after them")
@@ -100,7 +129,7 @@ struct RecommenderTests {
         let finished = book("Leviathan Wakes", author: "James S. A. Corey", finished: true)
         let server = try (1...5).map { try item("\($0)", "Book \($0)", author: "Author \($0)") }
 
-        let picks = try await Recommender.recommend(books: [finished], collections: [], server: server)
+        let picks = try await Recommender.recommend(books: [finished], collections: [], server: server, useModel: false)
 
         #expect(picks.count == 3)
         #expect(Set(picks.map(\.id)).count == 3)

@@ -21,26 +21,29 @@ enum Recommender {
     }
 
     static let pickCount = 3
-    /// How many books the model reads: they must fit its context with the history and blurbs.
-    static let shortlistSize = 30
-    static let historySize = 15
+    /// How many books the model reads: they must fit its 4k-token context with the history and
+    /// blurbs, in French too.
+    static let shortlistSize = 20
+    static let historySize = 10
 
     static var isModelAvailable: Bool { SystemLanguageModel.default.isAvailable }
 
     static func recommend(
         books: [AudiobookModel],
         collections: [CollectionModel],
-        server: [AudiobookShelfAPI.Item]
+        server: [AudiobookShelfAPI.Item],
+        useModel: Bool = isModelAvailable
     ) async throws -> [Pick] {
         let history = history(books)
         guard !history.isEmpty else { throw Failure.noHistory }
         let picks = [resume(history), nextInSeries(books: books, collections: collections)].compactMap { $0 }
-        let different = try await different(
+        let different = await different(
             count: pickCount - picks.count,
             books: books,
             collections: collections,
             server: server,
-            excluding: Set(picks.map(\.id))
+            excluding: Set(picks.map(\.id)),
+            useModel: useModel
         )
         return picks + different
     }
@@ -94,36 +97,47 @@ enum Recommender {
         books: [AudiobookModel],
         collections: [CollectionModel],
         server: [AudiobookShelfAPI.Item],
-        excluding excluded: Set<String>
-    ) async throws -> [Pick] {
+        excluding excluded: Set<String>,
+        useModel: Bool
+    ) async -> [Pick] {
         let history = Array(history(books).prefix(historySize))
         let shortlist = differentShortlist(books: books, collections: collections, server: server, excluding: excluded, atLeast: count)
         guard count > 0, !history.isEmpty, !shortlist.isEmpty else { return [] }
 
         var picks: [Pick] = []
         var taken = Set<Int>()
-        if isModelAvailable {
-            let language = Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "English"
-            let session = LanguageModelSession(instructions: """
-                You suggest audiobooks as a change from what the listener usually plays. Only pick \
-                from the numbered candidates. Each reason is one short sentence that names one book \
-                from their history and what the two share: a genre or a theme from the blurbs. Never \
-                claim a link you cannot see in the lists. Write the reasons in \(language).
-                """)
-            let generated = try await session.respond(
-                to: prompt(history: history, shortlist: shortlist),
-                generating: GeneratedPicks.self
-            ).content.picks
-            // The number is 1-based and only a guide: a model can still go out of range or repeat.
-            for pick in generated where picks.count < count {
-                guard shortlist.indices.contains(pick.number - 1), taken.insert(pick.number - 1).inserted else { continue }
-                picks.append(Pick(kind: .different, candidate: shortlist[pick.number - 1], reason: pick.reason))
+        var generated: [GeneratedPick] = []
+        if useModel {
+            do {
+                generated = try await modelPicks(history: history, shortlist: shortlist)
+            } catch {
+                // Context too long, a guardrail, a language it lacks: the shortlist still picks.
+                Log.ui.error("Recommendations: the model failed: \(error.localizedDescription)")
             }
+        }
+        // The number is 1-based and only a guide: a model can still go out of range or repeat.
+        for pick in generated where picks.count < count {
+            guard shortlist.indices.contains(pick.number - 1), taken.insert(pick.number - 1).inserted else { continue }
+            picks.append(Pick(kind: .different, candidate: shortlist[pick.number - 1], reason: pick.reason))
         }
         for (index, candidate) in shortlist.enumerated() where picks.count < count && !taken.contains(index) {
             picks.append(Pick(kind: .different, candidate: candidate, reason: statedReason(candidate, history: history)))
         }
         return picks
+    }
+
+    static func modelPicks(history: [AudiobookModel], shortlist: [Candidate]) async throws -> [GeneratedPick] {
+        let language = Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "English"
+        let session = LanguageModelSession(instructions: """
+            You suggest audiobooks as a change from what the listener usually plays. Only pick \
+            from the numbered candidates. Each reason is one short sentence that names one book \
+            from their history and what the two share: a genre or a theme from the blurbs. Never \
+            claim a link you cannot see in the lists. Write the reasons in \(language).
+            """)
+        return try await session.respond(
+            to: prompt(history: history, shortlist: shortlist),
+            generating: GeneratedPicks.self
+        ).content.picks
     }
 
     /// A genre the candidate shares with a book played, or that it is a change of author.
@@ -141,7 +155,8 @@ enum Recommender {
         return NSLocalizedString("A change from your usual authors", comment: "Recommendations: no shared genre to name")
     }
 
-    /// Unstarted books by none of the history's authors and in none of its series, those
+    /// Unstarted books by none of the history's authors and in none of its series, a series
+    /// entered only at its first volume, those
     /// sharing its genres first, the rest shuffled so asking again gives other picks. Fewer
     /// than `atLeast` and the history's authors are let back in, after the others.
     static func differentShortlist(
@@ -158,16 +173,18 @@ enum Recommender {
         let genres = Set(history.flatMap { $0.hardcover?.genres ?? [] }.map { $0.lowercased() })
         let startedIDs = Set(started.map(\.id))
         let series = seriesCollections(collections)
-        let listenedSeries = series.filter { $0.bookIDs.contains(where: startedIDs.contains) }.map { $0.name.lowercased() }
-        let inSeries = Set(series.flatMap(\.bookIDs))
+        let listenedSeries = Set(series.filter { $0.bookIDs.contains(where: startedIDs.contains) }.map { $0.name.lowercased() })
+        let seriesOf = Dictionary(series.flatMap { collection in collection.bookIDs.map { ($0, collection.name) } }) { first, _ in first }
 
-        let candidates = books.filter { !isStarted($0) && !inSeries.contains($0.id) }.map { Candidate($0) }
+        let candidates = books.filter { !isStarted($0) }.map { Candidate($0, series: seriesOf[$0.id]) }
             + server.map(Candidate.init)
         let unstarted = candidates.filter { candidate in
-            let series = candidate.series?.lowercased() ?? ""
+            let names = candidate.series.map(seriesNames) ?? []
             return !excluded.contains(candidate.id)
                 && !titles.contains(normalizedTitle(candidate.title))
-                && !listenedSeries.contains { !series.isEmpty && series.contains($0) }
+                && listenedSeries.isDisjoint(with: names)
+                // An unknown place in a series counts as midway.
+                && (names.isEmpty || (candidate.position ?? 2) <= 1)
         }
         func shared(_ candidate: Candidate) -> Int {
             candidate.genres.filter { genres.contains($0.lowercased()) }.count
@@ -189,11 +206,11 @@ enum Recommender {
         }
         let options = shortlist.enumerated().map { index, candidate in
             var line = "\(index + 1). \(candidate.title) by \(candidate.author ?? "unknown")"
-            if !candidate.genres.isEmpty { line += " [\(candidate.genres.joined(separator: ", "))]" }
+            if !candidate.genres.isEmpty { line += " [\(candidate.genres.prefix(3).joined(separator: ", "))]" }
             // Servers often keep the blurb as HTML.
             let blurb = candidate.blurb
                 .replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
-                .prefix(160)
+                .prefix(120)
             if !blurb.isEmpty { line += ": \(blurb)" }
             return line
         }

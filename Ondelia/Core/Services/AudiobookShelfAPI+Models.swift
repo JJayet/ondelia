@@ -28,7 +28,8 @@ extension AudiobookShelfAPI {
                 /// The series this book was fetched through, when it was: filtering by series
                 /// fills it. Expanded items list every series instead, and the first one is kept.
                 let series: SeriesSequence?
-                /// The publisher's blurb and the server's genres: what recommendations read.
+                /// The publisher's blurb, stripped of HTML and cut short, and the server's genres: what
+                /// recommendations read. Cut, as the catalogue's disk cache keeps it for every book.
                 let description: String?
                 let genres: [String]?
 
@@ -44,7 +45,9 @@ extension AudiobookShelfAPI {
                     seriesName = try? container.decodeIfPresent(String.self, forKey: .seriesName)
                     series = (try? container.decodeIfPresent(SeriesSequence.self, forKey: .series))
                         ?? (try? container.decodeIfPresent([SeriesSequence].self, forKey: .series))?.first
-                    description = try? container.decodeIfPresent(String.self, forKey: .description)
+                    description = (try? container.decodeIfPresent(String.self, forKey: .description))?.map {
+                        String($0.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression).prefix(300))
+                    }
                     genres = try? container.decodeIfPresent([String].self, forKey: .genres)
                 }
 
