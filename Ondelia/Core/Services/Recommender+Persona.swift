@@ -87,5 +87,7 @@ extension Recommender {
     struct Reply {
         let intro: String
         let picks: [Pick]
+        /// Answers the model suggests for the next turn; none without it.
+        var suggestions: [String] = []
     }
 }

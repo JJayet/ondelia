@@ -137,23 +137,80 @@ struct RecommenderTests {
         #expect(reply.intro == Recommender.Persona.tom.greeting)
     }
 
-    @Test("Asked for more, the persona picks three books it has not suggested yet")
-    func replyExcludesSuggested() async throws {
+    @Test("A book both in the Library and on the server is one pick, not two")
+    func sameTitleOnce() async throws {
+        let finished = book("Leviathan Wakes", author: "James S. A. Corey", finished: true)
+        let local = book("All Systems Red", author: "Martha Wells")
+        let server = try [item("1", "All Systems Red", author: "Martha Wells"), item("2", "Dune", author: "Frank Herbert")]
+
+        let reply = try await Recommender.recommend(books: [finished, local], collections: [], server: server, persona: .tom, useModel: false)
+
+        #expect(reply.picks.map(\.candidate.title).sorted() == ["All Systems Red", "Dune"])
+    }
+
+    @Test("A turned-down book is never picked again")
+    func rejected() async throws {
         let finished = book("Leviathan Wakes", author: "James S. A. Corey", finished: true)
         let server = try (1...5).map { try item("\($0)", "Book \($0)", author: "Author \($0)") }
 
-        let reply = await Recommender.reply(
-            to: "Something shorter",
-            earlier: [],
-            suggested: ["1", "2"],
-            books: [finished],
-            collections: [],
-            server: server,
-            persona: .plume,
-            useModel: false
+        let reply = try await Recommender.recommend(
+            books: [finished], collections: [], server: server, persona: .plume, rejected: ["1", "2"], useModel: false
         )
 
         #expect(Set(reply.picks.map(\.id)) == ["3", "4", "5"])
+    }
+
+    @Test("Shorter keeps what fits an evening or two; Same World stays with the listener's authors")
+    func moods() throws {
+        let listened = book("Leviathan Wakes", author: "James S. A. Corey", at: 9_000)
+        let json = { (id: String, title: String, author: String, hours: Double) in
+            #"{"id":"\#(id)","media":{"duration":\#(hours * 3600),"metadata":{"title":"\#(title)","authorName":"\#(author)"}}}"#
+        }
+        let server = try [
+            json("1", "Dune", "Frank Herbert", 21),
+            json("2", "The Old Man and the Sea", "Ernest Hemingway", 2.7),
+            json("3", "Memory's Legion", "James S. A. Corey", 12),
+        ].map { try JSONDecoder().decode(AudiobookShelfAPI.Item.self, from: Data($0.utf8)) }
+
+        let shorter = Recommender.shortlist(for: .shorter, books: [listened], collections: [], server: server, excluding: [], atLeast: 1)
+        let sameWorld = Recommender.shortlist(for: .sameWorld, books: [listened], collections: [], server: server, excluding: [], atLeast: 1)
+
+        #expect(shorter.map(\.id) == ["2"])
+        #expect(sameWorld.map(\.id) == ["3"])
+    }
+
+    @Test("The thread keeps a week, says an opening once, and remembers what was turned down")
+    func thread() throws {
+        let defaults = try #require(UserDefaults(suiteName: "RecommenderTests.thread"))
+        defaults.removePersistentDomain(forName: "RecommenderTests.thread")
+        let thread = LibraireThread(defaults: defaults)
+
+        thread.record(speaker: "Tom", reply: nil, line: "Hello", picks: [], at: Date().addingTimeInterval(-8 * 86_400))
+        thread.record(speaker: "Tom", reply: nil, line: "Hello", picks: [])
+        thread.record(speaker: "Tom", reply: nil, line: "Hello", picks: [])
+        thread.record(speaker: "Tom", reply: "Shorter", line: "Short ones", picks: [])
+        thread.reject("1")
+        thread.reject("1")
+
+        let reread = LibraireThread(defaults: defaults)
+        #expect(reread.entries.map(\.line) == ["Hello", "Short ones"])
+        #expect(reread.exchanges.map(\.request) == ["Shorter"])
+        #expect(reread.rejected == ["1"])
+    }
+
+    @Test("After a series volume: the next one first, then a book alike, then a breather")
+    func directions() throws {
+        let first = book("Red Rising", finished: true, played: 100)
+        let second = book("Golden Son")
+        let series = CollectionModel(name: "Red Rising", hardcoverSeriesID: 7, bookIDs: [first.id, second.id])
+        let breather = try JSONDecoder().decode(AudiobookShelfAPI.Item.self, from: Data(
+            #"{"id":"9","media":{"duration":7200,"metadata":{"title":"A Short One","authorName":"Someone"}}}"#.utf8
+        ))
+        let long = try item("8", "Dune", author: "Frank Herbert")
+
+        let picks = Recommender.directions(books: [first, second], collections: [series], server: [long, breather], persona: .ondine)
+
+        #expect(picks.map(\.candidate.title) == ["Golden Son", "Dune", "A Short One"])
     }
 
     @Test("The prompt carries the persona's conversation, cut to the last turns")
@@ -161,12 +218,12 @@ struct RecommenderTests {
         let played = AudiobookModel(title: "Leviathan Wakes", author: "James S. A. Corey", duration: 4000, currentPosition: 1000)
         let candidate = Recommender.Candidate(try item("1", "Dune", author: "Frank Herbert"))
         let earlier = (1...5).map { Recommender.Exchange(request: "ask \($0)", reply: "answer \($0)") }
-        let conversation = Recommender.Conversation(persona: .ondine, already: [], earlier: earlier, request: "less sci-fi")
+        let conversation = Recommender.Conversation(persona: .ondine, mood: .darker, already: [], earlier: earlier)
 
         let prompt = Recommender.prompt(history: [played], shortlist: [candidate], conversation: conversation)
 
         #expect(!prompt.contains("ask 2"))
         #expect(prompt.contains("Listener: ask 3\nYou: answer 3"))
-        #expect(prompt.hasSuffix("The listener now asks: less sci-fi"))
+        #expect(prompt.contains("The listener now asks: Something darker.\n\nAnswer in "))
     }
 }

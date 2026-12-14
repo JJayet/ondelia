@@ -41,6 +41,8 @@ enum UITestBootstrap {
                 context.delete(book)
             }
             try context.save()
+            UserDefaults.standard.removeObject(forKey: LibraireThread.key)
+            UserDefaults.standard.removeObject(forKey: LibraireThread.rejectedKey)
         }
 
         if arguments.contains("--seed-showcase") {

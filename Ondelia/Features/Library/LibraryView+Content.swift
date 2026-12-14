@@ -49,6 +49,12 @@ extension LibraryView {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             }
+            if !shelfOnly {
+                libraireCard
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
+            }
 
             // Play queue
             if !shelfOnly, !queuedBooks.isEmpty {
@@ -133,6 +139,7 @@ extension LibraryView {
                 if !shelfOnly, !continueReading.isEmpty {
                     ContinueReadingSection(entries: continueReading, headerPadding: nil, rowPadding: nil, wide: isWide) { playAndPresent($0) }
                 }
+                if !shelfOnly { libraireCard.padding(.horizontal) }
 
                 // Play queue
                 if !shelfOnly, !queuedBooks.isEmpty {

@@ -125,10 +125,19 @@ extension LibraryView {
         }
     }
 
-    var recommendationsButton: some View {
-        RecommendationsButton(
-            history: { visibleAudiobooks },
-            server: { catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks) }
+    /// Design 16d: the persona's card under Continue Reading.
+    @ViewBuilder
+    var libraireCard: some View {
+        if offersRecommendations {
+            LibraireCard(resumeTitle: continueReading.first?.book.title) { showsLibraire = true }
+        }
+    }
+
+    var libraireScreen: some View {
+        LibraireView(
+            books: visibleAudiobooks,
+            collections: AudiobookManager.shared.collections,
+            server: catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks)
         )
     }
 }

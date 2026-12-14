@@ -85,6 +85,28 @@
         }
       }
     },
+    "%@ · and %d more ideas" : {
+      "comment" : "Recommendations card: the last pick, and how many more",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · et %d autres pistes"
+          }
+        }
+      }
+    },
+    "%@ · and one more idea" : {
+      "comment" : "Recommendations card: the last pick, and one more",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · et une autre piste"
+          }
+        }
+      }
+    },
     "%@ · Completed" : {
       "comment" : "Author and finished status",
       "localizations" : {
@@ -114,6 +136,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · Pas sur cet appareil"
+          }
+        }
+      }
+    },
+    "%@ · this week" : {
+      "comment" : "Recommendations thread: the persona's name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · cette semaine"
           }
         }
       }
@@ -447,6 +480,17 @@
         }
       }
     },
+    "%d d" : {
+      "comment" : "Recommendations, after a book: days, abbreviated",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d j"
+          }
+        }
+      }
+    },
     "%d files in the library folder that no book uses will be removed." : {
       "comment" : "Orphan cleanup confirmation",
       "localizations" : {
@@ -772,6 +816,17 @@
         }
       }
     },
+    "A Breather" : {
+      "comment" : "Recommendations, after a book: a short one",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respirer"
+          }
+        }
+      }
+    },
     "A copy of your library is kept once a day." : {
       "comment" : "Empty backup list description",
       "localizations" : {
@@ -801,6 +856,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quelques choses à savoir. Des astuces vous les montreront en chemin."
+          }
+        }
+      }
+    },
+    "A fine journey. Three directions for what's next: your choice." : {
+      "comment" : "Recommendations, after a book: the line without the model",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belle traversée. Trois directions pour la suite : à vous de choisir."
           }
         }
       }
@@ -948,6 +1014,17 @@
         }
       }
     },
+    "Add to Up Next" : {
+      "comment" : "Recommendations: put the pick in the play queue",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à « À suivre »"
+          }
+        }
+      }
+    },
     "Add to Want to Read" : {
       "comment" : "Hardcover want-to-read toggle",
       "localizations" : {
@@ -955,6 +1032,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter à « À lire »"
+          }
+        }
+      }
+    },
+    "After %@, I have an idea." : {
+      "comment" : "Recommendations card in the Library: the book in progress",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour après %@, j’ai une idée."
           }
         }
       }
@@ -1014,6 +1102,39 @@
         }
       }
     },
+    "An Evening or Two" : {
+      "comment" : "Recommendations: tag over a short book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une soirée ou deux"
+          }
+        }
+      }
+    },
+    "An evening or two, before diving back in." : {
+      "comment" : "Recommendations, after a book: why a short one",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une soirée ou deux, avant de replonger."
+          }
+        }
+      }
+    },
+    "Answer" : {
+      "comment" : "Recommendations: label over the reply chips",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondez-lui"
+          }
+        }
+      }
+    },
     "App Icon" : {
       "comment" : "App icon setting label",
       "localizations" : {
@@ -1054,17 +1175,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Êtes-vous sûr de vouloir supprimer ce signet ?"
-          }
-        }
-      }
-    },
-    "Ask %@…" : {
-      "comment" : "Recommendations: the persona's name, in the chat field",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demander à %@…"
           }
         }
       }
@@ -2029,6 +2139,17 @@
         }
       }
     },
+    "Darker" : {
+      "comment" : "Recommendations: reply chip, a darker book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus sombre"
+          }
+        }
+      }
+    },
     "Data" : {
       "comment" : "Settings section: Data management",
       "localizations" : {
@@ -2500,67 +2621,23 @@
         }
       }
     },
+    "Finished" : {
+      "comment" : "Recommendations, after a book: the badge over its title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminé"
+          }
+        }
+      }
+    },
     "First Finish" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Premier livre terminé"
-          }
-        }
-      }
-    },
-    "I pulled a few from the shelves for you." : {
-      "comment" : "Recommendations: Ondine's opening line",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "J’ai sorti quelques livres des rayons pour vous."
-          }
-        }
-      }
-    },
-    "In the vein of %2$@: %1$@, gently done." : {
-      "comment" : "Recommendations: Plume; a genre, then a book the listener played",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans la veine de %2$@ : du %1$@, tout en douceur."
-          }
-        }
-      }
-    },
-    "New author. Live a little." : {
-      "comment" : "Recommendations: Tom; no shared genre to name",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouvel auteur. Osez un peu."
-          }
-        }
-      }
-    },
-    "Personality" : {
-      "comment" : "Recommendations: who speaks, a menu",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personnalité"
-          }
-        }
-      }
-    },
-    "Recommended for You" : {
-      "comment" : "Recommendations screen title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recommandé pour vous"
           }
         }
       }
@@ -2927,6 +3004,28 @@
         }
       }
     },
+    "I have an idea for what's next." : {
+      "comment" : "Recommendations card in the Library, nothing in progress",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J’ai une idée pour la suite."
+          }
+        }
+      }
+    },
+    "I pulled a few from the shelves for you." : {
+      "comment" : "Recommendations: Ondine's opening line",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J’ai sorti quelques livres des rayons pour vous."
+          }
+        }
+      }
+    },
     "iCloud Sync" : {
       "comment" : "iCloud sync toggle",
       "localizations" : {
@@ -3098,6 +3197,17 @@
         }
       }
     },
+    "In the vein of %2$@: %1$@, gently done." : {
+      "comment" : "Recommendations: Plume; a genre, then a book the listener played",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la veine de %2$@ : du %1$@, tout en douceur."
+          }
+        }
+      }
+    },
     "Integrations" : {
       "comment" : "Settings section: Integrations",
       "localizations" : {
@@ -3127,6 +3237,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fin de soirée"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "comment" : "Recommendations, after a book: close without choosing",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
           }
         }
       }
@@ -3263,6 +3384,17 @@
         }
       }
     },
+    "Listen" : {
+      "comment" : "Recommendations: play the pick",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écouter"
+          }
+        }
+      }
+    },
     "Listen on your watch" : {
       "comment" : "Tip title: Apple Watch",
       "localizations" : {
@@ -3292,6 +3424,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouté"
+          }
+        }
+      }
+    },
+    "listening days" : {
+      "comment" : "Recommendations, after a book: days with listening",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jours d’écoute"
           }
         }
       }
@@ -3625,6 +3768,17 @@
         }
       }
     },
+    "New author. Live a little." : {
+      "comment" : "Recommendations: Tom; no shared genre to name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvel auteur. Osez un peu."
+          }
+        }
+      }
+    },
     "New Collection" : {
       "comment" : "New collection section",
       "localizations" : {
@@ -3643,6 +3797,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau titre"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "comment" : "Recommendations, after a book: its series' next volume",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suite"
           }
         }
       }
@@ -3927,6 +4092,17 @@
         }
       }
     },
+    "Not This One" : {
+      "comment" : "Recommendations: reply chip, turn the book down",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas celui-là"
+          }
+        }
+      }
+    },
     "Note (Optional)" : {
       "comment" : "Bookmark note text field placeholder",
       "localizations" : {
@@ -3934,6 +4110,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Note (optionnel)"
+          }
+        }
+      }
+    },
+    "Noted: I won't suggest it again." : {
+      "comment" : "Recommendations: after Not This One",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noté : je ne vous le proposerai plus."
           }
         }
       }
@@ -4014,6 +4201,17 @@
         }
       }
     },
+    "Nothing said yet this week." : {
+      "comment" : "Recommendations thread: empty",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien de dit cette semaine."
+          }
+        }
+      }
+    },
     "Nothing stood out this time. Try again." : {
       "comment" : "Recommendations: the model picked nothing usable",
       "localizations" : {
@@ -4054,6 +4252,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivé"
+          }
+        }
+      }
+    },
+    "Off Your Path" : {
+      "comment" : "Recommendations: tag over an unexpected book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors de vos habitudes"
           }
         }
       }
@@ -4234,17 +4443,6 @@
         }
       }
     },
-    "Other Picks" : {
-      "comment" : "Recommendations: ask again",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autres suggestions"
-          }
-        }
-      }
-    },
     "Password" : {
       "comment" : "AudiobookShelf password field",
       "localizations" : {
@@ -4294,6 +4492,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "en pause · -%@"
+          }
+        }
+      }
+    },
+    "Personality" : {
+      "comment" : "Recommendations: who speaks, a menu",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personnalité"
           }
         }
       }
@@ -4822,6 +5031,17 @@
         }
       }
     },
+    "Remove from Up Next" : {
+      "comment" : "Recommendations: take the pick out of the play queue",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de « À suivre »"
+          }
+        }
+      }
+    },
     "Rename" : {
       "comment" : "Rename button",
       "localizations" : {
@@ -5106,6 +5326,28 @@
         }
       }
     },
+    "Same Spirit" : {
+      "comment" : "Recommendations, after a book: a book alike, by someone else",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même souffle"
+          }
+        }
+      }
+    },
+    "Same World" : {
+      "comment" : "Recommendations: reply chip, same authors or series",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même univers"
+          }
+        }
+      }
+    },
     "Save" : {
       "comment" : "Save button",
       "localizations" : {
@@ -5245,17 +5487,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout sélectionner"
-          }
-        }
-      }
-    },
-    "Send" : {
-      "comment" : "Recommendations: send the request to the persona",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer"
           }
         }
       }
@@ -5473,6 +5704,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séries"
+          }
+        }
+      }
+    },
+    "Shorter" : {
+      "comment" : "Recommendations: reply chip, a shorter book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus court"
           }
         }
       }
@@ -5885,6 +6127,17 @@
         }
       }
     },
+    "speed" : {
+      "comment" : "Recommendations, after a book: under the playback speed",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vitesse"
+          }
+        }
+      }
+    },
     "Speed" : {
       "comment" : "Playback speed picker label",
       "localizations" : {
@@ -5892,6 +6145,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vitesse"
+          }
+        }
+      }
+    },
+    "Started" : {
+      "comment" : "Recommendations thread: the listener began this book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencé"
           }
         }
       }
@@ -6013,6 +6277,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En streaming"
+          }
+        }
+      }
+    },
+    "Surprise Me" : {
+      "comment" : "Recommendations: reply chip, something unexpected",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surprenez-moi"
           }
         }
       }
@@ -6388,6 +6663,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titre et auteur"
+          }
+        }
+      }
+    },
+    "to finish it" : {
+      "comment" : "Recommendations, after a book: under the days it took",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pour le finir"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "comment" : "Recommendations thread: an entry from today",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui"
           }
         }
       }
@@ -6808,6 +7105,17 @@
         }
       }
     },
+    "What We Said" : {
+      "comment" : "Recommendations: the thread of this week",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qu’on s’est dit"
+          }
+        }
+      }
+    },
     "What's worth knowing" : {
       "comment" : "Onboarding step: ready detail",
       "localizations" : {
@@ -6815,6 +7123,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce qu’il faut savoir"
+          }
+        }
+      }
+    },
+    "Why" : {
+      "comment" : "Recommendations: label before the reason for a pick",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pourquoi"
           }
         }
       }
@@ -6837,6 +7156,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Livres de l'année"
+          }
+        }
+      }
+    },
+    "you · %@" : {
+      "comment" : "Recommendations: the chip the listener answered with",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vous · %@"
           }
         }
       }

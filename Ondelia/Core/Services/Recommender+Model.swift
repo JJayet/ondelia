@@ -2,10 +2,22 @@ import Foundation
 import FoundationModels
 
 extension Recommender {
+    /// The listener's language, named in English for the model.
+    static var language: String {
+        // The app's display language, so the persona speaks the language of the screen around it.
+        let code = Bundle.main.preferredLocalizations.first.map { Locale(identifier: $0).language.languageCode?.identifier ?? $0 } ?? "en"
+        return Locale(identifier: "en").localizedString(forLanguageCode: code) ?? "English"
+    }
+
+    /// The model drifts back to English, and to the familiar "you", unless told plainly.
+    static var languageRule: String {
+        "Write every word in \(language), even though these instructions are in English. Where \(language) has a formal "
+            + "\"you\" (vous in French, Sie in German), always use it. No Markdown."
+    }
+
     /// A fresh session each turn, the conversation replayed in the prompt: it stays inside the
     /// model's context however long the listener talks.
     static func modelReply(_ conversation: Conversation, history: [AudiobookModel], shortlist: [Candidate]) async throws -> GeneratedPicks {
-        let language = Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "English"
         let session = LanguageModelSession(instructions: """
             \(conversation.persona.voice)
 
@@ -13,7 +25,8 @@ extension Recommender {
             pick from the numbered candidates. Each reason is one short sentence, in your voice, \
             that names one book from their history and what the two share: a genre or a theme from \
             the blurbs. When the listener asks for something, pick what fits it best and answer \
-            them in the intro. Never claim a link you cannot see in the lists. Write in \(language).
+            them in the intro. Never claim a link you cannot see in the lists. Say something new each \
+            turn: never repeat a sentence from what you said before. \(languageRule)
             """)
         return try await session.respond(
             to: prompt(history: history, shortlist: shortlist, conversation: conversation),
@@ -55,6 +68,7 @@ extension Recommender {
         }
         if !earlier.isEmpty { sections.append("So far:\n" + earlier.joined(separator: "\n")) }
         if let request = conversation.request { sections.append("The listener now asks: \(request.prefix(200))") }
+        sections.append("Answer in \(language).")
         return sections.joined(separator: "\n\n")
     }
 }
@@ -64,14 +78,18 @@ extension Recommender {
 struct GeneratedPicks {
     @Guide(description: "The three best candidates for this listener, best first", .count(3))
     var picks: [GeneratedPick]
-    @Guide(description: "One or two sentences in your voice, to the listener: what you make of their listening, or your answer to what they asked")
+    @Guide(description: "One sentence of at most 25 words, in your voice, to the listener: what you make of their listening, or your answer to what they asked")
     var intro: String
+    @Guide(description: "Three short answers the listener could tap to steer your next picks, two or three words each, about mood or tone and never about length, such as Cozier, Funnier, More hopeful", .count(3))
+    var replies: [String]
 }
 
 @Generable
 struct GeneratedPick {
     @Guide(description: "The candidate's number in the list")
     var number: Int
+    @Guide(description: "Two to four words over the title, saying what kind of pick it is, in your voice")
+    var tag: String
     @Guide(description: "One short sentence in your voice naming a book the listener played and what the two share")
     var reason: String
 }

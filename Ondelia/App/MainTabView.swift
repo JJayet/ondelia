@@ -198,6 +198,8 @@ struct MainTabView: View {
                 selectedTab = "inProgress"
             }
         }
+        // Under the player cover, the player presents it instead.
+        .finishedBookPrompt(isActive: playerRouter.presented == nil)
         .fullScreenCover(item: $playerRouter.presented) { presentation in
             // The zoom flies the mini player across the screen; Reduce Motion gets the plain
             // cover instead.

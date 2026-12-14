@@ -34,6 +34,8 @@ enum AccessibilityIdentifiers {
         static let bookActionsMenu = "library.bookActionsMenu"
         /// The Collections strip's See All, which pushes the Collections screen.
         static let seeAllCollections = "library.seeAllCollections"
+        /// The recommendations persona's card, under Continue Reading.
+        static let libraireCard = "library.libraireCard"
     }
     
     // MARK: - Mini Player

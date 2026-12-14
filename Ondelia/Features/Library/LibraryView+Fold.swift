@@ -16,6 +16,7 @@ extension LibraryView {
                             playAndPresent($0)
                         }
                     }
+                    libraireCard.padding(.horizontal)
                     if !queuedBooks.isEmpty {
                         QueueSectionView(books: queuedBooks, horizontalPadding: nil, onSelect: playQueued)
                     }

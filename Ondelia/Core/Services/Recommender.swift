@@ -16,6 +16,8 @@ enum Recommender {
 
         let kind: Kind
         let candidate: Candidate
+        /// Two to four words over the title: "Next in a Series", "Darker".
+        let tag: String
         let reason: String
         var id: String { candidate.id }
     }
@@ -33,50 +35,41 @@ enum Recommender {
         collections: [CollectionModel],
         server: [AudiobookShelfAPI.Item],
         persona: Persona,
+        mood: Mood = .base,
+        ask: String? = nil,
+        earlier: [Exchange] = [],
+        rejected: Set<String> = [],
         useModel: Bool = isModelAvailable
     ) async throws -> Reply {
         guard !history(books).isEmpty else { throw Failure.noHistory }
-        let picks = [resume(history(books)), nextInSeries(books: books, collections: collections)].compactMap { $0 }
+        // A mood is the listener asking for something else: the facts give way to it.
+        let picks = mood == .base && ask == nil
+            ? [resume(history(books)), nextInSeries(books: books, collections: collections)].compactMap { $0 }
+                .filter { !rejected.contains($0.id) }
+            : []
         let different = await different(
-            Conversation(persona: persona, already: picks, earlier: [], request: nil),
+            Conversation(persona: persona, mood: mood, ask: ask, already: picks, earlier: earlier, rejected: rejected),
             count: pickCount - picks.count,
             books: books,
             collections: collections,
             server: server,
             useModel: useModel
         )
-        return Reply(intro: different.intro, picks: picks + different.picks)
+        return Reply(intro: different.intro, picks: picks + different.picks, suggestions: different.suggestions)
     }
 
-    /// The listener's answer: three new picks for it, none suggested before.
-    static func reply(
-        to request: String,
-        earlier: [Exchange],
-        suggested: Set<String>,
-        books: [AudiobookModel],
-        collections: [CollectionModel],
-        server: [AudiobookShelfAPI.Item],
-        persona: Persona,
-        useModel: Bool = isModelAvailable
-    ) async -> Reply {
-        await different(
-            Conversation(persona: persona, already: [], earlier: earlier, request: request, suggested: suggested),
-            count: pickCount,
-            books: books,
-            collections: collections,
-            server: server,
-            useModel: useModel
-        )
-    }
-
-    /// What the model is told besides the books: who it is, what the app already picked, and
-    /// what was said so far.
+    /// What the model is told besides the books: who it is, what the listener asked, what the
+    /// app already picked, and what was said so far.
     struct Conversation {
         let persona: Persona
+        var mood: Mood = .base
+        /// A suggested answer the listener tapped, as the model wrote it.
+        var ask: String?
         let already: [Pick]
         let earlier: [Exchange]
-        let request: String?
-        var suggested: Set<String> = []
+        var rejected: Set<String> = []
+
+        var request: String? { ask ?? mood.request }
     }
 
     /// The book most recently played and not finished, past a sample.
@@ -87,7 +80,8 @@ enum Recommender {
             Int(book.currentPosition / max(book.duration, 1) * 100),
             max(book.duration - book.currentPosition, 0).hoursMinutesFormatted
         )
-        return Pick(kind: .resume, candidate: Candidate(book), reason: reason)
+        let tag = NSLocalizedString("Continue", comment: "Recommendations: the book in progress")
+        return Pick(kind: .resume, candidate: Candidate(book), tag: tag, reason: reason)
     }
 
     /// The volume after the furthest one played, in the series most recently played, when that
@@ -115,7 +109,8 @@ enum Recommender {
                 group.name,
                 furthest.title ?? AudiobookModel.unknownTitle
             )
-            best = (Pick(kind: .nextInSeries, candidate: next, reason: reason), furthest.lastPlayed)
+            let tag = NSLocalizedString("Next in a Series", comment: "Recommendations: the next volume of a series")
+            best = (Pick(kind: .nextInSeries, candidate: next, tag: tag, reason: reason), furthest.lastPlayed)
         }
         return best?.pick
     }
@@ -133,8 +128,11 @@ enum Recommender {
     ) async -> Reply {
         let persona = conversation.persona
         let history = Array(history(books).prefix(historySize))
-        let excluded = conversation.suggested.union(conversation.already.map(\.id))
-        let shortlist = differentShortlist(books: books, collections: collections, server: server, excluding: excluded, atLeast: count)
+        let excluded = conversation.rejected.union(conversation.already.map(\.id))
+        // A book in the Library and on the server is two candidates with one title: one pick.
+        var titles = Set(conversation.already.map { normalizedTitle($0.candidate.title) })
+        let shortlist = shortlist(for: conversation.mood, books: books, collections: collections, server: server, excluding: excluded, atLeast: count)
+            .filter { titles.insert(normalizedTitle($0.title)).inserted }
         guard count > 0, !history.isEmpty, !shortlist.isEmpty else { return Reply(intro: persona.greeting, picks: []) }
 
         var picks: [Pick] = []
@@ -151,13 +149,23 @@ enum Recommender {
         // The number is 1-based and only a guide: a model can still go out of range or repeat.
         for pick in generated?.picks ?? [] where picks.count < count {
             guard shortlist.indices.contains(pick.number - 1), taken.insert(pick.number - 1).inserted else { continue }
-            picks.append(Pick(kind: .different, candidate: shortlist[pick.number - 1], reason: pick.reason))
+            let tag = pick.tag.trimmingCharacters(in: .whitespacesAndNewlines)
+            picks.append(Pick(
+                kind: .different,
+                candidate: shortlist[pick.number - 1],
+                tag: tag.isEmpty ? conversation.mood.tag : String(tag.prefix(28)),
+                reason: pick.reason
+            ))
         }
         for (index, candidate) in shortlist.enumerated() where picks.count < count && !taken.contains(index) {
-            picks.append(Pick(kind: .different, candidate: candidate, reason: statedReason(candidate, history: history, persona: persona)))
+            picks.append(Pick(kind: .different, candidate: candidate, tag: conversation.mood.tag, reason: statedReason(candidate, history: history, persona: persona)))
         }
         let intro = generated?.intro.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return Reply(intro: intro.isEmpty ? persona.greeting : intro, picks: picks)
+        var seen = Set<String>()
+        let suggestions = (generated?.replies ?? [])
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)) }
+            .filter { !$0.isEmpty && $0.count <= 28 && seen.insert($0.lowercased()).inserted }
+        return Reply(intro: intro.isEmpty ? persona.greeting : intro, picks: picks, suggestions: suggestions)
     }
 
     /// A genre the candidate shares with a book played, or that it is a change of author.
@@ -180,7 +188,8 @@ enum Recommender {
         collections: [CollectionModel],
         server: [AudiobookShelfAPI.Item],
         excluding excluded: Set<String>,
-        atLeast: Int = 0
+        atLeast: Int = 0,
+        limit: Int = shortlistSize
     ) -> [Candidate] {
         let history = history(books)
         let started = books.filter(isStarted)
@@ -210,6 +219,6 @@ enum Recommender {
         let shortlist = byOthers.count >= atLeast
             ? ranked(byOthers)
             : ranked(byOthers) + ranked(unstarted.filter { authors.contains($0.author?.lowercased() ?? "") })
-        return Array(shortlist.prefix(shortlistSize))
+        return Array(shortlist.prefix(limit))
     }
 }

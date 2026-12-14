@@ -9,6 +9,7 @@ struct PlayerSheetView: View {
         Group {
             if let book {
                 PlayerView(openedBook: book)
+                    .finishedBookPrompt()
             } else {
                 VStack(spacing: 12) {
                     ProgressView()

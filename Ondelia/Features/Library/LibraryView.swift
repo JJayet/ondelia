@@ -51,6 +51,7 @@ struct LibraryView: View {
     @AppStorage(AudiobookShelfCatalog.enabledKey) var blendsServer = false
     /// Whether the Collections screen is pushed, from the strip's See All, and what it opened.
     @State var showsAllCollections = false
+    @State var showsLibraire = false
     @State var collectionFromAll: CollectionModel?
     let catalog = AudiobookShelfCatalog.shared
     /// Selection mode: taps toggle books instead of opening them, and the toolbar offers
@@ -205,6 +206,7 @@ struct LibraryView: View {
         .navigationDestination(item: $audiobookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
         .navigationDestination(item: $collectionForDetail) { collectionDetail($0) }
         .navigationDestination(isPresented: $showsAllCollections) { allCollections }
+        .navigationDestination(isPresented: $showsLibraire) { libraireScreen }
         .onChange(of: audiobookManager.audiobooks.count, initial: true) { _, count in
             LongPressBookTip.bookCount = count
         }
