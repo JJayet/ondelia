@@ -31,7 +31,8 @@ struct SchemaMigrationTests {
     /// store written by the released app then matches no version: SwiftData refuses to open it
     /// ("Cannot use staged migration with an unknown model version"). Add a new entity in a new
     /// version instead; only then add its hash here. `HardcoverClosedReadModel` arrived in V5,
-    /// `AudiobookShelfItemServerModel` and `HiddenServerEntryModel` in V6.
+    /// `AudiobookShelfItemServerModel` and `HiddenServerEntryModel` in V6, `CreditsScanModel`
+    /// and `CreditsSpanModel` in V7.
     static let shippedEntityHashes: [String: String] = [
         "AudiobookModel": "3s9I63Vn2ai2Qal6du88xDrLoVcDqM36WmM2WN0EWVo=",
         "AudiobookShelfItemServerModel": "ivcXynB3StNWl/4bxia89XdB3tKLStNhDZwkfZwJKqM=",
@@ -40,6 +41,8 @@ struct SchemaMigrationTests {
         "ChapterModel": "rKqBj9eJlgMK3daNSzSq8FkksgVjGNHmZWbWQfmt6FQ=",
         "ChapterTranscriptionModel": "K8AI3+DzTKtnvtCSt4MbotKWks6FtKblV7vp3reTWMc=",
         "CollectionModel": "jbrLGOvFz3d6YQ/jikx55Yp+EU1SzFATltepfA5/btw=",
+        "CreditsScanModel": "iL9MwIR4Zp7pAilOevZnNUJV7vefEWfCcFi+ir45QGI=",
+        "CreditsSpanModel": "mhAgU6zUw3qFcKryATxkVvla6AiioB5nRKgt31YEd/Q=",
         "HardcoverClosedReadModel": "YCkXNhQPiGYIH0SmnoDPQn2f5tUg7pNSczN1Fo3+MCA=",
         "HiddenServerEntryModel": "2noVwomWrto3eas7h9UT8xGTOZxhR5MzDt4sAf++rwQ=",
         "ListeningSessionModel": "VfD4JzNW0cYCwa4mcueuXH3Ze83Ud5DquJ5QXWBh11U=",

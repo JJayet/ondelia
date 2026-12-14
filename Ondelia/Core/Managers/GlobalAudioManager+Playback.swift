@@ -124,7 +124,8 @@ extension GlobalAudioManager {
     /// Start of the next chapter. Does nothing on the last one, and nothing without chapters.
     func skipToNextChapter() {
         let now = getCurrentTime()
-        guard let next = currentAudiobook?.sortedChapters.first(where: { $0.startTime > now + 1 })
+        guard let next = currentAudiobook?.sortedChapters
+            .first(where: { $0.startTime > now + 1 && !isSkippedCredits($0) })
         else { return }
         seek(to: next.startTime)
     }
@@ -143,7 +144,9 @@ extension GlobalAudioManager {
             return
         }
         let index = chapters.firstIndex { $0.id == current.id } ?? 0
-        seek(to: index > 0 ? chapters[index - 1].startTime : 0)
+        // Past any chapter that is nothing but credits, as playback itself would go.
+        let previous = chapters[..<index].last { !isSkippedCredits($0) }
+        seek(to: previous?.startTime ?? 0)
     }
 
     /// `rememberOrigin` is off for seeks the listener did not make, such as a position arriving
@@ -155,7 +158,11 @@ extension GlobalAudioManager {
             if isLoading { pendingSeek = time }
             return
         }
-        if rememberOrigin { rememberSeekOrigin(player.currentTime, target: time) }
+        if rememberOrigin {
+            rememberSeekOrigin(player.currentTime, target: time)
+            // The listener chose this spot: credits there play.
+            holdCredits(at: time)
+        }
         performSeek(to: time)
     }
 

@@ -16,6 +16,8 @@ struct SettingsView: View {
     @AppStorage(GlobalAudioManager.deleteOnCompletionKey) var deleteOnCompletion = false
     @AppStorage(GlobalAudioManager.remoteScrubbingKey) var remoteScrubbing = true
     @AppStorage(GlobalAudioManager.scrubsBookKey) var scrubsBook = false
+    @AppStorage(CreditsSkipMode.key) var creditsMode = CreditsSkipMode.fallback
+    @AppStorage(CreditsDetector.enabledKey) var detectsCredits = true
     @State var showingGoalEditor = false
     @State var tempGoal: Double = 0
     @State var showResetStatsConfirm = false
@@ -44,6 +46,9 @@ struct SettingsView: View {
                     integrationsSection
                     WatchSettingsSection()
                     aboutSection
+                    #if DEBUG
+                    debugSection
+                    #endif
                 }
             } fallback: {
                 // One column everywhere else; a wide window centres it instead of stretching rows.
@@ -57,6 +62,9 @@ struct SettingsView: View {
                     dataSection
                     // TipJarSection() // Hidden until the products exist in App Store Connect.
                     aboutSection
+                    #if DEBUG
+                    debugSection
+                    #endif
                 }
             }
             .navigationTitle(NSLocalizedString("Settings", comment: "Settings view title"))

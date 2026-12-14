@@ -163,6 +163,7 @@ extension AudiobookManager {
             GlobalAudioManager.shared.unload()
         }
         if carryBookmarks { moveBookmarks(from: sources, chapters: chapters, onto: audiobook) }
+        moveCredits(from: sources, chapters: chapters, onto: audiobook)
         replaceInCollectionsAndQueue(sources, with: audiobook)
         for source in sources {
             if let url = source.resolvedFileURL {

@@ -1,20 +1,38 @@
 import CoreData
 import Foundation
+import SwiftData
 
 // MARK: - Changes made elsewhere
 //
 // CloudKit merges another device's edits straight into the store; `audiobooks` is a fetched
-// array and would not notice. The store posts a remote-change notification for every such
-// import (and for saves on other contexts, such as transcripts), so one debounced refetch covers
-// them all.
+// array and would not notice. The store's remote-change notification is no use for telling:
+// it is posted for every save this app makes too, and progress is saved every few seconds
+// while an audiobook plays, so the library was refetched over and over. Instead every save in
+// the process is watched, and only one this app did not author, touching the app's own rows,
+// refetches.
 extension AudiobookManager {
     func observeRemoteChanges() {
         remoteChangeObserver = NotificationCenter.default.addObserver(
-            forName: .NSPersistentStoreRemoteChange,
+            forName: .NSManagedObjectContextDidSave,
             object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scheduleRemoteRefetch() }
+            queue: nil
+        ) { [weak self] notification in
+            // Still on the saving context's own queue: the only place its objects may be read.
+            guard Self.isFromElsewhere(notification) else { return }
+            Task { @MainActor in self?.scheduleRemoteRefetch() }
+        }
+    }
+
+    /// Whether a save came from outside the app's own contexts and changed its rows.
+    ///
+    /// Errs towards yes: a context without the app's author stamp counts as elsewhere. iCloud's
+    /// bookkeeping after each upload does not: it only touches its own `NSCK…` records.
+    nonisolated static func isFromElsewhere(_ notification: Notification) -> Bool {
+        guard let context = notification.object as? NSManagedObjectContext,
+              context.transactionAuthor != StoreAuthor.app else { return false }
+        return [NSInsertedObjectsKey, NSUpdatedObjectsKey, NSDeletedObjectsKey].contains { key in
+            guard let objects = notification.userInfo?[key] as? Set<NSManagedObject> else { return false }
+            return objects.contains { !($0.entity.name ?? "").hasPrefix("NSCK") }
         }
     }
 
@@ -23,8 +41,10 @@ extension AudiobookManager {
         remoteRefetchTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let self, self.swiftDataController.isLoaded else { return }
+            Log.library.debug("🔄 AudiobookManager: Refetching after a remote change")
             self.fetchAudiobooks()
             ReadingStatistics.shared.reload()
+            CreditsStore.shared.reload()
             // A book deleted on another device may be the one loaded here. Checked on the model
             // itself, not by membership in `audiobooks`: a book the player holds from elsewhere
             // must not be torn down by a refetch.

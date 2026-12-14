@@ -103,6 +103,12 @@ extension LibraryView {
                         .listRowSeparator(.hidden)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 }
+                if CreditsDetector.shared.progress != nil {
+                    DetectingCreditsIndicatorView()
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
 
                 if audiobookManager.isImporting {
                     ImportingIndicatorView(manager: audiobookManager)
@@ -164,6 +170,10 @@ extension LibraryView {
                         VStack(spacing: 16) {
                             if !AudiobookShelfService.shared.downloads.isEmpty {
                                 DownloadingIndicatorView()
+                                    .padding(.horizontal)
+                            }
+                            if CreditsDetector.shared.progress != nil {
+                                DetectingCreditsIndicatorView()
                                     .padding(.horizontal)
                             }
 

@@ -103,6 +103,9 @@ struct TranscriptSyncView: View {
     var searchText = ""
     /// The search match to scroll to.
     var searchFocus: TranscriptMatch?
+    /// Whether the list keeps the line being spoken in view. Scrolling by hand turns it off,
+    /// so the listener can read elsewhere; the pill, or seeking to a line, turns it back on.
+    @Binding var isFollowing: Bool
     let onSeek: (TimeInterval) -> Void
     private let audio = GlobalAudioManager.shared
 
@@ -112,6 +115,8 @@ struct TranscriptSyncView: View {
             activeID: sentences.sentenceID(at: audio.getCurrentTime()),
             searchText: searchText,
             searchFocus: searchFocus,
+            isFollowing: isFollowing,
+            setFollowing: { isFollowing = $0 },
             onSeek: onSeek
         )
         .equatable()
@@ -125,12 +130,15 @@ private struct TranscriptRows: View, Equatable {
     let activeID: TranscriptSentence.ID?
     let searchText: String
     let searchFocus: TranscriptMatch?
+    let isFollowing: Bool
+    let setFollowing: (Bool) -> Void
     let onSeek: (TimeInterval) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.activeID == rhs.activeID && lhs.sentences == rhs.sentences
             && lhs.searchText == rhs.searchText && lhs.searchFocus == rhs.searchFocus
+            && lhs.isFollowing == rhs.isFollowing
     }
 
     var body: some View {
@@ -149,11 +157,22 @@ private struct TranscriptRows: View, Equatable {
                 guard let activeID else { return }
                 proxy.scrollTo(activeID, anchor: .center)
             }
+            // A drag is the listener reading elsewhere: stop following until they ask to come
+            // back. Only a finger counts; the scrolls made below report `.animating`.
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting, isFollowing { setFollowing(false) }
+            }
             .onChange(of: activeID) { _, id in
                 // While searching, following playback would drag the list away from the match.
-                guard let id, searchText.isEmpty else { return }
+                guard let id, isFollowing, searchText.isEmpty else { return }
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
                     proxy.scrollTo(id, anchor: .center)
+                }
+            }
+            .onChange(of: isFollowing) { _, following in
+                guard following, let activeID else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                    proxy.scrollTo(activeID, anchor: .center)
                 }
             }
             .onChange(of: searchFocus) { _, match in
@@ -162,6 +181,26 @@ private struct TranscriptRows: View, Equatable {
                     proxy.scrollTo(match.sentenceID, anchor: .center)
                 }
             }
+            .overlay(alignment: .bottom) {
+                if !isFollowing {
+                    Button {
+                        withHapticFeedback { setFollowing(true) }
+                    } label: {
+                        Label(
+                            NSLocalizedString(
+                                "Back to current line",
+                                comment: "Transcript: scroll back to the line being spoken and follow playback again"
+                            ),
+                            systemImage: "arrow.up.and.down.text.horizontal"
+                        )
+                        .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.glass)
+                    .padding(.bottom, 16)
+                    .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isFollowing)
         }
     }
 
@@ -190,6 +229,12 @@ private struct TranscriptRows: View, Equatable {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .contentShape(Rectangle())
-        .onTapGesture { withHapticFeedback { onSeek(sentence.start) } }
+        .onTapGesture {
+            withHapticFeedback {
+                onSeek(sentence.start)
+                // Seeking to a line is asking to read along from it.
+                setFollowing(true)
+            }
+        }
     }
 }

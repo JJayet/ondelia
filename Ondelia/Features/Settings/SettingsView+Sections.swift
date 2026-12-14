@@ -164,6 +164,33 @@ extension SettingsView {
 
             SettingsDivider()
 
+            // What playback does with opening and closing credits. The button by default: a
+            // skip the listener did not ask for can cost them a piece of the story.
+            SettingsRow(title: NSLocalizedString("Credits", comment: "Settings: what playback does with opening and closing credits")) {
+                Picker("", selection: $creditsMode) {
+                    Text(NSLocalizedString("Play them", comment: "Credits setting: play credits like the rest")).tag(CreditsSkipMode.off)
+                    Text(NSLocalizedString("Show Skip button", comment: "Credits setting: offer a Skip button while credits play"))
+                        .tag(CreditsSkipMode.button)
+                    Text(NSLocalizedString("Skip automatically", comment: "Credits setting: skip credits without asking"))
+                        .tag(CreditsSkipMode.automatic)
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+            }
+
+            if creditsMode != .off {
+                SettingsDivider()
+
+                // On: an audiobook is listened through for its credits when it is imported or
+                // first played, on this device. Off: only the chapters the listener marks.
+                SettingsRow(title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits")) {
+                    Toggle("", isOn: $detectsCredits)
+                        .labelsHidden()
+                }
+            }
+
+            SettingsDivider()
+
             // On by default. Off keeps a brushed lock screen bar from moving the book.
             SettingsRow(title: NSLocalizedString("Seek From Lock Screen", comment: "Lock screen progress bar seek toggle")) {
                 Toggle("", isOn: $remoteScrubbing)

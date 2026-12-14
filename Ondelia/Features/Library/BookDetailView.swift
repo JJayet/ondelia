@@ -80,7 +80,7 @@ struct BookDetailView: View {
             }
         }
         .sheet(isPresented: $showingChapters) {
-            ChapterListView(chapters: chapters, currentChapter: currentChapter) { chapter in
+            ChapterListView(audiobook: audiobook) { chapter in
                 // The seek is queued when this book is not the one loaded: `loadAudiobook` is
                 // asynchronous, and the load applies the pending position when it lands.
                 audioManager.loadAudiobook(audiobook)

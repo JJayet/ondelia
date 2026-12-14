@@ -20,7 +20,7 @@ enum SettingsSync {
         "playback.autoSleepTimer", "playback.deleteOnCompletion", "playback.bookOpeningDelayMS",
         "library.autoSeriesCollections", "library.showMissingSeriesBooks",
         "library.viewMode", "library.sortOption", "library.filterOption",
-        "player.showChapterTimes", "player.scrubsBook",
+        "player.showChapterTimes", "player.scrubsBook", CreditsSkipMode.key, CreditsDetector.enabledKey,
         // The AudiobookShelf token itself goes through iCloud Keychain, never through here.
         AudiobookShelfService.accountsKey,
         AudiobookShelfService.Defaults.server, AudiobookShelfService.Defaults.username,

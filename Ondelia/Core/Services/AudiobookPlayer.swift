@@ -50,6 +50,9 @@ final class AudiobookPlayer {
     /// Called with the track that just finished, before the queue moves on to the next one.
     /// The watch uses it to stop at a chapter it has not been sent yet.
     var onTrackEnded: (@MainActor (_ trackIndex: Int) -> Void)?
+    /// Called on every playback tick with the position before it and the one it reached, so
+    /// the manager can tell playback running into something from a seek landing on it.
+    var onTick: (@MainActor (_ previous: TimeInterval, _ current: TimeInterval) -> Void)?
 
     /// Maps a queued item back to its track, so a tick can tell where playback has reached.
     private var trackIndexByItem: [ObjectIdentifier: Int] = [:]
@@ -308,6 +311,8 @@ final class AudiobookPlayer {
         currentChapterIndex = index
         let withinTrack = item.currentTime().seconds
         guard withinTrack.isFinite else { return }
+        let previous = currentTime
         currentTime = min(tracks[index].start + max(withinTrack, 0), duration)
+        onTick?(previous, currentTime)
     }
 }

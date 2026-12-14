@@ -172,11 +172,15 @@ extension PlayerView {
 
     @ViewBuilder
     var chapterTable: some View {
+        // Once per pass, not once per row: each lookup scans the chapters, and with a row per
+        // chapter that made every playback tick quadratic in the length of the book.
+        let chapters = self.chapters
+        let current = currentChapterIndex
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
                     .font(.system(size: 20, weight: .bold))
-                Text(chapterTally)
+                Text(chapterTally(heard: current ?? 0, of: chapters.count))
                     .font(.system(size: 13.5))
                     .foregroundStyle(.secondary)
             }
@@ -191,7 +195,7 @@ extension PlayerView {
                             WideChapterRow(
                                 chapter: chapter,
                                 title: chapterTitle(chapter),
-                                state: rowState(index: index, chapter: chapter),
+                                state: rowState(index: index, chapter: chapter, current: current),
                                 isPlaying: isPlaying
                             ) {
                                 audioManager.seek(to: chapter.startTime)
@@ -219,8 +223,8 @@ extension PlayerView {
         .frame(maxHeight: .infinity)
     }
 
-    private func rowState(index: Int, chapter: ChapterModel) -> WideChapterRow.State {
-        guard let current = currentChapterIndex else { return .upcoming }
+    private func rowState(index: Int, chapter: ChapterModel, current: Int?) -> WideChapterRow.State {
+        guard let current else { return .upcoming }
         if index < current { return .heard }
         if index > current { return .upcoming }
         let span = max(chapter.endTime - chapter.startTime, 1)
@@ -228,12 +232,11 @@ extension PlayerView {
     }
 
     /// "13 listened · 29 left".
-    private var chapterTally: String {
-        let heard = currentChapterIndex ?? 0
-        return String(
+    private func chapterTally(heard: Int, of count: Int) -> String {
+        String(
             format: NSLocalizedString("%d listened · %d left", comment: "Player: chapters heard and remaining"),
             heard,
-            chapters.count - heard
+            count - heard
         )
     }
 

@@ -69,13 +69,23 @@ enum IsoraSchemaV6: VersionedSchema {
     }
 }
 
+/// Version 7 adds opening and closing credits: the spans on an audiobook's timeline and the
+/// record that it was scanned for them, as new entities for the same reason.
+enum IsoraSchemaV7: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(7, 0, 0) }
+
+    static var models: [any PersistentModel.Type] {
+        IsoraSchemaV6.models + [CreditsSpanModel.self, CreditsScanModel.self]
+    }
+}
+
 /// The schema every store (phone, watch, tests) is built from.
-typealias IsoraCurrentSchema = IsoraSchemaV6
+typealias IsoraCurrentSchema = IsoraSchemaV7
 
 enum IsoraMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
         [IsoraSchemaV1.self, IsoraSchemaV2.self, IsoraSchemaV3.self, IsoraSchemaV4.self, IsoraSchemaV5.self,
-         IsoraSchemaV6.self]
+         IsoraSchemaV6.self, IsoraSchemaV7.self]
     }
     static var stages: [MigrationStage] {
         [
@@ -83,7 +93,8 @@ enum IsoraMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: IsoraSchemaV2.self, toVersion: IsoraSchemaV3.self),
             .lightweight(fromVersion: IsoraSchemaV3.self, toVersion: IsoraSchemaV4.self),
             .lightweight(fromVersion: IsoraSchemaV4.self, toVersion: IsoraSchemaV5.self),
-            .lightweight(fromVersion: IsoraSchemaV5.self, toVersion: IsoraSchemaV6.self)
+            .lightweight(fromVersion: IsoraSchemaV5.self, toVersion: IsoraSchemaV6.self),
+            .lightweight(fromVersion: IsoraSchemaV6.self, toVersion: IsoraSchemaV7.self)
         ]
     }
 }

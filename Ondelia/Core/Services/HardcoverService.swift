@@ -45,8 +45,26 @@ final class HardcoverService {
     /// The stored access token, as it is. A token pasted by hand before the OAuth flow existed
     /// lives under the same key with no refresh token, and keeps working until signed out.
     private(set) var token: String? {
-        get { Keychain.get(Self.tokenKey) }
-        set { Keychain.set(newValue, for: Self.tokenKey) }
+        get { secret(Self.tokenKey) }
+        set { setSecret(newValue, for: Self.tokenKey) }
+    }
+
+    /// The three keychain items, read once. Every progress write asks for the token, five
+    /// seconds apart while a book plays, and each keychain read is a round trip to another
+    /// process. Nothing else writes these items, and they do not sync.
+    private var secrets: [String: String?] = [:]
+
+    private func secret(_ key: String) -> String? {
+        if let cached = secrets[key] { return cached }
+        let value = Keychain.get(key)
+        secrets[key] = .some(value)
+        return value
+    }
+
+    private func setSecret(_ value: String?, for key: String) {
+        Keychain.set(value, for: key)
+        // As the keychain keeps it: an empty value removes the item.
+        secrets[key] = .some(value?.isEmpty == false ? value : nil)
     }
 
     var isLinked: Bool { token?.isEmpty == false }
@@ -59,14 +77,14 @@ final class HardcoverService {
     /// Drops the account. The refresh token is revoked at Hardcover, which invalidates the
     /// access token with it; the links on the books stay, they are just no longer synced.
     func signOut() async {
-        if let refresh = Keychain.get(Self.refreshTokenKey) {
+        if let refresh = secret(Self.refreshTokenKey) {
             await HardcoverAuth.revoke(refresh)
         } else if let token {
             await HardcoverAuth.revoke(token)
         }
         token = nil
-        Keychain.set(nil, for: Self.refreshTokenKey)
-        Keychain.set(nil, for: Self.expiryKey)
+        setSecret(nil, for: Self.refreshTokenKey)
+        setSecret(nil, for: Self.expiryKey)
     }
 
     /// The access token, refreshed first when it is about to expire. Nil when signed out, or
@@ -75,8 +93,8 @@ final class HardcoverService {
     /// keeps the tokens for the next try.
     func validToken() async -> String? {
         guard let token else { return nil }
-        guard let refresh = Keychain.get(Self.refreshTokenKey),
-              let expiry = Keychain.get(Self.expiryKey).flatMap(TimeInterval.init),
+        guard let refresh = secret(Self.refreshTokenKey),
+              let expiry = secret(Self.expiryKey).flatMap(TimeInterval.init),
               expiry - Date().timeIntervalSince1970 < 60
         else { return token }
 
@@ -91,8 +109,8 @@ final class HardcoverService {
                 // Kept, the dead tokens would show the account as linked while nothing syncs.
                 if Self.isRejected(error) {
                     self.token = nil
-                    Keychain.set(nil, for: Self.refreshTokenKey)
-                    Keychain.set(nil, for: Self.expiryKey)
+                    setSecret(nil, for: Self.refreshTokenKey)
+                    setSecret(nil, for: Self.expiryKey)
                 }
                 return nil
             }
@@ -112,12 +130,12 @@ final class HardcoverService {
         token = tokens.accessToken
         // A rotated refresh token replaces the old one; a reply without one keeps it.
         if let refresh = tokens.refreshToken {
-            Keychain.set(refresh, for: Self.refreshTokenKey)
+            setSecret(refresh, for: Self.refreshTokenKey)
         }
         if let lifetime = tokens.expiresIn {
-            Keychain.set(String(Date().timeIntervalSince1970 + lifetime), for: Self.expiryKey)
+            setSecret(String(Date().timeIntervalSince1970 + lifetime), for: Self.expiryKey)
         } else {
-            Keychain.set(nil, for: Self.expiryKey)
+            setSecret(nil, for: Self.expiryKey)
         }
     }
 
@@ -242,8 +260,9 @@ final class HardcoverService {
     /// skipped without touching the network. Pass `force` to re-ask Hardcover for a book that
     /// came back standalone.
     func refreshSeries(for audiobook: AudiobookModel, force: Bool = false) async {
-        guard let link = audiobook.hardcover, let token = await validToken() else { return }
-        guard force || link.seriesChecked != true else { return }
+        // The cheap check first: the Library asks this for every book each time it appears.
+        guard let link = audiobook.hardcover, force || link.seriesChecked != true else { return }
+        guard let token = await validToken() else { return }
 
         do {
             let options = try await HardcoverAPI.seriesOptions(bookID: link.id, token: token)

@@ -33,6 +33,14 @@ extension AudiobookManager {
         }
     }
 
+    /// Re-points the sources' credits at `merged`, on its timeline. Before the sources are
+    /// deleted, which takes their credits with them.
+    func moveCredits(from sources: [AudiobookModel], chapters: [FolderChapter], onto merged: AudiobookModel) {
+        for (source, chapter) in zip(sources, chapters) {
+            CreditsStore.shared.move(from: source.id, onto: merged.id, offset: chapter.startTimeInBook)
+        }
+    }
+
     /// `merged` takes the first source's place in every Collection and in Up Next. Idempotent,
     /// so a merge that already synced from another device can run it again: Up Next is per
     /// device and never synced.

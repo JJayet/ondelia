@@ -52,6 +52,6 @@ extension GlobalAudioManager {
             timeInChapter: now - chapterStart
         )
         guard rewind > 0 else { return }
-        player.seek(to: now - rewind)
+        player.seek(to: max(now - rewind, creditsFloor(before: now)))
     }
 }

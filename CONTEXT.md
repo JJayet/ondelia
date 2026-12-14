@@ -102,6 +102,14 @@ _Avoid_: Track, part, file
 A position in an audiobook the listener saved on purpose, optionally titled and annotated.
 _Avoid_: Clip, highlight, marker
 
+**Opening credits**:
+A stretch of an audiobook's timeline, at its start or at the start of one of its parts, that is not the audiobook itself: the publisher's announcement, the spoken title, author and narrator, and the music around them. A prologue, foreword or introduction is not opening credits.
+_Avoid_: Intro, introduction, preroll
+
+**Closing credits**:
+The same at the end of an audiobook or of one of its parts: production and copyright lines, thanks for listening. An epilogue, afterword or preview of another audiobook is not closing credits.
+_Avoid_: Outro, end credits, postroll
+
 **Transcript**:
 The text of what is spoken in a stretch of an audiobook, timed word by word against the audio and produced on the device.
 _Avoid_: Transcription, captions, subtitles
