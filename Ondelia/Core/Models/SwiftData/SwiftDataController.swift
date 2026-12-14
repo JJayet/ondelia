@@ -40,8 +40,14 @@ final class SwiftDataController {
     }
     
     @MainActor
+    /// Stamped on every save this app makes, so the store's history can tell them from what
+    /// iCloud brings in from another device.
+    nonisolated static let author = "app"
+
     var context: ModelContext {
-        return container.mainContext
+        let context = container.mainContext
+        if context.author == nil { context.author = Self.author }
+        return context
     }
     
     func initializeAsync() {
