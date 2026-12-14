@@ -1,0 +1,55 @@
+Ondelia/Core/Services/Recommender+Candidate.swift
+  s_575b4e774ff6ee::t_911380fb3da98d 77-81
+  s_575b4e774ff6ee::t_791378489b8ae3 16-17
+  s_575b4e774ff6ee::t_78b40aadaacfe2 89,91-98,100-102
+  s_575b4e774ff6ee::t_417efa7ada84cc 99
+  s_575b4e774ff6ee::t_c9f3c6c43868a0 65-68,71
+  s_575b4e774ff6ee::t_162c27597606a9 32-34
+  s_575b4e774ff6ee::t_5c59db433ae21b 45
+  s_575b4e774ff6ee::t_ba247c8d1c8ebf 90
+OndeliaTests/Core/Services/RecommenderTests.swift
+  s_575b4e774ff6ee::t_3aafc42a025070 132
+  s_575b4e774ff6ee::t_c11d489f409500 86-114
+Ondelia/Core/Services/AudiobookShelfAPI+Models.swift
+  s_575b4e774ff6ee::t_0732f8fd187983 48-50
+  s_575b4e774ff6ee::t_f1021d4a5fc994 31-32
+Ondelia/Core/Services/Recommender.swift
+  s_575b4e774ff6ee::t_2660a97575c67b 209
+  s_575b4e774ff6ee::t_8614a61bb91d50 40
+  s_575b4e774ff6ee::t_4f8ecf33f14f46 213
+  s_575b4e774ff6ee::t_d869f50f046ac6 158-159
+  s_575b4e774ff6ee::t_fc65f7a243ee02 45-46
+  s_575b4e774ff6ee::t_6c7572d5fa3fd6 109-115,118-121
+  s_575b4e774ff6ee::t_d8a3565e92f28a 100-102
+  s_575b4e774ff6ee::t_3d2cf939f48341 24-27
+  s_575b4e774ff6ee::t_c8c6c730ff66d1 129-142
+  s_575b4e774ff6ee::t_bae697838cb03b 176-177,179,182,185-187
+  s_575b4e774ff6ee::t_d6484b63f7a852 34-35
+  s_4330770b331222::t_a3f06a058ea4fd 122
+Ondelia/Features/Library/LibraryView+Server.swift
+  s_575b4e774ff6ee::t_91b9ccf6350046 123-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "52a77bfdebabf0588e21ec556c0036752b9ec9e8",
+  "prompts": {},
+  "sessions": {
+    "s_4330770b331222": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6da8762-a9a2-4b60-95f0-631f0f1b7f4c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    },
+    "s_575b4e774ff6ee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8548e856-4e7d-4ea9-8226-828ab02f355b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
