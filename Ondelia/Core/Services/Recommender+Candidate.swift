@@ -17,6 +17,7 @@ extension Recommender {
         let position: Double?
         let genres: [String]
         let blurb: String
+        let duration: TimeInterval?
 
         var id: String {
             switch source {
@@ -34,6 +35,7 @@ extension Recommender {
             position = metadata.series?.sequence.flatMap(Double.init) ?? series.flatMap(Recommender.firstPosition)
             genres = item.media.metadata.genres ?? []
             blurb = item.media.metadata.description ?? ""
+            duration = item.media.duration
         }
 
         /// `series`: the name of the series Collection holding it, when there is one.
@@ -45,6 +47,7 @@ extension Recommender {
             position = book.hardcover?.seriesPosition
             genres = book.hardcover?.genres ?? []
             blurb = book.hardcover?.summary ?? ""
+            duration = book.duration > 0 ? book.duration : nil
         }
     }
 

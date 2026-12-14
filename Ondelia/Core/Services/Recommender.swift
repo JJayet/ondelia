@@ -3,12 +3,12 @@ import FoundationModels
 
 /// "What next?" in at least three picks: the book to continue and the next volume of a series
 /// the listener finished a volume of, when there are such, then something different for every
-/// slot left.
+/// slot left. Said by a `Persona`, who then takes requests ("something shorter") and picks again.
 ///
-/// The first two are facts the app knows, so it states them itself. Only the third is the
-/// model's: Apple's on-device model, which knows little about books by itself, picks it by
-/// number from a shortlist of books the listener can already play, with their blurbs. Nothing
-/// leaves the device.
+/// The first two are facts the app knows, so it states them itself. The rest is the model's:
+/// Apple's on-device model, which knows little about books by itself, picks by number from a
+/// shortlist of books the listener can already play, with their blurbs, and speaks in the
+/// persona's voice. Nothing leaves the device.
 @MainActor
 enum Recommender {
     struct Pick: Identifiable {
@@ -32,20 +32,51 @@ enum Recommender {
         books: [AudiobookModel],
         collections: [CollectionModel],
         server: [AudiobookShelfAPI.Item],
+        persona: Persona,
         useModel: Bool = isModelAvailable
-    ) async throws -> [Pick] {
-        let history = history(books)
-        guard !history.isEmpty else { throw Failure.noHistory }
-        let picks = [resume(history), nextInSeries(books: books, collections: collections)].compactMap { $0 }
+    ) async throws -> Reply {
+        guard !history(books).isEmpty else { throw Failure.noHistory }
+        let picks = [resume(history(books)), nextInSeries(books: books, collections: collections)].compactMap { $0 }
         let different = await different(
+            Conversation(persona: persona, already: picks, earlier: [], request: nil),
             count: pickCount - picks.count,
             books: books,
             collections: collections,
             server: server,
-            excluding: Set(picks.map(\.id)),
             useModel: useModel
         )
-        return picks + different
+        return Reply(intro: different.intro, picks: picks + different.picks)
+    }
+
+    /// The listener's answer: three new picks for it, none suggested before.
+    static func reply(
+        to request: String,
+        earlier: [Exchange],
+        suggested: Set<String>,
+        books: [AudiobookModel],
+        collections: [CollectionModel],
+        server: [AudiobookShelfAPI.Item],
+        persona: Persona,
+        useModel: Bool = isModelAvailable
+    ) async -> Reply {
+        await different(
+            Conversation(persona: persona, already: [], earlier: earlier, request: request, suggested: suggested),
+            count: pickCount,
+            books: books,
+            collections: collections,
+            server: server,
+            useModel: useModel
+        )
+    }
+
+    /// What the model is told besides the books: who it is, what the app already picked, and
+    /// what was said so far.
+    struct Conversation {
+        let persona: Persona
+        let already: [Pick]
+        let earlier: [Exchange]
+        let request: String?
+        var suggested: Set<String> = []
     }
 
     /// The book most recently played and not finished, past a sample.
@@ -91,68 +122,53 @@ enum Recommender {
 
     /// `count` books away from the listener's authors and series, picked by the model. What it
     /// does not fill — out of range, repeated, or no model on this device — the shortlist's
-    /// order fills, with a reason the app states.
+    /// order fills, with a reason and an opening line the persona has ready.
     static func different(
+        _ conversation: Conversation,
         count: Int,
         books: [AudiobookModel],
         collections: [CollectionModel],
         server: [AudiobookShelfAPI.Item],
-        excluding excluded: Set<String>,
         useModel: Bool
-    ) async -> [Pick] {
+    ) async -> Reply {
+        let persona = conversation.persona
         let history = Array(history(books).prefix(historySize))
+        let excluded = conversation.suggested.union(conversation.already.map(\.id))
         let shortlist = differentShortlist(books: books, collections: collections, server: server, excluding: excluded, atLeast: count)
-        guard count > 0, !history.isEmpty, !shortlist.isEmpty else { return [] }
+        guard count > 0, !history.isEmpty, !shortlist.isEmpty else { return Reply(intro: persona.greeting, picks: []) }
 
         var picks: [Pick] = []
         var taken = Set<Int>()
-        var generated: [GeneratedPick] = []
+        var generated: GeneratedPicks?
         if useModel {
             do {
-                generated = try await modelPicks(history: history, shortlist: shortlist)
+                generated = try await modelReply(conversation, history: history, shortlist: shortlist)
             } catch {
                 // Context too long, a guardrail, a language it lacks: the shortlist still picks.
                 Log.ui.error("Recommendations: the model failed: \(error.localizedDescription)")
             }
         }
         // The number is 1-based and only a guide: a model can still go out of range or repeat.
-        for pick in generated where picks.count < count {
+        for pick in generated?.picks ?? [] where picks.count < count {
             guard shortlist.indices.contains(pick.number - 1), taken.insert(pick.number - 1).inserted else { continue }
             picks.append(Pick(kind: .different, candidate: shortlist[pick.number - 1], reason: pick.reason))
         }
         for (index, candidate) in shortlist.enumerated() where picks.count < count && !taken.contains(index) {
-            picks.append(Pick(kind: .different, candidate: candidate, reason: statedReason(candidate, history: history)))
+            picks.append(Pick(kind: .different, candidate: candidate, reason: statedReason(candidate, history: history, persona: persona)))
         }
-        return picks
-    }
-
-    static func modelPicks(history: [AudiobookModel], shortlist: [Candidate]) async throws -> [GeneratedPick] {
-        let language = Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "en") ?? "English"
-        let session = LanguageModelSession(instructions: """
-            You suggest audiobooks as a change from what the listener usually plays. Only pick \
-            from the numbered candidates. Each reason is one short sentence that names one book \
-            from their history and what the two share: a genre or a theme from the blurbs. Never \
-            claim a link you cannot see in the lists. Write the reasons in \(language).
-            """)
-        return try await session.respond(
-            to: prompt(history: history, shortlist: shortlist),
-            generating: GeneratedPicks.self
-        ).content.picks
+        let intro = generated?.intro.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return Reply(intro: intro.isEmpty ? persona.greeting : intro, picks: picks)
     }
 
     /// A genre the candidate shares with a book played, or that it is a change of author.
-    static func statedReason(_ candidate: Candidate, history: [AudiobookModel]) -> String {
+    static func statedReason(_ candidate: Candidate, history: [AudiobookModel], persona: Persona) -> String {
         for book in history {
             let genres = book.hardcover?.genres ?? []
             if let genre = candidate.genres.first(where: { genre in genres.contains { $0.caseInsensitiveCompare(genre) == .orderedSame } }) {
-                return String(
-                    format: NSLocalizedString("%@, like %@", comment: "Recommendations: a shared genre, then a book the listener played"),
-                    genre,
-                    book.title ?? AudiobookModel.unknownTitle
-                )
+                return persona.sharedGenre(genre, with: book.title ?? AudiobookModel.unknownTitle)
             }
         }
-        return NSLocalizedString("A change from your usual authors", comment: "Recommendations: no shared genre to name")
+        return persona.changeOfAuthor
     }
 
     /// Unstarted books by none of the history's authors and in none of its series, a series
@@ -196,44 +212,4 @@ enum Recommender {
             : ranked(byOthers) + ranked(unstarted.filter { authors.contains($0.author?.lowercased() ?? "") })
         return Array(shortlist.prefix(shortlistSize))
     }
-
-    static func prompt(history: [AudiobookModel], shortlist: [Candidate]) -> String {
-        let played = history.map { book in
-            let state = book.isFinished
-                ? "finished"
-                : "\(Int(book.currentPosition / max(book.duration, 1) * 100))% listened"
-            return "- \(book.title ?? "") by \(book.author ?? "unknown") (\(state))"
-        }
-        let options = shortlist.enumerated().map { index, candidate in
-            var line = "\(index + 1). \(candidate.title) by \(candidate.author ?? "unknown")"
-            if !candidate.genres.isEmpty { line += " [\(candidate.genres.prefix(3).joined(separator: ", "))]" }
-            // Servers often keep the blurb as HTML.
-            let blurb = candidate.blurb
-                .replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
-                .prefix(120)
-            if !blurb.isEmpty { line += ": \(blurb)" }
-            return line
-        }
-        return """
-            Books the listener played, most recent first:
-            \(played.joined(separator: "\n"))
-
-            Candidates:
-            \(options.joined(separator: "\n"))
-            """
-    }
-}
-
-@Generable
-struct GeneratedPicks {
-    @Guide(description: "The three best candidates for this listener, best first", .count(3))
-    var picks: [GeneratedPick]
-}
-
-@Generable
-struct GeneratedPick {
-    @Guide(description: "The candidate's number in the list")
-    var number: Int
-    @Guide(description: "One short sentence naming a book the listener played and what the two share")
-    var reason: String
 }

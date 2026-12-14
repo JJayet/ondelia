@@ -129,9 +129,44 @@ struct RecommenderTests {
         let finished = book("Leviathan Wakes", author: "James S. A. Corey", finished: true)
         let server = try (1...5).map { try item("\($0)", "Book \($0)", author: "Author \($0)") }
 
-        let picks = try await Recommender.recommend(books: [finished], collections: [], server: server, useModel: false)
+        let reply = try await Recommender.recommend(books: [finished], collections: [], server: server, persona: .tom, useModel: false)
+        let picks = reply.picks
 
         #expect(picks.count == 3)
         #expect(Set(picks.map(\.id)).count == 3)
+        #expect(reply.intro == Recommender.Persona.tom.greeting)
+    }
+
+    @Test("Asked for more, the persona picks three books it has not suggested yet")
+    func replyExcludesSuggested() async throws {
+        let finished = book("Leviathan Wakes", author: "James S. A. Corey", finished: true)
+        let server = try (1...5).map { try item("\($0)", "Book \($0)", author: "Author \($0)") }
+
+        let reply = await Recommender.reply(
+            to: "Something shorter",
+            earlier: [],
+            suggested: ["1", "2"],
+            books: [finished],
+            collections: [],
+            server: server,
+            persona: .plume,
+            useModel: false
+        )
+
+        #expect(Set(reply.picks.map(\.id)) == ["3", "4", "5"])
+    }
+
+    @Test("The prompt carries the persona's conversation, cut to the last turns")
+    func conversationPrompt() throws {
+        let played = AudiobookModel(title: "Leviathan Wakes", author: "James S. A. Corey", duration: 4000, currentPosition: 1000)
+        let candidate = Recommender.Candidate(try item("1", "Dune", author: "Frank Herbert"))
+        let earlier = (1...5).map { Recommender.Exchange(request: "ask \($0)", reply: "answer \($0)") }
+        let conversation = Recommender.Conversation(persona: .ondine, already: [], earlier: earlier, request: "less sci-fi")
+
+        let prompt = Recommender.prompt(history: [played], shortlist: [candidate], conversation: conversation)
+
+        #expect(!prompt.contains("ask 2"))
+        #expect(prompt.contains("Listener: ask 3\nYou: answer 3"))
+        #expect(prompt.hasSuffix("The listener now asks: less sci-fi"))
     }
 }
