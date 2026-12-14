@@ -346,7 +346,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encore du %1$@, comme %2$@. Au moins, l’auteur change."
+            "value" : "Encore un « %1$@ », comme %2$@. Au moins, l’auteur change."
           }
         }
       }
@@ -3203,7 +3203,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans la veine de %2$@ : du %1$@, tout en douceur."
+            "value" : "Dans la veine de %2$@ : un « %1$@ », tout en douceur."
           }
         }
       }
