@@ -40,7 +40,7 @@ extension AudiobookManager {
         if let newest = transactions.last?.token { historyToken = newest }
         // iCloud also records its own bookkeeping after each upload; those entries change none
         // of the app's rows.
-        return transactions.contains { $0.author != SwiftDataController.author && !$0.changes.isEmpty }
+        return transactions.contains { $0.author != StoreAuthor.app && !$0.changes.isEmpty }
     }
 
     private func scheduleRemoteRefetch() {

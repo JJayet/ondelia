@@ -63,7 +63,7 @@ actor TranscriptionStore {
         )
         modelContext.insert(row)
         do {
-            modelContext.author = SwiftDataController.author
+            modelContext.author = StoreAuthor.app
             try modelContext.save()
             Log.transcription.debug("💾 TranscriptionStore: Cached track \(request.trackIndex) \(request.start)-\(request.end)s")
         } catch {
@@ -85,7 +85,7 @@ actor TranscriptionStore {
             modelContext.delete(legacy)
         }
         do {
-            modelContext.author = SwiftDataController.author
+            modelContext.author = StoreAuthor.app
             try modelContext.save()
         } catch {
             Log.transcription.error("❌ TranscriptionStore: Could not delete the transcripts: \(error)")
