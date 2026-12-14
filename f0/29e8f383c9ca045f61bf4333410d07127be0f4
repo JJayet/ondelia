@@ -1,0 +1,78 @@
+Ondelia/Features/Recommendations/LibraireView.swift
+  s_575b4e774ff6ee::t_4f1ae766e6bc56 83-84
+  s_575b4e774ff6ee::t_b7e44f2de5cd27 95-97
+  s_575b4e774ff6ee::t_abc7925928842d 140
+  s_575b4e774ff6ee::t_98587a6743ae1c 40-51
+  s_575b4e774ff6ee::t_89adf339c71721 182
+  s_575b4e774ff6ee::t_2309584d28c74d 203
+  s_575b4e774ff6ee::t_a61b1a74ac0a8d 200-201
+  s_575b4e774ff6ee::t_9db478dcdb2037 212-213
+  s_575b4e774ff6ee::t_b36987ddede386 3
+  s_575b4e774ff6ee::t_66c241d7c43eb7 229
+  s_575b4e774ff6ee::t_c4f859ec2a5040 231
+  s_575b4e774ff6ee::t_752a0cfa823f13 13
+  s_575b4e774ff6ee::t_9ea8dd4360f88a 69
+Ondelia/Features/Recommendations/LibraireComponents.swift
+  s_575b4e774ff6ee::t_5d6f4fd828d9fb 141
+  s_575b4e774ff6ee::t_abae67650eb560 3
+Ondelia/Core/Services/Recommender+Model.swift
+  s_575b4e774ff6ee::t_2e4cedf5097f5a 22
+  s_575b4e774ff6ee::t_8faf78c0b6323b 83-92
+  s_575b4e774ff6ee::t_b80a2bd5315619 7
+Ondelia/Core/Services/LibraireThread.swift
+  s_575b4e774ff6ee::t_02171e428ce577 4
+Ondelia/Features/Recommendations/LibraireLoading.swift
+  s_575b4e774ff6ee::t_577407fd97e323 1-71
+Ondelia/Core/Services/Recommender.swift
+  s_575b4e774ff6ee::t_a5f60b8a7cba82 193-209,213-214,233-263,265-267
+  s_575b4e774ff6ee::t_560c77492182b8 11
+  s_575b4e774ff6ee::t_cb5e0f01e2789d 6
+  s_575b4e774ff6ee::t_630a68df3fed1d 66,70-71,73
+  s_575b4e774ff6ee::t_fa299a4b773351 187
+  s_575b4e774ff6ee::t_3384724a3a43a5 38,41
+  s_575b4e774ff6ee::t_5b346cff50e55b 145
+  s_575b4e774ff6ee::t_878183fe018c7d 190
+  s_575b4e774ff6ee::t_47edc6a15fb74b 134-143
+  s_575b4e774ff6ee::t_5f3c066e6de528 121
+  s_575b4e774ff6ee::t_63b054a936c840 170
+  s_575b4e774ff6ee::t_762bb4705b0b99 174-179
+  s_575b4e774ff6ee::t_eb7076926dd42e 183
+  s_575b4e774ff6ee::t_a24eaf4a18f122 51
+Ondelia/Features/Library/LibraryView+Server.swift
+  s_575b4e774ff6ee::t_261b524876d52b 128
+Ondelia/Core/Services/Recommender+Mood.swift
+  s_575b4e774ff6ee::t_dc75285e864396 84-113
+  s_575b4e774ff6ee::t_f16242a4905355 52,55,60,63-65,67,71
+Ondelia/Features/Recommendations/LibraireThreadView.swift
+  s_575b4e774ff6ee::t_028ca6aff2e38d 4,35
+Ondelia/Core/Services/Recommender+Librarian.swift
+  s_575b4e774ff6ee::t_190c29d7cd6e76 4-60
+Ondelia/Core/Services/Recommender+Finish.swift
+  s_575b4e774ff6ee::t_bfe49150f58124 43
+  s_575b4e774ff6ee::t_3cecafde267434 26
+  s_575b4e774ff6ee::t_e2077aa9625c8f 39-40
+Ondelia/Resources/Localizable.xcstrings
+  s_575b4e774ff6ee::t_963cc6a7c0fdd5 864,1710-1712,2956,3423-3433,4734-4744,6398-6408,6486-6496,7101,7201
+OndeliaTests/Core/Services/RecommenderTests.swift
+  s_575b4e774ff6ee::t_31bd2b602d60d9 132,137,146,151-168,175,229,234,239
+Ondelia/Features/Recommendations/LibraireCard.swift
+  s_575b4e774ff6ee::t_22c44e9f80ac62 3-4,18
+Ondelia/Features/Recommendations/LibraireFinishView.swift
+  s_575b4e774ff6ee::t_4d1619b490a1bb 33,128,131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f029e8f383c9ca045f61bf4333410d07127be0f4",
+  "prompts": {},
+  "sessions": {
+    "s_575b4e774ff6ee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8548e856-4e7d-4ea9-8226-828ab02f355b",
+        "model": "unknown"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
