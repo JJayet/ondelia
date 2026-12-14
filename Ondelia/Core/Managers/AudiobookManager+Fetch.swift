@@ -44,8 +44,11 @@ extension AudiobookManager {
             // Books whose file is missing stay in the library. Deleting them silently threw
             // away progress and bookmarks over what is often a recoverable file, and a re-import
             // of the same file now restores the entry instead of duplicating it.
-            for book in fetched where !hasFile(book) {
-                Log.library.warning("⚠️ AudiobookManager: File missing for '\(book.title ?? "Unknown")'")
+            // Counted, not named: titles are the listener's, and an audiobook that is streamed or
+            // not downloaded yet has no file here by design.
+            let withoutFile = fetched.count { !hasFile($0) }
+            if withoutFile > 0 {
+                Log.library.debug("📚 AudiobookManager: \(withoutFile) of \(fetched.count) have no file here")
             }
             let valid = fetched
             if migrated {

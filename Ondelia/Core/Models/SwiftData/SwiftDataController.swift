@@ -41,7 +41,9 @@ final class SwiftDataController {
     
     @MainActor
     var context: ModelContext {
-        return container.mainContext
+        let context = container.mainContext
+        if context.author == nil { context.author = StoreAuthor.app }
+        return context
     }
     
     func initializeAsync() {
@@ -159,4 +161,11 @@ final class SwiftDataController {
             configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)]
         )
     }
+}
+
+/// Who wrote an entry of the store's history.
+enum StoreAuthor {
+    /// Stamped on every save this app makes, so the history can tell them from what iCloud
+    /// brings in from another device.
+    static let app = "app"
 }
