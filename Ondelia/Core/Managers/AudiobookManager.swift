@@ -54,8 +54,6 @@ final class AudiobookManager {
     /// See `+RemoteChanges`.
     var remoteChangeObserver: (any NSObjectProtocol)?
     var remoteRefetchTask: Task<Void, Never>?
-    /// The last entry of the store's history that `hasChangesFromElsewhere` has looked at.
-    var historyToken: DefaultHistoryToken?
 
     init(swiftDataController: SwiftDataController = .shared) {
         self.swiftDataController = swiftDataController
