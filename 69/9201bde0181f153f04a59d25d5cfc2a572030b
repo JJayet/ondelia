@@ -1,0 +1,31 @@
+CHANGELOG.md
+  s_fbdde1af3070a9::t_531c8621bd2885 88-101
+  s_fbdde1af3070a9::t_487af3960e8d8a 42-55
+  s_fbdde1af3070a9::t_1d0336a366105b 8-41,56-87,102
+Ondelia.xcodeproj/project.pbxproj
+  s_fe9266e7b32b11::t_05f1c15659b9c2 843,884,1030,1049,1066,1083,1113,1147,1170,1194,1217,1240,1275,1310,1345,1381
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "699201bde0181f153f04a59d25d5cfc2a572030b",
+  "prompts": {},
+  "sessions": {
+    "s_fbdde1af3070a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df59e907-bbd7-4361-838c-fc850127c86e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    },
+    "s_fe9266e7b32b11": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ec9ae84-73d0-4729-b1a5-9dc382784255",
+        "model": "unknown"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
