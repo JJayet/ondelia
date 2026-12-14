@@ -113,11 +113,14 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
     }
 
     /// Tells the watch to delete everything it holds. It answers with a fresh inventory, which
-    /// is what actually clears `chaptersOnWatch`.
+    /// is what actually clears `chaptersOnWatch`. Books still in the send queue count too: their
+    /// chapters would otherwise land right after the clear.
     func clearWatch() {
-        for bookID in chaptersOnWatch.keys {
+        let queued = WatchTransferQueue.shared.pending.map(\.bookID)
+        for bookID in Set(chaptersOnWatch.keys).union(queued) {
             send(.bookCleared(bookID: bookID))
             WatchTransferQueue.shared.clear(bookID: bookID)
+            cancelTransfers(bookID: bookID)
         }
         chaptersOnWatch.removeAll()
         pushSnapshot()

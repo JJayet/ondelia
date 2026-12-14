@@ -95,6 +95,8 @@ final class GlobalAudioManager {
         stopProgressPersistence()
         teardownPlayer()
         clearUndoSeek()
+        // An end-of-chapter timer counts towards a position in the book being replaced.
+        if sleepChapterEnd != nil { cancelSleepTimer() }
 
         currentAudiobook = audiobook
         isLoading = true

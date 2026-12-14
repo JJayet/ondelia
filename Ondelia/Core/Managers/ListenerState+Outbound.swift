@@ -44,8 +44,13 @@ extension ListenerState.Outbound {
         case .finish, .unfinish: return
         }
         let audio = GlobalAudioManager.shared
-        guard audio.currentAudiobook?.id == accepted.audiobook.id, !audio.isPlaying() else { return }
-        audio.seek(to: accepted.audiobook.currentPosition, rememberOrigin: false)
+        guard audio.currentAudiobook?.id == accepted.audiobook.id, !audio.isPlaying(),
+              let player = audio.player else { return }
+        // The player itself, not `audio.seek`: that persists, which would stamp this position
+        // as a fresh local write and echo it back out.
+        player.seek(to: accepted.audiobook.currentPosition)
+        audio.updateNowPlayingInfo()
+        audio.publishPlaybackSnapshot()
     }
 
     /// Finished audiobooks sort and filter differently; a position alone does not reorder.

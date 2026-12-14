@@ -56,18 +56,23 @@ extension AudiobookShelfService {
             let bookID = link.audiobookID
             var descriptor = FetchDescriptor<AudiobookModel>(predicate: #Predicate { $0.id == bookID })
             descriptor.fetchLimit = 1
-            guard let book = (try? context.fetch(descriptor))?.first, !awaitingPull.contains(bookID),
-                  let (server, token) = session(forItem: link.itemID),
-                  await sendSessions(for: book, item: link.itemID, server: server, token: token)
-            else { continue }
+            guard let book = (try? context.fetch(descriptor))?.first,
+                  let (server, token) = session(forItem: link.itemID) else { continue }
+            await retryPullIfDue(for: book)
+            guard !awaitingPull.contains(bookID) else { continue }
+            let moved = await sendSessions(for: book, item: link.itemID, server: server, token: token)
+            // A finish or unfinish whose push failed earlier in this launch: nothing else sends it.
+            let untold = pushedProgress[bookID].map { $0.isFinished != book.isFinished } ?? false
+            guard moved || untold else { continue }
             // Only a session newer than the server's position moves it, and the position alone
             // can unmark a finished book there: the book's own state follows.
+            let position = min(max(book.currentPosition, 0), book.duration)
             do {
                 try await AudiobookShelfAPI.updateProgress(
                     server: server, token: token, item: link.itemID,
-                    currentTime: min(max(book.currentPosition, 0), book.duration),
-                    duration: book.duration, isFinished: book.isFinished
+                    currentTime: position, duration: book.duration, isFinished: book.isFinished
                 )
+                pushedProgress[bookID] = PushedProgress(position: position, isFinished: book.isFinished)
             } catch {
                 Log.library.error("AudiobookShelf: progress push failed: \(error.localizedDescription)")
             }

@@ -64,7 +64,13 @@ extension AudiobookManager {
     /// Imports one audio file.
     /// - Parameters:
     ///   - fallbackCover: used when the file carries no artwork of its own.
-    nonisolated func importAudiobook(from url: URL, fallbackCover: UIImage? = nil) async {
+    ///   - refetchesLibrary: false when the caller refetches once after a run of files; the book
+    ///     is still added to `audiobooks`, so a later file of the run sees it as a duplicate.
+    nonisolated func importAudiobook(
+        from url: URL,
+        fallbackCover: UIImage? = nil,
+        refetchesLibrary: Bool = true
+    ) async {
         await MainActor.run { isImporting = true }
         
         Log.library.debug("🔍 AudiobookManager: Starting single file import for: \(url.lastPathComponent)")
@@ -158,7 +164,7 @@ extension AudiobookManager {
                 if pendingMergeTitle == nil, let album = metadata.album, !album.isEmpty {
                     pendingMergeTitle = album
                 }
-                fetchAudiobooks()
+                if refetchesLibrary { fetchAudiobooks() } else { audiobooks.append(audiobook) }
             }
         } catch {
             try? FileManager.default.removeItem(at: localURL)

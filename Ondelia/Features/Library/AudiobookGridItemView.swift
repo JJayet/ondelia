@@ -8,10 +8,7 @@ struct AudiobookGridItemView: View {
     private var titleFontSize: CGFloat { columns >= 3 ? 11.5 : 12.5 }
     private var metaFontSize: CGFloat { columns >= 3 ? 10 : 11 }
 
-    private var progressPercentage: Double {
-        guard audiobook.duration > 0 else { return 0 }
-        return audiobook.currentPosition / audiobook.duration
-    }
+    private var progressPercentage: Double { audiobook.progressFraction }
 
     private var meta: String {
         audiobook.isFinished

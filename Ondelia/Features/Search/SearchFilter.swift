@@ -7,7 +7,8 @@ enum SearchFilter: CaseIterable { case all, inProgress, completed, notStarted
         case .all: true
         case .inProgress: book.currentPosition > 0 && !book.isFinished
         case .completed: book.isFinished
-        case .notStarted: book.currentPosition == 0
+        // A book finished on another device can come back at position 0.
+        case .notStarted: book.currentPosition == 0 && !book.isFinished
         }
     }
 

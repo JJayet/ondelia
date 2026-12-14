@@ -19,9 +19,6 @@ struct PlayerView: View {
     let themeManager = ThemeManager.shared
     let audiobookManager = AudiobookManager.shared
 
-    /// True while the user drags the scrubber, so the position is not written back under them.
-    @State var isSeekingManually = false
-
     var isPlaying: Bool { audioManager.playbackState == .playing }
     var currentTime: TimeInterval { audioManager.getCurrentTime() }
     var duration: TimeInterval { audioManager.getDuration() }

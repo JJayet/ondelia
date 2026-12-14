@@ -16,12 +16,14 @@ extension AudiobookManager {
 
         for (index, audioFile) in audioFiles.enumerated() {
             await MainActor.run { currentImportFileName = audioFile.lastPathComponent }
-            await importAudiobook(from: audioFile, fallbackCover: folderCover)
+            // One refetch for the whole folder: each one reindexes Spotlight and pushes to the watch.
+            await importAudiobook(from: audioFile, fallbackCover: folderCover, refetchesLibrary: false)
             // The caller credits the folder itself as one completed entry, so the last file is left to it.
             if index < audioFiles.count - 1 {
                 await MainActor.run { importQueueCompleted += 1 }
             }
         }
+        await MainActor.run { fetchAudiobooks() }
     }
 
     nonisolated func importAudiobookFolder(from folderURL: URL) async {

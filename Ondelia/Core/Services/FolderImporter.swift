@@ -44,9 +44,9 @@ enum FolderImporter {
             var cumulativeTime: TimeInterval = 0
             
             // Sort entries by filename to ensure proper order
-            let sortedEntries = entries.sorted { $0.path < $1.path }
+            let sortedEntries = entries.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
             
-            for (index, entry) in sortedEntries.enumerated() {
+            for entry in sortedEntries {
                 let rawPath = entry.path.hasPrefix("/") ? String(entry.path.dropFirst()) : entry.path
                 let fileName: String
                 let audioFileURL: URL
@@ -57,27 +57,28 @@ enum FolderImporter {
                     Log.library.warning("⚠️ FolderImporter: Rejected unsafe audio path: \(entry.path)")
                     continue
                 }
-                let chapterTitle = generateChapterTitle(from: fileName, index: index + 1)
-                
                 // Verify the audio file exists
                 guard FileManager.default.fileExists(atPath: audioFileURL.path) else {
                     Log.library.warning("⚠️ FolderImporter: Audio file not found: \(fileName)")
                     continue
                 }
+                // Numbered from the chapters kept, so a skipped entry leaves no gap.
+                let number = chapters.count + 1
+                let chapterTitle = generateChapterTitle(from: fileName, index: number)
                 
                 let chapter = FolderChapter(
                     title: chapterTitle,
                     fileName: fileName,
                     duration: entry.length,
                     startTimeInBook: cumulativeTime,
-                    chapterNumber: index + 1,
+                    chapterNumber: number,
                     fileSize: entry.size
                 )
                 
                 chapters.append(chapter)
                 cumulativeTime += entry.length
                 
-                Log.library.debug("📖 FolderImporter: Chapter \(index + 1): \(chapterTitle) (\(entry.length.clockFormatted))")
+                Log.library.debug("📖 FolderImporter: Chapter \(number): \(chapterTitle) (\(entry.length.clockFormatted))")
             }
             
             // Look for cover image

@@ -39,31 +39,29 @@ final class PhoneSyncService: NSObject, WCSessionDelegate {
 
     /// The default is the queued, guaranteed transfer. `urgent` events — "pause, I am playing" —
     /// are only worth anything immediately, so they go by `sendMessage` while the phone is
-    /// reachable and fall back to the queue when it is not.
+    /// reachable and are dropped when it is not.
     func send(_ event: SyncEvent, urgent: Bool = false) {
         guard let session, session.activationState == .activated,
               let data = try? SyncCodec.encode(event) else { return }
         let payload: [String: Any] = [SyncKeys.event: data]
-        guard urgent, session.isReachable else {
+        guard urgent else {
             session.transferUserInfo(payload)
             return
         }
+        guard session.isReachable else { return }
         session.sendMessage(payload, replyHandler: nil) { error in
             Log.sync.debug("⌚️ PhoneSyncService: message dropped — \(error.localizedDescription)")
         }
     }
 
     /// Transport control of the phone. `sendMessage` answers with a fresh snapshot, so the watch
-    /// sees the result without waiting for the next application context.
+    /// sees the result without waiting for the next application context. Dropped when the phone
+    /// is not reachable: a queued command would land later and act on whatever is loaded then.
+    /// That holds for `.play` too; the watch only offers it while the phone is reachable.
     func send(_ command: RemoteCommand) {
-        guard let session, session.activationState == .activated,
+        guard let session, session.activationState == .activated, session.isReachable,
               let data = try? SyncCodec.encode(command) else { return }
-        let payload: [String: Any] = [SyncKeys.command: data]
-        guard session.isReachable else {
-            session.transferUserInfo(payload)
-            return
-        }
-        session.sendMessage(payload) { reply in
+        session.sendMessage([SyncKeys.command: data]) { reply in
             guard let snapshot = reply[SyncKeys.snapshot] as? Data else { return }
             Task { @MainActor in PhoneSyncService.shared.applySnapshot(data: snapshot) }
         } errorHandler: { error in

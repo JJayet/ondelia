@@ -223,24 +223,6 @@ extension PlayerView {
     func loadAudiobook() {
         audioManager.loadAudiobook(audiobook)
     }
-
-    func formatAccessibilityTime(
-        _ currentTime: TimeInterval,
-        duration: TimeInterval
-    ) -> String {
-        let current = currentTime.clockFormatted
-        let total = duration.clockFormatted
-        let percentage = duration > 0 ? Int((currentTime / duration) * 100) : 0
-        return String(
-            format: NSLocalizedString(
-                "%@ of %@, %d percent complete",
-                comment: "Accessibility description for audio progress"
-            ),
-            current,
-            total,
-            percentage
-        )
-    }
 }
 
 /// The sleep timer's choices, the same list wherever a moon is tapped.
