@@ -102,6 +102,10 @@ extension LibraryView {
                     DownloadingIndicatorView()
                         .padding(.horizontal)
                 }
+                if CreditsDetector.shared.progress != nil {
+                    DetectingCreditsIndicatorView()
+                        .padding(.horizontal)
+                }
                 if audiobookManager.isImporting {
                     ImportingIndicatorView(manager: audiobookManager)
                         .padding(.horizontal)

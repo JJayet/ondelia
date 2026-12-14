@@ -29,6 +29,19 @@ final class CreditsDetector {
 
     /// The audiobook being heard now.
     private(set) var scanning: UUID?
+    /// How far the scan in flight has got, for the Library to show.
+    private(set) var progress: Progress?
+    @ObservationIgnored private var stopRequested = false
+
+    struct Progress: Equatable {
+        let audiobookID: UUID
+        let title: String
+        /// Stretches heard, out of `total`.
+        var done = 0
+        var total = 0
+
+        var fraction: Double? { total > 0 ? Double(done) / Double(total) : nil }
+    }
     private var waiting: [Job] = []
     @ObservationIgnored private var runner: Task<Void, Never>?
 
@@ -38,6 +51,7 @@ final class CreditsDetector {
     /// or the load that asked for it.
     private struct Job {
         let audiobookID: UUID
+        let title: String
         let url: URL
         let duration: TimeInterval
         let chapters: [CreditsCandidates.Chapter]
@@ -69,6 +83,7 @@ final class CreditsDetector {
               FileManager.default.fileExists(atPath: url.path) else { return }
         let job = Job(
             audiobookID: id,
+            title: audiobook.title ?? "",
             url: url,
             duration: audiobook.duration,
             chapters: audiobook.sortedChapters.map {
@@ -93,11 +108,21 @@ final class CreditsDetector {
             while !waiting.isEmpty {
                 let next = waiting.removeFirst()
                 scanning = next.audiobookID
+                progress = Progress(audiobookID: next.audiobookID, title: next.title)
+                stopRequested = false
                 await run(next)
                 scanning = nil
+                progress = nil
             }
             runner = nil
         }
+    }
+
+    /// The listener stops the scan of `audiobookID`. What it found so far stays; the audiobook
+    /// is not recorded as scanned.
+    func cancel(_ audiobookID: UUID) {
+        waiting.removeAll { $0.audiobookID == audiobookID }
+        if scanning == audiobookID { stopRequested = true }
     }
 
     /// Audiobooks that have just arrived in the Library are scanned without waiting for a play.
@@ -125,8 +150,9 @@ final class CreditsDetector {
             CreditsCandidates.windows(chapters: job.chapters, duration: duration, cap: Self.cap),
             from: job.near
         )
+        progress?.total = windows.count
         for window in windows {
-            guard job.asked || Self.deviceIsWilling, isInLibrary(job.audiobookID) else { return }
+            guard !stopRequested, job.asked || Self.deviceIsWilling, isInLibrary(job.audiobookID) else { return }
             let words: [CreditsClassifier.Word]
             do {
                 words = try await Self.recognise(window, in: tracks, locale: locale)
@@ -154,6 +180,7 @@ final class CreditsDetector {
             if !spans.isEmpty {
                 GlobalAudioManager.shared.creditsDetected(in: job.audiobookID)
             }
+            progress?.done += 1
         }
         CreditsStore.shared.recordScan(
             of: job.audiobookID,

@@ -58,6 +58,11 @@ struct BookActionsMenu: View {
                         NSLocalizedString("Detecting credits…", comment: "An audiobook is being scanned for its credits"),
                         systemImage: "wand.and.stars"
                     )
+                } else if CreditsStore.shared.isScanned(audiobook.id, detectorVersion: CreditsDetector.version) {
+                    Label(
+                        NSLocalizedString("Redetect credits", comment: "Scan an audiobook for its credits again"),
+                        systemImage: "wand.and.stars"
+                    )
                 } else {
                     Label(
                         NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),

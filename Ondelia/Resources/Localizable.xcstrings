@@ -6633,6 +6633,17 @@
           }
         }
       }
+    },
+    "Redetect credits" : {
+      "comment" : "Scan an audiobook for its credits again",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redétecter les génériques"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
