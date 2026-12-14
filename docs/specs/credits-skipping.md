@@ -54,6 +54,12 @@ playback tick (`AudiobookPlayer.onTick`).
    downloaded audiobook, start the scan, lock the screen, and read the report in the same place
    afterwards. It saves no spans. The candidate windows (`CreditsCandidates`) and the classifier
    (`CreditsClassifier`, with tests) it runs are the Phase 3 ones.
+   First run (iPhone, a 16.5 h single-file audiobook, 75 chapters, foreground): 80 times
+   faster than real time, 30 minutes of audio in 22 seconds, no battery or heat to speak of.
+   Speed is not the constraint; the cap can be hours of audio. The classifier found every
+   credits chapter but only its two ends, because a cast list read aloud sounds like narration.
+   Hence: a chapter titled like credits is taken whole once its words agree (title and words,
+   never the title alone).
 3. **Detection**: a background lane in `SpeechTranscriptionManager` that the transcript view
    pre-empts; candidates; the classifier with transcript fixtures; scheduling; "Detect credits".
 4. **Polish**: a review sheet listing every span of an audiobook; a tip; the release notes.

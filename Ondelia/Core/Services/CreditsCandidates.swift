@@ -30,6 +30,14 @@ enum CreditsCandidates {
         return hints.contains { words.contains($0) }
     }
 
+    /// Which credits a title names, when it says: "Closing Credits", "Générique de début".
+    static func kind(ofTitle title: String) -> CreditsSpan.Kind? {
+        let words = CreditsClassifier.normalised(title)
+        if words.contains(where: { ["opening", "intro", "debut"].contains($0) }) { return .opening }
+        if words.contains(where: { ["closing", "outro", "fin", "end"].contains($0) }) { return .closing }
+        return nil
+    }
+
     /// The stretches to recognise, in start order and without overlap, at most `cap` seconds in
     /// all. Chapters titled like credits come first under the cap, then the two ends of the
     /// audiobook, then the other short chapters.

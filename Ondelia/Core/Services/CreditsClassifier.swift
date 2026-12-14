@@ -21,6 +21,15 @@ enum CreditsClassifier {
         var narrator: String?
     }
 
+    /// A chapter whose title says it is credits. Never proof alone, but once the words agree,
+    /// the whole chapter is: a cast list read out between two credit lines sounds like
+    /// narration, and the title is what tells them apart.
+    struct Titled: Equatable, Sendable {
+        let range: Range<TimeInterval>
+        /// What the title says they are, when it does.
+        let kind: CreditsSpan.Kind?
+    }
+
     /// Ordinary narration this long between two credit lines ends the credits.
     static let narrationLimit: TimeInterval = 20
     /// Credits are never this long; something else matched.
@@ -39,11 +48,13 @@ enum CreditsClassifier {
     ///   - words: recognised words inside the window, in order.
     ///   - window: the stretch that was recognised. Nothing is known outside it.
     ///   - edges: every chapter start, plus the start and end of the audiobook.
+    ///   - titled: the chapters whose title hints at credits.
     ///   - duration: the audiobook's length, to tell opening from closing when words do not.
     static func spans(
         in words: [Word],
         window: Range<TimeInterval>,
         edges: [TimeInterval],
+        titled: [Titled] = [],
         metadata: Metadata,
         duration: TimeInterval
     ) -> [CreditsSpan] {
@@ -58,6 +69,10 @@ enum CreditsClassifier {
                 range: lower..<upper,
                 startKnown: lower >= window.lowerBound - CreditsSpan.boundsSlack,
                 endKnown: upper <= window.upperBound + CreditsSpan.boundsSlack,
+                titled: titled.first {
+                    abs($0.range.lowerBound - lower) <= CreditsSpan.boundsSlack
+                        && abs($0.range.upperBound - upper) <= CreditsSpan.boundsSlack
+                },
                 lines: lines.filter { $0.sentence.start >= lower && $0.sentence.start < upper }
             )
             found += spans(in: stretch, duration: duration)
@@ -76,6 +91,7 @@ enum CreditsClassifier {
         let range: Range<TimeInterval>
         let startKnown: Bool
         let endKnown: Bool
+        let titled: Titled?
         let lines: [Line]
     }
 
@@ -95,13 +111,17 @@ enum CreditsClassifier {
             let credits = groups.flatMap { lines[$0] }
             let creditsLength = credits.reduce(0) { $0 + $1.sentence.length }
             let share = spoken > 0 ? creditsLength / spoken : 0
+            let total = credits.reduce(0) { $0 + $1.evidence.weight }
+            let which = stretch.titled?.kind ?? kind(
+                of: credits.map(\.evidence),
+                midpoint: (stretch.range.lowerBound + stretch.range.upperBound) / 2,
+                duration: duration
+            )
+            // The title and the words agree: sure enough to skip, however little was matched.
+            if stretch.titled != nil, total >= 2 {
+                return [span(stretch.range, kind: which, score: max(total, 4))].compactMap { $0 }
+            }
             if share >= wholeChapterShare || (groups.count == 1 && touchesStart && touchesEnd) {
-                let which = kind(
-                    of: credits.map(\.evidence),
-                    midpoint: (stretch.range.lowerBound + stretch.range.upperBound) / 2,
-                    duration: duration
-                )
-                let total = credits.reduce(0) { $0 + $1.evidence.weight }
                 return [span(stretch.range, kind: which, score: total)].compactMap { $0 }
             }
         }
@@ -225,6 +245,10 @@ enum CreditsClassifier {
         ("narrated by", 2, .either), ("read by", 2, .either), ("performed by", 2, .either),
         ("written by", 2, .either), ("produced by", 2, .either), ("directed by", 2, .either),
         ("published by", 2, .either), ("translated by", 2, .either), ("music by", 2, .either),
+        ("played by", 2, .either), ("voiced by", 2, .either), ("adapted by", 2, .either),
+        ("edited by", 2, .either), ("mixed by", 2, .either), ("mastered by", 2, .either),
+        ("sound design", 2, .either), ("additional voices", 2, .either),
+        ("executive producer", 2, .either), ("cover art", 2, .either),
         ("unabridged", 2, .opening), ("audible", 1, .either),
         ("this is audible", 2, .either), ("audio presents", 2, .opening),
         ("presents", 1, .opening), ("a production of", 2, .either), ("recorded books", 2, .either),
@@ -235,7 +259,8 @@ enum CreditsClassifier {
         // French
         ("lu par", 2, .either), ("ecrit par", 2, .either), ("interprete par", 2, .either),
         ("traduit par", 2, .either), ("traduit de", 2, .either), ("produit par", 2, .either),
-        ("realise par", 2, .either), ("musique de", 2, .either), ("texte integral", 2, .opening),
+        ("realise par", 2, .either), ("adapte par", 2, .either),
+        ("avec les voix de", 2, .either), ("musique de", 2, .either), ("texte integral", 2, .opening),
         ("presente", 1, .opening), ("une production", 2, .either), ("audiolib", 2, .either),
         ("tous droits reserves", 2, .closing), ("vous venez d ecouter", 2, .closing),
         ("vous avez ecoute", 2, .closing), ("merci d avoir ecoute", 2, .closing),

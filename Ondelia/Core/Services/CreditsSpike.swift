@@ -14,8 +14,9 @@ final class CreditsSpike {
     static let shared = CreditsSpike()
 
     private static let reportKey = "debug.creditsSpike.report"
-    /// Generous on purpose: the spike is here to find out what a sensible cap is.
-    private static let cap: TimeInterval = 30 * 60
+    /// Generous on purpose: the spike is here to find out what a sensible cap is. The first run
+    /// on a phone recognised 80 times faster than real time, so this is about two minutes of work.
+    private static let cap: TimeInterval = 3 * 60 * 60
 
     private(set) var isRunning = false
     /// Kept across launches, so a run that ended with the screen off can still be read.
@@ -102,6 +103,9 @@ final class CreditsSpike {
                     in: words,
                     window: window,
                     edges: chapters.map(\.range.lowerBound),
+                    titled: chapters.filter { CreditsCandidates.hintsAtCredits($0.title) }.map {
+                        CreditsClassifier.Titled(range: $0.range, kind: CreditsCandidates.kind(ofTitle: $0.title))
+                    },
                     metadata: metadata,
                     duration: duration
                 )

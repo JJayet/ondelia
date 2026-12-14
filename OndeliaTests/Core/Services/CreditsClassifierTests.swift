@@ -76,6 +76,49 @@ struct CreditsClassifierTests {
         #expect(spans.map(\.end) == [1060, 1120])
     }
 
+    /// A credits chapter as a full-cast production reads it: one credit line, a long cast list
+    /// that sounds like narration, then the copyright.
+    private var castListChapter: [CreditsClassifier.Word] {
+        words("You have been listening to Dune Messiah.", at: 1002)
+            + narration(15, from: 1010)
+            + words("Copyright 1969.", at: 1140)
+            + words("All rights reserved.", at: 1144)
+    }
+
+    @Test("Without a title to go by, only the two ends of a cast list chapter are credits")
+    func castListUntitled() {
+        let spans = CreditsClassifier.spans(
+            in: castListChapter, window: 1000..<1160, edges: [0, 1000, 1160], metadata: metadata, duration: 4000
+        )
+        #expect(spans.map(\.kind) == [.opening, .closing])
+        #expect(spans.map(\.start) == [1000, 1140])
+    }
+
+    @Test("A chapter titled credits is credits from end to end once its words agree")
+    func castListTitled() throws {
+        let titled = [CreditsClassifier.Titled(range: 1000..<1160, kind: .closing)]
+        let spans = CreditsClassifier.spans(
+            in: castListChapter, window: 1000..<1160, edges: [0, 1000, 1160], titled: titled,
+            metadata: metadata, duration: 4000
+        )
+        let span = try #require(spans.first)
+        #expect(spans.count == 1)
+        #expect(span.kind == .closing)
+        #expect(span.start == 1000)
+        #expect(span.end == 1160)
+        #expect(span.confidence >= CreditsClassifier.confident)
+    }
+
+    @Test("A title alone is not enough")
+    func titledWithoutWords() {
+        let titled = [CreditsClassifier.Titled(range: 1000..<1160, kind: .closing)]
+        let spans = CreditsClassifier.spans(
+            in: narration(15, from: 1010), window: 1000..<1160, edges: [0, 1000, 1160], titled: titled,
+            metadata: metadata, duration: 4000
+        )
+        #expect(spans.isEmpty)
+    }
+
     @Test("A credit phrase in the middle of the story is the story")
     func mentionInsideAChapter() {
         let spoken = narration(10, from: 2)
@@ -163,5 +206,9 @@ struct CreditsCandidatesTests {
         #expect(CreditsCandidates.hintsAtCredits("Générique de fin"))
         #expect(!CreditsCandidates.hintsAtCredits("Introduction"))
         #expect(!CreditsCandidates.hintsAtCredits("Chapter 4"))
+        #expect(CreditsCandidates.kind(ofTitle: "06 - Closing Credits") == .closing)
+        #expect(CreditsCandidates.kind(ofTitle: "00 - Opening Credits") == .opening)
+        #expect(CreditsCandidates.kind(ofTitle: "Générique de fin") == .closing)
+        #expect(CreditsCandidates.kind(ofTitle: "Credits") == nil)
     }
 }
