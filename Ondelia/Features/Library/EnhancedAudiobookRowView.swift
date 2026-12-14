@@ -10,10 +10,7 @@ struct EnhancedAudiobookRowView: View {
     /// size instead of pinning a 56-point square next to accessibility-sized words.
     @ScaledMetric(relativeTo: .subheadline) private var coverSize: CGFloat = 56
 
-    private var progressPercentage: Double {
-        guard audiobook.duration > 0 else { return 0 }
-        return audiobook.currentPosition / audiobook.duration
-    }
+    private var progressPercentage: Double { audiobook.progressFraction }
 
     var body: some View {
         Button(action: { withHapticFeedback { onTap() } }) {

@@ -68,6 +68,10 @@ final class AudiobookShelfService {
     var pushingProgress: Set<UUID> = []
     /// Books whose pull is in flight or failed; their pushes wait for a successful one.
     var awaitingPull: Set<UUID> = []
+    /// Pulls in flight, and when each book's last one started, so a failed pull is retried
+    /// without piling up requests.
+    var pullingProgress: Set<UUID> = []
+    var pullAttempts: [UUID: Date] = [:]
     /// Items each server has as finished, by account id. Refreshed when the app becomes active.
     var finishedItems: [String: Set<String>] = [:]
     /// Items whose library entry is being made for streaming.

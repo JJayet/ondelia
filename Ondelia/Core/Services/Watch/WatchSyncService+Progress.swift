@@ -25,6 +25,7 @@ extension WatchSyncService {
             markOnWatch(bookID: bookID, chapterNumber: chapterNumber, present: false)
         case let .bookCleared(bookID):
             WatchTransferQueue.shared.clear(bookID: bookID)
+            cancelTransfers(bookID: bookID)
             setInventory(bookID: bookID, chapters: [])
         case let .watchInventory(bookID, chapterNumbers):
             setInventory(bookID: bookID, chapters: Set(chapterNumbers))

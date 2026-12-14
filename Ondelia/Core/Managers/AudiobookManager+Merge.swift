@@ -39,10 +39,16 @@ extension AudiobookManager {
     /// The files are copied into the new folder first and the originals removed only once the
     /// merged book is saved, so a failure anywhere leaves the library exactly as it was.
     /// The listener's state carries over: bookmarks, position, Finished, Collections, Up Next.
+    /// `inGivenOrder` keeps `books` in the order passed, as an import batch is: sorting by library
+    /// file name would interleave discs whose files were renamed on a name collision (01, 01_1, 02).
     @MainActor
     @discardableResult
-    func mergeAudiobooks(_ books: [AudiobookModel], title: String) async -> AudiobookModel? {
-        let sources = mergeableSources(books)
+    func mergeAudiobooks(
+        _ books: [AudiobookModel],
+        title: String,
+        inGivenOrder: Bool = false
+    ) async -> AudiobookModel? {
+        let sources = mergeableSources(books, inGivenOrder: inGivenOrder)
         guard sources.count > 1 else {
             importErrorMessage = NSLocalizedString(
                 "At least two single-file audiobooks are needed to merge.",
@@ -91,10 +97,12 @@ extension AudiobookManager {
         return audiobook
     }
 
-    /// The books that can be merged, in file name order: the order their chapters take.
-    private func mergeableSources(_ books: [AudiobookModel]) -> [AudiobookModel] {
-        books
-            .filter { canMerge($0) }
+    /// The books that can be merged, in the order their chapters take: file name order unless
+    /// `inGivenOrder`.
+    private func mergeableSources(_ books: [AudiobookModel], inGivenOrder: Bool) -> [AudiobookModel] {
+        let mergeable = books.filter { canMerge($0) }
+        guard !inGivenOrder else { return mergeable }
+        return mergeable
             .sorted {
                 ($0.resolvedFileURL?.lastPathComponent ?? "")
                     .localizedStandardCompare($1.resolvedFileURL?.lastPathComponent ?? "") == .orderedAscending
@@ -169,6 +177,9 @@ extension AudiobookManager {
             if let url = source.resolvedFileURL {
                 try? FileManager.default.removeItem(at: url)
             }
+            // Credits were moved above, so only the rows nothing carries over go. A source's ABS
+            // link and Hardcover reads are its own edition's, not the merged book's.
+            deleteRecordsKeyed(by: source.id)
             swiftDataController.context.delete(source)
         }
         swiftDataController.save()

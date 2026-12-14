@@ -52,7 +52,8 @@ extension WatchSyncService {
     }
 
     /// The books whose covers and chapters the watch should see: whatever it already holds
-    /// content for, then the most recently played unfinished books, three in all.
+    /// content for, then the most recently played unfinished books, three in all. A held book
+    /// is never cut, even past the limit: the watch would lose the summary of a book it plays.
     static func selectBooks(
         from library: [AudiobookModel],
         onWatch: Set<UUID>,
@@ -63,7 +64,7 @@ extension WatchSyncService {
         let rest = library
             .filter { !onWatch.contains($0.id) && !$0.isFinished }
             .sorted(by: recentFirst)
-        return Array((held + rest).prefix(limit))
+        return held + rest.prefix(max(limit - held.count, 0))
     }
 
     var booksOnWatch: Set<UUID> {

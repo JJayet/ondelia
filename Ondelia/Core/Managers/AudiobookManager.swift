@@ -109,30 +109,37 @@ final class AudiobookManager {
         PlayQueue.shared.remove(audiobook)
         removeFromAllCollections(bookID: audiobook.id)
 
-        // Delete physical file
-        if let fileURL = audiobook.resolvedFileURL {
+        let fileURL = audiobook.resolvedFileURL
+
+        // Delete from Core Data. Credits have no relationship to cascade through either.
+        deleteRecordsKeyed(by: audiobook.id)
+        CreditsStore.shared.deleteAll(for: audiobook.id)
+        swiftDataController.context.delete(audiobook)
+        // The audio goes only once the deletion is saved: a failed save must not leave a row
+        // that comes back without its file.
+        if swiftDataController.save(), let fileURL {
             try? FileManager.default.removeItem(at: fileURL)
         }
-        
-        // Delete from Core Data. Transcript windows, AudiobookShelf links, closed Hardcover
-        // reads and credits have no relationship to cascade through.
-        let bookID = audiobook.id
-        let windows = try? swiftDataController.context.fetch(
+        fetchAudiobooks()
+    }
+
+    /// Transcript windows, AudiobookShelf links and closed Hardcover reads name a book by id and
+    /// have no relationship to cascade through, so deleting the book leaves them behind.
+    @MainActor
+    func deleteRecordsKeyed(by bookID: UUID) {
+        let context = swiftDataController.context
+        let windows = try? context.fetch(
             FetchDescriptor<TranscriptWindowModel>(predicate: #Predicate { $0.audiobookID == bookID })
         )
-        for window in windows ?? [] { swiftDataController.context.delete(window) }
-        let links = try? swiftDataController.context.fetch(
+        for window in windows ?? [] { context.delete(window) }
+        let links = try? context.fetch(
             FetchDescriptor<AudiobookShelfLinkModel>(predicate: #Predicate { $0.audiobookID == bookID })
         )
-        for link in links ?? [] { swiftDataController.context.delete(link) }
-        let closedReads = try? swiftDataController.context.fetch(
+        for link in links ?? [] { context.delete(link) }
+        let closedReads = try? context.fetch(
             FetchDescriptor<HardcoverClosedReadModel>(predicate: #Predicate { $0.audiobookID == bookID })
         )
-        for read in closedReads ?? [] { swiftDataController.context.delete(read) }
-        CreditsStore.shared.deleteAll(for: bookID)
-        swiftDataController.context.delete(audiobook)
-        swiftDataController.save()
-        fetchAudiobooks()
+        for read in closedReads ?? [] { context.delete(read) }
     }
     
     @MainActor

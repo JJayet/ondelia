@@ -83,16 +83,20 @@ final class SwiftDataController {
         initializeAsync()
     }
     
+    /// False when the changes could not be written (or there is no store yet).
     @MainActor
-    func save() {
-        guard let container = _container else { return }
+    @discardableResult
+    func save() -> Bool {
+        guard let container = _container else { return false }
         let context = container.mainContext
-        guard context.hasChanges else { return }
+        guard context.hasChanges else { return true }
         do {
             try context.save()
+            return true
         } catch {
             Log.store.error("❌ SwiftData save failed: \(error)")
             saveErrorMessage = error.localizedDescription
+            return false
         }
     }
     

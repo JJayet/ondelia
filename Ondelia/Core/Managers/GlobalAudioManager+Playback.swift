@@ -146,7 +146,7 @@ extension GlobalAudioManager {
         let index = chapters.firstIndex { $0.id == current.id } ?? 0
         // Past any chapter that is nothing but credits, as playback itself would go.
         let previous = chapters[..<index].last { !isSkippedCredits($0) }
-        seek(to: previous?.startTime ?? 0)
+        seek(to: previous?.startTime ?? current.startTime)
     }
 
     /// `rememberOrigin` is off for seeks the listener did not make, such as a position arriving

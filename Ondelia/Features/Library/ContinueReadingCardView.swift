@@ -25,8 +25,7 @@ struct ContinueReadingCardView: View {
 
     private var progressPercentage: Double {
         if let group = entry.playingGroup { return group.progressFraction }
-        guard audiobook.duration > 0 else { return 0 }
-        return audiobook.currentPosition / audiobook.duration
+        return audiobook.progressFraction
     }
 
     private var remaining: TimeInterval {

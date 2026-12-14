@@ -40,27 +40,7 @@ struct IsoraApp: App {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(.systemBackground))
             } else if let errorMessage = swiftDataController.loadErrorMessage {
-                ContentUnavailableView {
-                    Label(
-                        NSLocalizedString("Library Unavailable", comment: "SwiftData startup failure title"),
-                        systemImage: "externaldrive.badge.exclamationmark"
-                    )
-                } description: {
-                    Text(
-                        String(
-                            format: NSLocalizedString(
-                                "Your library could not be opened. Your files have not been deleted.\n%@",
-                                comment: "SwiftData startup failure description"
-                            ),
-                            errorMessage
-                        )
-                    )
-                } actions: {
-                    Button(NSLocalizedString("Try Again", comment: "Retry SwiftData startup button")) {
-                        swiftDataController.retryInitialization()
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
+                LibraryUnavailableView(errorMessage: errorMessage)
             } else if swiftDataController.isLoaded {
                 // Main app content - loads immediately once SwiftData setup is complete
                 MainTabView()
@@ -131,6 +111,11 @@ struct IsoraApp: App {
             if let paused { await AudiobookShelfService.shared.pullProgress(for: paused) }
             await AudiobookShelfService.shared.sendAllSessions()
             await AudiobookShelfService.shared.refreshFinishedItems()
+        }
+        // A finish whose Hardcover status push failed has no later progress write to retry it.
+        for book in AudiobookManager.shared.audiobooks
+        where book.isFinished && (book.hardcover?.status ?? .read) < .read {
+            Task { await HardcoverService.shared.syncProgress(for: book) }
         }
         WatchSyncService.shared.sendServerAccount()
         // Refresh Now Playing info when app becomes active. Not `resumePlayback`: that applies

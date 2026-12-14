@@ -134,6 +134,22 @@ extension WatchSyncService {
         drainQueue()
     }
 
+    /// Cancels the chapter transfers of `bookID` still on their way, so a cleared chapter does
+    /// not land on the watch afterwards. Their `didFinish` then reports an error for a row the
+    /// queue no longer holds, which changes nothing.
+    func cancelTransfers(bookID: UUID) {
+        guard let session else { return }
+        for transfer in session.outstandingFileTransfers
+        where Self.carriesChapter(of: bookID, metadata: transfer.file.metadata) {
+            transfer.cancel()
+        }
+    }
+
+    static func carriesChapter(of bookID: UUID, metadata: [String: Any]?) -> Bool {
+        guard let metadata = TransferMetadata(dictionary: metadata ?? [:]) else { return false }
+        return metadata.kind == .chapter && metadata.bookID == bookID
+    }
+
     // MARK: - What the UI shows
 
     /// The chapter of `bookID` currently on its way, if any.

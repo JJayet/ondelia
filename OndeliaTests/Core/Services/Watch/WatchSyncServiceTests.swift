@@ -77,6 +77,31 @@ struct WatchSyncServiceTests {
         #expect(picked.map { $0.title } == ["Finished but held", "Newest"])
     }
 
+    @Test("Every book with content on the watch stays, even past the limit")
+    func heldBooksAreNeverCut() {
+        let held = (1...4).map { book("Held \($0)", lastPlayed: TimeInterval($0)) }
+        let library = held + [book("Newest", lastPlayed: 400)]
+
+        let picked = WatchSyncService.selectBooks(from: library, onWatch: Set(held.map(\.id)))
+
+        #expect(picked.map { $0.title } == ["Held 4", "Held 3", "Held 2", "Held 1"])
+    }
+
+    // MARK: - Cancelling transfers
+
+    @Test("Only the chapter transfers of the cleared book are cancelled")
+    func cancelsOnlyThatBooksChapters() {
+        let bookID = UUID()
+        let chapter = TransferMetadata(kind: .chapter, bookID: bookID, chapterNumber: 2).dictionary
+        let cover = TransferMetadata(kind: .cover, bookID: bookID).dictionary
+        let other = TransferMetadata(kind: .chapter, bookID: UUID(), chapterNumber: 2).dictionary
+
+        #expect(WatchSyncService.carriesChapter(of: bookID, metadata: chapter))
+        #expect(!WatchSyncService.carriesChapter(of: bookID, metadata: cover))
+        #expect(!WatchSyncService.carriesChapter(of: bookID, metadata: other))
+        #expect(!WatchSyncService.carriesChapter(of: bookID, metadata: nil))
+    }
+
     @Test("An empty library selects nothing")
     func emptyLibrary() {
         #expect(WatchSyncService.selectBooks(from: [], onWatch: []).isEmpty)

@@ -38,6 +38,30 @@ struct FolderImportStyleTests {
         #expect(found.map { FolderImporter.relativePath(of: $0, in: folder) } == ["00 - intro.mp3", "Disc 1/01.mp3"])
     }
 
+    @Test("complete.json entries are taken in Finder order and numbered from the files found")
+    func completeJsonOrdersNaturallyAndNumbersKeptChapters() async throws {
+        // 1.mp3 is listed but missing, so it must leave no gap in the numbering.
+        let folder = try makeFolder(files: ["2.mp3", "10.mp3"])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let entries: [[String: Any]] = ["10.mp3", "1.mp3", "2.mp3"].map { path in
+            let info: [String: Any] = [
+                "bitrate": 64_000, "bitrate_mode": 0, "channels": 1, "encoder_settings": "",
+                "frame_offset": 0, "layer": 3, "length": 60.0, "mode": 3, "padding": false,
+                "protected": false, "sample_rate": 44_100, "sketchy": false, "version": 1
+            ]
+            return [
+                "channels": 1, "info": info, "length": 60.0, "md5": "", "mimetype": "audio/mpeg",
+                "modified": "", "path": path, "rate": 44_100, "size": 1
+            ]
+        }
+        try JSONSerialization.data(withJSONObject: entries).write(to: folder.appendingPathComponent("complete.json"))
+
+        let book = try #require(await FolderImporter.importAudiobookFolder(from: folder))
+
+        #expect(book.chapters.map(\.fileName) == ["2.mp3", "10.mp3"])
+        #expect(book.chapters.map(\.chapterNumber) == [1, 2])
+    }
+
     @Test("A folder describing its own layout is never ambiguous")
     func structuredFoldersAreNotAmbiguous() throws {
         let manager = AudiobookManager(swiftDataController: .inMemory())

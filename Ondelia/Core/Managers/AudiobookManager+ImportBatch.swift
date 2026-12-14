@@ -83,7 +83,7 @@ extension AudiobookManager {
             Task { @MainActor in
                 let batch = self.importBatch
                 self.importBatch.removeAll()
-                let merged = await self.mergeAudiobooks(batch, title: suggestedTitle)
+                let merged = await self.mergeAudiobooks(batch, title: suggestedTitle, inGivenOrder: true)
                 // Match the one book that came out of the merge, not the parts that went in.
                 self.finishImportRun(matching: merged.map { [$0] } ?? batch)
             }

@@ -34,6 +34,13 @@ extension AudiobookShelfService {
         return moved >= progressPushInterval
     }
 
+    /// How long a book whose pull failed waits before a push asks the server again.
+    nonisolated static let pullRetryInterval: TimeInterval = 30
+
+    nonisolated static func isPullRetryDue(lastAttempt: Date?, now: Date) -> Bool {
+        now.timeIntervalSince(lastAttempt ?? .distantPast) >= pullRetryInterval
+    }
+
     /// Off while the screenshots seed made-up listening onto a real account.
     static var syncsListening: Bool {
         #if DEBUG
@@ -49,6 +56,11 @@ extension AudiobookShelfService {
               book.duration > 0, !pushingProgress.contains(book.id) else { return }
         let position = min(max(book.currentPosition, 0), book.duration)
         let next = PushedProgress(position: position, isFinished: book.isFinished)
+        // Without a successful pull the server may hold a newer position: ask it again first.
+        guard !awaitingPull.contains(book.id) else {
+            Task { await retryPullIfDue(for: book) }
+            return
+        }
         guard position.isFinite, Self.shouldPush(
             next,
             lastPushed: pushedProgress[book.id],
@@ -57,6 +69,7 @@ extension AudiobookShelfService {
         ) else { return }
 
         pushingProgress.insert(book.id)
+        let previous = pushedProgress[book.id]
         // Recorded before the request, so a failing server is retried at the next interval
         // rather than on every five-second tick.
         pushedProgress[book.id] = next
@@ -72,6 +85,14 @@ extension AudiobookShelfService {
                 )
             } catch {
                 Log.library.error("AudiobookShelf: progress push failed: \(error.localizedDescription)")
+                pushingProgress.remove(id)
+                // Paused, a finish or a last position has no later write to carry it: forgotten,
+                // so the next write or the activation catch-up sends it again. Playing, the next
+                // interval's push carries it, so a failing server is not asked every tick.
+                if !GlobalAudioManager.shared.isPlaying(), pushedProgress[id] == next {
+                    pushedProgress[id] = previous
+                }
+                return
             }
             pushingProgress.remove(id)
             // A write that came in while this one was in flight was turned away above. Paused,
@@ -86,6 +107,9 @@ extension AudiobookShelfService {
     func pullProgress(for book: AudiobookModel) async {
         guard Self.syncsListening, let item = itemID(for: book), let (server, token) = session(forItem: item) else { return }
         awaitingPull.insert(book.id)
+        pullingProgress.insert(book.id)
+        pullAttempts[book.id] = Date()
+        defer { pullingProgress.remove(book.id) }
         let remote: AudiobookShelfAPI.MediaProgress?
         do {
             remote = try await AudiobookShelfAPI.progress(server: server, token: token, item: item, timeout: 4)
@@ -107,5 +131,13 @@ extension AudiobookShelfService {
         if remote.isFinished != book.isFinished {
             ListenerState.shared.apply(remote.isFinished ? .finish : .unfinish, to: book, from: .server, at: remote.updatedAt)
         }
+    }
+
+    /// Pulls again for a book whose last pull failed, so an offline moment does not hold its
+    /// pushes back until the next launch. At most every `pullRetryInterval`, never two at once.
+    func retryPullIfDue(for book: AudiobookModel) async {
+        guard awaitingPull.contains(book.id), !pullingProgress.contains(book.id),
+              Self.isPullRetryDue(lastAttempt: pullAttempts[book.id], now: Date()) else { return }
+        await pullProgress(for: book)
     }
 }

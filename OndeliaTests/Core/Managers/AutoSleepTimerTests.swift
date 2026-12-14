@@ -52,4 +52,22 @@ struct AutoSleepTimerTests {
         #expect(manager.sleepTimeRemaining == 900)
         reset()
     }
+
+    @Test("Opening another book cancels an end-of-chapter timer, not a timed one")
+    func otherBookCancelsChapterTimer() {
+        reset()
+        defer {
+            manager.unload()
+            reset()
+        }
+        manager.setSleepTimer(600)
+        manager.loadAudiobook(AudiobookModel(title: "First", duration: 3600))
+        #expect(manager.sleepTimer != nil)
+
+        manager.sleepChapterEnd = 100
+        manager.loadAudiobook(AudiobookModel(title: "Second", duration: 3600))
+
+        #expect(manager.sleepChapterEnd == nil)
+        #expect(manager.sleepTimer == nil)
+    }
 }

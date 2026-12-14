@@ -154,6 +154,34 @@ struct MergeAudiobooksTests {
         #expect(manager.audiobooks.count == 1)
     }
 
+    @Test("A merge offered after an import keeps the import order, not the file name order")
+    func importMergeKeepsGivenOrder() async throws {
+        let (manager, sources, prefix) = try makeLibrary()
+
+        // Sources arrive as 02 then 01: discs renamed on a name clash (01, 01_1) would interleave.
+        let merged = try #require(await manager.mergeAudiobooks(sources, title: "Merged \(prefix)", inGivenOrder: true))
+        defer { removeFolder(of: merged) }
+
+        let chapters = merged.chapters.sorted { $0.chapterNumber < $1.chapterNumber }
+        #expect(chapters.map(\.title) == ["Part 02.mp3", "Part 01.mp3"])
+    }
+
+    @Test("A merge drops the sources' AudiobookShelf links and closed Hardcover reads")
+    func mergeDropsSourceRecords() async throws {
+        let (manager, sources, prefix) = try makeLibrary()
+        let context = manager.swiftDataController.context
+        for source in sources {
+            context.insert(AudiobookShelfLinkModel(audiobookID: source.id, itemID: "item-\(source.id)"))
+            context.insert(HardcoverClosedReadModel(audiobookID: source.id, readID: 1))
+        }
+
+        let merged = try #require(await manager.mergeAudiobooks(sources, title: "Merged \(prefix)"))
+        defer { removeFolder(of: merged) }
+
+        #expect(try context.fetch(FetchDescriptor<AudiobookShelfLinkModel>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<HardcoverClosedReadModel>()).isEmpty)
+    }
+
     @Test("The merged id takes the first source's slot, once")
     func replacingKeepsTheFirstSlot() {
         let (a, b, c, merged) = (UUID(), UUID(), UUID(), UUID())

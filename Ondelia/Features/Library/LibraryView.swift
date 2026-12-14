@@ -81,11 +81,11 @@ struct LibraryView: View {
             case .all:
                 return source
             case .inProgress:
-                return source.filter { $0.currentPosition > 0 && !$0.isFinished }
+                return source.filter(SearchFilter.inProgress.includes)
             case .completed:
-                return source.filter { $0.isFinished }
+                return source.filter(SearchFilter.completed.includes)
             case .notStarted:
-                return source.filter { $0.currentPosition == 0 }
+                return source.filter(SearchFilter.notStarted.includes)
             case .downloaded:
                 return source.filter(audiobookManager.hasFile)
             }
@@ -196,6 +196,11 @@ struct LibraryView: View {
         // A swipe can delete the last book while selecting; nothing is left to select.
         .onChange(of: shelf.books.isEmpty) { _, empty in
             if empty { endSelecting() }
+        }
+        // A filter change or a played book can take selected books off the shelf; bulk actions
+        // must not reach books the listener can no longer see.
+        .onChange(of: shelf.books.map(\.id)) { _, ids in
+            selectedIDs.formIntersection(ids)
         }
         .navigationDestination(item: $audiobookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
         .navigationDestination(item: $collectionForDetail) { collectionDetail($0) }

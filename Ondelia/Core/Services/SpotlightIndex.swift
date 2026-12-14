@@ -10,9 +10,34 @@ enum SpotlightIndex {
     static let domain = "io.jayet.Isora.library"
 
     /// What an item shows; a book is reindexed only when this changes.
-    nonisolated struct Entry: Hashable, Sendable {
+    nonisolated struct Entry: Codable, Hashable, Sendable {
         let title: String
         let author: String
+    }
+
+    /// What the index held when the last run ended, so a launch sends only what changed.
+    /// Caches, not Application Support: a device restore brings files back but not the index.
+    nonisolated static let indexedURL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("SpotlightIndex.json")
+
+    /// Nil when missing or unreadable, which drops the file: the index is then unknown.
+    nonisolated static func loadIndexed(from url: URL) -> [String: Entry]? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        guard let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else {
+            try? FileManager.default.removeItem(at: url)
+            return nil
+        }
+        return entries
+    }
+
+    /// Nil, or a failed write, drops the file, so a later launch starts clean.
+    nonisolated static func saveIndexed(_ entries: [String: Entry]?, to url: URL) {
+        do {
+            guard let entries else { throw CocoaError(.fileNoSuchFile) }
+            try JSONEncoder().encode(entries).write(to: url, options: .atomic)
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     /// Runs one update at a time, so an older run can never re-add a book a newer one removed.
@@ -60,6 +85,7 @@ enum SpotlightIndex {
         private func apply(_ entries: [String: Entry]) async {
             let index = CSSearchableIndex.default()
             do {
+                if indexed == nil { indexed = SpotlightIndex.loadIndexed(from: SpotlightIndex.indexedURL) }
                 // What an earlier launch indexed is unknown: its first run starts clean.
                 if indexed == nil {
                     try await index.deleteSearchableItems(withDomainIdentifiers: [SpotlightIndex.domain])
@@ -73,9 +99,11 @@ enum SpotlightIndex {
                     try await index.indexSearchableItems(items)
                 }
                 indexed = entries
+                SpotlightIndex.saveIndexed(entries, to: SpotlightIndex.indexedURL)
             } catch {
                 // Unknown again: the next run starts clean.
                 indexed = nil
+                SpotlightIndex.saveIndexed(nil, to: SpotlightIndex.indexedURL)
                 Log.library.error("❌ SpotlightIndex: \(error)")
             }
         }
