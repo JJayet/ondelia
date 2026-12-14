@@ -6622,6 +6622,17 @@
           }
         }
       }
+    },
+    "Detecting credits…" : {
+      "comment" : "An audiobook is being scanned for its credits",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détection des génériques…"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

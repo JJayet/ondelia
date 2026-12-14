@@ -52,10 +52,18 @@ struct BookActionsMenu: View {
             Button {
                 CreditsDetector.shared.detect(audiobook, near: audiobook.currentPosition, asked: true)
             } label: {
-                Label(
-                    NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
-                    systemImage: "wand.and.stars"
-                )
+                // Greyed out with nothing said, a scan in flight read as a broken button.
+                if CreditsDetector.shared.isBusy(with: audiobook.id) {
+                    Label(
+                        NSLocalizedString("Detecting credits…", comment: "An audiobook is being scanned for its credits"),
+                        systemImage: "wand.and.stars"
+                    )
+                } else {
+                    Label(
+                        NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
+                        systemImage: "wand.and.stars"
+                    )
+                }
             }
             .disabled(CreditsDetector.shared.isBusy(with: audiobook.id))
         }
