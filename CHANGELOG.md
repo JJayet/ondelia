@@ -5,6 +5,101 @@ ready to paste into App Store Connect, in English and French: promotional text (
 subtitle (max 30), keywords (max 100, comma-separated, no spaces, no words already in the name
 or subtitle) and "What's New".
 
+## 1.50.0 (1) — 2026-12-14
+
+### English
+
+Promotional text
+Skip opening and closing credits. Ondelia finds them as you import or start a book, or you can mark them yourself in the chapter list.
+
+Subtitle
+Audiobooks & AudiobookShelf
+
+Keywords
+m4b,mp3,flac,player,chapters,credits,sleep,bookmarks,carplay,watch,selfhosted,hardcover,foldable,duo
+
+What's New
+
+Credits
+
+- Choose what playback does with opening and closing credits in Settings › Playback › Credits: Play them, Show Skip button or Skip automatically.
+- With Show Skip button, the player offers Skip while credits play. Once they are skipped, the player says so and lets you undo.
+- With Skip automatically, Next Chapter and Previous Chapter step over credits chapters, and Smart Rewind never goes back into credits.
+- Credits can sit anywhere: at either end of a book, inside a chapter, or between the parts of a merged audiobook. They follow your other devices, and a Merge keeps them.
+- Ondelia listens through a book for its credits when you import it or first play it, on your device. Only sure finds are shown and skipped. Turn this off with Detect credits in Settings › Playback.
+- A chapter titled as credits is taken whole once its words agree, so a full cast list is skipped in one go.
+- The Library shows Detecting credits… with the book and its progress while it is scanned; Cancel stops it. Detect credits or Redetect credits from a book's menu.
+- Touch and hold a chapter in the chapter list to Mark as opening credits, Mark as closing credits or Not credits.
+
+Player
+
+- The chapter list scrolls smoothly, even in long books.
+- The transcript no longer jumps back to the spoken line while you scroll it. Tap a line, or the pill, to follow along again.
+- Playback does less work while it plays: the wide layout, the mini player and Up Next redraw less, and Hardcover and AudiobookShelf progress syncs read less.
+- The Library no longer reloads every few seconds while a book plays, only when something changed on another device.
+- Hardcover skips books whose series it already knows.
+
+Fixes
+
+- Merging an audiobook imported from several disc folders keeps the discs in order, and chapters named 1, 2 … 10 import in the right order.
+- Selecting books and then changing the filter no longer keeps hidden books selected: Delete and Mark as Read only touch what you see.
+- Not Started no longer lists books finished on another device.
+- A position arriving from Apple Watch or AudiobookShelf no longer counts as a fresh listen, so Smart Rewind still rewinds after a long pause.
+- The End of chapter Sleep Timer is cancelled when you open another book.
+- Previous Chapter no longer plays opening credits that are skipped automatically.
+- AudiobookShelf progress syncs again after a book was opened offline, and a book marked as read offline reaches AudiobookShelf and Hardcover later.
+- AudiobookShelf servers on your local network can be reached over plain http.
+- When the library cannot be opened, Library Unavailable offers to restore the latest backup.
+- Apple Watch: controls tapped while the iPhone was out of reach no longer act later, cleared chapters stay cleared, and every book on the watch keeps its progress in sync.
+- Importing a large folder is faster, and books stay in Spotlight between launches.
+
+### Français
+
+Texte promotionnel
+Passez les génériques de début et de fin. Ondelia les repère à l'import ou à la première écoute, ou marquez-les vous-même dans la liste des chapitres.
+
+Sous-titre
+Livre audio & AudiobookShelf
+
+Mots-clés
+m4b,mp3,lecteur,chapitres,generique,sommeil,signets,montre,carplay,hardcover,streaming,pliable,duo
+
+Nouveautés
+
+Génériques
+
+- Choisissez ce que fait la lecture des génériques dans Réglages › Lecture › Génériques : Les lire, Afficher le bouton Passer ou Passer automatiquement.
+- Avec Afficher le bouton Passer, le lecteur propose Passer pendant un générique. Une fois passé, le lecteur l'indique et vous permet d'annuler.
+- Avec Passer automatiquement, Chapitre suivant et Chapitre précédent sautent les chapitres de générique, et Retour intelligent ne revient jamais dans un générique.
+- Un générique peut se trouver n'importe où : au début ou à la fin d'un livre, dans un chapitre, ou entre les parties d'un livre audio fusionné. Il suit vos autres appareils, et Fusionner le conserve.
+- Ondelia écoute un livre pour repérer ses génériques à l'import ou à la première lecture, sur votre appareil. Seuls les repérages sûrs sont affichés et passés. Désactivez Détecter les génériques dans Réglages › Lecture pour l'éviter.
+- Un chapitre intitulé comme un générique est pris en entier dès que ses paroles le confirment : une distribution complète est passée d'un coup.
+- La Bibliothèque affiche Détection des génériques… avec le livre et sa progression pendant l'analyse ; Annuler l'arrête. Lancez Détecter les génériques ou Redétecter les génériques depuis le menu d'un livre.
+- Touchez longuement un chapitre dans la liste des chapitres pour choisir Marquer comme générique de début, Marquer comme générique de fin ou Pas un générique.
+
+Lecteur
+
+- La liste des chapitres défile sans à-coups, même dans les longs livres.
+- La transcription ne revient plus à la phrase lue pendant que vous la faites défiler. Touchez une ligne, ou la pastille, pour la suivre à nouveau.
+- La lecture sollicite moins l'appareil : la vue large, le mini-lecteur et À suivre se redessinent moins, et la synchronisation de la progression avec Hardcover et AudiobookShelf lit moins.
+- La Bibliothèque ne se recharge plus toutes les quelques secondes pendant la lecture, seulement quand un autre appareil a changé quelque chose.
+- Hardcover passe les livres dont il connaît déjà la série.
+
+Corrections
+
+- Fusionner un livre audio importé depuis plusieurs dossiers de disques garde les disques dans l'ordre, et les chapitres nommés 1, 2 … 10 s'importent dans le bon ordre.
+- Sélectionner des livres puis changer de filtre ne garde plus sélectionnés les livres masqués : Supprimer et Marquer comme lu ne touchent que ce que vous voyez.
+- Non commencé n'affiche plus les livres terminés sur un autre appareil.
+- Une position venue de l'Apple Watch ou d'AudiobookShelf ne compte plus comme une écoute récente : Retour intelligent revient toujours en arrière après une longue pause.
+- Le Minuteur de sommeil Fin du chapitre s'annule quand vous ouvrez un autre livre.
+- Chapitre précédent ne lit plus un générique de début passé automatiquement.
+- La progression AudiobookShelf se synchronise à nouveau après l'ouverture d'un livre hors ligne, et un livre marqué comme lu hors ligne parvient plus tard à AudiobookShelf et à Hardcover.
+- Les serveurs AudiobookShelf de votre réseau local sont accessibles en http simple.
+- Quand la bibliothèque ne peut pas s'ouvrir, Bibliothèque indisponible propose de restaurer la dernière sauvegarde.
+- Apple Watch : les commandes touchées quand l'iPhone était hors de portée n'agissent plus plus tard, les chapitres effacés le restent, et chaque livre présent sur la montre garde sa progression synchronisée.
+- L'import d'un gros dossier est plus rapide, et les livres restent dans Spotlight d'un lancement à l'autre.
+
+
 ## 1.10 (1) — 2026-12-03
 
 ### English
