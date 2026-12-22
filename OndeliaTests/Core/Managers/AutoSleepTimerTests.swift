@@ -103,7 +103,10 @@ struct AutoSleepTimerTests {
         }
         let book = AudiobookModel(title: "Chaptered", duration: 300)
         book.chapters = (0..<3).map {
-            ChapterModel(title: "\($0)", startTime: Double($0) * 100, endTime: Double($0 + 1) * 100)
+            ChapterModel(
+                title: "\($0)", chapterNumber: Int16($0 + 1),
+                startTime: Double($0) * 100, endTime: Double($0 + 1) * 100
+            )
         }
         manager.loadAudiobook(book)
         manager.setSleepTimer(100)

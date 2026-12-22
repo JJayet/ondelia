@@ -151,7 +151,7 @@ private struct InlineNowPlayingView: View {
     let snapshot: NowPlayingSnapshot
 
     var body: some View {
-        let chapter = snapshot.chapter?.number.map { "\(WidgetStrings.chapterAbbreviation) \($0)" }
+        let chapter = snapshot.chapter.map { "\(WidgetStrings.chapterAbbreviation) \($0.number)" }
         let parts = [WidgetStrings.configurationDisplayName, chapter, "\(snapshot.progressPercent) %"]
             .compactMap { $0 }
         Text(parts.joined(separator: WidgetStrings.separator))

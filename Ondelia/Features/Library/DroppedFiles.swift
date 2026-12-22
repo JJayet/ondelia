@@ -51,7 +51,8 @@ enum DroppedFiles {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let copy = folder.appending(path: file.lastPathComponent)
         try FileManager.default.copyItem(at: file, to: copy)
-        return copy
+        // Told apart by its URL later on: a folder among files means they are not one audiobook.
+        return folder.appending(path: file.lastPathComponent, directoryHint: .checkFileSystem)
     }
 }
 

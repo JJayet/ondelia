@@ -42,7 +42,7 @@ struct ImportProgress: Equatable {
 /// Raised *after* everything is imported, so ignoring it costs nothing: the books are already
 /// in the library and `mergeAudiobooks` stays available from the library itself.
 struct MergePrompt: Identifiable {
-    let id = UUID()
+    let id: UUID
     let suggestedTitle: String
     let bookCount: Int
     /// `true` merges the batch into one audiobook, `false` leaves the books separate.

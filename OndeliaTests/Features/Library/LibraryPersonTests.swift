@@ -4,6 +4,14 @@ import Testing
 
 @Suite("Authors and narrators")
 struct LibraryPersonTests {
+    @Test("A shared credit splits into one name per person")
+    func splitsSharedCredits() {
+        #expect(LibraryPerson.names(in: "Peter Straub, Stephen King") == ["Peter Straub", "Stephen King"])
+        #expect(LibraryPerson.names(in: "Neil Gaiman & Terry Pratchett") == ["Neil Gaiman", "Terry Pratchett"])
+        #expect(LibraryPerson.names(in: "Stephen King") == ["Stephen King"])
+        #expect(LibraryPerson.names(in: "").isEmpty)
+    }
+
     @Test("Everyone a credit names is listed, with how many audiobooks are theirs")
     func listings() {
         let people = LibraryPerson.listings(.author, credits: [

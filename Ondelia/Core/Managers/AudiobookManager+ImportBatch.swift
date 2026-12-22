@@ -67,10 +67,11 @@ extension AudiobookManager {
     /// Puts the offer on screen and waits for the answer.
     private func isMergeWanted(title: String, count: Int) async -> Bool {
         await withCheckedContinuation { continuation in
-            mergePrompt = MergePrompt(suggestedTitle: title, bookCount: count) { [weak self] merge in
-                // Clearing the prompt first keeps a second answer (button plus dismissal) from
-                // counting twice.
-                guard let self, self.mergePrompt != nil else { return }
+            let id = UUID()
+            mergePrompt = MergePrompt(id: id, suggestedTitle: title, bookCount: count) { [weak self] merge in
+                // A button and the dismissal can both answer, the second perhaps once the next
+                // import's offer is up: only the first answer to this offer counts.
+                guard let self, self.mergePrompt?.id == id else { return }
                 self.mergePrompt = nil
                 continuation.resume(returning: merge)
             }
