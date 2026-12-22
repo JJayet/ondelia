@@ -36,19 +36,13 @@ extension MiniPlayerBar {
                     withHapticFeedback(.medium) { audio.togglePlayback() }
                 }
             } label: {
-                Group {
-                    if audio.playbackState == .loading {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 18, weight: .heavy))
-                            .foregroundStyle(.white)
-                    }
-                }
-                .frame(width: 46, height: 46)
-                .background(.tint, in: Circle())
+                PlayPauseIcon(tint: .white)
+                    .font(.system(size: 18, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 46, height: 46)
+                    .background(.tint, in: Circle())
             }
-            .accessibilityLabel(isPlaying ? NSLocalizedString("Pause", comment: "Pause playback") : NSLocalizedString("Play", comment: "Play playback"))
+            .accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
             .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
 
             transportButton("goforward.\(ThemeManager.shared.skipForwardInterval.rawValue)", label: NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label")) {

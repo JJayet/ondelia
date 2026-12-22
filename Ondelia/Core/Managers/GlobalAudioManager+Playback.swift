@@ -17,6 +17,10 @@ extension GlobalAudioManager {
 
     func resumePlayback() {
         cancelDelayedStart()
+        guard playbackState != .failed else {
+            retryPlayback()
+            return
+        }
         guard let player else {
             // Nothing to resume yet: remember the intent so the load can honour it.
             if isLoading { pendingAutoplay = true }

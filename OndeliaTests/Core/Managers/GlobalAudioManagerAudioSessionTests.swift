@@ -110,4 +110,16 @@ struct GlobalAudioManagerAudioSessionTests {
         #expect(manager.playbackState == .playing)
         #expect(manager.isPlaying())
     }
+
+    @Test("The audio server coming back after a crash gets a new player and session")
+    func mediaServicesReset() async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+        let dead = try #require(manager.player)
+
+        NotificationCenter.default.post(name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
+
+        #expect(await waitUntil(timeout: 5) { manager.player != nil && manager.player !== dead })
+        #expect(await waitUntil(timeout: 5) { manager.playbackState == .playing })
+    }
 }

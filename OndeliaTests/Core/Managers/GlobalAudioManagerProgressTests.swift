@@ -116,4 +116,54 @@ struct GlobalAudioManagerProgressTests {
         #expect(manager.currentAudiobook?.id == book.id)
         #expect(PlayQueue.shared.contains(next))
     }
+
+    @Test("Listening is measured by how far playback got, at the listener's speed")
+    func listeningFollowsPlayback() {
+        #expect(GlobalAudioManager.listened(from: 10, to: 10.5, rate: 1) == 0.5)
+        #expect(GlobalAudioManager.listened(from: 10, to: 10.5, rate: 2) == 0.25)
+        // A stalled stream, a seek either way, and a rate that makes no sense.
+        #expect(GlobalAudioManager.listened(from: 10, to: 10, rate: 1) == 0)
+        #expect(GlobalAudioManager.listened(from: 10, to: 300, rate: 1) == 0)
+        #expect(GlobalAudioManager.listened(from: 300, to: 10, rate: 1) == 0)
+        #expect(GlobalAudioManager.listened(from: 10, to: 11, rate: 0) == 0)
+    }
+
+    @Test("What was heard reaches the log once")
+    func listeningIsLoggedOnce() async throws {
+        let store = SwiftDataController.inMemory()
+        let statistics = ReadingStatistics(store: store)
+        let book = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        manager.unloggedListening = 0
+
+        manager.countListening(from: 1, to: 1.5)
+        manager.countListening(from: 1.5, to: 2)
+        manager.logListening(into: statistics)
+        manager.logListening(into: statistics)
+
+        #expect(statistics.sessions.map(\.seconds) == [1])
+        #expect(statistics.sessions.first?.bookID == book.id)
+    }
+
+    @Test("Play after a failure opens the book again")
+    func playRetriesAfterFailure() async throws {
+        let book = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        let failed = try #require(manager.player)
+        manager.playbackState = .failed
+
+        manager.resumePlayback()
+
+        #expect(manager.currentAudiobook === book)
+        #expect(await waitUntil(timeout: 5) { manager.playbackState == .playing })
+        #expect(manager.player !== failed)
+    }
+
+    @Test("A stream that keeps failing stops trying by itself")
+    func recoveryIsLimited() {
+        let now = Date()
+        #expect(GlobalAudioManager.mayRecover(lastRecovery: nil, now: now))
+        #expect(!GlobalAudioManager.mayRecover(lastRecovery: now.addingTimeInterval(-10), now: now))
+        #expect(GlobalAudioManager.mayRecover(lastRecovery: now.addingTimeInterval(-600), now: now))
+    }
 }

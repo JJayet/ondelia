@@ -19,7 +19,7 @@ extension GlobalAudioManager {
             Task { @MainActor in
                 guard let self else { return }
                 self.persistProgress()
-                self.accrueListening(Self.progressSaveInterval)
+                self.logListening()
                 // Refreshes the widget data even with the player screen closed.
                 // No timeline reload: the widget interpolates from `updatedAt` and the rate, and
                 // reloading every few seconds burns the widget's refresh budget for nothing.
@@ -30,12 +30,26 @@ extension GlobalAudioManager {
         }
     }
 
-    /// Counts time spent listening. Lives here, next to progress, for the same reason: this
-    /// timer runs whenever a book plays, while `PlayerViewModel`'s tick stopped with the player
-    /// screen — so the mini player and the lock screen both counted as no listening.
-    func accrueListening(_ seconds: TimeInterval, into statistics: ReadingStatistics = .shared) {
+    /// Counts what was heard between two ticks. Measured by how far playback got, not by the
+    /// clock: a stalled stream moves nowhere, and a seek is not listening.
+    func countListening(from previous: TimeInterval, to current: TimeInterval) {
+        unloggedListening += Self.listened(from: previous, to: current, rate: Double(getPlaybackRate()))
+    }
+
+    /// Pure: the wall-clock seconds spent hearing the audiobook from `previous` to `current`.
+    static func listened(from previous: TimeInterval, to current: TimeInterval, rate: Double) -> TimeInterval {
+        let step = current - previous
+        guard rate > 0, step > 0, step <= CreditsSkip.largestTick else { return 0 }
+        return step / rate
+    }
+
+    /// Hands the listening log what was heard since the last time. Lives here, next to progress,
+    /// for the same reason: it runs whenever a book plays, player screen open or not.
+    func logListening(into statistics: ReadingStatistics = .shared) {
+        guard unloggedListening > 0 else { return }
+        defer { unloggedListening = 0 }
         guard let audiobook = currentAudiobook else { return }
-        statistics.addListeningTime(seconds, for: audiobook)
+        statistics.addListeningTime(unloggedListening, for: audiobook)
     }
 
     func stopProgressPersistence() {
@@ -62,6 +76,7 @@ extension GlobalAudioManager {
             startProgressPersistence()
         } else {
             stopProgressPersistence()
+            logListening()
             persistProgress()
         }
         // Position and rate, so the lock screen and Control Center extrapolate from the right

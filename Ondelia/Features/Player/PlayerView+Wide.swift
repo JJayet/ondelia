@@ -140,7 +140,8 @@ extension PlayerView {
             }
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                PlayPauseIcon(tint: .white)
+                    .controlSize(.small)
                     .font(.system(size: 14, weight: .bold))
                 Text(positionLabel)
                     .font(.system(size: 15, weight: .semibold))
@@ -154,7 +155,7 @@ extension PlayerView {
             .shadow(color: themeManager.accentColor.color.opacity(0.35), radius: 14, y: 8)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isPlaying ? NSLocalizedString("Pause", comment: "Pause playback") : NSLocalizedString("Play", comment: "Play playback"))
+        .accessibilityLabel(PlayPauseIcon.label(for: audioManager.playbackState))
         .accessibilityValue(positionLabel)
     }
 

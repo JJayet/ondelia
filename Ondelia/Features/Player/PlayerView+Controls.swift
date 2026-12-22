@@ -95,26 +95,17 @@ extension PlayerView {
                     .shadow(color: themeManager.accentColor.color.opacity(0.6), radius: 28)
                     .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
 
-                if audioManager.playbackState == .loading {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .tint(.white)
-                } else {
-                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 26, weight: .heavy))
-                        .foregroundStyle(.white)
-                        .offset(x: isPlaying ? 0 : 2)
-                }
+                PlayPauseIcon(tint: .white)
+                    .font(.system(size: 26, weight: .heavy))
+                    .foregroundStyle(.white)
+                    // A triangle looks off centre when it is centred.
+                    .offset(x: audioManager.playbackState == .paused ? 2 : 0)
             }
             .frame(width: 76, height: 76)
         }
         .buttonStyle(.plain)
         .disabled(audioManager.playbackState == .loading)
-        .accessibilityLabel(
-            isPlaying
-                ? NSLocalizedString("Pause", comment: "Pause playback accessibility label")
-                : NSLocalizedString("Play", comment: "Play playback accessibility label")
-        )
+        .accessibilityLabel(PlayPauseIcon.label(for: audioManager.playbackState))
         .accessibilityIdentifier(AccessibilityIdentifiers.Player.playPauseButton)
     }
 

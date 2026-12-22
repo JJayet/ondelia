@@ -97,6 +97,24 @@ extension GlobalAudioManager {
                 }
             }
         )
+
+        sessionObservers.append(
+            center.addObserver(
+                forName: AVAudioSession.mediaServicesWereResetNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.handleMediaServicesReset() }
+            }
+        )
+    }
+
+    /// The system's audio server crashed and came back: every player and the session made before
+    /// that are dead, and say nothing about it. Both are made again.
+    private func handleMediaServicesReset() {
+        Log.audio.error("❌ GlobalAudioManager: Media services were reset")
+        hasActivatedAudioSession = false
+        reloadCurrentBook()
     }
 
     private func handleInterruption(type: AVAudioSession.InterruptionType?, shouldResume: Bool) {

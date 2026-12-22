@@ -151,7 +151,7 @@ extension GlobalAudioManager {
         let span = nowPlayingSpan()
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = getCurrentTime() - span.lowerBound
         info[MPMediaItemPropertyPlaybackDuration] = span.upperBound - span.lowerBound
-        info[MPNowPlayingInfoPropertyPlaybackRate] = playbackState == .playing ? getPlaybackRate() : 0
+        info[MPNowPlayingInfoPropertyPlaybackRate] = playbackState == .playing && !isBuffering ? getPlaybackRate() : 0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 

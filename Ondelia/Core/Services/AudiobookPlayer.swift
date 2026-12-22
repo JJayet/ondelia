@@ -34,7 +34,11 @@ final class AudiobookPlayer {
     /// Exposed so the manager and tests can inspect the underlying player.
     let player = AVQueuePlayer()
 
+    /// Whether playback is wanted: what the play button shows, and what `isBuffering` holds up.
     private(set) var isPlaying = false
+    /// Playing, but silent: AVFoundation is waiting for data. Only after half a second of it,
+    /// as every play and seek waits for a moment.
+    private(set) var isBuffering = false
     /// Position in the book, not in the current file.
     private(set) var currentTime: TimeInterval = 0
     private(set) var duration: TimeInterval = 0
@@ -47,6 +51,8 @@ final class AudiobookPlayer {
     /// Called when AVFoundation rejects the item that was supposed to play. A file can pass
     /// loading — the manifest carries its duration — and only fail once it is decoded.
     var onPlaybackFailed: (@MainActor () -> Void)?
+    /// Called when `isBuffering` changes.
+    var onBufferingChanged: (@MainActor () -> Void)?
     /// Called with the track that just finished, before the queue moves on to the next one.
     /// The watch uses it to stop at a chapter it has not been sent yet.
     var onTrackEnded: (@MainActor (_ trackIndex: Int) -> Void)?
@@ -57,7 +63,9 @@ final class AudiobookPlayer {
     /// Maps a queued item back to its track, so a tick can tell where playback has reached.
     private var trackIndexByItem: [ObjectIdentifier: Int] = [:]
     private var timeObserver: Any?
-    private var itemEndObserver: (any NSObjectProtocol)?
+    private var itemObservers: [any NSObjectProtocol] = []
+    private var statusObservers: [NSKeyValueObservation] = []
+    private var bufferingTask: Task<Void, Never>?
     /// Counts what replaced the timeline, so a load that took a while can tell it came too late.
     private var timelineGeneration = 0
     /// The seek AVFoundation is still carrying out. Until it lands the item reports, and plays,
@@ -68,6 +76,9 @@ final class AudiobookPlayer {
         let target: TimeInterval
         let started = ContinuousClock.now
     }
+    /// How far from its end a queue may run empty and still have played the book through: a
+    /// server's idea of a file's length is not exact.
+    private static let endSlack: TimeInterval = 10
     /// How long a seek may take before the player's own clock is believed again.
     private static let longestSeek: Duration = .seconds(3)
 
@@ -168,11 +179,16 @@ final class AudiobookPlayer {
         player.defaultRate = playbackRate
         player.play()
         isPlaying = true
+        waitingChanged()
+        // An item that failed before the play has nothing more to announce. Not at once: the
+        // caller has yet to note that it is playing.
+        Task { [weak self] in self?.checkForFailure() }
     }
 
     func pause() {
         player.pause()
         isPlaying = false
+        waitingChanged()
     }
 
     func togglePlayback() {
@@ -300,7 +316,7 @@ final class AudiobookPlayer {
         removeObservers()
         // The queue advances on its own, so the item carried by the notification is the only
         // reliable way to name the track that ended once the callback runs.
-        itemEndObserver = NotificationCenter.default.addObserver(
+        itemObservers.append(NotificationCenter.default.addObserver(
             forName: AVPlayerItem.didPlayToEndTimeNotification,
             object: nil,
             queue: .main
@@ -316,7 +332,30 @@ final class AudiobookPlayer {
                 // the only signal the book actually reached its end.
                 if index == self.tracks.count - 1 { self.finishBook() }
             }
-        }
+        })
+        // The rest of a file did not come, such as a network gone for good. The item says so
+        // here and nowhere else: it had been ready to play.
+        itemObservers.append(NotificationCenter.default.addObserver(
+            forName: AVPlayerItem.failedToPlayToEndTimeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let item = notification.object as? AVPlayerItem else { return }
+            let key = ObjectIdentifier(item)
+            MainActor.assumeIsolated {
+                guard let self, self.trackIndexByItem[key] != nil else { return }
+                self.fail(reason: "stopped before its end")
+            }
+        })
+        // Told on whichever thread the change happened on.
+        statusObservers = [
+            player.observe(\.timeControlStatus) { [weak self] _, _ in
+                Task { @MainActor [weak self] in self?.waitingChanged() }
+            },
+            player.observe(\.currentItem?.status) { [weak self] _, _ in
+                Task { @MainActor [weak self] in self?.checkForFailure() }
+            }
+        ]
         let interval = CMTime(seconds: 0.25, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
         // Delivered on the main queue, which is already where this class lives.
         timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
@@ -325,10 +364,10 @@ final class AudiobookPlayer {
     }
 
     private func removeObservers() {
-        if let itemEndObserver {
-            NotificationCenter.default.removeObserver(itemEndObserver)
-            self.itemEndObserver = nil
-        }
+        itemObservers.forEach(NotificationCenter.default.removeObserver)
+        itemObservers.removeAll()
+        statusObservers.forEach { $0.invalidate() }
+        statusObservers.removeAll()
         guard let timeObserver else { return }
         player.removeTimeObserver(timeObserver)
         self.timeObserver = nil
@@ -343,20 +382,56 @@ final class AudiobookPlayer {
         onPlaybackEnded?()
     }
 
+    /// Playback cannot go on: "playing" has to stop being claimed for something silent.
+    private func fail(reason: String) {
+        guard isPlaying else { return }
+        Log.audio.error("❌ AudiobookPlayer: Playback failed: \(reason)")
+        pause()
+        onPlaybackFailed?()
+    }
+
+    private func checkForFailure() {
+        guard let item = player.currentItem, item.status == .failed else { return }
+        fail(reason: item.error?.localizedDescription ?? "unknown")
+    }
+
+    private func waitingChanged() {
+        guard isPlaying, player.timeControlStatus == .waitingToPlayAtSpecifiedRate else {
+            bufferingTask?.cancel()
+            bufferingTask = nil
+            setBuffering(false)
+            return
+        }
+        guard bufferingTask == nil else { return }
+        bufferingTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            self?.setBuffering(true)
+        }
+    }
+
+    private func setBuffering(_ value: Bool) {
+        guard isBuffering != value else { return }
+        isBuffering = value
+        onBufferingChanged?()
+    }
+
     private func tick() {
         guard !tracks.isEmpty else { return }
         guard let item = player.currentItem,
               let index = trackIndexByItem[ObjectIdentifier(item)] else {
-            // Queue drained: the book played through to its end.
-            finishBook()
+            // Queue drained: the book played through to its end. Far from it, the queue dropped
+            // files it could not play, which is no Finish.
+            if duration - currentTime <= Self.endSlack {
+                finishBook()
+            } else {
+                fail(reason: "nothing left to play")
+            }
             return
         }
-        // A file that cannot be decoded fails here rather than at load, so this is where
-        // "playing" has to stop being claimed for something that is silent.
-        if item.status == .failed {
-            Log.audio.error("❌ AudiobookPlayer: Item failed: \(item.error?.localizedDescription ?? "unknown")")
-            pause()
-            onPlaybackFailed?()
+        // A file that cannot be decoded fails here rather than at load.
+        guard item.status != .failed else {
+            checkForFailure()
             return
         }
 

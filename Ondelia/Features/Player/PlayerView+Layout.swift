@@ -144,7 +144,7 @@ extension PlayerView {
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
 
-            Text(credits)
+            Text(audioManager.playbackNotice ?? credits)
                 .font(.system(size: 14.5))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)

@@ -4342,6 +4342,17 @@
         }
       }
     },
+    "Playback stopped unexpectedly" : {
+      "comment" : "Player: the audio could not be read any further",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture s’est arrêtée de façon inattendue"
+          }
+        }
+      }
+    },
     "Port" : {
       "comment" : "AudiobookShelf server port field",
       "localizations" : {
