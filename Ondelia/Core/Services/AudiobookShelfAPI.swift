@@ -316,7 +316,10 @@ enum AudiobookShelfAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     }
 
-    static func send<T: Decodable>(_ request: URLRequest, as type: T.Type) async throws -> T {
+    /// Concurrent by name: the watch compiles this file with async functions staying on their
+    /// caller's actor, and a large library takes long enough to decode to freeze its screen.
+    @concurrent
+    static func send<T: Decodable & Sendable>(_ request: URLRequest, as type: T.Type) async throws -> T {
         let (data, response) = try await Self.data(for: request)
         try check(response)
         do {

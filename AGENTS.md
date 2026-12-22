@@ -45,6 +45,7 @@
 
 ## Versioning & Changelog
 
+- The version is set once, in `Config/Base.xcconfig`.
 - Every change to `MARKETING_VERSION` (App Store version) adds a section to `CHANGELOG.md` in the
   same commit, in English and French, ready for App Store Connect:
   - Promotional text (max 170 chars) highlighting the version's headline change.

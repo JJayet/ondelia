@@ -2,8 +2,10 @@ import Foundation
 import AVFoundation
 
 extension AudiobookPlayer {
-    /// Works out the book's timeline. Runs off the main actor: it touches the file system and,
-    /// in the fallback path, loads asset durations.
+    /// Works out the book's timeline. Runs off the main actor, on the watch too, where async
+    /// functions otherwise stay on their caller's: it touches the file system and, in the
+    /// fallback path, loads asset durations.
+    @concurrent
     nonisolated static func makeTracks(
         at url: URL,
         fallbackDuration: TimeInterval
@@ -72,9 +74,8 @@ extension AudiobookPlayer {
         return tracks.isEmpty ? nil : tracks
     }
 
-    /// No manifest: sort the audio files by name and measure them. The old engine skipped the
-    /// measuring and gave every chapter a start time of zero, so positions past chapter one
-    /// were wrong.
+    /// No manifest: sort the audio files by name and measure them. Unmeasured, every chapter
+    /// would start at zero and positions past chapter one would be wrong.
     private nonisolated static func tracksFromDirectoryListing(in folder: URL) async -> [AudiobookTrack] {
         guard let contents = try? FileManager.default.contentsOfDirectory(
             at: folder,
