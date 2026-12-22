@@ -83,24 +83,35 @@ extension AudiobookShelfService {
         }
     }
 
+    /// The server has one bookmark per second. Where there are several here, the first of these
+    /// stands for them all: the one with a note, else the lower id, so it is the same on each device.
+    private static func ordered(_ bookmarks: [BookmarkModel]) -> [BookmarkModel] {
+        bookmarks.sorted {
+            (($0.note ?? "").isEmpty ? 1 : 0, $0.id.uuidString) < (($1.note ?? "").isEmpty ? 1 : 0, $1.id.uuidString)
+        }
+    }
+
     private static func entries(of book: AudiobookModel) -> [BookmarkSync.Entry] {
-        book.bookmarks.map { BookmarkSync.Entry(time: $0.timestamp, title: $0.displayTitle) }
+        ordered(book.bookmarks).map { BookmarkSync.Entry(time: $0.timestamp, title: $0.displayTitle) }
     }
 
     /// The Library's side of a plan.
     private func apply(_ plan: BookmarkSync.Plan, to book: AudiobookModel) {
         let context = SwiftDataController.shared.context
         var changed = false
-        var seen: Set<Int> = []
-        // Two devices that both took a bookmark from the server leave two of it in iCloud. The
-        // same one stays on each: the one with a note, else the lower id.
-        let ordered = book.bookmarks.sorted {
-            (($0.note ?? "").isEmpty ? 1 : 0, $0.id.uuidString) < (($1.note ?? "").isEmpty ? 1 : 0, $1.id.uuidString)
-        }
-        for bookmark in ordered {
+        var seen: [Int: String] = [:]
+        for bookmark in Self.ordered(book.bookmarks) {
             let second = BookmarkSync.second(bookmark.timestamp)
-            let isTwin = !seen.insert(second).inserted && (bookmark.note ?? "").isEmpty
-            if isTwin || plan.removeHere.contains(second) {
+            if let first = seen[second] {
+                // Two devices that both took a bookmark from the server leave two of it in iCloud.
+                // Anything else in the same second is another bookmark, which the listener made.
+                guard bookmark.displayTitle == first, (bookmark.note ?? "").isEmpty else { continue }
+                context.delete(bookmark)
+                changed = true
+                continue
+            }
+            seen[second] = bookmark.displayTitle
+            if plan.removeHere.contains(second) {
                 context.delete(bookmark)
                 changed = true
             } else if let title = plan.renameHere[second], bookmark.title != title {

@@ -42,7 +42,7 @@ extension AudiobookShelfService {
         // Signed out on another device: this one's session ends too.
         for gone in known where !accounts.contains(where: { $0.id == gone.id }) {
             endSession(of: gone)
-            AudiobookShelfHeaders.store([:], under: gone.headersKey)
+            forgetHeaders(of: gone)
         }
         let previous = tokens
         tokens = Dictionary(uniqueKeysWithValues: accounts.compactMap { account in
@@ -78,7 +78,23 @@ extension AudiobookShelfService {
         Keychain.set(nil, for: Self.watchSessionKey(account.id))
         refusedAccounts.remove(account.id)
         guard let session = AudiobookShelfAuthenticator.shared.forget(account.id) else { return }
-        Task { try? await AudiobookShelfAPI.end(session, server: account.server) }
+        // Taken now: they are forgotten before the request is built.
+        let headers = AudiobookShelfHeaders.headers(for: account.server)
+        Task {
+            try? await AudiobookShelfHeaders.$trial.withValue(headers) {
+                try await AudiobookShelfAPI.end(session, server: account.server)
+            }
+        }
+    }
+
+    /// Call once the account is out of `accounts`.
+    private func forgetHeaders(of account: AudiobookShelfAccount) {
+        AudiobookShelfHeaders.store([:], under: account.headersKey)
+        AudiobookShelfHeaders.set([:], for: account.server)
+        // Another account on the same server still needs its own.
+        for other in accounts {
+            AudiobookShelfHeaders.set(AudiobookShelfHeaders.stored(under: other.headersKey), for: other.server)
+        }
     }
 
     static func legacyAccount(defaults: UserDefaults) -> AudiobookShelfAccount? {
@@ -233,8 +249,8 @@ extension AudiobookShelfService {
         // A device on an older version reads the first server's token there.
         if account.id == primary?.id { Keychain.set(nil, for: Self.legacyTokenKey) }
         endSession(of: account)
-        AudiobookShelfHeaders.store([:], under: account.headersKey)
         accounts.removeAll { $0.id == account.id }
+        forgetHeaders(of: account)
         tokens[account.id] = nil
         legacyTokens[account.id] = nil
         saveAccounts()

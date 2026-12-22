@@ -7,6 +7,10 @@ import Foundation
 /// Every call takes the server and token explicitly, so this stays a set of pure requests and
 /// `AudiobookShelfService` owns what is stored.
 enum AudiobookShelfAPI {
+    /// Where a server sends the listener back to after single sign-on (`+SSO`). A server only
+    /// accepts the addresses its administrator listed, which at first is the official app's alone.
+    static let ssoRedirectURI = "ondelia://oauth/audiobookshelf"
+
     enum Failure: LocalizedError, Equatable {
         case invalidServer
         /// The login itself was refused. Any later 401 is a token the server no longer takes.

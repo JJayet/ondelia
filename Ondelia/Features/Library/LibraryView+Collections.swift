@@ -132,7 +132,7 @@ extension LibraryView {
         } else if !streamed.isEmpty {
             Button {
                 withHapticFeedback(.medium) {}
-                streamed.forEach(service.download)
+                streamed.forEach { service.download($0) }
             } label: {
                 Label(NSLocalizedString("Download All", comment: "AudiobookShelf: download every book of a series or author"), systemImage: "arrow.down.circle")
             }

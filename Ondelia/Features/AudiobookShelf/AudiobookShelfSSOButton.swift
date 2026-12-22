@@ -9,7 +9,7 @@ struct AudiobookShelfSSOButton: View {
     let title: String?
     let headers: [String: String]
     @Binding var error: String?
-    var onSignedIn: () async -> Void = {}
+    var onSignedIn: @MainActor () async -> Void = {}
 
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var isSigningIn = false

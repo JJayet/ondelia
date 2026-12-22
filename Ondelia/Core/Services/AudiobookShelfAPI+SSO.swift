@@ -6,9 +6,6 @@ import Foundation
 /// sends the listener back here with a code, and trades that code for a session of its own when
 /// this app proves it is the one that asked (PKCE, and the cookies of the first request).
 extension AudiobookShelfAPI {
-    /// Where the server sends the listener back to. A server only accepts the addresses its
-    /// administrator listed, which at first is the official app's alone.
-    static let ssoRedirectURI = "ondelia://oauth/audiobookshelf"
     static let ssoCallbackScheme = "ondelia"
 
     /// The ways a server lets people in.

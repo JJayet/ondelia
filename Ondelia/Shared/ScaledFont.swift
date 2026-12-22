@@ -20,7 +20,7 @@ private struct ScaledFont: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.scaledFont(size, weight: weight, design: design)
+        content.font(.system(size: size, weight: weight, design: design))
     }
 
     /// The text style drawn at about this size, whose growth the text then follows.

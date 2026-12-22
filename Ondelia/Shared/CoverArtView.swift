@@ -87,6 +87,8 @@ private struct CoverThumbnail<Placeholder: View>: View {
     @Environment(\.displayScale) private var displayScale
     /// Held here as well as in the cache, which may drop it while it is on screen.
     @State private var loaded: (request: Request, image: UIImage)?
+    /// Data that is no image: the placeholder is drawn, not a wait that never ends.
+    @State private var unreadable: Request?
 
     private struct Request: Equatable {
         let bookID: UUID
@@ -111,7 +113,7 @@ private struct CoverThumbnail<Placeholder: View>: View {
         let request = request
         let image = image(for: request)
         // Read only when there is nothing to draw: it brings the whole file in from the store.
-        let isWaiting = image == nil && audiobook.coverImageData != nil
+        let isWaiting = image == nil && unreadable != request && audiobook.coverImageData != nil
         Group {
             if let image {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
@@ -122,8 +124,11 @@ private struct CoverThumbnail<Placeholder: View>: View {
             }
         }
         .task(id: isWaiting ? request : nil) {
-            guard isWaiting, let image = await CoverImageCache.load(for: audiobook, tier: request.tier) else { return }
-            loaded = (request, image)
+            guard isWaiting else { return }
+            let image = await CoverImageCache.load(for: audiobook, tier: request.tier)
+            // Scrolled away or replaced meanwhile: that says nothing about the image.
+            guard !Task.isCancelled, request == self.request else { return }
+            if let image { loaded = (request, image) } else { unreadable = request }
         }
     }
 }
