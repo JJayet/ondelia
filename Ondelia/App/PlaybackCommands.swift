@@ -1,4 +1,5 @@
 import Foundation
+import NowPlayingShared
 import SwiftData
 
 /// Transport commands that may arrive before anything is loaded — from a widget, Control Center

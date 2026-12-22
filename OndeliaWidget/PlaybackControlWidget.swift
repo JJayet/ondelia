@@ -1,4 +1,5 @@
 import AppIntents
+import NowPlayingShared
 import SwiftUI
 import WidgetKit
 

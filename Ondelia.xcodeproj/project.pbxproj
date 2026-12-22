@@ -15,6 +15,10 @@
 		F1A887002E66445100718F1B /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1A886FF2E66445100718F1B /* WidgetKit.framework */; };
 		F1A887022E66445100718F1B /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1A887012E66445100718F1B /* SwiftUI.framework */; };
 		F1A887132E66445200718F1B /* OndeliaWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F1A886FD2E66445100718F1B /* OndeliaWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F1A9500000000000000000B1 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A1 /* NowPlayingShared */; };
+		F1A9500000000000000000B2 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A2 /* NowPlayingShared */; };
+		F1A9500000000000000000B3 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A3 /* NowPlayingShared */; };
+		F1A9500000000000000000B4 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A4 /* NowPlayingShared */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -174,7 +178,6 @@
 				"Core/Services/URL+Backup.swift",
 				Resources/Day.icon,
 				Resources/Localizable.xcstrings,
-				Shared/NowPlayingSharedStore.swift,
 				Shared/PlaybackSpeed.swift,
 				Shared/TimeFormatting.swift,
 				Shared/WatchSync/SyncModels.swift,
@@ -184,14 +187,7 @@
 		F140E7A0304DEA0000000002 /* Exceptions for "Ondelia" folder in "OndeliaWatchWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Core/Models/HardcoverLink.swift,
-				Core/Models/SwiftData/AudiobookModel.swift,
-				Core/Models/SwiftData/BookmarkModel.swift,
-				Core/Models/SwiftData/ChapterModel.swift,
-				Core/Models/SwiftData/ChapterTranscriptionModel.swift,
-				Core/Models/SwiftData/CollectionModel.swift,
 				Resources/Localizable.xcstrings,
-				Shared/NowPlayingSharedStore.swift,
 				Shared/TimeFormatting.swift,
 			);
 			target = F140E5FD304DE9D0004492CC /* OndeliaWatchWidgetExtension */;
@@ -213,14 +209,7 @@
 		F1A887202E66496A00718F1B /* Exceptions for "Ondelia" folder in "OndeliaWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Core/Models/HardcoverLink.swift,
-				Core/Models/SwiftData/AudiobookModel.swift,
-				Core/Models/SwiftData/BookmarkModel.swift,
-				Core/Models/SwiftData/ChapterModel.swift,
-				Core/Models/SwiftData/ChapterTranscriptionModel.swift,
-				Core/Models/SwiftData/CollectionModel.swift,
 				Shared/AppIntents/AudiobookPlaybackIntents.swift,
-				Shared/NowPlayingSharedStore.swift,
 				Shared/TimeFormatting.swift,
 			);
 			target = F1A886FC2E66445100718F1B /* OndeliaWidgetExtension */;
@@ -290,6 +279,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9500000000000000000B1 /* NowPlayingShared in Frameworks */,
 				F10305092E62B31B0085F8D4 /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -312,6 +302,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9500000000000000000B2 /* NowPlayingShared in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -333,6 +324,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9500000000000000000B3 /* NowPlayingShared in Frameworks */,
 				F140E600304DE9D0004492CC /* SwiftUI.framework in Frameworks */,
 				F140E5FF304DE9D0004492CC /* WidgetKit.framework in Frameworks */,
 			);
@@ -342,6 +334,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9500000000000000000B4 /* NowPlayingShared in Frameworks */,
 				F1A887022E66445100718F1B /* SwiftUI.framework in Frameworks */,
 				F1A887002E66445100718F1B /* WidgetKit.framework in Frameworks */,
 			);
@@ -425,6 +418,7 @@
 			name = Ondelia;
 			packageProductDependencies = (
 				F11938C42E60A52D003F868D /* ZIPFoundation */,
+				F1A9500000000000000000A1 /* NowPlayingShared */,
 			);
 			productName = Ondelia;
 			productReference = F13289A02E4DBA6B004EC064 /* Ondelia.app */;
@@ -495,6 +489,7 @@
 			);
 			name = "OndeliaWatch Watch App";
 			packageProductDependencies = (
+				F1A9500000000000000000A2 /* NowPlayingShared */,
 			);
 			productName = "OndeliaWatch Watch App";
 			productReference = F140E5D3304DE9B7004492CC /* OndeliaWatch Watch App.app */;
@@ -563,6 +558,7 @@
 			);
 			name = OndeliaWatchWidgetExtension;
 			packageProductDependencies = (
+				F1A9500000000000000000A3 /* NowPlayingShared */,
 			);
 			productName = OndeliaWatchWidgetExtension;
 			productReference = F140E5FE304DE9D0004492CC /* OndeliaWatchWidgetExtension.appex */;
@@ -585,6 +581,7 @@
 			);
 			name = OndeliaWidgetExtension;
 			packageProductDependencies = (
+				F1A9500000000000000000A4 /* NowPlayingShared */,
 			);
 			productName = OndeliaWidgetExtension;
 			productReference = F1A886FD2E66445100718F1B /* OndeliaWidgetExtension.appex */;
@@ -641,6 +638,7 @@
 			mainGroup = F13289972E4DBA6B004EC064;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				F1A9500000000000000000A0 /* XCLocalSwiftPackageReference "Packages/NowPlayingShared" */,
 				F11938C32E60A52D003F868D /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -1456,6 +1454,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		F1A9500000000000000000A0 /* XCLocalSwiftPackageReference "Packages/NowPlayingShared" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/NowPlayingShared;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		F11938C32E60A52D003F868D /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -1472,6 +1477,22 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F11938C32E60A52D003F868D /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
 			productName = ZIPFoundation;
+		};
+		F1A9500000000000000000A1 /* NowPlayingShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NowPlayingShared;
+		};
+		F1A9500000000000000000A2 /* NowPlayingShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NowPlayingShared;
+		};
+		F1A9500000000000000000A3 /* NowPlayingShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NowPlayingShared;
+		};
+		F1A9500000000000000000A4 /* NowPlayingShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NowPlayingShared;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import NowPlayingShared
 import WidgetKit
 import UIKit
 
@@ -64,7 +65,7 @@ private struct EmptyStateView: View {
 }
 
 private struct CircularNowPlayingView: View {
-    let snapshot: WatchNowPlayingSnapshot
+    let snapshot: NowPlayingSnapshot
 
     var body: some View {
         Gauge(value: Double(snapshot.progressPercent), in: 0...100) {
@@ -83,7 +84,7 @@ private struct CircularNowPlayingView: View {
 }
 
 private struct RectangularNowPlayingView: View {
-    let snapshot: WatchNowPlayingSnapshot
+    let snapshot: NowPlayingSnapshot
 
     var body: some View {
         HStack(spacing: 6) {
@@ -123,7 +124,7 @@ private struct RectangularNowPlayingView: View {
 
     private var subtitle: String {
         var parts: [String] = []
-        if let number = snapshot.chapterNumber {
+        if let number = snapshot.chapter?.number {
             parts.append("\(WidgetStrings.chapterAbbreviation) \(number)")
         }
         parts.append(snapshot.remainingInBook.hoursMinutesFormatted)
@@ -132,7 +133,7 @@ private struct RectangularNowPlayingView: View {
 }
 
 private struct CornerNowPlayingView: View {
-    let snapshot: WatchNowPlayingSnapshot
+    let snapshot: NowPlayingSnapshot
 
     var body: some View {
         Image(systemName: snapshot.isPlaying ? "play.fill" : "pause.fill")
@@ -147,10 +148,10 @@ private struct CornerNowPlayingView: View {
 }
 
 private struct InlineNowPlayingView: View {
-    let snapshot: WatchNowPlayingSnapshot
+    let snapshot: NowPlayingSnapshot
 
     var body: some View {
-        let chapter = snapshot.chapterNumber.map { "\(WidgetStrings.chapterAbbreviation) \($0)" }
+        let chapter = snapshot.chapter?.number.map { "\(WidgetStrings.chapterAbbreviation) \($0)" }
         let parts = [WidgetStrings.configurationDisplayName, chapter, "\(snapshot.progressPercent) %"]
             .compactMap { $0 }
         Text(parts.joined(separator: WidgetStrings.separator))

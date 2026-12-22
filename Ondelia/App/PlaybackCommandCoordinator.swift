@@ -1,5 +1,6 @@
 import CoreFoundation
 import Foundation
+import NowPlayingShared
 
 private func playbackCommandCallback(
     _: CFNotificationCenter?,

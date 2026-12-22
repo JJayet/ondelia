@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import NowPlayingShared
 
 // MARK: - App Intents for Controls
 //

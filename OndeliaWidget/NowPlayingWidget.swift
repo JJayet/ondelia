@@ -2,6 +2,7 @@ import SwiftUI
 import WidgetKit
 import Intents
 import AppIntents
+import NowPlayingShared
 
 // MARK: - Now Playing Widget Entry
 struct NowPlayingEntry: TimelineEntry {

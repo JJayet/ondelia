@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import MediaPlayer
+import NowPlayingShared
 
 /// Audio session, the system Now Playing screen and the shared store the complication reads.
 extension WatchAudioManager {
@@ -73,27 +74,23 @@ extension WatchAudioManager {
 
     func updateNowPlaying() {
         guard let book = currentBook else {
-            NowPlayingSharedStore.write(
-                audiobook: nil,
-                isPlaying: false,
-                currentTime: 0,
-                duration: 0,
-                coverImageData: nil
-            )
+            NowPlayingSharedStore.write(book: nil, isPlaying: false, currentTime: 0, duration: 0, cover: nil)
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
         }
         let chapter = currentChapter
         let duration = isReady ? player.duration : book.duration
         NowPlayingSharedStore.write(
-            audiobook: book,
+            book: NowPlayingBook(id: book.id, title: book.title, author: book.author),
             isPlaying: player.isPlaying,
             currentTime: position,
             duration: duration,
-            coverImageData: book.coverImageData,
+            cover: book.coverImageData,
             playbackRate: player.playbackRate,
             chapter: chapter.map {
-                (title: $0.title, number: Int($0.chapterNumber), start: $0.startTime, end: $0.endTime)
+                NowPlayingChapter(
+                    title: $0.title, number: Int($0.chapterNumber), start: $0.startTime, end: $0.endTime
+                )
             }
         )
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [

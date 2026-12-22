@@ -1,4 +1,5 @@
 import Foundation
+import NowPlayingShared
 import SwiftUI
 
 // MARK: - Playback controls and helpers
@@ -186,13 +187,13 @@ extension GlobalAudioManager {
     // MARK: - Now Playing Snapshot
     func publishPlaybackSnapshot(reloadTimeline: Bool = false) {
         NowPlayingSharedStore.write(
-            audiobook: currentAudiobook,
+            book: currentAudiobook.map { NowPlayingBook(id: $0.id, title: $0.title, author: $0.author) },
             isPlaying: playbackState == .playing,
             currentTime: getCurrentTime(),
             duration: getDuration(),
-            coverImageData: currentAudiobook?.coverImageData,
+            cover: currentAudiobook?.coverImageData,
             playbackRate: getPlaybackRate(),
-            reloadTimeline: reloadTimeline
+            reloadsTimeline: reloadTimeline
         )
     }
 
