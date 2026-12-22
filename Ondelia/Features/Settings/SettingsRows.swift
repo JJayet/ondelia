@@ -65,10 +65,20 @@ extension SettingsRow where Trailing == EmptyView {
 /// A row that is a switch. One element for VoiceOver, named by the row's title.
 struct SettingsToggle: View {
     let title: String
+    var subtitle: String?
     @Binding var isOn: Bool
 
     var body: some View {
-        Toggle(isOn: $isOn) { Text(title).scaledFont(15) }
+        Toggle(isOn: $isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).scaledFont(15)
+                if let subtitle {
+                    Text(subtitle)
+                        .scaledFont(12)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
             .padding(.horizontal, 18)
             .padding(.vertical, 15)
     }

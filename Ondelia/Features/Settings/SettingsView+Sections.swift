@@ -221,6 +221,17 @@ extension SettingsView {
             )
         )
 
+        SettingsDivider()
+
+        SettingsToggle(
+            title: NSLocalizedString("Shorten Silences", comment: "Plays the pauses in a narration faster"),
+            subtitle: NSLocalizedString(
+                "Long pauses in the narration play faster. Works with audiobooks on this device.",
+                comment: "Settings: explains Shorten Silences"
+            ),
+            isOn: $shortensPauses
+        )
+
         if themeManager.globalSpeedEnabled {
             SettingsDivider()
 

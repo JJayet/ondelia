@@ -4261,6 +4261,17 @@
         }
       }
     },
+    "Long pauses in the narration play faster. Works with audiobooks on this device." : {
+      "comment" : "Settings: explains Shorten Silences",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les longues pauses de la narration passent plus vite. Fonctionne avec les livres audio présents sur cet appareil."
+          }
+        }
+      }
+    },
     "Longest %@" : {
       "comment" : "Snapshot: longest session",
       "localizations" : {
@@ -6487,6 +6498,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séries"
+          }
+        }
+      }
+    },
+    "Shorten Silences" : {
+      "comment" : "Plays the pauses in a narration faster",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourcir les silences"
           }
         }
       }

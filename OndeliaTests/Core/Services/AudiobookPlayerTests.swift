@@ -330,4 +330,40 @@ struct AudiobookPlayerTests {
 
         #expect(await waitUntil { weakPlayer == nil })
     }
+
+    // MARK: - Pauses in the narration
+
+    @Test("A pause plays faster without changing the listener's speed")
+    func hurry() async throws {
+        let player = AudiobookPlayer()
+        #expect(await player.load(try multiChapterBook(count: 3)))
+        #expect(!player.hurry(at: 3))
+
+        player.setPlaybackRate(1.5)
+        player.play()
+        #expect(player.hurry(at: 4.5))
+        #expect(player.playbackRate == 1.5)
+        #expect(player.endHurry())
+        #expect(player.player.rate == 1.5)
+        #expect(!player.endHurry())
+        player.tearDown()
+    }
+
+    @Test("A pause, a seek or another speed ends the hurry by itself")
+    func hurryEnds() async throws {
+        let player = AudiobookPlayer()
+        #expect(await player.load(try multiChapterBook(count: 3)))
+        player.play()
+
+        #expect(player.hurry(at: 3))
+        player.setPlaybackRate(2)
+        #expect(!player.endHurry())
+        #expect(player.player.rate == 2)
+
+        #expect(player.hurry(at: 5))
+        player.pause()
+        #expect(!player.endHurry())
+        #expect(player.player.rate == 0)
+        player.tearDown()
+    }
 }

@@ -21,6 +21,12 @@ extension GlobalAudioManager {
         return CreditsStore.shared.spans(for: audiobook.id)
     }
 
+    /// Where playback is about to jump or stop by itself, timed by the listener's speed.
+    var timedStops: [TimeInterval] {
+        let credits = CreditsSkipMode.current == .automatic ? creditsSpans.map(\.start) : []
+        return credits + (sleepChapterEnd.map { [$0] } ?? [])
+    }
+
     /// Called on every playback tick. See `CreditsSkip.decision` for the rules.
     func skipCreditsIfEntered(from previous: TimeInterval, to current: TimeInterval) {
         guard playbackState == .playing, CreditsSkipMode.current == .automatic else { return }

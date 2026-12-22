@@ -42,7 +42,9 @@ final class AudiobookPlayer {
     /// Position in the book, not in the current file.
     private(set) var currentTime: TimeInterval = 0
     private(set) var duration: TimeInterval = 0
+    /// The listener's speed. A pause in the narration may play faster: see `hurry(at:)`.
     private(set) var playbackRate: Float = 1
+    private var isHurrying = false
     private(set) var currentChapterIndex = 0
     private(set) var tracks: [AudiobookTrack] = []
 
@@ -177,6 +179,7 @@ final class AudiobookPlayer {
         // `rate` directly, which both starts playback and sets the speed, so a rate chosen
         // while paused was silently dropped on resume.
         player.defaultRate = playbackRate
+        isHurrying = false
         player.play()
         isPlaying = true
         waitingChanged()
@@ -186,6 +189,7 @@ final class AudiobookPlayer {
     }
 
     func pause() {
+        isHurrying = false
         player.pause()
         isPlaying = false
         waitingChanged()
@@ -246,6 +250,7 @@ final class AudiobookPlayer {
             player.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero)
         }
 
+        isHurrying = false
         if isPlaying {
             player.defaultRate = playbackRate
             player.play()
@@ -276,11 +281,30 @@ final class AudiobookPlayer {
     func setPlaybackRate(_ rate: Float) {
         guard rate.isFinite, rate > 0 else { return }
         playbackRate = rate
+        isHurrying = false
         player.defaultRate = rate
         // Assigning `rate` on a paused player would start it, so only a playing one is retimed.
         if isPlaying {
             player.rate = rate
         }
+    }
+
+    /// Plays faster than the listener's speed until `endHurry`. A play, pause, seek or change of
+    /// speed ends it too. False when nothing is playing to be hurried.
+    func hurry(at rate: Float) -> Bool {
+        guard isPlaying, !isBuffering, seekInFlight == nil, player.currentItem != nil else { return false }
+        isHurrying = true
+        player.rate = rate
+        return true
+    }
+
+    /// Back to the listener's speed. False when something else ended it before.
+    @discardableResult
+    func endHurry() -> Bool {
+        guard isHurrying else { return false }
+        isHurrying = false
+        if isPlaying { player.rate = playbackRate }
+        return true
     }
 
     /// Jumps to the start of a chapter.

@@ -52,6 +52,7 @@ final class GlobalAudioManager {
     var heldCredits: Set<CreditsSpan.ID> = []
     /// The jump over credits about to start, from the tick that saw them coming.
     var creditsJump: Task<Void, Never>?
+    let pauseSkipper = PauseSkipper()
 
     // Session and remote controls are process-wide; see `+AudioSession` and `+RemoteCommands`.
     var hasActivatedAudioSession = false
@@ -205,6 +206,7 @@ final class GlobalAudioManager {
         newPlayer.onTick = { [weak self] previous, current in
             self?.countListening(from: previous, to: current)
             self?.skipCreditsIfEntered(from: previous, to: current)
+            self?.shortenPauses()
         }
         heldCredits = []
         player = newPlayer

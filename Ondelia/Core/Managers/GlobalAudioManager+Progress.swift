@@ -40,6 +40,16 @@ extension GlobalAudioManager {
         unloggedStretch = (unloggedStretch?.start ?? previous, current)
     }
 
+    /// Plays pauses in the narration faster, when the listener asked for that.
+    func shortenPauses() {
+        guard let player, playbackState == .playing else { return }
+        // `countListening` counts at the listener's speed, so what a pause cost less comes off.
+        pauseSkipper.tick(player, at: player.currentTime, stops: timedStops) { [weak self] saved in
+            guard let self else { return }
+            self.unloggedListening = max(self.unloggedListening - saved, 0)
+        }
+    }
+
     /// Pure: the wall-clock seconds spent hearing the audiobook from `previous` to `current`.
     static func listened(from previous: TimeInterval, to current: TimeInterval, rate: Double) -> TimeInterval {
         let step = current - previous

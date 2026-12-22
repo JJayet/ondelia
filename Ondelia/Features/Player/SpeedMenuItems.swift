@@ -4,6 +4,7 @@ import SwiftUI
 /// menu open, then the usual ones.
 struct SpeedMenuItems: View {
     private let audioManager = GlobalAudioManager.shared
+    @AppStorage(PauseSkip.key) private var shortensPauses = false
 
     var body: some View {
         let current = audioManager.getPlaybackRate()
@@ -27,6 +28,18 @@ struct SpeedMenuItems: View {
                 }
             }
             .accessibilityAddTraits(isSelected ? .isSelected : [])
+        }
+
+        // A streamed audiobook cannot be read ahead of playback.
+        if let audiobook = audioManager.currentAudiobook, AudiobookManager.shared.isOnDevice(audiobook) {
+            Section {
+                Toggle(isOn: $shortensPauses) {
+                    Label(
+                        NSLocalizedString("Shorten Silences", comment: "Plays the pauses in a narration faster"),
+                        systemImage: "waveform.path"
+                    )
+                }
+            }
         }
     }
 
