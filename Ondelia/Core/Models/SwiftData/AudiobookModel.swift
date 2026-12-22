@@ -46,8 +46,7 @@ final class AudiobookModel {
         set { storedChapters = newValue }
     }
 
-    /// The relationship is a set with no order of its own, so every reader needs this and
-    /// three of them used to sort it themselves.
+    /// The relationship is a set with no order of its own, so every reader needs this.
     var sortedChapters: [ChapterModel] {
         chapters.sorted { $0.chapterNumber < $1.chapterNumber }
     }

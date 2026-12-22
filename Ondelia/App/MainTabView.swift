@@ -134,22 +134,7 @@ struct MainTabView: View {
             }
 
             // One sidebar entry per collection, opening straight onto it.
-            if horizontalSizeClass == .regular {
-            TabSection(NSLocalizedString("Collections", comment: "Section title for collections")) {
-                ForEach(audiobookManager.collections, id: \.id) { collection in
-                    // A server series or collection counts the server's books, not only the
-                    // Library's: one joined book of sixteen reads as 16.
-                    let server = AudiobookShelfCatalog.shared.seriesByCollection[collection.id]
-                    Tab(value: "collection:\(collection.id.uuidString)") {
-                        LibraryView(collection: collection)
-                    } label: {
-                        Label(collection.name, systemImage: Self.sidebarIcon(collection, server: server))
-                    }
-                    .badge(max(collection.bookIDs.count, server?.books?.count ?? 0))
-                }
-            }
-            .tabPlacement(.sidebarOnly)
-            }
+            if horizontalSizeClass == .regular { collectionTabs }
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -160,29 +145,7 @@ struct MainTabView: View {
                 .scaledFont(25, weight: .bold)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .tabViewSidebarBottomBar {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 5) {
-                    Text(verbatim: "Hardcover ·")
-                        .scaledFont(11.5)
-                        .foregroundStyle(.secondary)
-                    HardcoverStatusLine()
-                }
-                Button {
-                    showingImporter = true
-                } label: {
-                    Label(NSLocalizedString("Import Files", comment: "Sidebar: import audiobook files"), systemImage: "square.and.arrow.down")
-                        .scaledFont(13.5, weight: .medium)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            // The bar sits flush on the window edge on the Mac; without this the import row is cut.
-            .padding(.top, 6)
-            .padding(.bottom, 14)
-        }
+        .tabViewSidebarBottomBar { SidebarFooterView { showingImporter = true } }
         .sheet(isPresented: $showingImporter) {
             DocumentPickerView { urls in
                 showingImporter = false
@@ -213,53 +176,71 @@ struct MainTabView: View {
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
                   let id = UUID(uuidString: identifier) else { return }
-            selectedTab = "library"
-            var descriptor = FetchDescriptor<AudiobookModel>(predicate: #Predicate { $0.id == id })
-            descriptor.fetchLimit = 1
-            guard let book = try? SwiftDataController.shared.context.fetch(descriptor).first else { return }
-            globalAudioManager.loadAudiobook(book)
-            playerRouter.present(book)
+            openBook(id)
         }
-        .onOpenURL { url in
-            // "Open in Ondelia" from Files, Mail or AirDrop hands over a file URL.
-            guard !url.isFileURL else {
-                selectedTab = "library"
-                AudiobookManager.shared.handleImportRequest(urls: [url])
-                return
-            }
-            // "Isora" kept so links made before the rename to Ondelia still open.
-            guard let scheme = url.scheme?.lowercased(), ["ondelia", "isora"].contains(scheme) else { return }
-            switch url.host {
-            case "player":
-                selectedTab = "library"
-                if let book = globalAudioManager.currentAudiobook {
-                    playerRouter.present(book)
-                }
-            case "resume":
-                // The watch complication's "Resume": the loaded book, else the last one played.
-                selectedTab = "library"
-                Task { @MainActor in
-                    guard let book = await PlaybackCommands.loadedBook() else { return }
-                    globalAudioManager.resumePlayback()
-                    playerRouter.present(book)
-                }
-            default:
-                return
-            }
-        }
+        .onOpenURL { follow($0) }
         // Handoff from the watch player. Bonus on top of progress sync, so a missing book or a
         // malformed activity is simply ignored.
         .onContinueUserActivity(WatchHandoff.activityType) { activity in
             guard let id = WatchHandoff.bookID(from: activity.userInfo) else { return }
-            selectedTab = "library"
-            var descriptor = FetchDescriptor<AudiobookModel>(predicate: #Predicate { $0.id == id })
-            descriptor.fetchLimit = 1
-            guard let book = try? SwiftDataController.shared.context.fetch(descriptor).first else { return }
-            globalAudioManager.loadAudiobook(book)
-            if let position = activity.userInfo?[WatchHandoff.positionKey] as? Double {
-                globalAudioManager.seek(to: position)
+            openBook(id, at: activity.userInfo?[WatchHandoff.positionKey] as? Double)
+        }
+    }
+
+    @TabContentBuilder<String>
+    private var collectionTabs: some TabContent<String> {
+        TabSection(NSLocalizedString("Collections", comment: "Section title for collections")) {
+            ForEach(audiobookManager.collections, id: \.id) { collection in
+                // A server series or collection counts the server's books, not only the
+                // Library's: one joined book of sixteen reads as 16.
+                let server = AudiobookShelfCatalog.shared.seriesByCollection[collection.id]
+                Tab(value: "collection:\(collection.id.uuidString)") {
+                    LibraryView(collection: collection)
+                } label: {
+                    Label(collection.name, systemImage: Self.sidebarIcon(collection, server: server))
+                }
+                .badge(max(collection.bookIDs.count, server?.books?.count ?? 0))
             }
-            playerRouter.present(book)
+        }
+        .tabPlacement(.sidebarOnly)
+    }
+
+    // MARK: - Links
+
+    /// Shows an audiobook in the player, moved to `position` when one is given.
+    private func openBook(_ id: UUID, at position: TimeInterval? = nil) {
+        selectedTab = "library"
+        var descriptor = FetchDescriptor<AudiobookModel>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        guard let book = try? SwiftDataController.shared.context.fetch(descriptor).first else { return }
+        globalAudioManager.loadAudiobook(book)
+        if let position { globalAudioManager.seek(to: position) }
+        playerRouter.present(book)
+    }
+
+    private func follow(_ url: URL) {
+        // "Open in Ondelia" from Files, Mail or AirDrop hands over a file URL.
+        guard !url.isFileURL else {
+            selectedTab = "library"
+            AudiobookManager.shared.handleImportRequest(urls: [url])
+            return
+        }
+        // "isora" is the app's former name: links made then still open.
+        guard let scheme = url.scheme?.lowercased(), ["ondelia", "isora"].contains(scheme) else { return }
+        switch url.host {
+        case "player":
+            selectedTab = "library"
+            if let book = globalAudioManager.currentAudiobook { playerRouter.present(book) }
+        case "resume":
+            // The watch complication's "Resume": the loaded book, else the last one played.
+            selectedTab = "library"
+            Task {
+                guard let book = await PlaybackCommands.loadedBook() else { return }
+                globalAudioManager.resumePlayback()
+                playerRouter.present(book)
+            }
+        default:
+            return
         }
     }
 }
@@ -282,5 +263,32 @@ enum WatchHandoff {
     static func bookID(from userInfo: [AnyHashable: Any]?) -> UUID? {
         guard let raw = userInfo?[bookIDKey] as? String else { return nil }
         return UUID(uuidString: raw)
+    }
+}
+
+/// Under the sidebar's tabs: the Hardcover sync state and the import button.
+private struct SidebarFooterView: View {
+    let onImport: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 5) {
+                Text(verbatim: "Hardcover ·")
+                    .scaledFont(11.5)
+                    .foregroundStyle(.secondary)
+                HardcoverStatusLine()
+            }
+            Button(action: onImport) {
+                Label(NSLocalizedString("Import Files", comment: "Sidebar: import audiobook files"), systemImage: "square.and.arrow.down")
+                    .scaledFont(13.5, weight: .medium)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 8)
+        // The bar sits flush on the window edge on the Mac; without this the import row is cut.
+        .padding(.top, 6)
+        .padding(.bottom, 14)
     }
 }

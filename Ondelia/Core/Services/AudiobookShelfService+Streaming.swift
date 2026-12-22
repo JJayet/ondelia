@@ -10,7 +10,7 @@ extension AudiobookShelfService {
     /// The server item a library book came from, if any.
     ///
     /// Memoised per `linksVersion`, like `libraryBooks`: this is asked on every progress write
-    /// and by every row that offers streaming, and each ask used to be a fetch.
+    /// and by every row that offers streaming, and would otherwise fetch each time.
     func itemID(for book: AudiobookModel) -> String? {
         guard SwiftDataController.shared.isLoaded else { return nil }
         let version = linksVersion

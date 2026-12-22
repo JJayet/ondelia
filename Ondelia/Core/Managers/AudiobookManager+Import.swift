@@ -66,6 +66,8 @@ extension AudiobookManager {
         }
         let manager = self
         Task.detached(priority: .userInitiated) {
+            let interval = Log.signposter.beginInterval("Import", "\(urls.count) items")
+            defer { Log.signposter.endInterval("Import", interval) }
             // Picking every file of a folder is the same ambiguity as picking the folder itself,
             // so both end up offering the same merge once the files are safely in the library.
             let isMultiFilePick = manager.isMultiFileAudioPick(urls)

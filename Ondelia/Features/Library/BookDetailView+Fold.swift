@@ -5,8 +5,8 @@ enum BookDetailTab: Hashable { case chapters, bookmarks, about }
 // MARK: - Either side of the fold (design 13)
 //
 // iPhone Duo: the cover beside the title and the progress card at the bottom, in thumb's reach,
-// on the left; chapters, bookmarks and the book's details as tabs on the right, where they
-// used to be sheets.
+// on the left; chapters, bookmarks and the book's details as tabs on the right, where
+// other layouts open sheets.
 extension BookDetailView {
     var foldSheet: some View {
         GeometryReader { proxy in

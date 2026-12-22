@@ -70,7 +70,7 @@ extension GlobalAudioManager {
     }
 
     /// One place for "playback state changed": persist, keep the timer honest, and refresh the
-    /// widgets, which used to only happen while the player screen was open.
+    /// widgets, whether or not the player screen is open.
     func playbackStateDidChange() {
         if playbackState == .playing {
             startProgressPersistence()

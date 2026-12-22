@@ -3,8 +3,7 @@ import SwiftUI
 /// Square cover art, used at every size from the mini player to the full player.
 ///
 /// A book with no artwork gets the design's typographic placeholder — a gradient taken from the
-/// same tint the screen is painted with, the title at the top, the author along the bottom —
-/// instead of the grey `book.closed` glyph the app used to show.
+/// same tint the screen is painted with, the title at the top, the author along the bottom.
 struct CoverArtView: View {
     let audiobook: AudiobookModel?
     /// Fixed side, or `nil` to fill the available width as a square (library grid).

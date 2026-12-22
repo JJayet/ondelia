@@ -60,8 +60,8 @@ extension GlobalAudioManager {
         }
     }
 
-    /// Subscribes to interruptions and route changes. Registered once, for the app, not once
-    /// per engine — the old pair each registered their own and both reacted to every event.
+    /// Subscribes to interruptions and route changes. Registered once, for the app: twice, each
+    /// event would be answered twice.
     func observeAudioSession() {
         guard sessionObservers.isEmpty else { return }
         let center = NotificationCenter.default

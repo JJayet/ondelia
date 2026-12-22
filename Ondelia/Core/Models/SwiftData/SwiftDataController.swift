@@ -55,7 +55,9 @@ final class SwiftDataController {
                 // Off the main actor: a migration of a large library takes seconds, and the
                 // loading screen is on the main one.
                 let container = try await Task.detached(priority: .userInitiated) {
-                    try Self.buildContainer(inMemory: false)
+                    try Log.signposter.withIntervalSignpost("Open store") {
+                        try Self.buildContainer(inMemory: false)
+                    }
                 }.value
                 #if DEBUG
                 try UITestBootstrap.prepareIfRequested(container: container)
@@ -162,8 +164,8 @@ final class SwiftDataController {
     }
 
     /// Brings a store that was opened with an unversioned partial schema back to the current
-    /// entities, so the migration plan recognises it again. Backup validation used to do that to
-    /// every backup; restoring one then left a library that would not open. Entities the partial
+    /// entities, so the migration plan recognises it again. Older versions' backups are in that
+    /// state, and a library restored from one would not open. Entities the partial
     /// schema dropped come back empty.
     nonisolated static func repairUnversionedStore(at url: URL) throws {
         let schema = Schema(IsoraCurrentSchema.models)

@@ -137,8 +137,8 @@ final class SpeechTranscriptionManager {
 
     private func run(_ request: TranscriptionRequest, bypassCache: Bool) async throws -> TranscriptionResult {
         isTranscribing = true
-        // Every exit, thrown ones included: a throw used to leave the loader up for good, with
-        // refresh disabled behind it.
+        // Every exit, thrown ones included: else the loader stays up for good, with refresh
+        // disabled behind it.
         defer {
             isTranscribing = false
             transcriptionProgress = 0

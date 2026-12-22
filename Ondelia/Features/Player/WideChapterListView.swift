@@ -4,7 +4,7 @@ import SwiftUI
 /// iPhone Duo).
 ///
 /// Equatable on the audiobook, and used with `.equatable()`: the player's body runs on every
-/// playback tick, and each one used to rebuild every row.
+/// playback tick, and each one would rebuild every row.
 struct WideChapterListView: View, Equatable {
     let audiobook: AudiobookModel
     /// The audiobook's id, held as a value so `==` can read it off the main actor.

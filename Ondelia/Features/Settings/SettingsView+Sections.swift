@@ -142,77 +142,87 @@ extension SettingsView {
                 isOn: $showChapterTimes
             )
 
+            progressBarRows
+            creditsRows
+            globalSpeedRows
+        }
+    }
+
+    @ViewBuilder private var progressBarRows: some View {
+        SettingsDivider()
+
+        // The same choice as tapping the times in the player; the lock screen bar follows it.
+        SettingsPicker(
+            title: NSLocalizedString("Progress bar spans", comment: "Player: what the scrubber covers"),
+            selection: $scrubsBook
+        ) {
+            Text(NSLocalizedString("The chapter", comment: "Player: scrubber spans the chapter")).tag(false)
+            Text(NSLocalizedString("The book", comment: "Player: scrubber spans the book")).tag(true)
+        }
+        .onChange(of: scrubsBook) { GlobalAudioManager.shared.updateNowPlayingInfo() }
+
+        SettingsDivider()
+
+        // On by default. Off keeps a brushed lock screen bar from moving the book.
+        SettingsToggle(
+            title: NSLocalizedString("Seek From Lock Screen", comment: "Lock screen progress bar seek toggle"),
+            isOn: $remoteScrubbing
+        )
+        .onChange(of: remoteScrubbing) { GlobalAudioManager.shared.applyRemoteScrubbing() }
+    }
+
+    @ViewBuilder private var creditsRows: some View {
+        SettingsDivider()
+
+        // What playback does with opening and closing credits. The button by default: a
+        // skip the listener did not ask for can cost them a piece of the story.
+        SettingsPicker(
+            title: NSLocalizedString("Credits", comment: "Settings: what playback does with opening and closing credits"),
+            selection: $creditsMode
+        ) {
+            Text(NSLocalizedString("Play them", comment: "Credits setting: play credits like the rest")).tag(CreditsSkipMode.off)
+            Text(NSLocalizedString("Show Skip button", comment: "Credits setting: offer a Skip button while credits play"))
+                .tag(CreditsSkipMode.button)
+            Text(NSLocalizedString("Skip automatically", comment: "Credits setting: skip credits without asking"))
+                .tag(CreditsSkipMode.automatic)
+        }
+
+        if creditsMode != .off {
             SettingsDivider()
 
-            // The same choice as tapping the times in the player; the lock screen bar follows it.
-            SettingsPicker(
-                title: NSLocalizedString("Progress bar spans", comment: "Player: what the scrubber covers"),
-                selection: $scrubsBook
-            ) {
-                Text(NSLocalizedString("The chapter", comment: "Player: scrubber spans the chapter")).tag(false)
-                Text(NSLocalizedString("The book", comment: "Player: scrubber spans the book")).tag(true)
-            }
-            .onChange(of: scrubsBook) { GlobalAudioManager.shared.updateNowPlayingInfo() }
-
-            SettingsDivider()
-
-            // What playback does with opening and closing credits. The button by default: a
-            // skip the listener did not ask for can cost them a piece of the story.
-            SettingsPicker(
-                title: NSLocalizedString("Credits", comment: "Settings: what playback does with opening and closing credits"),
-                selection: $creditsMode
-            ) {
-                Text(NSLocalizedString("Play them", comment: "Credits setting: play credits like the rest")).tag(CreditsSkipMode.off)
-                Text(NSLocalizedString("Show Skip button", comment: "Credits setting: offer a Skip button while credits play"))
-                    .tag(CreditsSkipMode.button)
-                Text(NSLocalizedString("Skip automatically", comment: "Credits setting: skip credits without asking"))
-                    .tag(CreditsSkipMode.automatic)
-            }
-
-            if creditsMode != .off {
-                SettingsDivider()
-
-                // On: an audiobook is listened through for its credits when it is imported or
-                // first played, on this device. Off: only the chapters the listener marks.
-                SettingsToggle(
-                    title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
-                    isOn: $detectsCredits
-                )
-            }
-
-            SettingsDivider()
-
-            // On by default. Off keeps a brushed lock screen bar from moving the book.
+            // On: an audiobook is listened through for its credits when it is imported or
+            // first played, on this device. Off: only the chapters the listener marks.
             SettingsToggle(
-                title: NSLocalizedString("Seek From Lock Screen", comment: "Lock screen progress bar seek toggle"),
-                isOn: $remoteScrubbing
+                title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
+                isOn: $detectsCredits
             )
-            .onChange(of: remoteScrubbing) { GlobalAudioManager.shared.applyRemoteScrubbing() }
+        }
+    }
 
+    @ViewBuilder private var globalSpeedRows: some View {
+        SettingsDivider()
+
+        // Off by default: a speed picked for one narrator rarely suits the next one.
+        SettingsToggle(
+            title: NSLocalizedString("Same Speed For All Books", comment: "Global playback speed toggle"),
+            isOn: Binding(
+                get: { themeManager.globalSpeedEnabled },
+                set: { themeManager.setGlobalSpeedEnabled($0) }
+            )
+        )
+
+        if themeManager.globalSpeedEnabled {
             SettingsDivider()
 
-            // Off by default: a speed picked for one narrator rarely suits the next one.
-            SettingsToggle(
-                title: NSLocalizedString("Same Speed For All Books", comment: "Global playback speed toggle"),
-                isOn: Binding(
-                    get: { themeManager.globalSpeedEnabled },
-                    set: { themeManager.setGlobalSpeedEnabled($0) }
+            SettingsPicker(
+                title: NSLocalizedString("Speed", comment: "Playback speed picker label"),
+                selection: Binding(
+                    get: { themeManager.globalSpeed },
+                    set: { themeManager.setGlobalSpeed($0) }
                 )
-            )
-
-            if themeManager.globalSpeedEnabled {
-                SettingsDivider()
-
-                SettingsPicker(
-                    title: NSLocalizedString("Speed", comment: "Playback speed picker label"),
-                    selection: Binding(
-                        get: { themeManager.globalSpeed },
-                        set: { themeManager.setGlobalSpeed($0) }
-                    )
-                ) {
-                    ForEach(PlaybackSpeed.choices, id: \.self) { speed in
-                        Text(PlaybackSpeed.displayName(speed)).tag(speed)
-                    }
+            ) {
+                ForEach(PlaybackSpeed.choices, id: \.self) { speed in
+                    Text(PlaybackSpeed.displayName(speed)).tag(speed)
                 }
             }
         }
@@ -370,6 +380,20 @@ extension SettingsView {
             }
             .buttonStyle(.plain)
             .disabled(tipsResetPending)
+
+            // Only once iOS has delivered some, which takes a day of use.
+            if !diagnosticReports.isEmpty {
+                SettingsDivider()
+
+                ShareLink(items: diagnosticReports) {
+                    SettingsRow(title: NSLocalizedString("Share Diagnostics", comment: "Settings: share the crash and performance reports kept on this device")) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }

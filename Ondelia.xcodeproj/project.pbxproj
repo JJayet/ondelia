@@ -169,6 +169,7 @@
 				Core/Services/Keychain.swift,
 				Core/Services/Log.swift,
 				Core/Services/SafeImportPath.swift,
+				"Core/Services/URL+Backup.swift",
 				Resources/Day.icon,
 				Resources/Localizable.xcstrings,
 				Shared/NowPlayingSharedStore.swift,

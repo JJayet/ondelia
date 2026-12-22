@@ -60,6 +60,8 @@ extension AudiobookManager {
     /// bookmarks over what is often a recoverable file, and importing the same file again
     /// restores the entry instead of duplicating it.
     private func readLibrary() -> [AudiobookModel]? {
+        let interval = Log.signposter.beginInterval("Read library")
+        defer { Log.signposter.endInterval("Read library", interval) }
         let descriptor = FetchDescriptor<AudiobookModel>(
             sortBy: [
                 SortDescriptor(\.lastPlayed, order: .reverse),

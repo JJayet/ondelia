@@ -66,8 +66,8 @@ struct BookmarksView: View {
                                 onTap: {
                                     Log.ui.debug("🔖 Seeking to bookmark at \(bookmark.timestamp) seconds")
                                     // The bookmark belongs to this book, which is not
-                                    // necessarily the one playing: browsing another book's
-                                    // bookmarks used to move the playing one instead.
+                                    // necessarily the one playing: seeking alone would
+                                    // move that one.
                                     globalAudioManager.loadAudiobook(audiobook)
                                     globalAudioManager.seek(to: bookmark.timestamp)
                                     dismiss()

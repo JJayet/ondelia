@@ -99,8 +99,7 @@ final class GlobalAudioManager {
         }
         logListening()
 
-        // A newer request supersedes whatever is still loading, which is what used to need a
-        // request-ID comparison inside the completion.
+        // A newer request supersedes whatever is still loading.
         cancelDelayedStart()
         loadTask?.cancel()
         // Else the old book's save timer ticks on over this one, loaded but paused.
@@ -121,6 +120,10 @@ final class GlobalAudioManager {
 
         loadTask = Task { [weak self] in
             guard let self else { return }
+            let interval = Log.signposter.beginInterval("Open audiobook")
+            var isOpening = true
+            // Superseded, it ends here.
+            defer { if isOpening { Log.signposter.endInterval("Open audiobook", interval) } }
             if activatesSession { await self.activateAudioSession() }
             guard !Task.isCancelled else { return }
             // The server's position first, when it is newer: `finishLoad` seeks to the stored one.
@@ -145,6 +148,8 @@ final class GlobalAudioManager {
             }
             let opened = audiobook.currentPosition
             self.finishLoad(newPlayer, loaded: loaded, for: audiobook)
+            Log.signposter.endInterval("Open audiobook", interval)
+            isOpening = false
             // An answer that is still to come moves the player: see `ListenerState.Outbound.player`.
             guard loaded else { return }
             self.openedBeforePull = opened

@@ -45,7 +45,7 @@ extension PlayerView {
                 }
             }
 
-            // Opens the whole queue rather than starting the book: one tap used to abandon the
+            // Opens the whole queue rather than starting the book: one tap would abandon the
             // book playing, with no way to see or reorder what came after.
             NextBookRowView(audiobook: audiobook, showingQueue: $showingQueue).equatable()
 

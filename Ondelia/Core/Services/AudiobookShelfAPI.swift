@@ -256,12 +256,9 @@ enum AudiobookShelfAPI {
         guard let response else { throw Failure.unexpectedResponse }
         try check(response)
 
-        var root = root
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         // A book can weigh gigabytes, and it is deleted once imported: not worth an iCloud backup.
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? root.setResourceValues(values)
+        root.excludeFromBackup()
 
         let folder = root.appending(path: safeFilename(item)).appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

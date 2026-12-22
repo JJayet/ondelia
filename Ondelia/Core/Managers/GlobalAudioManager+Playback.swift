@@ -2,9 +2,6 @@ import Foundation
 import SwiftUI
 
 // MARK: - Playback controls and helpers
-//
-// One player means these are all plain forwarding now. Each of them used to branch on
-// `useMultiFileEngine` and address one of two engines.
 extension GlobalAudioManager {
     func pausePlayback() {
         cancelDelayedStart()

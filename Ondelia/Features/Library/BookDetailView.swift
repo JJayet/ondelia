@@ -170,7 +170,7 @@ struct BookDetailView: View {
         guard audiobook.narrator == nil, let url = audiobook.resolvedFileURL else { return }
         let tracks = await AudiobookPlayer.makeTracks(at: url, fallbackDuration: audiobook.duration)
         guard let first = tracks.first?.url,
-              let narrator = await MetadataExtractor.extractMetadata(from: first)?.narrator else { return }
+              let narrator = await MetadataExtractor.extractMetadata(from: first).narrator else { return }
         audiobook.narrator = narrator
         AudiobookManager.shared.swiftDataController.save()
     }

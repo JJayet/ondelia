@@ -194,8 +194,8 @@ enum UITestBootstrap {
 }
 
 extension View {
-    /// Honours the UI suites' `--dynamic-type-*` arguments, which nothing used to read — so
-    /// every dynamic type test asserted against the default size.
+    /// Honours the UI suites' `--dynamic-type-*` arguments; without it every
+    /// dynamic type test would assert against the default size.
     func uiTestDynamicTypeSize() -> some View {
         modifier(UITestBootstrap.DynamicTypeSizeOverride())
     }

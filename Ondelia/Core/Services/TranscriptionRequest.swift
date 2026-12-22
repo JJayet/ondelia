@@ -2,8 +2,8 @@ import Foundation
 
 /// One bounded stretch of one track: the unit a transcript is recognised, cached and shown in.
 ///
-/// A single-file book used to be one "chapter", so opening the transcript meant recognising
-/// the whole book before a word appeared. A request is at most `windowLength` long, so the text
+/// A single-file book can be one long track, which would take hours to recognise before a word
+/// appeared. A request is at most `windowLength` long, so the text
 /// around the playhead comes first and everything else is fetched as the listener reaches it.
 struct TranscriptionRequest: Hashable, Sendable {
     static let windowLength: TimeInterval = 10 * 60

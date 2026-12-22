@@ -302,7 +302,7 @@ final class AudiobookPlayer {
         if let index = tracks.firstIndex(where: { time >= $0.start && time < $0.end }) {
             return index
         }
-        // A missing chapter file leaves a hole in the timeline it used to fill. Landing in one
+        // A missing chapter file leaves a hole in the timeline. Landing in one
         // continues from the next file there is, rather than jumping to the end of the book.
         if let next = tracks.firstIndex(where: { $0.start > time }) {
             return next

@@ -183,7 +183,7 @@ extension LibraryView {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-            // No full swipe: the gesture used to delete the book, its progress and its
+            // No full swipe: the gesture would delete the book, its progress and its
             // bookmarks with nothing to confirm and nothing to undo.
             // No swipes on the Mac at all: a trackpad swipe left the row pushed aside under
             // two tall blocks, and the right-click menu already holds every action.

@@ -26,6 +26,7 @@ struct SettingsView: View {
     @AppStorage(SwiftDataController.iCloudSyncKey) var iCloudSync = true
     /// Whole library folder, shown beside the Storage row. Recomputed each time Settings opens.
     @State var storageBytes: Int64?
+    @State var diagnosticReports: [URL] = []
     @AppStorage(OnboardingView.completedKey) var onboardingCompleted = false
     @AppStorage(AppTips.resetPendingKey) var tipsResetPending = false
 
@@ -84,6 +85,7 @@ struct SettingsView: View {
             .sheet(isPresented: $showingStorage) { StorageView() }
             .task {
                 let url = AudiobookModel.libraryFolderURL
+                diagnosticReports = Diagnostics.reports()
                 storageBytes = await Task.detached { StorageUsage.bytes(at: url) }.value
             }
             .scrollContentBackground(.hidden)

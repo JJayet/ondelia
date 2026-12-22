@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// One grouped card of settings rows. The design draws each section as a single glass panel
-/// with hairline-separated rows inside, rather than the inset-grouped `List` rows the screen
-/// used to be built from.
+/// with hairline-separated rows inside, which an inset-grouped `List` cannot.
 struct SettingsCard<Content: View>: View {
     @ViewBuilder let content: Content
 

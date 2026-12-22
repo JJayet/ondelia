@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // Reconnects the AudiobookShelf background session, so downloads that finished while
         // the app was not running are delivered and imported.
         _ = AudiobookShelfService.shared
+        Diagnostics.shared.start()
         return true
     }
 

@@ -245,6 +245,9 @@ final class AudiobookShelfService {
                 if let author, !author.isEmpty { book.author = author }
             }
             SwiftDataController.shared.save()
+            // The server still has it: a restored device streams the book, or downloads it again.
+            // An audiobook the listener brought themselves stays in the backup, linked or not.
+            for book in books { book.resolvedFileURL?.excludeFromBackup() }
             self.linksDidChange()
             self.importing.remove(item)
             AudiobookManager.shared.fetchAudiobooks()
@@ -272,7 +275,7 @@ final class AudiobookShelfService {
     /// was merged away or deleted on another device is ignored rather than trusted.
     ///
     /// Memoised per `linksVersion`: the Library screen reads it several times per redraw, and
-    /// each read used to fetch every link.
+    /// each read would otherwise fetch every link.
     var libraryBooks: [String: AudiobookModel] {
         let version = linksVersion
         if let cached = libraryBooksCache, cached.version == version { return cached.books }

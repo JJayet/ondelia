@@ -105,7 +105,7 @@ struct PlayerView: View {
 }
 
 /// The player reads its chapters several times per playback tick; the relationship has no
-/// order of its own, so each read used to sort it again.
+/// order of its own, so each read would sort it again.
 struct SortedChapterCache {
     var audiobookID: UUID?
     var chapters: [ChapterModel] = []

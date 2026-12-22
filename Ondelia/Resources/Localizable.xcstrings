@@ -6058,6 +6058,17 @@
         }
       }
     },
+    "Share Diagnostics" : {
+      "comment" : "Settings: share the crash and performance reports kept on this device",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager les diagnostics"
+          }
+        }
+      }
+    },
     "shelf.tab.series" : {
       "comment" : "AudiobookShelf shelf tab: series",
       "extractionState" : "manual",
