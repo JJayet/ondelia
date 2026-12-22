@@ -63,6 +63,7 @@ struct AudiobookGridItemView: View {
                         if audiobook.hardcover != nil {
                             HardcoverLinkMark(size: metaFontSize - 1)
                         }
+                        CreditsScanMark(audiobook: audiobook, size: metaFontSize - 1)
                     }
                 }
             }

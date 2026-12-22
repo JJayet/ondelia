@@ -228,12 +228,18 @@ struct BookDetailView: View {
                 )
             }
         ].compactMap { $0 }
-        if !parts.isEmpty {
-            Text(parts.joined(separator: " · "))
-                .font(.system(size: 12.5))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
+        let isScanned = CreditsScanMark.isShown(for: audiobook)
+        if !parts.isEmpty || isScanned {
+            HStack(spacing: 6) {
+                if !parts.isEmpty {
+                    Text(parts.joined(separator: " · "))
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                CreditsScanMark(audiobook: audiobook, size: 11)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 

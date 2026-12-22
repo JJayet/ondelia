@@ -35,6 +35,7 @@ struct EnhancedAudiobookRowView: View {
                         if audiobook.hardcover != nil {
                             HardcoverLinkMark()
                         }
+                        CreditsScanMark(audiobook: audiobook)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

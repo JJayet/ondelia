@@ -66,6 +66,10 @@ struct LibraryTableView: View {
                 if row.book?.hardcover != nil { HardcoverLinkMark(size: 12) }
             }
             .width(80)
+            TableColumn(Text(NSLocalizedString("Credits", comment: "Table column: scanned for opening and closing credits"))) { row in
+                if let book = row.book { CreditsScanMark(audiobook: book, size: 12) }
+            }
+            .width(60)
         } rows: {
             ForEach(rows) { group in
                 DisclosureTableRow(group, isExpanded: expanded(group.id)) {

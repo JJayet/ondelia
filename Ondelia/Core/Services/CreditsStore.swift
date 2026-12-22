@@ -14,8 +14,12 @@ final class CreditsStore {
     /// `spans(for:)` would otherwise miss a chapter just marked, or one synced from elsewhere.
     private(set) var version = 0
     @ObservationIgnored private var cache: [UUID: [CreditsSpan]] = [:]
-    /// The audiobooks a scan has been through, read once and kept: every load asks.
+    /// The audiobooks a scan has been through, read once and kept: every load asks, and every
+    /// book on the shelf.
     @ObservationIgnored private var scanned: Set<UUID>?
+    /// Bumped when `scanned` changes. Apart from `version`, which a scan bumps with every
+    /// stretch it hears: the whole shelf reads this one.
+    private(set) var scansVersion = 0
 
     private var context: ModelContext? {
         SwiftDataController.shared.isLoaded ? SwiftDataController.shared.context : nil
@@ -136,6 +140,7 @@ final class CreditsStore {
     /// Whether a scan by this detector, or a later one, went through the whole audiobook, on
     /// this device or on another one that synced it.
     func isScanned(_ audiobookID: UUID, detectorVersion: Int) -> Bool {
+        _ = scansVersion
         if let scanned { return scanned.contains(audiobookID) }
         guard let context else { return false }
         let records = (try? context.fetch(FetchDescriptor<CreditsScanModel>())) ?? []
@@ -149,6 +154,7 @@ final class CreditsStore {
         context.insert(CreditsScanModel(audiobookID: audiobookID, detectorVersion: detectorVersion, language: language))
         SwiftDataController.shared.save()
         scanned?.insert(audiobookID)
+        scansVersion += 1
     }
 
     /// Everything kept about an audiobook's credits, for when it leaves the Library. Saving is
@@ -161,6 +167,7 @@ final class CreditsStore {
         )
         for scan in scans ?? [] { context.delete(scan) }
         scanned?.remove(audiobookID)
+        scansVersion += 1
         cache[audiobookID] = nil
         version += 1
     }
@@ -183,6 +190,7 @@ final class CreditsStore {
     func reload() {
         cache.removeAll()
         scanned = nil
+        scansVersion += 1
         version += 1
     }
 
