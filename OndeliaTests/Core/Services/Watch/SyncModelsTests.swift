@@ -60,6 +60,8 @@ struct SyncModelsTests {
         let events: [SyncEvent] = [
             .progress(bookID: bookID, position: 12.5, at: Date(timeIntervalSince1970: 1_757_000_000)),
             .bookmarkAdded(bookID: bookID, bookmark: BookmarkSummary(timestamp: 7, title: "Ici")),
+            .listened(bookID: bookID, seconds: 90, at: Date(timeIntervalSince1970: 1_757_000_000)),
+            .speedChanged(bookID: bookID, speed: 1.35),
             .chapterRequested(bookID: bookID, chapterNumber: 3),
             .chapterDeleted(bookID: bookID, chapterNumber: 3),
             .bookCleared(bookID: bookID),
@@ -68,6 +70,10 @@ struct SyncModelsTests {
             .pauseOtherSide,
             .serverAccount(ServerAccount(server: URL(string: "https://abs.example.com/abs")!, token: "t", library: "lib")),
             .serverAccount(nil),
+            .serverAccounts([ServerAccount(
+                id: "a", server: URL(string: "https://abs.example.com")!, token: "", library: nil,
+                headers: ["X-Proxy-Key": "k"]
+            )]),
             .joined(bookID: bookID, itemID: "li_abc123")
         ]
 
