@@ -80,6 +80,10 @@ final class AudiobookShelfService {
     var pullAttempts: [UUID: Date] = [:]
     /// Items each server has as finished, by account id. Refreshed when the app becomes active.
     var finishedItems: [String: Set<String>] = [:]
+    /// The last exchange of finished books and bookmarks with each account's server, and the
+    /// ones about to start for a bookmark that changed.
+    @ObservationIgnored var listeningRefreshes: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored var bookmarkSyncs: [String: Task<Void, Never>] = [:]
     /// Items whose library entry is being made for streaming.
     var preparingStreams: Set<String> = []
 

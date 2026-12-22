@@ -3053,6 +3053,28 @@
         }
       }
     },
+    "Edit" : {
+      "comment" : "Edit bookmark button",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
+          }
+        }
+      }
+    },
+    "Edit Bookmark" : {
+      "comment" : "Edit bookmark view title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le signet"
+          }
+        }
+      }
+    },
     "End of chapter" : {
       "comment" : "Sleep timer option: stop at end of current chapter",
       "localizations" : {
@@ -6098,6 +6120,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partagez un fichier vers l'app, ou envoyez-le par AirDrop depuis un Mac."
+          }
+        }
+      }
+    },
+    "Share All Bookmarks" : {
+      "comment" : "Bookmarks: share the whole list as text",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager tous les signets"
           }
         }
       }

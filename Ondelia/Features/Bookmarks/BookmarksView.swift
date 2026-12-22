@@ -28,11 +28,7 @@ struct BookmarksView: View {
         audiobookManager.createBookmark(
             for: audiobook,
             at: time,
-            title: newTitle.isEmpty
-                ? String(
-                    format: NSLocalizedString("Bookmark at %@", comment: "Default bookmark title with time"),
-                    time.clockFormatted
-                ) : newTitle,
+            title: newTitle.isEmpty ? BookmarkModel.defaultTitle(at: time) : newTitle,
             note: newNote.isEmpty ? nil : newNote
         )
         newTitle = ""
@@ -94,12 +90,25 @@ struct BookmarksView: View {
                     }
                     .accessibilityIdentifier(AccessibilityIdentifiers.Player.addBookmarkButton)
                 }
+                if !bookmarks.isEmpty {
+                    ToolbarItem(placement: .secondaryAction) {
+                        ShareLink(item: BookmarkExport.text(for: audiobook)) {
+                            Label(
+                                NSLocalizedString("Share All Bookmarks", comment: "Bookmarks: share the whole list as text"),
+                                systemImage: "square.and.arrow.up"
+                            )
+                        }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(NSLocalizedString("Done", comment: "Done button")) { withHapticFeedback { dismiss() } }
                 }
             }
             .sheet(isPresented: $showingAdd) {
-                AddBookmarkView(title: $newTitle, note: $newNote, onSave: addBookmark)
+                BookmarkFormView(
+                    heading: NSLocalizedString("Add Bookmark", comment: "Add bookmark view title"),
+                    title: $newTitle, note: $newNote, onSave: addBookmark
+                )
             }
         }
     }
@@ -110,12 +119,21 @@ struct BookmarkRowView: View {
     let onTap: () -> Void
     let onDelete: () -> Void
     @State private var showingDeleteAlert = false
-    
+    @State private var isEditing = false
+    @State private var title = ""
+    @State private var note = ""
+
+    private func edit() {
+        title = bookmark.title ?? ""
+        note = bookmark.note ?? ""
+        isEditing = true
+    }
+
     var body: some View {
         Button(action: { withHapticFeedback { onTap() } }) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text(bookmark.title ?? NSLocalizedString("Bookmark", comment: "Default bookmark title"))
+                    Text(bookmark.displayTitle)
                         .font(.headline)
                         .foregroundStyle(.primary)
                     
@@ -149,6 +167,25 @@ struct BookmarkRowView: View {
                 withHapticFeedback { showingDeleteAlert = true }
             }
             .tint(.red)
+            Button(NSLocalizedString("Edit", comment: "Edit bookmark button")) { withHapticFeedback { edit() } }
+                .tint(.accentColor)
+        }
+        .contextMenu {
+            Button(NSLocalizedString("Edit", comment: "Edit bookmark button"), systemImage: "pencil") {
+                withHapticFeedback { edit() }
+            }
+            ShareLink(item: BookmarkExport.text(for: bookmark))
+            Button(NSLocalizedString("Delete", comment: "Delete bookmark button"), systemImage: "trash", role: .destructive) {
+                withHapticFeedback { showingDeleteAlert = true }
+            }
+        }
+        .sheet(isPresented: $isEditing) {
+            BookmarkFormView(
+                heading: NSLocalizedString("Edit Bookmark", comment: "Edit bookmark view title"),
+                title: $title, note: $note
+            ) {
+                AudiobookManager.shared.updateBookmark(bookmark, title: title, note: note)
+            }
         }
         .alert(NSLocalizedString("Delete Bookmark", comment: "Delete bookmark alert title"), isPresented: $showingDeleteAlert) {
             Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) { withHapticFeedback {} }
@@ -171,7 +208,9 @@ struct BookmarkRowView: View {
     }
 }
 
-struct AddBookmarkView: View {
+/// The title and note of a bookmark, new or not.
+struct BookmarkFormView: View {
+    let heading: String
     @Binding var title: String
     @Binding var note: String
     let onSave: () -> Void
@@ -186,7 +225,7 @@ struct AddBookmarkView: View {
                         .lineLimit(3...6)
                 }
             }
-            .navigationTitle(NSLocalizedString("Add Bookmark", comment: "Add bookmark view title"))
+            .navigationTitle(heading)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

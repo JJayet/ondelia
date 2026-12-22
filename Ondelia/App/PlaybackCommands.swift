@@ -116,14 +116,7 @@ enum PlaybackCommands {
         let audio = GlobalAudioManager.shared
         guard let book = audio.currentAudiobook else { return }
         let time = audio.getCurrentTime()
-        AudiobookManager.shared.createBookmark(
-            for: book,
-            at: time,
-            title: String(
-                format: NSLocalizedString("Bookmark at %@", comment: "Default bookmark title with time"),
-                time.clockFormatted
-            )
-        )
+        AudiobookManager.shared.createBookmark(for: book, at: time, title: BookmarkModel.defaultTitle(at: time))
     }
 
     /// Plays or pauses, as asked: a control that showed an old state does what it said it would.

@@ -96,14 +96,28 @@ final class AudiobookManager {
 
         swiftDataController.save()
         WatchSyncService.shared.pushSnapshot()
+        AudiobookShelfService.shared.bookmarksChanged(for: audiobook)
     }
-    
+
+    /// An empty title falls back on the one a bookmark gets by itself.
+    func updateBookmark(_ bookmark: BookmarkModel, title: String, note: String) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        bookmark.title = title.isEmpty ? BookmarkModel.defaultTitle(at: bookmark.timestamp) : title
+        bookmark.note = note.isEmpty ? nil : note
+        swiftDataController.save()
+        WatchSyncService.shared.pushSnapshot()
+        if let audiobook = bookmark.audiobook { AudiobookShelfService.shared.bookmarksChanged(for: audiobook) }
+    }
+
     @MainActor
     func deleteBookmark(_ bookmark: BookmarkModel) {
         let context = swiftDataController.context
+        let (audiobook, time) = (bookmark.audiobook, bookmark.timestamp)
         context.delete(bookmark)
         swiftDataController.save()
         WatchSyncService.shared.pushSnapshot()
+        if let audiobook { AudiobookShelfService.shared.bookmarksChanged(for: audiobook, removed: time) }
     }
 
     // MARK: - Library Management

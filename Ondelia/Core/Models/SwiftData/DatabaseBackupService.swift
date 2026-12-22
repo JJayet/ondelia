@@ -151,6 +151,8 @@ enum DatabaseBackupService {
                 try fileManager.moveItem(at: from, to: to)
             }
             try fileManager.moveItem(at: staged, to: storeURL)
+            // Bookmarks made since the backup are taken from their server again.
+            UserDefaults.standard.removeObject(forKey: AudiobookShelfService.bookmarkMemoryKey)
             Log.store.debug("✅ DatabaseBackupService: Restored the staged backup")
         } catch {
             for (from, to) in zip(aside, live) where fileManager.fileExists(atPath: from.path) {

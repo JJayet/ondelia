@@ -110,7 +110,7 @@ struct IsoraApp: App {
         Task {
             if let paused { await AudiobookShelfService.shared.pullProgress(for: paused) }
             await AudiobookShelfService.shared.sendAllSessions()
-            await AudiobookShelfService.shared.refreshFinishedItems()
+            await AudiobookShelfService.shared.refreshListening()
         }
         // A finish whose Hardcover status push failed has no later progress write to retry it.
         for book in AudiobookManager.shared.audiobooks
