@@ -162,6 +162,8 @@ struct ServerAccount: Codable, Sendable, Equatable {
     /// The watch's own session, when the server has them: `token` then runs out within the hour,
     /// and the watch renews this one without the phone. Nil from an older phone build.
     var session: AudiobookShelfSession?
+    /// What the server's reverse proxy asks for. Nil from an older phone build.
+    var headers: [String: String]?
 }
 
 /// A speed chosen on the watch that the phone has yet to confirm. Until a snapshot carries it, the

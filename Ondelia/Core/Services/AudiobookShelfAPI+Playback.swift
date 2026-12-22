@@ -73,7 +73,7 @@ extension AudiobookShelfAPI {
     static func streamTracks(server: URL, token: String, item: String) async throws -> [AudiobookTrack] {
         guard AudiobookShelfAuthenticator.shared.expires(token) else {
             let playback = try await playbackItem(server: server, token: token, item: item)
-            let headers = ["Authorization": "Bearer \(token)"]
+            let headers = AudiobookShelfHeaders.headers(for: server).merging(["Authorization": "Bearer \(token)"]) { $1 }
             return (playback.media.tracks ?? []).map { track in
                 AudiobookTrack(
                     url: streamURL(server: server, contentPath: track.contentUrl),
@@ -84,11 +84,13 @@ extension AudiobookShelfAPI {
             }
         }
         let session = try await openPlaybackSession(server: server, token: token, item: item)
+        let headers = AudiobookShelfHeaders.headers(for: server)
         return session.audioTracks.map { track in
             AudiobookTrack(
                 url: server.appending(path: "public/session/\(session.id)/track/\(track.index)"),
                 start: track.startOffset,
-                duration: track.duration
+                duration: track.duration,
+                httpHeaders: headers
             )
         }
     }

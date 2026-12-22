@@ -13,6 +13,7 @@ final class StubServer: Sendable {
     struct Answer: Sendable {
         var status = 200
         var body = ""
+        var headers: [String: String] = [:]
         /// Set to fail as if the server did not answer.
         var error: URLError.Code?
     }
@@ -75,7 +76,7 @@ private final class StubProtocol: URLProtocol {
         }
         let answer = handler?(request) ?? StubServer.Answer(error: .cannotFindHost)
         guard answer.error == nil,
-              let response = HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: "HTTP/1.1", headerFields: nil)
+              let response = HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: "HTTP/1.1", headerFields: answer.headers)
         else {
             client?.urlProtocol(self, didFailWithError: URLError(answer.error ?? .badServerResponse))
             return

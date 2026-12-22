@@ -1536,6 +1536,17 @@
         }
       }
     },
+    "Add Header" : {
+      "comment" : "AudiobookShelf custom header: adds a row",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un en-tête"
+          }
+        }
+      }
+    },
     "Add Server" : {
       "comment" : "AudiobookShelf settings: sign in to another server",
       "localizations" : {
@@ -2700,6 +2711,17 @@
         }
       }
     },
+    "Custom Headers" : {
+      "comment" : "AudiobookShelf: extra HTTP headers for a server",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En-têtes personnalisés"
+          }
+        }
+      }
+    },
     "Dark" : {
       "comment" : "Dark appearance theme",
       "localizations" : {
@@ -3386,6 +3408,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La recherche Hardcover est indisponible pour le moment. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "Header Name" : {
+      "comment" : "AudiobookShelf custom header: name field",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom de l’en-tête"
           }
         }
       }
@@ -5903,6 +5936,17 @@
         }
       }
     },
+    "Sent with every request to this server, for a reverse proxy that asks for them. Kept in your keychain." : {
+      "comment" : "AudiobookShelf custom headers footer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyés avec chaque requête à ce serveur, pour un proxy inverse qui les demande. Conservés dans votre trousseau."
+          }
+        }
+      }
+    },
     "Series" : {
       "comment" : "Collection detail header: a Hardcover series\nCollection kind: Hardcover series\nSeries picker title",
       "localizations" : {
@@ -6259,6 +6303,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Échec de la connexion"
+          }
+        }
+      }
+    },
+    "Single Sign-On" : {
+      "comment" : "AudiobookShelf: sign in through the server's identity provider",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authentification unique"
           }
         }
       }
@@ -6881,6 +6936,17 @@
         }
       }
     },
+    "The sign-in was refused. Ask the server's administrator whether your account can use it." : {
+      "comment" : "AudiobookShelf single sign-on failure",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion a été refusée. Demandez à l’administrateur du serveur si votre compte peut l’utiliser."
+          }
+        }
+      }
+    },
     "Theme" : {
       "comment" : "Theme setting label",
       "localizations" : {
@@ -6910,6 +6976,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il n’y a pas assez d’espace sur cet appareil : %1$@ nécessaires, %2$@ disponibles."
+          }
+        }
+      }
+    },
+    "This header cannot be set." : {
+      "comment" : "AudiobookShelf custom header: reserved or invalid name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet en-tête ne peut pas être défini."
+          }
+        }
+      }
+    },
+    "This server does not allow single sign-on from Ondelia yet. Its administrator has to add %@ to the allowed mobile redirect URIs, in the server's authentication settings." : {
+      "comment" : "AudiobookShelf single sign-on: the server refuses the app's address, %@ is that address",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce serveur n’autorise pas encore l’authentification unique depuis Ondelia. Son administrateur doit ajouter %@ aux URI de redirection mobiles autorisées, dans les réglages d’authentification du serveur."
           }
         }
       }
@@ -7294,6 +7382,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nom d’utilisateur"
+          }
+        }
+      }
+    },
+    "Value" : {
+      "comment" : "AudiobookShelf custom header: value field",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeur"
           }
         }
       }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The address, port, username and password of a server to sign in to, and the button.
+/// The address, port, username and password of a server to sign in to, and the buttons.
 /// `onSignedIn` runs once the server accepted them.
 struct AudiobookShelfSignInSections: View {
     var prefill = false
@@ -12,8 +12,23 @@ struct AudiobookShelfSignInSections: View {
     @State private var port = ""
     @State private var username = ""
     @State private var password = ""
+    @State private var headers: [AudiobookShelfHeaderField] = []
+    /// What the server at the typed address accepts, once it answered.
+    @State private var options = AudiobookShelfAPI.SignInOptions()
     @State private var isSigningIn = false
     @State private var error: String?
+
+    /// What the server is asked again for when it changes.
+    private struct Lookup: Equatable {
+        let server: URL?
+        let headers: [String: String]
+    }
+
+    private var usableHeaders: [String: String] { AudiobookShelfHeaders.usable(headers.map { ($0.name, $0.value) }) }
+    private var isPortValid: Bool { port.isEmpty || Int(port).map { (1...65535).contains($0) } == true }
+    private var serverURL: URL? {
+        isPortValid ? AudiobookShelfAPI.serverURL(from: server, port: Int(port)) : nil
+    }
 
     var body: some View {
         Section {
@@ -28,6 +43,7 @@ struct AudiobookShelfSignInSections: View {
             .textContentType(.URL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .task(id: Lookup(server: serverURL, headers: usableHeaders)) { await lookUpOptions() }
 
             TextField(
                 NSLocalizedString("Port", comment: "AudiobookShelf server port field"),
@@ -36,8 +52,14 @@ struct AudiobookShelfSignInSections: View {
             )
             .accessibilityLabel(NSLocalizedString("Port", comment: "AudiobookShelf server port field"))
             .keyboardType(.numberPad)
+
+            DisclosureGroup(NSLocalizedString("Custom Headers", comment: "AudiobookShelf: extra HTTP headers for a server")) {
+                AudiobookShelfHeaderRows(fields: $headers)
+            }
         } header: {
             Text(NSLocalizedString("Server", comment: "AudiobookShelf settings section: server"))
+        } footer: {
+            if !headers.isEmpty { AudiobookShelfHeadersFooter() }
         }
         .onAppear {
             // The last server signed out of, to sign in again.
@@ -46,60 +68,85 @@ struct AudiobookShelfSignInSections: View {
             username = UserDefaults.standard.string(forKey: AudiobookShelfService.Defaults.username) ?? ""
         }
 
-        Section {
-            TextField(NSLocalizedString("Username", comment: "AudiobookShelf username field"), text: $username)
-                .textContentType(.username)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+        if options.takesPassword {
+            Section {
+                TextField(NSLocalizedString("Username", comment: "AudiobookShelf username field"), text: $username)
+                    .textContentType(.username)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
 
-            SecureField(NSLocalizedString("Password", comment: "AudiobookShelf password field"), text: $password)
-                .textContentType(.password)
-                .onSubmit(signIn)
-        } header: {
-            Text(NSLocalizedString("Account", comment: "AudiobookShelf settings section: account"))
-        } footer: {
-            if let error {
-                Text(error).foregroundStyle(.red)
-            } else {
-                Text(NSLocalizedString(
-                    "Sign in to your AudiobookShelf server to download its books.",
-                    comment: "AudiobookShelf sign-in section footer"
-                ))
+                SecureField(NSLocalizedString("Password", comment: "AudiobookShelf password field"), text: $password)
+                    .textContentType(.password)
+                    .onSubmit(signIn)
+            } header: {
+                Text(NSLocalizedString("Account", comment: "AudiobookShelf settings section: account"))
+            } footer: {
+                if error == nil {
+                    Text(NSLocalizedString(
+                        "Sign in to your AudiobookShelf server to download its books.",
+                        comment: "AudiobookShelf sign-in section footer"
+                    ))
+                }
             }
         }
 
         Section {
-            Button(action: signIn) {
-                HStack {
-                    Text(NSLocalizedString("Sign In", comment: "AudiobookShelf sign-in button"))
-                    if isSigningIn {
-                        Spacer()
-                        ProgressView()
+            if options.takesPassword {
+                Button(action: signIn) {
+                    HStack {
+                        Text(NSLocalizedString("Sign In", comment: "AudiobookShelf sign-in button"))
+                        if isSigningIn {
+                            Spacer()
+                            ProgressView()
+                        }
                     }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
+                .disabled(isSigningIn || serverURL == nil || username.isEmpty)
             }
-            .disabled(isSigningIn || server.isEmpty || username.isEmpty || !isPortValid)
+            if options.takesSSO, let serverURL {
+                AudiobookShelfSSOButton(
+                    server: serverURL, title: options.ssoTitle, headers: usableHeaders, error: $error, onSignedIn: signedIn
+                )
+            }
+        } footer: {
+            if let error { Text(error).foregroundStyle(.red) }
         }
     }
 
-    private var isPortValid: Bool { port.isEmpty || Int(port).map { (1...65535).contains($0) } == true }
+    /// Asks the server how it lets people in. A server that does not answer keeps the password
+    /// form: signing in then says what is wrong.
+    private func lookUpOptions() async {
+        options = .init()
+        // Not on every letter of the address.
+        try? await Task.sleep(for: .milliseconds(600))
+        guard !Task.isCancelled, let serverURL, !server.isEmpty else { return }
+        let found = await AudiobookShelfHeaders.$trial.withValue(usableHeaders) {
+            try? await AudiobookShelfAPI.signInOptions(server: serverURL)
+        }
+        guard !Task.isCancelled, let found else { return }
+        withAnimation { options = found }
+    }
 
     private func signIn() {
-        guard !isSigningIn, !server.isEmpty, !username.isEmpty, isPortValid else { return }
+        guard !isSigningIn, !username.isEmpty, let serverURL else { return }
         withHapticFeedback {}
         Task {
             isSigningIn = true
             defer { isSigningIn = false }
             do {
-                try await service.signIn(server: server, port: Int(port), username: username, password: password)
+                try await service.signIn(to: serverURL, username: username, password: password, headers: usableHeaders)
                 password = ""
                 error = nil
-                await AudiobookShelfCatalog.shared.refresh()
-                onSignedIn()
+                await signedIn()
             } catch {
                 self.error = error.localizedDescription
             }
         }
+    }
+
+    private func signedIn() async {
+        await AudiobookShelfCatalog.shared.refresh()
+        onSignedIn()
     }
 }

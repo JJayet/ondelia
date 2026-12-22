@@ -35,9 +35,15 @@ extension AudiobookShelfService {
             Keychain.set(token, for: account.tokenKey, synchronizable: syncsAccount)
             return (account.id, token)
         })
+        for account in accounts {
+            AudiobookShelfHeaders.set(AudiobookShelfHeaders.stored(under: account.headersKey), for: account.server)
+        }
         let authenticator = AudiobookShelfAuthenticator.shared
         // Signed out on another device: this one's session ends too.
-        for gone in known where !accounts.contains(where: { $0.id == gone.id }) { endSession(of: gone) }
+        for gone in known where !accounts.contains(where: { $0.id == gone.id }) {
+            endSession(of: gone)
+            AudiobookShelfHeaders.store([:], under: gone.headersKey)
+        }
         let previous = tokens
         tokens = Dictionary(uniqueKeysWithValues: accounts.compactMap { account in
             authenticator.register(account.id, server: account.server, legacyToken: legacyTokens[account.id])
@@ -139,13 +145,51 @@ extension AudiobookShelfService {
         return session
     }
 
-    /// Signs in, adding the server or refreshing its token when it is already known.
-    func signIn(server input: String, port: Int? = nil, username: String, password: String) async throws {
-        guard let server = AudiobookShelfAPI.serverURL(from: input, port: port) else {
-            throw AudiobookShelfAPI.Failure.invalidServer
+    /// Signs in, adding the server or refreshing its token when it is already known. `headers`
+    /// are for a reverse proxy, and kept once the server accepted the sign-in.
+    func signIn(to server: URL, username: String, password: String, headers: [String: String]) async throws {
+        let signIn = try await AudiobookShelfHeaders.$trial.withValue(headers) {
+            try await AudiobookShelfAPI.signIn(server: server, username: username, password: password)
         }
-        let signIn = try await AudiobookShelfAPI.signIn(server: server, username: username, password: password)
+        let account = keep(signIn, server: server, username: username, headers: headers)
+        if signIn.session != nil {
+            await openWatchSession(for: account, password: password)
+        }
+        WatchSyncService.shared.sendServerAccount()
+    }
+
+    /// The same, with what the listener brought back from the identity provider. No session for
+    /// the watch: only going through the provider again would open a second one.
+    func signIn(
+        with sso: AudiobookShelfAPI.SSORequest,
+        callback: URL,
+        headers: [String: String]
+    ) async throws {
+        let signIn = try await AudiobookShelfHeaders.$trial.withValue(headers) {
+            try await AudiobookShelfAPI.finishSSO(sso, callback: callback)
+        }
+        guard let username = signIn.username else { throw AudiobookShelfAPI.Failure.unexpectedResponse }
+        keep(signIn, server: sso.server, username: username, headers: headers)
+        WatchSyncService.shared.sendServerAccount()
+    }
+
+    /// The extra headers of an account's requests, for a server the listener already signed in to.
+    func setHeaders(_ headers: [String: String], for account: AudiobookShelfAccount) {
+        AudiobookShelfHeaders.store(headers, under: account.headersKey, synchronizable: syncsAccount)
+        AudiobookShelfHeaders.set(headers, for: account.server)
+        WatchSyncService.shared.sendServerAccount()
+    }
+
+    @discardableResult
+    private func keep(
+        _ signIn: AudiobookShelfAPI.SignIn,
+        server: URL,
+        username: String,
+        headers: [String: String]
+    ) -> AudiobookShelfAccount {
         let account = AudiobookShelfAccount(server: server, username: username)
+        AudiobookShelfHeaders.store(headers, under: account.headersKey, synchronizable: syncsAccount)
+        AudiobookShelfHeaders.set(headers, for: server)
         // Nil from 3.0 on, and then also what the other devices hold is of no use any more.
         Keychain.set(signIn.legacyToken, for: account.tokenKey, synchronizable: syncsAccount)
         if !accounts.contains(where: { $0.id == account.id }) { accounts.append(account) }
@@ -156,10 +200,7 @@ extension AudiobookShelfService {
             signIn.session, for: account.id, server: server, legacyToken: signIn.legacyToken
         )
         saveAccounts()
-        if signIn.session != nil {
-            await openWatchSession(for: account, password: password)
-        }
-        WatchSyncService.shared.sendServerAccount()
+        return account
     }
 
     static func watchSessionKey(_ accountID: String) -> String { "audiobookshelf.watchSession.\(accountID)" }
@@ -192,6 +233,7 @@ extension AudiobookShelfService {
         // A device on an older version reads the first server's token there.
         if account.id == primary?.id { Keychain.set(nil, for: Self.legacyTokenKey) }
         endSession(of: account)
+        AudiobookShelfHeaders.store([:], under: account.headersKey)
         accounts.removeAll { $0.id == account.id }
         tokens[account.id] = nil
         legacyTokens[account.id] = nil

@@ -13,7 +13,8 @@ extension WatchSyncService {
         let accounts = shelf.accounts.map { account in
             ServerAccount(
                 id: account.id, server: account.server, token: shelf.token(for: account) ?? "",
-                library: account.library, session: shelf.watchSession(for: account)
+                library: account.library, session: shelf.watchSession(for: account),
+                headers: AudiobookShelfHeaders.stored(under: account.headersKey)
             )
         }
         // Every foreground reloads the accounts; only a change is worth a transfer.

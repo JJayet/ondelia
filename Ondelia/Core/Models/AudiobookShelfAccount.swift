@@ -22,6 +22,8 @@ struct AudiobookShelfAccount: Codable, Hashable, Identifiable, Sendable {
     }
 
     var tokenKey: String { "audiobookshelf.token.\(id)" }
+    /// See `AudiobookShelfHeaders`.
+    var headersKey: String { "audiobookshelf.headers.\(id)" }
 
     /// "nas.local:13378", the way the listener tells their servers apart.
     var displayName: String {

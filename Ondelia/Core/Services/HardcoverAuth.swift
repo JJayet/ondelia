@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 /// Hardcover's OAuth 2.0 flow for a public client: authorization code with PKCE (S256), no
@@ -82,8 +81,8 @@ enum HardcoverAuth {
     }
 
     static func makeRequest() -> Request {
-        let verifier = randomToken()
-        let state = randomToken()
+        let verifier = PKCE.randomToken()
+        let state = PKCE.randomToken()
         var components = URLComponents(url: authorizeURL, resolvingAgainstBaseURL: false)!
         components.queryItems = [
             URLQueryItem(name: "response_type", value: "code"),
@@ -91,7 +90,7 @@ enum HardcoverAuth {
             URLQueryItem(name: "redirect_uri", value: redirectURI),
             URLQueryItem(name: "scope", value: scopes),
             URLQueryItem(name: "state", value: state),
-            URLQueryItem(name: "code_challenge", value: challenge(for: verifier)),
+            URLQueryItem(name: "code_challenge", value: PKCE.challenge(for: verifier)),
             URLQueryItem(name: "code_challenge_method", value: "S256")
         ]
         return Request(url: components.url!, verifier: verifier, state: state)
@@ -133,26 +132,6 @@ enum HardcoverAuth {
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = formBody(["token": token, "client_id": clientID])
         _ = try? await HTTPSession.current.data(for: request)
-    }
-
-    // MARK: - PKCE
-
-    /// `BASE64URL(SHA256(ASCII(verifier)))`, RFC 7636 §4.2.
-    static func challenge(for verifier: String) -> String {
-        base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
-    }
-
-    private static func randomToken() -> String {
-        var bytes = [UInt8](repeating: 0, count: 32)
-        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        return base64URL(Data(bytes))
-    }
-
-    private static func base64URL(_ data: Data) -> String {
-        data.base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
     }
 
     // MARK: - Transport

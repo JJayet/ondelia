@@ -12,7 +12,7 @@ struct HardcoverAuthTests {
     @Test("PKCE challenge matches the RFC 7636 appendix B vector")
     func pkceVector() {
         #expect(
-            HardcoverAuth.challenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+            PKCE.challenge(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
                 == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
         )
     }
@@ -26,7 +26,7 @@ struct HardcoverAuthTests {
         #expect(value("client_id") == HardcoverAuth.clientID)
         #expect(value("redirect_uri") == "ondelia://oauth/hardcover/callback")
         #expect(value("code_challenge_method") == "S256")
-        #expect(value("code_challenge") == HardcoverAuth.challenge(for: request.verifier))
+        #expect(value("code_challenge") == PKCE.challenge(for: request.verifier))
         #expect(value("state") == request.state)
         // Two launches never share a verifier or state.
         #expect(HardcoverAuth.makeRequest().verifier != request.verifier)

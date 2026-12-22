@@ -11,6 +11,10 @@ enum AudiobookShelfAPI {
         case invalidServer
         /// The login itself was refused. Any later 401 is a token the server no longer takes.
         case badCredentials
+        /// Single sign-on: the server does not know this app's address.
+        case ssoAddressNotAllowed
+        /// Single sign-on: the provider or the server turned the listener away.
+        case ssoRefused
         case http(Int)
         case unexpectedResponse
 
@@ -25,6 +29,19 @@ enum AudiobookShelfAPI {
                 return NSLocalizedString(
                     "AudiobookShelf rejected the sign-in. Check your username and password.",
                     comment: "AudiobookShelf authentication failure"
+                )
+            case .ssoAddressNotAllowed:
+                return String(
+                    format: NSLocalizedString(
+                        "This server does not allow single sign-on from Ondelia yet. Its administrator has to add %@ to the allowed mobile redirect URIs, in the server's authentication settings.",
+                        comment: "AudiobookShelf single sign-on: the server refuses the app's address, %@ is that address"
+                    ),
+                    AudiobookShelfAPI.ssoRedirectURI
+                )
+            case .ssoRefused:
+                return NSLocalizedString(
+                    "The sign-in was refused. Ask the server's administrator whether your account can use it.",
+                    comment: "AudiobookShelf single sign-on failure"
                 )
             case .http(401), .http(403):
                 return NSLocalizedString(
@@ -75,12 +92,14 @@ enum AudiobookShelfAPI {
         return parts.url
     }
 
-    /// What a server hands out for a username and password.
+    /// What a server hands out once it knows who is asking.
     struct SignIn: Equatable, Sendable {
         /// The permanent token. Servers before 3.0 still send it; 3.0 neither sends nor takes it.
         let legacyToken: String?
         /// From 2.26 on.
         let session: AudiobookShelfSession?
+        /// Who signed in: with single sign-on only the server knows.
+        var username: String?
     }
 
     /// Signs in with a username and password. Each call opens a new session on the server.
@@ -91,13 +110,22 @@ enum AudiobookShelfAPI {
         request.setValue("true", forHTTPHeaderField: "x-return-tokens")
         request.httpBody = try JSONEncoder().encode(["username": username, "password": password])
         do {
-            let user = try await send(request, as: SignInResponse.self).user
-            let signIn = SignIn(legacyToken: user.token?.isEmpty == false ? user.token : nil, session: user.session)
-            guard signIn.legacyToken != nil || signIn.session != nil else { throw Failure.unexpectedResponse }
-            return signIn
+            let (data, response) = try await data(for: request)
+            try check(response)
+            return try signIn(from: data)
         } catch Failure.http(401) {
             throw Failure.badCredentials
         }
+    }
+
+    /// Reads the server's answer to a sign-in, whichever way it was made.
+    static func signIn(from data: Data) throws -> SignIn {
+        guard let user = try? JSONDecoder().decode(SignInResponse.self, from: data).user else {
+            throw Failure.unexpectedResponse
+        }
+        let token = user.token?.isEmpty == false ? user.token : nil
+        guard token != nil || user.session != nil else { throw Failure.unexpectedResponse }
+        return SignIn(legacyToken: token, session: user.session, username: user.username)
     }
 
     /// Trades a session for the next one. Throws `http(401)` when the server ended it.
@@ -122,11 +150,13 @@ enum AudiobookShelfAPI {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 20
+        AudiobookShelfHeaders.apply(to: &request)
         return request
     }
 
     private struct SignInResponse: Decodable {
         struct User: Decodable {
+            let username: String?
             let token: String?
             let accessToken: String?
             let refreshToken: String?
@@ -281,6 +311,7 @@ enum AudiobookShelfAPI {
         // Header, not `?token=`: a token in the URL ends up in proxy and server access logs.
         setBearerToken(token, on: &request)
         request.timeoutInterval = 20
+        AudiobookShelfHeaders.apply(to: &request)
         return request
     }
 

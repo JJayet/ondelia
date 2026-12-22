@@ -25,6 +25,7 @@ final class WatchServerAccount {
         /// The refresh token the phone handed over last, to tell a new session from the same one
         /// sent again: the watch has renewed that one since.
         static func handedSession(_ key: String) -> String { "watch.audiobookshelf.handed.\(key)" }
+        static func headers(_ key: String) -> String { "watch.audiobookshelf.headers.\(key)" }
     }
 
     /// What is kept in defaults: everything but the token.
@@ -74,6 +75,8 @@ final class WatchServerAccount {
     /// The account with the token to use now: its own session's, else the phone's.
     private static func registered(_ account: ServerAccount) -> ServerAccount {
         var account = account
+        AudiobookShelfHeaders.set(AudiobookShelfHeaders.stored(under: Keys.headers(key(account))), for: account.server)
+        account.headers = nil
         let token = AudiobookShelfAuthenticator.shared.register(
             key(account), server: account.server, legacyToken: account.token.isEmpty ? nil : account.token
         )
@@ -95,6 +98,7 @@ final class WatchServerAccount {
             let key = Self.key(account)
             Keychain.set(nil, for: Keys.token(key))
             Keychain.set(nil, for: Keys.handedSession(key))
+            AudiobookShelfHeaders.store([:], under: Keys.headers(key))
             guard let session = AudiobookShelfAuthenticator.shared.forget(key) else { continue }
             Task { try? await AudiobookShelfAPI.end(session, server: account.server) }
         }
@@ -102,6 +106,7 @@ final class WatchServerAccount {
         for account in next {
             let key = Self.key(account)
             Keychain.set(account.token, for: Keys.token(key))
+            AudiobookShelfHeaders.store(account.headers ?? [:], under: Keys.headers(key))
             guard let session = account.session,
                   session.refreshToken != Keychain.get(Keys.handedSession(key)) else { continue }
             Keychain.set(session.refreshToken, for: Keys.handedSession(key))
