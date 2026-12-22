@@ -14,6 +14,8 @@ struct WatchPlayerChipsView: View {
             chip(speedLabel) { showSpeed = true }
             chip(sleepLabel, highlighted: audio.sleepTimer.isActive) { showSleep = true }
             chip(icon: "bookmark", action: addBookmark)
+                // The player may still hold another book, or nothing yet.
+                .disabled(audio.currentBook?.id != book.id || !audio.isReady)
         }
     }
 

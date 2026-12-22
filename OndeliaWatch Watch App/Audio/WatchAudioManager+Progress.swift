@@ -7,7 +7,7 @@ extension WatchAudioManager {
     private static let persistInterval = 30
 
     var currentChapter: ChapterModel? {
-        chapter(containing: player.currentTime)
+        chapter(containing: position)
     }
 
     func chapter(containing time: TimeInterval) -> ChapterModel? {
@@ -52,7 +52,7 @@ extension WatchAudioManager {
     // MARK: - Progress
 
     func persistProgress() {
-        guard let book = currentBook else { return }
+        guard isReady, let book = currentBook else { return }
         let position = player.currentTime
         let now = Date()
         book.currentPosition = position
@@ -128,7 +128,7 @@ extension WatchAudioManager {
             .first { Int($0.chapterNumber) == number }?.startTime ?? player.currentTime
         setWaitingForChapter(nil)
         // The timeline is read from the manifest, so it has to be rebuilt to see the new file.
-        guard await player.load(book) else { return }
+        guard await player.load(book), currentBook?.id == bookID else { return }
         player.setPlaybackRate(book.speed)
         player.seek(to: position)
         await startPlayback()
@@ -148,7 +148,7 @@ extension WatchAudioManager {
     // MARK: - Bookmarks
 
     func addBookmark() {
-        guard let book = currentBook else { return }
+        guard isReady, let book = currentBook else { return }
         let time = player.currentTime
         let bookmark = BookmarkModel(
             title: String(localized: "Bookmark at \(time.clockFormatted)"),

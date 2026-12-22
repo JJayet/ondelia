@@ -39,11 +39,12 @@ extension WatchAudioManager {
             return
         }
         let chapter = currentChapter
+        let duration = isReady ? player.duration : book.duration
         NowPlayingSharedStore.write(
             audiobook: book,
             isPlaying: player.isPlaying,
-            currentTime: player.currentTime,
-            duration: player.duration,
+            currentTime: position,
+            duration: duration,
             coverImageData: book.coverImageData,
             playbackRate: player.playbackRate,
             chapter: chapter.map {
@@ -53,8 +54,8 @@ extension WatchAudioManager {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: book.title ?? AudiobookModel.unknownTitle,
             MPMediaItemPropertyArtist: book.author ?? AudiobookModel.unknownAuthor,
-            MPMediaItemPropertyPlaybackDuration: player.duration,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: player.currentTime,
+            MPMediaItemPropertyPlaybackDuration: duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
             MPNowPlayingInfoPropertyPlaybackRate: player.isPlaying ? Double(player.playbackRate) : 0
         ]
     }

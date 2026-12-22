@@ -14,7 +14,7 @@ struct WatchPlayerView: View {
     private var audio: WatchAudioManager { .shared }
     private var sync: PhoneSyncService { .shared }
 
-    private var isLoaded: Bool { audio.currentBook?.id == book.id }
+    private var isLoaded: Bool { audio.currentBook?.id == book.id && audio.isReady }
     /// The phone is the one making noise, so the transport talks to it.
     private var isRemote: Bool {
         sync.phoneNowPlaying?.bookID == book.id && !(isLoaded && audio.player.isPlaying)
@@ -23,7 +23,8 @@ struct WatchPlayerView: View {
     private var elapsed: TimeInterval {
         if isScrubbing { return scrub }
         if isLoaded { return audio.player.currentTime }
-        return sync.phoneNowPlaying?.position ?? book.currentPosition
+        // The phone may be playing another book.
+        return isRemote ? sync.phoneNowPlaying?.position ?? book.currentPosition : book.currentPosition
     }
 
     private var duration: TimeInterval {
@@ -57,6 +58,11 @@ struct WatchPlayerView: View {
                 commitScrub()
             }
         )
+        // The Crown turns on from where the binding stands: left at 0, or at where the screen
+        // opened, one notch sent the listener back there.
+        .onChange(of: Int(elapsed / 5), initial: true) {
+            if !isScrubbing { scrub = elapsed }
+        }
         .navigationTitle(Text(book.displayTitle))
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadIfPossible() }
@@ -105,6 +111,7 @@ struct WatchPlayerView: View {
     private var transport: some View {
         HStack(spacing: 12) {
             roundButton("gobackward.\(Int(sync.skipBackSeconds))", size: 38) { skip(-sync.skipBackSeconds) }
+                .disabled(!canSeek)
             Button(action: togglePlayback) {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 22, weight: .bold))
@@ -113,6 +120,7 @@ struct WatchPlayerView: View {
             .buttonStyle(.plain)
             .background(tint.opacity(0.35), in: Circle())
             roundButton("goforward.\(Int(sync.skipForwardSeconds))", size: 38) { skip(sync.skipForwardSeconds) }
+                .disabled(!canSeek)
         }
     }
 
@@ -147,6 +155,10 @@ struct WatchPlayerView: View {
 
     // MARK: - State
 
+    /// There is a position to move: the phone's, or this book's once it is loaded here. The
+    /// player may still hold another book.
+    private var canSeek: Bool { isRemote || isLoaded }
+
     private var isPlaying: Bool {
         isRemote ? (sync.phoneNowPlaying?.isPlaying ?? false) : (isLoaded && audio.player.isPlaying)
     }
@@ -166,7 +178,6 @@ struct WatchPlayerView: View {
         let streams = !isRemote && WatchServerAccount.shared.canStream(book)
         guard !isLoaded, hasFiles || streams else { return }
         await audio.load(book)
-        scrub = audio.player.currentTime
     }
 
     private func togglePlayback() {
@@ -183,6 +194,7 @@ struct WatchPlayerView: View {
     }
 
     private func skip(_ seconds: TimeInterval) {
+        guard canSeek else { return }
         guard !isRemote else {
             sync.send(seconds > 0 ? .skipForward(seconds) : .skipBackward(-seconds))
             return
@@ -191,6 +203,7 @@ struct WatchPlayerView: View {
     }
 
     private func commitScrub() {
+        guard canSeek else { return }
         guard !isRemote else {
             sync.send(RemoteCommand.seek(scrub))
             return

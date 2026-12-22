@@ -58,6 +58,8 @@ final class AudiobookPlayer {
     private var trackIndexByItem: [ObjectIdentifier: Int] = [:]
     private var timeObserver: Any?
     private var itemEndObserver: (any NSObjectProtocol)?
+    /// Counts what replaced the timeline, so a load that took a while can tell it came too late.
+    private var timelineGeneration = 0
 
     init() {
         player.actionAtItemEnd = .advance
@@ -78,19 +80,23 @@ final class AudiobookPlayer {
         currentTime = 0
         duration = 0
         currentChapterIndex = 0
+        timelineGeneration += 1
     }
 
     // MARK: - Loading
 
     /// Reads the book's layout off the main actor, then queues it.
-    /// Returns false when the book has no playable audio.
+    /// Returns false when the book has no playable audio, or when something else was loaded, or
+    /// the player torn down, while the layout was being read.
     @discardableResult
     func load(_ audiobook: AudiobookModel) async -> Bool {
         guard let url = audiobook.resolvedFileURL else {
             Log.audio.error("❌ AudiobookPlayer: No resolved file URL")
             return false
         }
+        let generation = timelineGeneration
         let newTracks = await Self.makeTracks(at: url, fallbackDuration: audiobook.duration)
+        guard generation == timelineGeneration else { return false }
         guard !newTracks.isEmpty else {
             Log.audio.error("❌ AudiobookPlayer: No playable audio at \(url.lastPathComponent)")
             return false
@@ -102,6 +108,7 @@ final class AudiobookPlayer {
     @discardableResult
     func load(tracks newTracks: [AudiobookTrack]) -> Bool {
         guard !newTracks.isEmpty else { return false }
+        timelineGeneration += 1
         tracks = newTracks
         // A stored total can disagree with the files on disk; the timeline we actually play wins.
         duration = newTracks.last?.end ?? 0
