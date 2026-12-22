@@ -162,7 +162,7 @@ extension AudiobookShelfService {
         guard itemID(for: book) != nil, let file = book.resolvedFileURL else { return }
         let audio = GlobalAudioManager.shared
         if audio.currentAudiobook?.id == book.id { audio.unload() }
-        try? FileManager.default.removeItem(at: file)
+        AudiobookManager.shared.removeAudio(at: file, of: [book])
         AudiobookManager.shared.fetchAudiobooks()
     }
 }

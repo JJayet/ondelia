@@ -63,9 +63,10 @@ extension AudiobookManager {
             AudiobookShelfService.shared.backfillItemServers()
             AudiobookShelfHidden.shared.reload()
             fetchCollections()
+            mergeDuplicateAudiobooks()
             reconcileSeriesCollections()
             reconcileServerSeriesCollections()
-            SpotlightIndex.reindex(valid.map {
+            SpotlightIndex.reindex(audiobooks.map {
                 (id: $0.id, title: $0.title ?? AudiobookModel.unknownTitle, author: $0.author ?? AudiobookModel.unknownAuthor)
             })
             // Siri's "Play <book>" phrases are built from the entities; Apple asks for this on change.

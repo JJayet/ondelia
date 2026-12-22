@@ -3,214 +3,135 @@ import SwiftData
 import UIKit
 
 extension AudiobookManager {
-    nonisolated func copyFileToDocuments(from sourceURL: URL) async -> URL? {
-        let fileManager = FileManager.default
-        
-        Log.library.debug("🎵 AudiobookManager: Copying file from: \(sourceURL.path)")
-        
-        // Ensure we have access to the security-scoped resource
+    /// Copies an audio file into the library folder, under a name nothing else there has or claims.
+    nonisolated func copyFileToDocuments(from sourceURL: URL) async throws(ImportError) -> URL {
         let hasAccess = sourceURL.startAccessingSecurityScopedResource()
-        defer { 
-            if hasAccess { 
-                sourceURL.stopAccessingSecurityScopedResource() 
-                Log.library.debug("🔓 AudiobookManager: Released security-scoped resource access")
-            }
-        }
+        defer { if hasAccess { sourceURL.stopAccessingSecurityScopedResource() } }
 
-        // NOTE: Reverted iCloud handling to simple copy to avoid regressions.
-        
-        guard let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            Log.library.error("❌ AudiobookManager: Failed to get documents directory")
-            return nil
-        }
-        
-        let audiobooksDirectory = documentsDirectory.appendingPathComponent("Audiobooks")
-        
-        // Create audiobooks directory if it doesn't exist
-        if !fileManager.fileExists(atPath: audiobooksDirectory.path) {
-            do {
-                try fileManager.createDirectory(at: audiobooksDirectory, withIntermediateDirectories: true)
-                Log.library.debug("✅ AudiobookManager: Created audiobooks directory at: \(audiobooksDirectory.path)")
-            } catch {
-                Log.library.error("❌ AudiobookManager: Failed to create audiobooks directory: \(error)")
-                return nil
-            }
-        }
-        
-        // Create unique filename to avoid conflicts
-        let fileName = sourceURL.lastPathComponent
-        let fileExtension = sourceURL.pathExtension
-        let baseName = String(fileName.dropLast(fileExtension.count + 1))
-        
-        var destinationURL = audiobooksDirectory.appendingPathComponent(fileName)
-        var counter = 1
-        
-        // Find unique filename
-        while fileManager.fileExists(atPath: destinationURL.path) {
-            let uniqueName = "\(baseName)_\(counter).\(fileExtension)"
-            destinationURL = audiobooksDirectory.appendingPathComponent(uniqueName)
-            counter += 1
-        }
-        
+        let name = sourceURL.lastPathComponent
+        let stem = sourceURL.deletingPathExtension().lastPathComponent
+        let suffix = sourceURL.pathExtension.isEmpty ? "" : ".\(sourceURL.pathExtension)"
+        let claimed = await claimedNames()
         do {
-            // Stream copy off the main thread to avoid UI blocking
-            try streamCopyFile(from: sourceURL, to: destinationURL)
-            // Verify the file was copied successfully
-            let sourceAttributes = try fileManager.attributesOfItem(atPath: sourceURL.path)
-            let copiedAttributes = try fileManager.attributesOfItem(atPath: destinationURL.path)
-            let sourceSize = sourceAttributes[.size] as? Int64 ?? -1
-            let fileSize = copiedAttributes[.size] as? Int64 ?? 0
-            guard sourceSize >= 0, sourceSize == fileSize else {
-                try? fileManager.removeItem(at: destinationURL)
-                throw CocoaError(.fileWriteUnknown)
-            }
-            destinationURL.disableFileProtection()
-            Log.library.debug("✅ AudiobookManager: File copied successfully to: \(destinationURL.path)")
-            Log.library.debug("   File size: \(ByteCountFormatter.string(fromByteCount: fileSize, countStyle: .file))")
-            return destinationURL
+            let library = try Self.makeLibraryFolder()
+            let destination = Self.freeURL(for: name, in: library, claimed: claimed) { "\(stem)_\($0)\(suffix)" }
+            try copyAudio(from: sourceURL, to: destination)
+            destination.disableFileProtection()
+            Log.library.debug("✅ AudiobookManager: File copied into the library")
+            return destination
         } catch {
-            Log.library.error("❌ AudiobookManager: Failed to copy file: \(error)")
-            return nil
+            throw Self.copyError(error, of: name)
         }
     }
-    
+
+    /// Copies a folder audiobook's files, its cover and a manifest into the library folder.
     /// - Parameter onFileCopied: reports each copied file, off the main actor.
     nonisolated func copyFolderToDocuments(
         from sourceFolderURL: URL,
         folderAudiobook: FolderAudiobook,
         onFileCopied: (@Sendable (Int, String) -> Void)? = nil
-    ) async -> URL? {
-        let fileManager = FileManager.default
-        
-        Log.library.debug("📁 AudiobookManager: Copying folder from: \(sourceFolderURL.path)")
-        
-        // Ensure we have access to the security-scoped resource
+    ) async throws(ImportError) -> URL {
         let hasAccess = sourceFolderURL.startAccessingSecurityScopedResource()
-        defer { 
-            if hasAccess { 
-                sourceFolderURL.stopAccessingSecurityScopedResource() 
-                Log.library.debug("🔓 AudiobookManager: Released folder security-scoped resource access")
-            }
-        }
-        
-        guard let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            Log.library.error("❌ AudiobookManager: Failed to get documents directory")
-            return nil
-        }
-        
-        let audiobooksDirectory = documentsDirectory.appendingPathComponent("Audiobooks")
-        
-        // Create audiobooks directory if it doesn't exist
-        if !fileManager.fileExists(atPath: audiobooksDirectory.path) {
-            do {
-                try fileManager.createDirectory(at: audiobooksDirectory, withIntermediateDirectories: true)
-            } catch {
-                Log.library.error("❌ AudiobookManager: Failed to create audiobooks directory: \(error)")
-                return nil
-            }
-        }
-        
-        // Create unique folder name with better duplicate handling
-        let originalFolderName = sourceFolderURL.lastPathComponent
-        let sanitizedFolderName = originalFolderName.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "")
-        var destinationFolderURL = audiobooksDirectory.appendingPathComponent(sanitizedFolderName)
-        var counter = 1
-        
-        // Generate unique name if folder already exists
-        while fileManager.fileExists(atPath: destinationFolderURL.path) {
-            let uniqueName = "\(sanitizedFolderName) (\(counter))"
-            destinationFolderURL = audiobooksDirectory.appendingPathComponent(uniqueName)
-            counter += 1
-            
-            // Prevent infinite loop
-            if counter > 100 {
-                Log.library.error("❌ AudiobookManager: Too many duplicate folders, aborting")
-                return nil
-            }
-        }
-        
-        Log.library.debug("📂 AudiobookManager: Creating destination folder: \(destinationFolderURL.lastPathComponent)")
-        
+        defer { if hasAccess { sourceFolderURL.stopAccessingSecurityScopedResource() } }
+
+        let name = sourceFolderURL.lastPathComponent
+            .replacingOccurrences(of: "[", with: "")
+            .replacingOccurrences(of: "]", with: "")
+        let duration = folderAudiobook.totalDuration
+        let claimed = await claimedNames(sparing: name, duration: duration)
+        let destination: URL
         do {
-            // Create destination folder
-            try fileManager.createDirectory(at: destinationFolderURL, withIntermediateDirectories: true)
-            
-            // Copy each audio file from the folder
-            var totalCopiedSize: Int64 = 0
-            var copiedFiles = 0
-            
-            for (fileIndex, folderChapter) in folderAudiobook.chapters.enumerated() {
-                let sourceFileURL = try SafeImportPath.containedFileURL(
-                    for: folderChapter.fileName,
-                    inside: sourceFolderURL
-                )
-                let destinationFileURL = try SafeImportPath.resolvedURL(
-                    for: folderChapter.fileName,
-                    inside: destinationFolderURL
-                )
-                
-                // Check if source file exists
-                guard fileManager.fileExists(atPath: sourceFileURL.path) else {
-                    Log.library.warning("⚠️ AudiobookManager: Source file not found: \(folderChapter.fileName)")
-                    continue
-                }
-                
-                // If destination file already exists, remove it first
-                if fileManager.fileExists(atPath: destinationFileURL.path) {
-                    try fileManager.removeItem(at: destinationFileURL)
-                }
-                
-                // Stream copy each file off the main thread
-                try fileManager.createDirectory(
-                    at: destinationFileURL.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-                try self.streamCopyFile(from: sourceFileURL, to: destinationFileURL)
-                let copiedSize = (try fileManager.attributesOfItem(atPath: destinationFileURL.path)[.size] as? Int64) ?? -1
-                let sourceSize = (try fileManager.attributesOfItem(atPath: sourceFileURL.path)[.size] as? Int64) ?? -2
-                guard copiedSize == sourceSize else { throw CocoaError(.fileWriteUnknown) }
-                totalCopiedSize += copiedSize
-                copiedFiles += 1
-                
-                Log.library.debug("   ✅ Copied: \(folderChapter.fileName) (\(ByteCountFormatter.string(fromByteCount: folderChapter.fileSize, countStyle: .file)))")
-                
-                onFileCopied?(fileIndex, folderChapter.fileName)
-            }
-            
-            // Copy cover image if it exists
-            if let coverImage = folderAudiobook.coverImage {
-                let coverImageURL = destinationFolderURL.appendingPathComponent("cover.jpg")
-                if let imageData = coverImage.coverJPEGData() {
-                    try imageData.write(to: coverImageURL)
-            Log.library.debug("   🖼️ Saved cover image")
-        }
-            }
-            
-            // Create a manifest file to help with playback
-            let manifestData = try createFolderManifest(folderAudiobook: folderAudiobook)
-            let manifestURL = destinationFolderURL.appendingPathComponent("audiobook_manifest.json")
-            try manifestData.write(to: manifestURL)
-            
-            guard copiedFiles > 0 else {
-                Log.library.error("❌ AudiobookManager: No files were copied successfully")
-                // Clean up empty folder
-                try? fileManager.removeItem(at: destinationFolderURL)
-                return nil
-            }
-            
-            destinationFolderURL.disableFileProtection()
-            Log.library.debug("✅ AudiobookManager: Folder copied successfully to: \(destinationFolderURL.path)")
-            Log.library.debug("   Total size: \(ByteCountFormatter.string(fromByteCount: totalCopiedSize, countStyle: .file))")
-            Log.library.debug("   Files: \(copiedFiles)/\(folderAudiobook.chapters.count)")
-            
-            return destinationFolderURL
-            
+            let library = try Self.makeLibraryFolder()
+            destination = Self.freeURL(for: name, in: library, claimed: claimed) { "\(name) (\($0))" }
+            try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
         } catch {
-            Log.library.error("❌ AudiobookManager: Failed to copy folder: \(error)")
-            // Clean up partial copy
-            try? fileManager.removeItem(at: destinationFolderURL)
-            return nil
+            throw Self.copyError(error, of: name)
         }
+        do {
+            try copyContents(of: folderAudiobook, from: sourceFolderURL, to: destination, onFileCopied: onFileCopied)
+            destination.disableFileProtection()
+            return destination
+        } catch {
+            // No partial copy: it would look like the whole book.
+            try? FileManager.default.removeItem(at: destination)
+            throw Self.copyError(error, of: name)
+        }
+    }
+
+    private nonisolated func copyContents(
+        of folderAudiobook: FolderAudiobook,
+        from source: URL,
+        to destination: URL,
+        onFileCopied: (@Sendable (Int, String) -> Void)?
+    ) throws {
+        let fileManager = FileManager.default
+        // One check for the whole folder: file by file, it would fill the device before failing.
+        if !Self.isInOwnContainer(source) {
+            try FreeSpace.check(for: folderAudiobook.chapters.reduce(0) { $0 + $1.fileSize })
+        }
+        var copiedFiles = 0
+        for (index, chapter) in folderAudiobook.chapters.enumerated() {
+            let file = try SafeImportPath.containedFileURL(for: chapter.fileName, inside: source)
+            let copy = try SafeImportPath.resolvedURL(for: chapter.fileName, inside: destination)
+            guard fileManager.fileExists(atPath: file.path) else {
+                Log.library.warning("⚠️ AudiobookManager: A chapter's file is missing from the folder")
+                continue
+            }
+            try fileManager.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try copyAudio(from: file, to: copy)
+            copiedFiles += 1
+            onFileCopied?(index, chapter.fileName)
+        }
+        guard copiedFiles > 0 else { throw ImportError.noAudio(source.lastPathComponent) }
+
+        if let cover = folderAudiobook.coverImage?.coverJPEGData() {
+            try cover.write(to: destination.appendingPathComponent("cover.jpg"))
+        }
+        // What playback reads the folder by.
+        try createFolderManifest(folderAudiobook: folderAudiobook)
+            .write(to: destination.appendingPathComponent("audiobook_manifest.json"))
+    }
+
+    /// The library folder, made when it is not there yet.
+    nonisolated static func makeLibraryFolder() throws -> URL {
+        let folder = AudiobookModel.libraryFolderURL
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    private nonisolated static func copyError(_ error: any Error, of name: String) -> ImportError {
+        Log.library.error("❌ AudiobookManager: Copy failed: \(error)")
+        return error as? ImportError ?? .notCopied(name, error)
+    }
+
+    // MARK: - Copying one file
+
+    /// Copies one audio file, whole or not at all.
+    ///
+    /// A file already in the app's container — received by AirDrop, unpacked or downloaded — is
+    /// cloned by the file system: at once, taking no more space however large it is. Any other
+    /// is read through, with progress, once there is room for it.
+    nonisolated func copyAudio(from source: URL, to destination: URL) throws {
+        let fileManager = FileManager.default
+        guard !Self.isInOwnContainer(source) else {
+            if fileManager.fileExists(atPath: destination.path) { try fileManager.removeItem(at: destination) }
+            // A link would be copied as a link.
+            try fileManager.copyItem(at: source.resolvingSymlinksInPath(), to: destination)
+            return
+        }
+        let size = try fileManager.attributesOfItem(atPath: source.path)[.size] as? Int64 ?? -1
+        try FreeSpace.check(for: size)
+        try streamCopyFile(from: source, to: destination)
+        let copied = try fileManager.attributesOfItem(atPath: destination.path)[.size] as? Int64 ?? 0
+        guard size == copied else {
+            try? fileManager.removeItem(at: destination)
+            throw CocoaError(.fileWriteUnknown)
+        }
+    }
+
+    nonisolated static func isInOwnContainer(_ url: URL) -> Bool {
+        let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path
+        return url.resolvingSymlinksInPath().path.hasPrefix(home + "/")
     }
 
     // MARK: - Streaming copy with progress

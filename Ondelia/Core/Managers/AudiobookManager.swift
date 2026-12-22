@@ -49,6 +49,10 @@ final class AudiobookManager {
     var inboxHandedOff: Set<String> = []
     /// Every audiobook the running import produced, so the merge offer knows what it would merge.
     var importBatch: [AudiobookModel] = []
+    /// Those of `importBatch` the library did not have before.
+    var newInBatch: Set<UUID> = []
+    /// What went wrong with the input being imported.
+    var importFailures: [ImportError] = []
     /// Name to suggest for that merge, set when the batch clearly came from one folder.
     var pendingMergeTitle: String?
     /// See `+RemoteChanges`.
@@ -117,9 +121,7 @@ final class AudiobookManager {
         swiftDataController.context.delete(audiobook)
         // The audio goes only once the deletion is saved: a failed save must not leave a row
         // that comes back without its file.
-        if swiftDataController.save(), let fileURL {
-            try? FileManager.default.removeItem(at: fileURL)
-        }
+        if swiftDataController.save(), let fileURL { removeAudio(at: fileURL, of: [audiobook]) }
         fetchAudiobooks()
     }
 

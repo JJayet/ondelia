@@ -33,7 +33,8 @@ extension AudiobookManager {
             // that every foreground does not fail it again.
             Task { @MainActor [weak self] in
                 guard let self = self else { return }
-                for url in waiting where !failed.contains(url) {
+                let kept = Set(failed.map(\.url))
+                for url in waiting where !kept.contains(url) {
                     try? FileManager.default.removeItem(at: url)
                     self.inboxHandedOff.remove(url.lastPathComponent)
                 }

@@ -4,9 +4,9 @@ import UIKit
 
 extension AudiobookManager {
     typealias ImportedHandler = @MainActor ([AudiobookModel]) -> Void
-    /// Told the inputs that ended with no book in the library, so a caller holding the only
-    /// copy of one keeps it.
-    typealias ImportCompletion = @Sendable (_ failed: [URL]) -> Void
+    /// Told the inputs that did not import, or not whole, so a caller holding the only copy of
+    /// one can keep it.
+    typealias ImportCompletion = @Sendable (_ failed: [FailedImport]) -> Void
 
     // MARK: - Import Operations
     /// Queues an import, and runs it when the library is ready and no other import is in flight.
@@ -72,16 +72,18 @@ extension AudiobookManager {
             let folderName = manager.commonAudioFolder(of: urls)?.lastPathComponent
             await MainActor.run {
                 manager.importBatch.removeAll()
+                manager.newInBatch.removeAll()
                 // Often nil: see `commonAudioFolder`. `importAudiobook` fills it from the album tag.
                 manager.pendingMergeTitle = folderName
             }
 
-            var failed: [URL] = []
+            var failed: [FailedImport] = []
             for url in urls {
                 Log.library.debug("📂 Processing import: \(url.lastPathComponent)")
                 // Every import that ends with a book, new or already held, adds it to the batch.
                 let booksBefore = await MainActor.run {
                     manager.currentImportFileName = url.lastPathComponent
+                    manager.importFailures.removeAll()
                     return manager.importBatch.count
                 }
 
@@ -104,12 +106,22 @@ extension AudiobookManager {
                     }
                 }
 
-                let booksAfter = await MainActor.run {
+                let failure = await MainActor.run { () -> FailedImport? in
                     manager.importQueueCompleted += 1
-                    return manager.importBatch.count
+                    let isEmpty = manager.importBatch.count == booksBefore
+                    // Never without a word why.
+                    if isEmpty, manager.importFailures.isEmpty {
+                        manager.reportImportFailure(.noAudio(url.lastPathComponent))
+                    }
+                    let canRetry = manager.importFailures.contains(where: \.canRetry)
+                    // A folder of which one file did not fit is worth keeping as a whole: the
+                    // files that made it are recognised next time.
+                    return isEmpty || canRetry ? FailedImport(url: url, canRetry: canRetry) : nil
                 }
-                if booksAfter == booksBefore { failed.append(url) }
+                if let failure { failed.append(failure) }
             }
+            // One book, of which some is missing: none of it, rather than a book with a hole.
+            if failed.contains(where: \.canRetry) { await manager.dropPartialBook() }
             // A merge is offered for one source: a lone folder or archive, or a pick of several
             // audio files. A mixed pick of files and folders has no single answer worth suggesting.
             await manager.finishImportBatch(offerMerge: isMultiFilePick || urls.count == 1)
@@ -136,19 +148,11 @@ extension AudiobookManager {
 
         Log.library.debug("📦 AudiobookManager: Starting ZIP audiobook import from: \(zipURL.lastPathComponent)")
 
-        // Extract and validate ZIP content
-        guard let extracted = ZIPImporter.importZIPFile(from: zipURL) else {
-            // Said out loud: the import otherwise ends with no book and no word why.
-            let name = zipURL.deletingPathExtension().lastPathComponent
-            await MainActor.run {
-                importErrorMessage = String(
-                    format: NSLocalizedString(
-                        "\"%@\" contains no audio that can be imported.",
-                        comment: "ZIP import failure: the archive has no usable audio, %@ is its name"
-                    ),
-                    name
-                )
-            }
+        let extracted: (folder: URL, root: URL)
+        do {
+            extracted = try ZIPImporter.importZIPFile(from: zipURL)
+        } catch {
+            await reportImportFailure(error)
             return
         }
 
@@ -167,5 +171,33 @@ extension AudiobookManager {
         ZIPImporter.cleanupDirectory(at: extracted.root)
 
         Log.library.debug("✅ AudiobookManager: ZIP audiobook import completed")
+    }
+
+    // MARK: - What came of it
+
+    /// Every import that ends with a book adds it, whether the import made it or found it.
+    @MainActor
+    func addToBatch(_ audiobook: AudiobookModel, isNew: Bool = false) {
+        importBatch.append(audiobook)
+        if isNew { newInBatch.insert(audiobook.id) }
+    }
+
+    /// Tells the listener why something did not import.
+    @MainActor
+    func reportImportFailure(_ error: ImportError) {
+        // The book and its chapters are still pending in the shared context. Without this the
+        // next successful save would persist them, pointing at audio deleted since.
+        if case .notSaved = error { swiftDataController.context.rollback() }
+        importFailures.append(error)
+        importErrorMessage = error.localizedDescription
+    }
+
+    /// Takes back what an import known to be one book added, when part of it did not import.
+    @MainActor
+    private func dropPartialBook() {
+        guard mergesWithoutAsking else { return }
+        let added = importBatch.filter { newInBatch.contains($0.id) }
+        importBatch.removeAll()
+        for book in added { deleteAudiobook(book) }
     }
 }

@@ -137,6 +137,11 @@ final class AudiobookShelfService {
     func download(id: String, title: String, author: String?, size: Int64? = nil, renewing: Bool = false) {
         let owner = account(forItem: id)
         guard let (server, token) = session(for: owner), downloads[id] == nil, !importing.contains(id) else { return }
+        // Downloaded before, but its import failed for want of space: only that is left to do.
+        if let kept = AudiobookShelfAPI.pendingDownloads().first(where: { $0.item == id }) {
+            importDownload(kept.file, item: id, account: owner?.id, title: title, author: author)
+            return
+        }
         downloads[id] = DownloadProgress(title: title, author: author, expected: size)
         Task {
             // The background session sends the request as it is, with no second try.
@@ -196,8 +201,9 @@ final class AudiobookShelfService {
         }
     }
 
-    /// Queues the import and deletes the download's folder once it has run, whatever the
-    /// outcome: a file the importer rejected would be rejected again at every launch.
+    /// Queues the import and deletes the download's folder once it has run. A file the importer
+    /// rejected goes too: it would be rejected again at every launch. One that only lacked the
+    /// space stays, for the next launch or the next tap on Download.
     ///
     /// The server's title and author replace what the files say: AudiobookShelf is where the
     /// reader curates them, and a file without tags is otherwise named after its folder.
@@ -209,7 +215,8 @@ final class AudiobookShelfService {
         let folder = file.deletingLastPathComponent()
         importing.insert(item)
         // One server item is one book: a folder of chapters merges without asking.
-        AudiobookManager.shared.handleImportRequest(urls: [file], mergesWithoutAsking: true) { _ in
+        AudiobookManager.shared.handleImportRequest(urls: [file], mergesWithoutAsking: true) { failed in
+            guard !failed.contains(where: \.canRetry) else { return }
             try? FileManager.default.removeItem(at: folder)
         } onImported: { imported in
             let context = SwiftDataController.shared.context

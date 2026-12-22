@@ -52,6 +52,28 @@
         }
       }
     },
+    "\"%1$@\" could not be copied: %2$@" : {
+      "comment" : "Import failure: the file's name, then the system's reason",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » n’a pas pu être copié : %2$@"
+          }
+        }
+      }
+    },
+    "\"%1$@\" was not imported. %2$@" : {
+      "comment" : "ZIP import refused: the archive's name, then a sentence saying why",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » n’a pas été importé. %2$@"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "comment" : "Author and duration",
       "localizations" : {
@@ -751,6 +773,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quelques choses à savoir. Des astuces vous les montreront en chemin."
+          }
+        }
+      }
+    },
+    "A file in it is too large: %@" : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fichier de l’archive est trop volumineux : %@"
+          }
+        }
+      }
+    },
+    "A file in it looks unsafe: %@" : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fichier de l’archive semble dangereux : %@"
           }
         }
       }
@@ -2967,6 +3011,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intégrations"
+          }
+        }
+      }
+    },
+    "It contains too many files." : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’archive contient trop de fichiers."
+          }
+        }
+      }
+    },
+    "It is damaged, or not a ZIP file." : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’archive est endommagée ou n’est pas un fichier ZIP."
+          }
+        }
+      }
+    },
+    "It is too large once unpacked." : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’archive est trop volumineuse une fois décompressée."
           }
         }
       }
@@ -6057,6 +6134,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thème, accent, icône"
+          }
+        }
+      }
+    },
+    "There is not enough space on this device: %1$@ needed, %2$@ available." : {
+      "comment" : "Import failure: sizes needed and available",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas assez d’espace sur cet appareil : %1$@ nécessaires, %2$@ disponibles."
           }
         }
       }

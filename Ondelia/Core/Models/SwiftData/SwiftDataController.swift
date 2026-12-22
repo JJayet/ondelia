@@ -145,6 +145,9 @@ final class SwiftDataController {
             )
         } catch where !inMemory {
             Log.store.error("❌ SwiftData: store refused (\(error)), repairing")
+            // The repair rewrites the file, and drops what the current entities have no place
+            // for. Whatever is wrong with it, the file as it was is worth more than nothing.
+            try DatabaseBackupService.setAside(storeURL: modelConfiguration.url)
             try Self.repairUnversionedStore(at: modelConfiguration.url)
             return try ModelContainer(
                 for: schema,

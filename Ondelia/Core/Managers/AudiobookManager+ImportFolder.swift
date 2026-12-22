@@ -55,7 +55,7 @@ extension AudiobookManager {
                 return
             }
 
-            // Early exit: mark progress handled by outer defer
+            await reportImportFailure(.noAudio(folderURL.lastPathComponent))
             return
         }
 
@@ -64,11 +64,11 @@ extension AudiobookManager {
 
     /// Copies a folder audiobook into the library and stores it with its chapters.
     private nonisolated func copyAndPersist(_ folderAudiobook: FolderAudiobook, sourceFolderURL: URL) async {
-        guard let localFolderURL = await copyFolderToDocuments(
-            from: sourceFolderURL,
-            folderAudiobook: folderAudiobook
-        ) else {
-            // Early exit: mark progress handled by outer defer
+        let localFolderURL: URL
+        do {
+            localFolderURL = try await copyFolderToDocuments(from: sourceFolderURL, folderAudiobook: folderAudiobook)
+        } catch {
+            await reportImportFailure(error)
             return
         }
 
@@ -77,7 +77,7 @@ extension AudiobookManager {
             try await MainActor.run {
                 if let existing = entryAwaitingFolder(at: localFolderURL, duration: folderAudiobook.totalDuration) {
                     Log.library.debug("🔗 AudiobookManager: Folder fills the missing audio of an existing book")
-                    importBatch.append(existing)
+                    addToBatch(existing)
                     fetchAudiobooks()
                     return
                 }
@@ -106,12 +106,12 @@ extension AudiobookManager {
                     context.insert(chapter)
                 }
                 try context.save()
-                importBatch.append(audiobook)
+                addToBatch(audiobook, isNew: true)
                 fetchAudiobooks()
             }
         } catch {
             try? FileManager.default.removeItem(at: localFolderURL)
-            await reportImportFailure(error)
+            await reportImportFailure(ImportError.notSaved(error))
         }
     }
 }

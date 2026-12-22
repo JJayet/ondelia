@@ -11,13 +11,16 @@ extension AudiobookManager {
         // Extract metadata from the audio file
         guard let metadata = await MetadataExtractor.extractMetadata(from: audioFile), metadata.duration > 0 else {
             Log.library.error("❌ AudiobookManager: Failed to extract metadata from audio file")
-            await reportUnreadableAudio(audioFile)
+            await reportImportFailure(ImportError.noAudio(audioFile.deletingPathExtension().lastPathComponent))
             return
         }
         
         // Copy the single audio file to documents directory
-        guard let localURL = await copyFileToDocuments(from: audioFile) else {
-            // Early exit: mark progress handled by outer defer
+        let localURL: URL
+        do {
+            localURL = try await copyFileToDocuments(from: audioFile)
+        } catch {
+            await reportImportFailure(error)
             return
         }
         
@@ -52,12 +55,12 @@ extension AudiobookManager {
                     context.insert(chapter)
                 }
                 try context.save()
-                importBatch.append(audiobook)
+                addToBatch(audiobook, isNew: true)
                 fetchAudiobooks()
             }
         } catch {
             try? FileManager.default.removeItem(at: localURL)
-            await reportImportFailure(error)
+            await reportImportFailure(ImportError.notSaved(error))
         }
     }
     
@@ -109,7 +112,7 @@ extension AudiobookManager {
         // Extraction always returns something; a zero duration is what an unreadable file looks like.
         guard let metadata = await MetadataExtractor.extractMetadata(from: url), metadata.duration > 0 else {
             Log.library.error("❌ AudiobookManager: Failed to extract metadata from file")
-            await reportUnreadableAudio(url)
+            await reportImportFailure(ImportError.noAudio(url.deletingPathExtension().lastPathComponent))
             return
         }
         
@@ -119,10 +122,11 @@ extension AudiobookManager {
         Log.library.debug("   Duration: \(metadata.duration)s")
         
         // Copy file to documents directory
-        guard let localURL = await copyFileToDocuments(from: url) else {
-            await MainActor.run {
-                isImporting = false
-            }
+        let localURL: URL
+        do {
+            localURL = try await copyFileToDocuments(from: url)
+        } catch {
+            await reportImportFailure(error)
             return
         }
         
@@ -158,7 +162,7 @@ extension AudiobookManager {
                     context.insert(chapter)
                 }
                 try context.save()
-                importBatch.append(audiobook)
+                addToBatch(audiobook, isNew: true)
                 // The album tag names the book these chapter files belong to. It is the only
                 // place that name survives when a file provider stages each file separately.
                 if pendingMergeTitle == nil, let album = metadata.album, !album.isEmpty {
@@ -168,31 +172,7 @@ extension AudiobookManager {
             }
         } catch {
             try? FileManager.default.removeItem(at: localURL)
-            await reportImportFailure(error)
+            await reportImportFailure(ImportError.notSaved(error))
         }
-    }
-
-    /// Said out loud: a corrupt file otherwise imports as a zero-second book, or as nothing.
-    @MainActor
-    func reportUnreadableAudio(_ url: URL) {
-        importErrorMessage = String(
-            format: NSLocalizedString(
-                "\"%@\" contains no audio that can be imported.",
-                comment: "ZIP import failure: the archive has no usable audio, %@ is its name"
-            ),
-            url.deletingPathExtension().lastPathComponent
-        )
-    }
-
-    /// Called whenever persisting an import failed and its copied audio has been deleted.
-    @MainActor
-    func reportImportFailure(_ error: Error) {
-        // The book and its chapters are still pending in the shared context. Without this the
-        // next successful save would persist them, pointing at the audio just deleted.
-        swiftDataController.context.rollback()
-        importErrorMessage = String(
-            format: NSLocalizedString("The audiobook could not be saved: %@", comment: "Import persistence error"),
-            error.localizedDescription
-        )
     }
 }

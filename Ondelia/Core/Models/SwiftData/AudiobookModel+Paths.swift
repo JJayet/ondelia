@@ -22,6 +22,14 @@ extension AudiobookModel {
         return Self.libraryFolderURL.appendingPathComponent(fileURL)
     }
 
+    /// The item directly in the library folder that holds this audiobook's audio, on whichever
+    /// device has it. Nil for audio outside the library, or none.
+    var libraryItemName: String? {
+        guard let fileURL, !fileURL.isEmpty else { return nil }
+        let relative = fileURL.hasPrefix("/") ? Self.libraryRelativePath(for: fileURL) : fileURL
+        return relative?.split(separator: "/").first.map(String.init)
+    }
+
     /// What to store for a file just written into the library: relative when it is in the library,
     /// absolute otherwise.
     static func storedPath(for url: URL) -> String {

@@ -7,35 +7,31 @@ enum ZIPImporter {
     static let maximumExpandedSize: UInt64 = 20 * 1_024 * 1_024 * 1_024
     static let maximumCompressionRatio: UInt64 = 200
     
+    /// Unpacks an archive into a temporary folder and finds the audiobook in it. Throws an
+    /// `ImportError` that says what is wrong, leaving nothing behind.
+    ///
     /// Synchronous on purpose: the only caller already runs off the main actor, so wrapping
     /// this in a continuation only bought an extra thread hop.
-    static func importZIPFile(from zipURL: URL) -> (folder: URL, root: URL)? {
-        Log.library.debug("📦 ZIPImporter: Starting ZIP import from: \(zipURL.lastPathComponent)")
-        
+    static func importZIPFile(from zipURL: URL) throws(ImportError) -> (folder: URL, root: URL) {
+        let name = zipURL.deletingPathExtension().lastPathComponent
         // Create temporary extraction directory
         let tempDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("AudiobookExtraction")
             .appendingPathComponent(UUID().uuidString)
         
-        guard createDirectory(at: tempDirectory) else {
-            Log.library.error("❌ ZIPImporter: Failed to create temporary directory")
-            return nil
-        }
-        
-        // Extract ZIP file
         do {
             try extractZIP(from: zipURL, to: tempDirectory)
         } catch {
-            Log.library.error("❌ ZIPImporter: Failed to extract ZIP file: \(error.localizedDescription)")
+            Log.library.error("❌ ZIPImporter: Failed to extract ZIP file: \(error)")
             cleanupDirectory(at: tempDirectory)
-            return nil
+            throw importError(for: error, name: name)
         }
         
         // Validate audiobook content
         guard let audiobookFolder = validateAudiobookContent(in: tempDirectory) else {
             Log.library.error("❌ ZIPImporter: No valid audiobook content found")
             cleanupDirectory(at: tempDirectory)
-            return nil
+            throw .noAudio(name)
         }
         
         Log.library.debug("✅ ZIPImporter: Successfully validated audiobook content")
@@ -45,14 +41,12 @@ enum ZIPImporter {
         return (folder: audiobookFolder, root: tempDirectory)
     }
     
-    private static func createDirectory(at url: URL) -> Bool {
-        do {
-            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-            Log.library.debug("📁 ZIPImporter: Created temporary directory: \(url.path)")
-            return true
-        } catch {
-            Log.library.error("❌ ZIPImporter: Failed to create directory: \(error)")
-            return false
+    private static func importError(for error: any Error, name: String) -> ImportError {
+        switch error {
+        case let error as ImportError: error
+        case let error as ZIPImportError: .refusedArchive(name, reason: error.localizedDescription)
+        case is Archive.ArchiveError: .refusedArchive(name, reason: ZIPImportError.damaged.localizedDescription)
+        default: .notCopied(name, error)
         }
     }
     
@@ -68,12 +62,13 @@ enum ZIPImporter {
 
         Log.library.debug("📊 ZIPImporter: Starting ZIP extraction...")
 
-        var extractedCount = 0
+        // Every entry is looked at before any is written: an archive with a bad one in its middle,
+        // or too large for the device, is refused at once.
+        var entryCount = 0
         var expandedSize: UInt64 = 0
-
-        // Extract all entries
         for entry in archive {
-            guard extractedCount < maximumEntryCount else {
+            entryCount += 1
+            guard entryCount <= maximumEntryCount else {
                 throw ZIPImportError.tooManyEntries
             }
             guard entry.type != .symlink else {
@@ -96,11 +91,17 @@ enum ZIPImporter {
                 }
             }
 
+            expandedSize = newExpandedSize
+        }
+        // The only copy the import makes: from here the library clones the files.
+        try FreeSpace.check(for: Int64(clamping: expandedSize))
+
+        var extractedCount = 0
+        for entry in archive {
             let entryDestinationURL = try SafeImportPath.resolvedURL(
                 for: entry.path,
                 inside: destinationURL
             )
-            expandedSize = newExpandedSize
 
             // Ensure the directory structure exists
             let entryDirectory = entryDestinationURL.deletingLastPathComponent()
@@ -228,19 +229,22 @@ private enum ZIPImportError: LocalizedError {
     case archiveTooLarge
     case suspiciousCompression(String)
     case symbolicLink(String)
+    case damaged
 
     var errorDescription: String? {
         switch self {
         case .tooManyEntries:
-            return "The archive contains too many entries."
+            NSLocalizedString("It contains too many files.", comment: "Why a ZIP was refused")
         case .entryTooLarge(let path):
-            return "The archive entry is too large: \(path)"
+            String(format: NSLocalizedString("A file in it is too large: %@", comment: "Why a ZIP was refused"), path)
         case .archiveTooLarge:
-            return "The expanded archive is too large."
+            NSLocalizedString("It is too large once unpacked.", comment: "Why a ZIP was refused")
         case .suspiciousCompression(let path):
-            return "The archive has a suspicious compression ratio: \(path)"
+            String(format: NSLocalizedString("A file in it looks unsafe: %@", comment: "Why a ZIP was refused"), path)
         case .symbolicLink(let path):
-            return "Symbolic links are not allowed in audiobook archives: \(path)"
+            String(format: NSLocalizedString("A file in it looks unsafe: %@", comment: "Why a ZIP was refused"), path)
+        case .damaged:
+            NSLocalizedString("It is damaged, or not a ZIP file.", comment: "Why a ZIP was refused")
         }
     }
 }

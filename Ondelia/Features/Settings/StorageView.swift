@@ -35,7 +35,7 @@ struct StorageView: View {
                                 Button(NSLocalizedString("Delete other files", comment: "Remove library files no book uses"), role: .destructive) {
                                     confirmingOrphanDelete = true
                                 }
-                                .disabled(manager.isImporting)
+                                .disabled(manager.isImportRunning)
                             }
                         }
                     }
@@ -88,10 +88,7 @@ struct StorageView: View {
             ) {
                 Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
                 Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
-                    for url in report?.orphans ?? [] {
-                        try? FileManager.default.removeItem(at: url)
-                    }
-                    Task { await refresh() }
+                    deleteOrphans()
                 }
             } message: {
                 Text(String(
@@ -152,6 +149,21 @@ struct StorageView: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
+    }
+
+    /// Only what was counted in the confirmation and still belongs to no book: an import may have
+    /// put a file there, or iCloud brought the book of one, since the list was made. A running
+    /// import's file has no book until the end.
+    private func deleteOrphans() {
+        guard let listed = report?.orphans, !manager.isImportRunning else { return }
+        let current = Set(StorageUsage.orphans(
+            in: AudiobookModel.libraryFolderURL,
+            referenced: manager.audiobooks.compactMap(\.resolvedFileURL)
+        ).map(\.lastPathComponent))
+        for url in listed where current.contains(url.lastPathComponent) {
+            try? FileManager.default.removeItem(at: url)
+        }
+        Task { await refresh() }
     }
 
     private func refresh() async {
