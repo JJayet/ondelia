@@ -179,20 +179,11 @@ struct TranscriptionView: View {
                 }
             }
         }
-        .sheet(isPresented: $showingLanguagePicker, onDismiss: {
-            TranscriptionRequest.markLanguageAsked(for: audiobook.id)
-            // Picking a language re-keyed the request already; keeping the default did not,
-            // so kick the load that waited on the answer.
-            loadKey.generation += 1
-        }) {
-            TranscriptionLanguagePicker(audioURL: request?.url, selection: languageOverride)
-        }
-        // First transcript of a book: ask which language it is in, with the guess from the file
-        // preselected, rather than recognising an English book as French for a whole chapter.
-        // Once the file is known, so the picker can name the guess.
-        .onChange(of: request?.url, initial: true) { _, url in
-            guard url?.isFileURL == true, !TranscriptionRequest.languageAsked(for: audiobook.id) else { return }
-            showingLanguagePicker = true
+        .sheet(isPresented: $showingLanguagePicker) {
+            TranscriptionLanguagePicker(
+                detected: TranscriptionRequest.detectedLanguage(for: audiobook.id),
+                selection: languageOverride
+            )
         }
         .alert(NSLocalizedString("Transcription Error", comment: "Transcription error alert title"), isPresented: $showingError) {
             Button(NSLocalizedString("OK", comment: "OK button")) { withHapticFeedback {} }
@@ -274,10 +265,6 @@ struct TranscriptionView: View {
         failed = false
         streamed = false
         guard let request = key.request else { return }
-        // Not before the language question is answered: a chapter recognised in the wrong
-        // language is a chapter recognised twice. The picker's dismissal restarts this load.
-        // A streamed window goes on, to find a cached transcript or say why there is none.
-        guard TranscriptionRequest.languageAsked(for: audiobook.id) || !request.url.isFileURL else { return }
 
         do {
             let result = try await transcriptionManager.transcribe(request, bypassCache: key.bypassCache)

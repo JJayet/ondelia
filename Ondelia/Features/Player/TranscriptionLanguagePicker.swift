@@ -1,19 +1,17 @@
 import Speech
 import SwiftUI
 
-/// The language a book is recognised in. The default is what the file declares, else the
-/// device language; it is named for what it is, not "auto-detect", because nothing listens to
-/// the audio to find out.
+/// The language a book is recognised in. The default is the one heard in the audio; a choice
+/// here is for when that is wrong.
 struct TranscriptionLanguagePicker: View {
-    /// Resolve the default for this file, independently of the selected override.
-    let audioURL: URL?
+    /// The language heard in the audio, as a locale identifier. Nil until a first transcript.
+    let detected: String?
     /// A locale identifier, or nil for the default.
     @Binding var selection: String?
 
     @Environment(\.dismiss) private var dismiss
     @State private var locales: [Locale] = []
     @State private var search = ""
-    @State private var defaultLocale: Locale?
 
     private var filtered: [Locale] {
         guard !search.isEmpty else { return locales }
@@ -26,8 +24,8 @@ struct TranscriptionLanguagePicker: View {
                 Section {
                     Button { pick(nil) } label: {
                         row(
-                            NSLocalizedString("From file or device", comment: "Transcription language: default option"),
-                            detail: defaultLocale.map(Self.name(of:)),
+                            NSLocalizedString("Detect automatically", comment: "Transcription language: default option"),
+                            detail: detected.map { Self.name(of: Locale(identifier: $0)) },
                             checked: selection == nil
                         )
                     }
@@ -51,13 +49,6 @@ struct TranscriptionLanguagePicker: View {
             .task {
                 locales = await SpeechTranscriber.supportedLocales
                     .sorted { Self.name(of: $0).localizedStandardCompare(Self.name(of: $1)) == .orderedAscending }
-            }
-            .task(id: audioURL) {
-                defaultLocale = nil
-                guard let audioURL else { return }
-                let locale = await SpeechTranscriptionManager.defaultLocale(for: audioURL)
-                guard !Task.isCancelled else { return }
-                defaultLocale = locale
             }
         }
     }

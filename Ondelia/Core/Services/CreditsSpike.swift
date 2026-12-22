@@ -54,7 +54,9 @@ final class CreditsSpike {
         let duration = last.end
         let windows = CreditsCandidates.windows(chapters: chapters, duration: duration, cap: CreditsDetector.cap)
         let language = TranscriptionRequest.storedLanguage(for: audiobook.id)
-        let resolved = await SpeechTranscriptionManager.resolvedLocale(for: first.url, preferred: language)
+        let resolved = await SpeechTranscriptionManager.resolvedLocale(
+            for: tracks[tracks.count / 2].url, audiobookID: audiobook.id, preferred: language, downloads: false
+        )
         guard let locale = resolved else {
             note("No recognition language for this audiobook.")
             return

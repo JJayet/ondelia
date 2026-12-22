@@ -1924,6 +1924,17 @@
         }
       }
     },
+    "Credits detection done" : {
+      "comment" : "Icon on a book that was scanned for its opening and closing credits",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détection des génériques effectuée"
+          }
+        }
+      }
+    },
     "Dark" : {
       "comment" : "Dark appearance theme",
       "localizations" : {
@@ -2085,6 +2096,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer les transcriptions"
+          }
+        }
+      }
+    },
+    "Detect automatically" : {
+      "comment" : "Transcription language: default option",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détecter automatiquement"
           }
         }
       }
@@ -2434,17 +2456,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Depuis n'importe quelle app"
-          }
-        }
-      }
-    },
-    "From file or device" : {
-      "comment" : "Transcription language: default option",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selon le fichier ou l’appareil"
           }
         }
       }

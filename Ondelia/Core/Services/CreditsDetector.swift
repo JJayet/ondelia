@@ -138,8 +138,11 @@ final class CreditsDetector {
     private func run(_ job: Job) async {
         guard job.asked || Self.deviceIsWilling else { return }
         let tracks = await AudiobookPlayer.makeTracks(at: job.url, fallbackDuration: job.duration)
-        guard let first = tracks.first, let last = tracks.last else { return }
-        let resolved = await SpeechTranscriptionManager.resolvedLocale(for: first.url, preferred: job.language)
+        guard let last = tracks.last else { return }
+        // A file from the middle: the first is often nothing but the publisher's announcement.
+        let resolved = await SpeechTranscriptionManager.resolvedLocale(
+            for: tracks[tracks.count / 2].url, audiobookID: job.audiobookID, preferred: job.language, downloads: false
+        )
         guard let locale = resolved else { return }
 
         let duration = last.end

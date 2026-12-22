@@ -19,7 +19,7 @@ struct TranscriptionRequest: Hashable, Sendable {
     /// The embedded chapter's title when the window is one, else nil.
     let title: String?
     /// The reader's chosen recognition language for this book, as a locale identifier. Nil
-    /// means the language the file declares, else the device's.
+    /// means the one heard in the audio; see `SpokenLanguage`.
     var language: String?
 
     var bookRange: Range<TimeInterval> { (trackStart + start)..<(trackStart + end) }
@@ -81,14 +81,14 @@ struct TranscriptionRequest: Hashable, Sendable {
         UserDefaults.standard.string(forKey: "transcription.language.\(audiobookID.uuidString)")
     }
 
-    /// Whether the language question was put to the user for this book. Its own flag, so
-    /// keeping the default leaves the stored language nil and the cache keys unchanged.
-    static func languageAsked(for audiobookID: UUID) -> Bool {
-        UserDefaults.standard.bool(forKey: "transcription.languageAsked.\(audiobookID.uuidString)")
+    /// The language `SpokenLanguage` heard the book in. Apart from the listener's choice, which
+    /// wins over it and which clearing goes back to it.
+    static func detectedLanguage(for audiobookID: UUID) -> String? {
+        UserDefaults.standard.string(forKey: "transcription.detectedLanguage.\(audiobookID.uuidString)")
     }
 
-    static func markLanguageAsked(for audiobookID: UUID) {
-        UserDefaults.standard.set(true, forKey: "transcription.languageAsked.\(audiobookID.uuidString)")
+    static func storeDetectedLanguage(_ language: String, for audiobookID: UUID) {
+        UserDefaults.standard.set(language, forKey: "transcription.detectedLanguage.\(audiobookID.uuidString)")
     }
 
     static func storeLanguage(_ language: String?, for audiobookID: UUID) {
