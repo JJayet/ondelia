@@ -101,6 +101,8 @@ jobs:
 
   watch-and-release:
     name: Watch tests and Release build
+    # One after the other: asked for together, GitHub found a machine for only one of the two.
+    needs: build-and-test
     runs-on: xcode-27
     timeout-minutes: 45
     env:
