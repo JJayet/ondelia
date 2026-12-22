@@ -98,3 +98,76 @@ jobs:
             test-output.txt
           if-no-files-found: ignore
           retention-days: 14
+
+  watch-and-release:
+    name: Watch tests and Release build
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Cache build dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            DerivedData/SourcePackages
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-spm-${{ hashFiles('Ondelia.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: ${{ runner.os }}-spm-
+
+      # Any watch simulator will do: which ones are there changes with every Xcode image.
+      - name: Pick a watch simulator
+        run: |
+          id=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("watchOS")) | .value[]][-1].udid // empty')
+          test -n "$id" || { xcrun simctl list; exit 1; }
+          echo "WATCH_ID=$id" >> "$GITHUB_ENV"
+
+      - name: Run watch tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Ondelia.xcodeproj \
+            -scheme 'OndeliaWatch Watch App' \
+            -destination "platform=watchOS Simulator,id=$WATCH_ID" \
+            -derivedDataPath DerivedData \
+            -clonedSourcePackagesDirPath DerivedData/SourcePackages \
+            -collect-test-diagnostics never \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            | tee watch-output.txt
+
+      # What ships is built with optimisation and without DEBUG code: errors of its own.
+      - name: Build Release
+        if: always()
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Ondelia.xcodeproj \
+            -scheme Ondelia \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            -clonedSourcePackagesDirPath DerivedData/SourcePackages \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            | tee release-output.txt
+
+      - name: Archive diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: watch-and-release-${{ github.run_number }}
+          path: |
+            watch-output.txt
+            release-output.txt
+          if-no-files-found: ignore
+          retention-days: 14
