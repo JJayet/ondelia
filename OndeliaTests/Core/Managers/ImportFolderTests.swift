@@ -14,13 +14,13 @@ struct ImportFolderTests {
 
         let manager = AudiobookManager(swiftDataController: .inMemory())
         await manager.importAudiobook(from: source, refetchesLibrary: false)
-        let book = try #require(manager.importBatch.first)
+        let book = try #require(manager.importRun.books.first)
         defer { if let url = book.resolvedFileURL { try? FileManager.default.removeItem(at: url) } }
 
         #expect(manager.audiobooks.map(\.id) == [book.id])
         // The same file again is recognised as the book just imported, not copied a second time.
         await manager.importAudiobook(from: source, refetchesLibrary: false)
-        #expect(manager.importBatch.map(\.id) == [book.id, book.id])
+        #expect(manager.importRun.books.map(\.id) == [book.id, book.id])
         #expect(manager.audiobooks.count == 1)
     }
 
@@ -37,12 +37,12 @@ struct ImportFolderTests {
         let manager = AudiobookManager(swiftDataController: .inMemory())
         await manager.importAudiobookFolder(from: folder)
         defer {
-            for url in manager.importBatch.compactMap(\.resolvedFileURL) {
+            for url in manager.importRun.books.compactMap(\.resolvedFileURL) {
                 try? FileManager.default.removeItem(at: url)
             }
         }
 
-        #expect(manager.importBatch.count == 2)
-        #expect(Set(manager.audiobooks.map(\.id)) == Set(manager.importBatch.map(\.id)))
+        #expect(manager.importRun.books.count == 2)
+        #expect(Set(manager.audiobooks.map(\.id)) == Set(manager.importRun.books.map(\.id)))
     }
 }

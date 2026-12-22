@@ -92,7 +92,7 @@ struct FolderImportStyleTests {
 
         await manager.importAudiobookFolder(from: folder)
 
-        let book = try #require(manager.importBatch.first)
+        let book = try #require(manager.importRun.books.first)
         defer { if let url = book.resolvedFileURL { try? FileManager.default.removeItem(at: url) } }
         // The folder path import stored the folder and titled the book after it.
         #expect(book.fileURL?.hasSuffix(".m4a") == true)
@@ -108,7 +108,7 @@ struct FolderImportStyleTests {
 
         await manager.importAudiobook(from: folder.appendingPathComponent("broken.mp3"))
 
-        #expect(manager.importBatch.isEmpty)
+        #expect(manager.importRun.books.isEmpty)
         #expect(manager.importErrorMessage != nil)
     }
 

@@ -4,11 +4,9 @@ import UIKit
 
 // MARK: - What one import run produced
 //
-// A run collects the books it created so the cover question and the merge offer are asked
-// once for the batch rather than once per file.
+// A run collects the books it created so the merge offer is made once for all of them rather
+// than once per file.
 extension AudiobookManager {
-    // MARK: - Import Batch
-
     /// Whether a pick is several audio files, which on its own is reason to ask whether they
     /// are one book split into chapters.
     ///
@@ -47,66 +45,35 @@ extension AudiobookManager {
             || CUEParser.singleFileCUE(in: folderURL) != nil
     }
 
-    /// Closes out an import: the books are already saved, so this only decides which single
-    /// follow-up question, if any, is worth asking.
-    @MainActor
-    func finishImportBatch(offerMerge: Bool = true) {
-        isImporting = false
-        currentImportFileName = nil
-        importQueueCompleted = importQueueTotal
-
-        let count = importBatch.count
+    /// Merges the audiobooks of the run into one, if they are one and the listener agrees.
+    /// Returns the audiobooks the import ends with: the merged one, or all of them.
+    func mergeIfWanted(offers: Bool, mergesWithoutAsking: Bool) async -> [AudiobookModel] {
         // Last resort when neither a shared folder nor an album tag gave a name: the first book's
         // own title. A poor guess is still better than dropping the offer, and it can be renamed.
-        let suggestedTitle = pendingMergeTitle ?? importBatch.first?.title
-        pendingMergeTitle = nil
+        let title = importRun.mergeTitle ?? importRun.books.first?.title
+        let count = importRun.books.count
+        Log.library.debug("📚 AudiobookManager: Import finished — \(count) book(s), merge title \(title ?? "none"), offer \(offers)")
+        guard offers, count > 1, let title else { return importRun.books }
 
-        Log.library.debug("📚 AudiobookManager: Import finished — \(count) book(s), merge title \(suggestedTitle ?? "none"), offer \(offerMerge)")
-        guard offerMerge, count > 1, let suggestedTitle else {
-            let imported = importBatch
-            importBatch.removeAll()
-            finishImportRun(matching: imported)
-            return
+        if !mergesWithoutAsking {
+            guard await isMergeWanted(title: title, count: count) else { return importRun.books }
         }
-        // The batch stays on the manager rather than being captured: SwiftData models are not
-        // Sendable, so it must never cross into the answering task.
-        let prompt = MergePrompt(suggestedTitle: suggestedTitle, bookCount: count) { [weak self] merge in
-            // Clearing the prompt first keeps a second answer (button plus dismissal) from acting twice.
-            guard let self, self.mergePrompt != nil else { return }
-            self.mergePrompt = nil
-            guard merge else {
-                let imported = self.importBatch
-                self.importBatch.removeAll()
-                self.finishImportRun(matching: imported)
-                return
-            }
-            Task { @MainActor in
-                let batch = self.importBatch
-                self.importBatch.removeAll()
-                let merged = await self.mergeAudiobooks(batch, title: suggestedTitle, inGivenOrder: true)
-                // Match the one book that came out of the merge, not the parts that went in.
-                self.finishImportRun(matching: merged.map { [$0] } ?? batch)
-            }
+        guard let merged = await mergeAudiobooks(importRun.books, title: title, inGivenOrder: true) else {
+            return importRun.books
         }
-        mergePrompt = prompt
-        // Answered at once, in this same turn, so the offer is never drawn.
-        if mergesWithoutAsking { prompt.respond(true) }
+        return [merged]
     }
 
-    /// Releases the import gate. Held past the end of the copying on purpose: the batch is still
-    /// needed while the merge offer is on screen, so the next import waits for the answer.
-    @MainActor
-    func finishImportRun(matching imported: [AudiobookModel] = []) {
-        isImportRunning = false
-        onImported?(imported)
-        onImported = nil
-        // The handler can delete a book it merged into another (a streamed AudiobookShelf book
-        // taking over its download); a deleted model must not reach the matcher.
-        let remaining = imported.filter { !$0.isDeleted && $0.modelContext != nil }
-        // No-op unless Hardcover auto-match is switched on and a token is saved.
-        Task { await HardcoverService.shared.autoMatch(remaining) }
-        processPendingImports()
+    /// Puts the offer on screen and waits for the answer.
+    private func isMergeWanted(title: String, count: Int) async -> Bool {
+        await withCheckedContinuation { continuation in
+            mergePrompt = MergePrompt(suggestedTitle: title, bookCount: count) { [weak self] merge in
+                // Clearing the prompt first keeps a second answer (button plus dismissal) from
+                // counting twice.
+                guard let self, self.mergePrompt != nil else { return }
+                self.mergePrompt = nil
+                continuation.resume(returning: merge)
+            }
+        }
     }
-
-    /// Imports every file as its own audiobook, sharing the folder cover and asking for one only at the end.
 }

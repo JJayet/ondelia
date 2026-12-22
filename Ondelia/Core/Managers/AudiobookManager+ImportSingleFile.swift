@@ -33,7 +33,6 @@ extension AudiobookManager {
         fallbackCover: UIImage? = nil,
         refetchesLibrary: Bool = true
     ) async {
-        await MainActor.run { isImporting = true }
         let hasAccess = url.startAccessingSecurityScopedResource()
         defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
 
@@ -105,8 +104,8 @@ extension AudiobookManager {
             reportImportFailure(ImportError.notSaved(error))
             return
         }
-        addToBatch(audiobook, isNew: true)
-        if pendingMergeTitle == nil, let mergeTitle, !mergeTitle.isEmpty { pendingMergeTitle = mergeTitle }
+        addToRun(audiobook, isNew: true)
+        if importRun.mergeTitle == nil, let mergeTitle, !mergeTitle.isEmpty { importRun.mergeTitle = mergeTitle }
         if refetchesLibrary {
             fetchAudiobooks()
         } else {

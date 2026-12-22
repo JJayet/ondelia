@@ -86,7 +86,7 @@ extension AudiobookManager {
         switch match {
         case .alreadyImported(let book):
             Log.library.debug("↩️ AudiobookManager: \(url.lastPathComponent) is already in the library, skipping")
-            addToBatch(book)
+            addToRun(book)
             return true
         case .restores(let book):
             // The library copy is gone, so size cannot be compared and the name is the only
@@ -97,7 +97,7 @@ extension AudiobookManager {
                   await duration(of: url, matches: book.duration),
                   await restore(url, to: destination)
             else { return false }
-            addToBatch(book)
+            addToRun(book)
             fetchAudiobooks()
             return true
         }

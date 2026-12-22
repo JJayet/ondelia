@@ -8,29 +8,23 @@ extension AudiobookManager {
         Log.library.debug("📚 AudiobookManager: Importing \(audioFiles.count) files as separate audiobooks")
         let folderCover = await FolderImporter.findCoverImage(in: folderURL)
 
-        await MainActor.run {
-            // The folder counted as a single queue entry; it is really one entry per file.
-            importQueueTotal += audioFiles.count - 1
-            pendingMergeTitle = folderURL.lastPathComponent
-        }
+        await MainActor.run { importRun.mergeTitle = folderURL.lastPathComponent }
+        // The folder counted as a single file; it is really one entry per file.
+        await updateProgress { $0.total += audioFiles.count - 1 }
 
         for (index, audioFile) in audioFiles.enumerated() {
-            await MainActor.run { currentImportFileName = audioFile.lastPathComponent }
+            await updateProgress { $0.fileName = audioFile.lastPathComponent }
             // One refetch for the whole folder: each one reindexes Spotlight and pushes to the watch.
             await importAudiobook(from: audioFile, fallbackCover: folderCover, refetchesLibrary: false)
             // The caller credits the folder itself as one completed entry, so the last file is left to it.
             if index < audioFiles.count - 1 {
-                await MainActor.run { importQueueCompleted += 1 }
+                await updateProgress { $0.completed += 1 }
             }
         }
         await MainActor.run { fetchAudiobooks() }
     }
 
     nonisolated func importAudiobookFolder(from folderURL: URL) async {
-        await MainActor.run {
-            isImporting = true
-        }
-
         Log.library.debug("📁 AudiobookManager: Starting folder import from: \(folderURL.lastPathComponent)")
 
         // A folder of loose audio files is ambiguous: it can be one book split into chapters,
@@ -77,7 +71,7 @@ extension AudiobookManager {
             try await MainActor.run {
                 if let existing = entryAwaitingFolder(at: localFolderURL, duration: folderAudiobook.totalDuration) {
                     Log.library.debug("🔗 AudiobookManager: Folder fills the missing audio of an existing book")
-                    addToBatch(existing)
+                    addToRun(existing)
                     fetchAudiobooks()
                     return
                 }
@@ -106,7 +100,7 @@ extension AudiobookManager {
                     context.insert(chapter)
                 }
                 try context.save()
-                addToBatch(audiobook, isNew: true)
+                addToRun(audiobook, isNew: true)
                 fetchAudiobooks()
             }
         } catch {

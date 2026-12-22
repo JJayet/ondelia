@@ -2,17 +2,6 @@ import Foundation
 import SwiftData
 import UIKit
 
-/// Offers to merge the audiobooks a single import produced into one book with chapters.
-/// Raised *after* everything is imported, so ignoring it costs nothing: the books are already
-/// in the library and `mergeAudiobooks` stays available from the library itself.
-struct MergePrompt: Identifiable {
-    let id = UUID()
-    let suggestedTitle: String
-    let bookCount: Int
-    /// `true` merges the batch into one audiobook, `false` leaves the books separate.
-    let respond: @MainActor (Bool) -> Void
-}
-
 @MainActor
 @Observable
 final class AudiobookManager {
@@ -28,38 +17,20 @@ final class AudiobookManager {
     /// ask for every row they draw, and `hasFile` goes to the disk.
     var onDevice: Set<UUID> = []
     var collectionPrompt: CollectionPrompt?
-    var isImporting = false
-    var importQueueTotal: Int = 0
-    var importQueueCompleted: Int = 0
-    var currentImportFileName: String? = nil
-    /// Bytes copied over bytes to copy for the file being imported; nil outside the copy, which
-    /// is the only step long enough to measure.
-    var importProgress: Double? = nil
+    /// Nil when nothing is being imported or merged.
+    var importProgress: ImportProgress?
+    var isImporting: Bool { importProgress != nil }
     var isLoadingLibrary = false
     var importErrorMessage: String?
     var mergePrompt: MergePrompt?
-    
-    var pendingImports: [(
-        urls: [URL], mergesWithoutAsking: Bool, completion: ImportCompletion?, onImported: ImportedHandler?
-    )] = []
-    /// Told which books the running import produced, once its merge offer has been answered.
-    var onImported: ImportedHandler?
-    /// The running import is known to be one book, so its parts merge without the offer.
-    var mergesWithoutAsking = false
+
+    /// Where imports queue up. They run one at a time: see `+Import`.
+    private let importRequests: AsyncStream<ImportRequest>.Continuation
     /// True from the moment an import starts until its merge offer has been answered.
-    /// Imports run one at a time; see `handleImportRequest`.
     var isImportRunning = false
-    var isDrainingImports = false
+    var importRun = ImportRun()
     /// Inbox files already handed to an import, so a second scan does not import them again.
     var inboxHandedOff: Set<String> = []
-    /// Every audiobook the running import produced, so the merge offer knows what it would merge.
-    var importBatch: [AudiobookModel] = []
-    /// Those of `importBatch` the library did not have before.
-    var newInBatch: Set<UUID> = []
-    /// What went wrong with the input being imported.
-    var importFailures: [ImportError] = []
-    /// Name to suggest for that merge, set when the batch clearly came from one folder.
-    var pendingMergeTitle: String?
     /// The titles and authors last given to Spotlight and Siri.
     @ObservationIgnored var publishedSignature: Int?
     /// See `+RemoteChanges`.
@@ -68,7 +39,32 @@ final class AudiobookManager {
 
     init(swiftDataController: SwiftDataController = .shared) {
         self.swiftDataController = swiftDataController
+        let (requests, continuation) = AsyncStream.makeStream(of: ImportRequest.self)
+        importRequests = continuation
         observeRemoteChanges()
+        Task(priority: .userInitiated) { [weak self] in
+            for await request in requests { await self?.run(request) }
+        }
+    }
+
+    deinit { importRequests.finish() }
+
+    /// Queues an import. It runs once the library is ready and the imports before it are done.
+    ///
+    /// One at a time is not a nicety: `importRun`, `importProgress` and the merge offer all
+    /// describe *the* running import, and a second one starting under it lost its merge offer.
+    ///
+    /// `onImported` receives the books the import ended with — after a merge, the merged one —
+    /// including books it skipped because the library already held them.
+    func handleImportRequest(
+        urls: [URL],
+        mergesWithoutAsking: Bool = false,
+        completion: ImportRequest.Completion? = nil,
+        onImported: ImportRequest.ImportedHandler? = nil
+    ) {
+        importRequests.yield(ImportRequest(
+            urls: urls, mergesWithoutAsking: mergesWithoutAsking, completion: completion, onImported: onImported
+        ))
     }
 
     @MainActor

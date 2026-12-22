@@ -161,15 +161,15 @@ extension AudiobookManager {
                 // Every 4 MB: enough steps for a smooth bar, few enough not to flood the main actor.
                 if total > 0, chunks % 8 == 0 {
                     let fraction = Double(copied) / Double(total)
-                    Task { @MainActor in self.importProgress = fraction }
+                    Task { await self.updateProgress { $0.copied = fraction } }
                 }
             }
-            Task { @MainActor in self.importProgress = nil }
+            Task { await self.updateProgress { $0.copied = nil } }
             try writeHandle?.synchronize()
             try readHandle.close()
             try writeHandle?.close()
         } catch {
-            Task { @MainActor in self.importProgress = nil }
+            Task { await self.updateProgress { $0.copied = nil } }
             try? readHandle.close()
             try? writeHandle?.close()
             try? fm.removeItem(at: to)

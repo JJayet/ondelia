@@ -20,8 +20,7 @@ extension AudiobookManager {
                     PreviewContent.audiobookLong()
                 ]
             }
-            // Defer real fetch until the container finishes loading,
-            // then process any pending imports as part of that fetch.
+            // Defer real fetch until the container finishes loading.
             isLoadingLibrary = false
             Task { @MainActor in
                 await self.swiftDataController.whenLoaded()
@@ -41,7 +40,6 @@ extension AudiobookManager {
         reconcileSeriesCollections()
         reconcileServerSeriesCollections()
         publishLibrary()
-        processPendingImports()
     }
 
     /// Reads the library again after a change made here that adds nothing to it: a new title, a

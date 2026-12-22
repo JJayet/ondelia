@@ -61,10 +61,8 @@ extension AudiobookManager {
         let author = sources.compactMap(\.author).first { $0 != AudiobookModel.legacyUnknownAuthor }
         let narrator = sources.compactMap(\.narrator).first
 
-        isImporting = true
-        importQueueTotal = parts.count
-        importQueueCompleted = 0
-        currentImportFileName = title
+        importProgress = ImportProgress(fileName: title, total: parts.count)
+        defer { importProgress = nil }
 
         let folderName = Self.folderName(for: title)
         // A length that is not known yet matches no entry, and takes a name of its own.
@@ -118,8 +116,6 @@ extension AudiobookManager {
 
     @MainActor
     private func failMerge(_ error: any Error) {
-        isImporting = false
-        currentImportFileName = nil
         importErrorMessage = String(
             format: NSLocalizedString("The audiobooks could not be merged: %@", comment: "Merge failure"),
             error.localizedDescription
@@ -194,9 +190,6 @@ extension AudiobookManager {
             swiftDataController.context.rollback()
         }
 
-        isImporting = false
-        currentImportFileName = nil
-        importQueueCompleted = importQueueTotal
         fetchAudiobooks()
     }
 
@@ -225,7 +218,7 @@ extension AudiobookManager {
                 )
                 chapters.append(chapter)
                 cumulative += chapter.duration
-                await MainActor.run { self.importQueueCompleted = index + 1 }
+                await updateProgress { $0.completed = index + 1 }
             }
 
             let manifest = FolderAudiobook(

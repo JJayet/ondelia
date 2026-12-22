@@ -22,9 +22,10 @@ Sections 1, 2, 3 and 4 are done except for the items listed under **Deliberately
       the original audit. The widget target already has it. Turning it on for the app means
       auditing every static service for `nonisolated`, and import work silently hopping to the
       main actor is the failure mode if that audit is wrong.
-- [ ] **Import state machine → actor with an `AsyncStream` queue.** Seven flags still describe
-      one running import. It works today; the original audit said refactor when next touched,
-      and this pass did not need to touch it.
+- [X] **Import queue as an `AsyncStream`.** One import runs from start to finish in
+      `AudiobookManager.run(_:)`, merge offer included, with its state in `ImportRun`. Not an
+      actor of its own: reading and copying files is off the main actor already, and the rest
+      works on SwiftData models, which have to stay on it.
 - [X] **CarPlay.** Scene, templates and entitlement are in (`Core/Services/CarPlay`). Dashboard
       interaction still untested on a real head unit.
 

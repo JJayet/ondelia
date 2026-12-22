@@ -84,7 +84,7 @@ struct RelinkTests {
         defer { try? FileManager.default.removeItem(at: destination) }
 
         #expect(await manager.resolveExistingEntry(for: source))
-        #expect(manager.importBatch.count == 1)
+        #expect(manager.importRun.books.count == 1)
     }
 
     @Test("A different file that happens to share a name is imported normally")

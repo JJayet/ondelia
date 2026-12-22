@@ -33,7 +33,7 @@ struct LibraryFilesTests {
 
         await manager.importAudiobook(from: source)
 
-        let imported = try #require(manager.importBatch.first)
+        let imported = try #require(manager.importRun.books.first)
         let file = try #require(imported.resolvedFileURL)
         defer { try? FileManager.default.removeItem(at: file) }
         #expect(imported.fileURL == "\(stem)_1.wav")

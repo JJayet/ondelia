@@ -18,10 +18,7 @@ private struct LibraryImportingPreview: View {
     init() {
         let manager = AudiobookManager()
         self.manager = manager
-        manager.isImporting = true
-        manager.importQueueTotal = 3
-        manager.importQueueCompleted = 1
-        manager.currentImportFileName = "Sample.m4b"
+        manager.importProgress = ImportProgress(fileName: "Sample.m4b", completed: 1, total: 3)
     }
     var body: some View {
         LibraryView(audiobookManager: manager)
