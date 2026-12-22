@@ -166,9 +166,10 @@ extension GlobalAudioManager {
         performSeek(to: time)
     }
 
-    func performSeek(to time: TimeInterval) {
+    /// `silently` when nothing should be heard until playback is there: see `AudiobookPlayer.jump`.
+    func performSeek(to time: TimeInterval, silently: Bool = false) {
         guard let player else { return }
-        player.seek(to: time)
+        if silently { player.jump(to: time) } else { player.seek(to: time) }
         // A deliberate jump is worth writing straight away rather than waiting for the save timer.
         persistProgress(seek: true)
         playbackStateDidChange()

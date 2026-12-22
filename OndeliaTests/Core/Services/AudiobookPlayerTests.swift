@@ -178,6 +178,33 @@ struct AudiobookPlayerTests {
         #expect(player.currentTime == before)
     }
 
+    @Test("A jump is silent until it lands, and leaves the player audible")
+    func jumpIsSilentUntilItLands() async throws {
+        let player = AudiobookPlayer()
+        #expect(await player.load(try singleFileBook()))
+        #expect(await waitUntil { player.player.currentItem?.status == .readyToPlay })
+
+        player.jump(to: 1.5)
+        #expect(player.player.isMuted)
+        #expect(player.currentTime == 1.5)
+        #expect(await waitUntil { !player.player.isMuted })
+        #expect(abs(player.livePosition - 1.5) < 0.1)
+    }
+
+    @Test("Playing on right after a jump into another file is audible again", .needsRealTimePlayback)
+    func jumpAcrossFilesWhilePlaying() async throws {
+        let player = AudiobookPlayer()
+        #expect(await player.load(try multiChapterBook(count: 3)))
+        player.play()
+        #expect(await waitUntil(timeout: 5) { player.currentTime > 0.2 })
+
+        let target = player.tracks[2].start
+        player.jump(to: target)
+        #expect(await waitUntil(timeout: 5) { !player.player.isMuted && player.currentTime > target })
+        #expect(player.currentChapterIndex == 2)
+        player.pause()
+    }
+
     // MARK: - Chapters
 
     @Test("Seeking past a chapter boundary switches chapter and keeps book time")

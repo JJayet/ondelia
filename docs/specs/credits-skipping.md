@@ -35,6 +35,8 @@ Status: Phase 1 in progress · 2026-12-13. See ADR 0005.
 playback tick (`AudiobookPlayer.onTick`).
 
 - Skips when playback runs into a span, or is resumed at its start.
+- A tick that sees a span coming before the next one schedules the jump for right before its
+  start, and the jump is silent until it lands, so none of the credits is heard.
 - Does not skip after a seek into a span, an undo of a skip, or when an end-of-chapter sleep
   timer is stopping there.
 - Runs on through spans that follow at once (closing credits, then the next part's opening ones).
@@ -87,9 +89,14 @@ playback tick (`AudiobookPlayer.onTick`).
   an edge and stops at 20 seconds of ordinary narration; a chapter at least 70% credits snaps to
   its bounds; a span over 5 minutes is rejected. Only high confidence is skipped; low confidence
   is a suggestion.
-- **Running it**: detection transcripts are not written to the transcript cache. The language is
-  the audiobook's stored choice, else the file's, else the device's; no prompt and no language
-  download. Not in Low Power Mode or when the device is hot.
+- **Running it**: detection transcripts are not written to the transcript cache. No prompt and no
+  language download. Not in Low Power Mode or when the device is hot.
+- **Language** (`SpokenLanguage`): the listener's choice, else the one heard in the audio, found
+  once per audiobook and shared with the transcript. Twenty seconds of narration are recognised
+  in each likely language (the file's tag, the titles' language, the device's languages, then any
+  other one installed); confidence, and how much the text reads like that language, pick the
+  winner. Heard in none of the installed ones, the audiobook is not scanned, nor recorded as
+  scanned.
 
 ## Known gaps in Phase 1
 

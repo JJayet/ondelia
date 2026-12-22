@@ -147,4 +147,31 @@ struct CreditsSpanTests {
 
         #expect(values.map(\.id) == [listener.id, sure.id])
     }
+
+    // MARK: - Ahead of time
+
+    private func upcoming(
+        _ current: Double, rate: Double = 1, _ spans: [CreditsSpan], held: Set<UUID> = []
+    ) -> CreditsSkip.Decision? {
+        CreditsSkip.upcoming(at: current, rate: rate, spans: spans, held: held, duration: 1000)?.decision
+    }
+
+    @Test("Credits starting before the next tick are seen coming, whatever the speed")
+    func seesCreditsComing() {
+        let credits = span(100, 160)
+
+        #expect(upcoming(99.8, [credits]) == .skip(to: 160, spans: [credits]))
+        #expect(upcoming(99.5, [credits]) == nil)
+        #expect(upcoming(99.5, rate: 2, [credits]) == .skip(to: 160, spans: [credits]))
+        #expect(CreditsSkip.upcoming(at: 99.8, rate: 1, spans: [credits], held: [], duration: 1000)?.start == 100)
+    }
+
+    @Test("Credits already playing, held, or gone by are not seen coming")
+    func ignoresCreditsNotAhead() {
+        let credits = span(100, 160)
+
+        #expect(upcoming(100, [credits]) == nil)
+        #expect(upcoming(170, [credits]) == nil)
+        #expect(upcoming(99.8, [credits], held: [credits.id]) == nil)
+    }
 }

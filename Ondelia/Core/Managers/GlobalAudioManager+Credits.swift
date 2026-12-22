@@ -33,10 +33,38 @@ extension GlobalAudioManager {
         // An end-of-chapter sleep timer stops here; skipping would carry on into the next chapter.
         if let sleepChapterEnd, abs(sleepChapterEnd - current) <= CreditsSkip.largestTick { return }
 
-        guard case .skip(let target, let passed) = CreditsSkip.decision(
+        if case .skip(let target, let passed) = CreditsSkip.decision(
             from: previous, to: current, spans: spans, held: heldCredits, duration: getDuration()
-        ) else { return }
-        skip(to: target, over: passed, from: current)
+        ) {
+            skip(to: target, over: passed, from: current)
+        } else {
+            skipCreditsAhead(of: current, spans: spans)
+        }
+    }
+
+    /// Credits starting before the next tick are jumped over right before they start, so none
+    /// of them is heard. The tick's own check above remains for what this cannot see coming: a
+    /// book resumed at the start of credits, or ones detected a moment ago.
+    private func skipCreditsAhead(of current: TimeInterval, spans: [CreditsSpan]) {
+        guard creditsJump == nil, let player else { return }
+        let rate = Double(player.playbackRate)
+        guard let next = CreditsSkip.upcoming(
+            at: current, rate: rate, spans: spans, held: heldCredits, duration: getDuration()
+        ), case .skip(let target, let passed) = next.decision, let entered = passed.first else { return }
+        if let sleepChapterEnd, abs(sleepChapterEnd - next.start) <= CreditsSkip.largestTick { return }
+
+        creditsJump = Task { [weak self, weak player] in
+            defer { self?.creditsJump = nil }
+            let wait = (next.start - (player?.livePosition ?? current)) / rate - CreditsSkip.lead
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait), tolerance: .zero) }
+            // Paused, moved elsewhere, or on to another audiobook meanwhile: then it is not
+            // playback running into these credits any more.
+            guard let self, let player, player === self.player, self.playbackState == .playing,
+                  CreditsSkipMode.current == .automatic, !self.heldCredits.contains(entered.id) else { return }
+            let now = player.livePosition
+            guard abs(next.start - now) <= CreditsSkip.lookahead * rate else { return }
+            self.skip(to: target, over: passed, from: now)
+        }
     }
 
     /// The credits under the playhead, for the player's Skip button. Nil when credits are left
@@ -74,7 +102,7 @@ extension GlobalAudioManager {
         rememberSeekOrigin(origin, target: target)
         // Only when the jump was long enough to be offered back.
         skippedCredits = undoSeekOrigin == origin ? SkippedCredits(origin: origin, spans: spans) : nil
-        performSeek(to: target)
+        performSeek(to: target, silently: true)
     }
 
     /// A seek the listener made into credits: they play, this once.

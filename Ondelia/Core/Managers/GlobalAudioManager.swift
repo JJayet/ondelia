@@ -38,6 +38,8 @@ final class GlobalAudioManager {
     var skippedCredits: SkippedCredits?
     /// Credits to play through: the listener seeked into them, or came back after a skip.
     var heldCredits: Set<CreditsSpan.ID> = []
+    /// The jump over credits about to start, from the tick that saw them coming.
+    var creditsJump: Task<Void, Never>?
 
     // Session and remote controls are process-wide; see `+AudioSession` and `+RemoteCommands`.
     var hasActivatedAudioSession = false

@@ -60,6 +60,16 @@ final class AudiobookPlayer {
     private var itemEndObserver: (any NSObjectProtocol)?
     /// Counts what replaced the timeline, so a load that took a while can tell it came too late.
     private var timelineGeneration = 0
+    /// The seek AVFoundation is still carrying out. Until it lands the item reports, and plays,
+    /// where it was.
+    private var seekInFlight: SeekInFlight?
+    private struct SeekInFlight {
+        let id = UUID()
+        let target: TimeInterval
+        let started = ContinuousClock.now
+    }
+    /// How long a seek may take before the player's own clock is believed again.
+    private static let longestSeek: Duration = .seconds(3)
 
     init() {
         player.actionAtItemEnd = .advance
@@ -81,6 +91,7 @@ final class AudiobookPlayer {
         duration = 0
         currentChapterIndex = 0
         timelineGeneration += 1
+        settleSeek()
     }
 
     // MARK: - Loading
@@ -109,6 +120,7 @@ final class AudiobookPlayer {
     func load(tracks newTracks: [AudiobookTrack]) -> Bool {
         guard !newTracks.isEmpty else { return false }
         timelineGeneration += 1
+        settleSeek()
         tracks = newTracks
         // A stored total can disagree with the files on disk; the timeline we actually play wins.
         duration = newTracks.last?.end ?? 0
@@ -167,6 +179,22 @@ final class AudiobookPlayer {
         if isPlaying { pause() } else { play() }
     }
 
+    /// A seek playback makes by itself. Silent until it lands: AVFoundation plays on from the
+    /// old position while it looks for the new one, which let a moment of skipped credits through.
+    func jump(to time: TimeInterval) {
+        guard !tracks.isEmpty, time.isFinite else { return }
+        player.isMuted = true
+        seek(to: time)
+    }
+
+    /// Where playback is this instant, not at the last tick.
+    var livePosition: TimeInterval {
+        guard seekInFlight == nil, let item = player.currentItem,
+              let index = trackIndexByItem[ObjectIdentifier(item)] else { return currentTime }
+        let withinTrack = item.currentTime().seconds
+        return withinTrack.isFinite ? min(tracks[index].start + max(withinTrack, 0), duration) : currentTime
+    }
+
     /// Seeks to a position in the book, crossing into another file when needed.
     func seek(to time: TimeInterval) {
         guard !tracks.isEmpty else { return }
@@ -188,13 +216,32 @@ final class AudiobookPlayer {
         let cmTime = CMTime(seconds: withinTrack, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
         // Exact seeks: someone re-reading a sentence cares more about landing on the right
         // words than about the seek being instant.
-        player.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero)
+        let seek = SeekInFlight(target: target)
+        seekInFlight = seek
         currentTime = target
+        // AVFoundation raises when asked to report on a seek of an item it has not opened yet,
+        // such as the first of a new queue. The next tick then notices the landing.
+        if player.currentItem?.status == .readyToPlay {
+            let id = seek.id
+            player.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.settleSeek(id) }
+            }
+        } else {
+            player.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero)
+        }
 
         if isPlaying {
             player.defaultRate = playbackRate
             player.play()
         }
+    }
+
+    /// The seek landed, or no longer matters. `id` names the one that did: a newer seek ends the
+    /// one before it, whose report must not settle the newer.
+    private func settleSeek(_ id: UUID? = nil) {
+        if let id, seekInFlight?.id != id { return }
+        seekInFlight = nil
+        player.isMuted = false
     }
 
     func skipForward(_ seconds: TimeInterval = 15) {
@@ -313,13 +360,21 @@ final class AudiobookPlayer {
             return
         }
 
+        let withinTrack = item.currentTime().seconds
+        guard withinTrack.isFinite else { return }
+        let position = min(tracks[index].start + max(withinTrack, 0), duration)
+        if let seek = seekInFlight {
+            // Still at the old position: reporting it sent the scrubber back for a moment.
+            // An item not open yet stands at its start, for as long as the network takes.
+            let isLate = item.status == .readyToPlay && ContinuousClock.now - seek.started > Self.longestSeek
+            guard abs(position - seek.target) < 1 || isLate else { return }
+            settleSeek()
+        }
         // The queue advances on its own, so noticing the new chapter here is all it takes —
         // no transition step, no flag, no observer to move.
         currentChapterIndex = index
-        let withinTrack = item.currentTime().seconds
-        guard withinTrack.isFinite else { return }
         let previous = currentTime
-        currentTime = min(tracks[index].start + max(withinTrack, 0), duration)
+        currentTime = position
         onTick?(previous, currentTime)
     }
 }
