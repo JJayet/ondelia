@@ -42,16 +42,7 @@ extension AudiobookShelfService {
     func streamTracks(for book: AudiobookModel) async -> [AudiobookTrack]? {
         guard canStream(book), let item = itemID(for: book), let (server, token) = session(forItem: item) else { return nil }
         do {
-            let playback = try await AudiobookShelfAPI.playbackItem(server: server, token: token, item: item)
-            let headers = ["Authorization": "Bearer \(token)"]
-            return (playback.media.tracks ?? []).map { track in
-                AudiobookTrack(
-                    url: AudiobookShelfAPI.streamURL(server: server, contentPath: track.contentUrl),
-                    start: track.startOffset,
-                    duration: track.duration,
-                    httpHeaders: headers
-                )
-            }
+            return try await AudiobookShelfAPI.streamTracks(server: server, token: token, item: item)
         } catch {
             Log.audio.error("AudiobookShelf: stream unavailable: \(error.localizedDescription)")
             problem = Problem(
@@ -97,7 +88,7 @@ extension AudiobookShelfService {
         guard let (server, token) = session(forItem: itemID) else { throw AudiobookShelfAPI.Failure.http(401) }
 
         let playback = try await AudiobookShelfAPI.playbackItem(server: server, token: token, item: itemID)
-        let cover = try? await URLSession.shared.data(
+        let cover = try? await AudiobookShelfAPI.data(
             for: AudiobookShelfAPI.coverRequest(server: server, token: token, item: itemID, width: 800)
         )
         // The requests took a while; a tap on the same book in the meantime may have made it.

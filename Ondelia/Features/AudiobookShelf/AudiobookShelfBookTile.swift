@@ -273,7 +273,7 @@ enum AudiobookShelfImages {
             return stored
         }
         guard let (server, token) = session,
-              let (data, response) = try? await URLSession.shared.data(for: request(server, token)),
+              let (data, response) = try? await AudiobookShelfAPI.data(for: request(server, token)),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let image = await Task.detached(operation: { UIImage(data: data)?.preparingForDisplay() }).value
         else { return nil }

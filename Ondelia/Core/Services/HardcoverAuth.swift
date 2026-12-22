@@ -132,7 +132,7 @@ enum HardcoverAuth {
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = formBody(["token": token, "client_id": clientID])
-        _ = try? await URLSession.shared.data(for: request)
+        _ = try? await HTTPSession.current.data(for: request)
     }
 
     // MARK: - PKCE
@@ -164,7 +164,7 @@ enum HardcoverAuth {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.httpBody = formBody(form)
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPSession.current.data(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             // An error body carries no secret, only the reason.
             Log.hardcover.error("Token endpoint returned \(http.statusCode, privacy: .public): \(String(decoding: data, as: UTF8.self), privacy: .public)")

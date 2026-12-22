@@ -169,7 +169,12 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
         let state = watchState(of: session)
         Task { @MainActor in
             self.applyState(paired: state.paired, installed: state.installed, reachable: state.reachable)
-            guard state.installed else { return }
+            guard state.installed else {
+                // Installed again, it starts from nothing.
+                self.sentServerAccounts = nil
+                return
+            }
+            self.sendServerAccount()
             self.pushSnapshot()
         }
     }

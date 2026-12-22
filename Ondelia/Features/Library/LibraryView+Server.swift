@@ -55,7 +55,7 @@ extension LibraryView {
     /// (which the AudiobookShelf shelf can change) and whether it is shown.
     var catalogKey: String {
         let service = AudiobookShelfService.shared
-        let servers = service.accounts.map { "\($0.id):\($0.library ?? ""):\($0.showsInLibrary):\(service.token(for: $0) != nil)" }
+        let servers = service.accounts.map { "\($0.id):\($0.library ?? ""):\($0.showsInLibrary):\(service.needsSignIn($0))" }
         return "\(blendsServer) \(servers.joined(separator: ",")) \(source)"
     }
 
@@ -73,11 +73,23 @@ extension LibraryView {
         .onChange(of: source) { withHapticFeedback {} }
     }
 
-    /// Shown while the server's audiobooks are expected and it does not answer. Tapping asks
-    /// again.
+    /// Shown while a server's audiobooks are expected and missing. Tapping asks a server that
+    /// did not answer again, and opens the sign-in for one that wants the password.
     @ViewBuilder
     var serverUnreachableButton: some View {
-        if catalog.isUnreachable {
+        if let account = catalog.accountsToSignIn.first {
+            NavigationLink {
+                AudiobookShelfServerView(accountID: account.id)
+            } label: {
+                Image(systemName: "person.crop.circle.badge.exclamationmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.orange)
+            }
+            .accessibilityLabel(String(
+                format: NSLocalizedString("Sign in again to %@", comment: "AudiobookShelf server that asks for a new sign-in, %@ is its address"),
+                account.displayName
+            ))
+        } else if catalog.isMissingServer {
             Button {
                 Task { await catalog.refresh(force: true) }
             } label: {

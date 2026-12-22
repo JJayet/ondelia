@@ -88,11 +88,14 @@ struct AudiobookShelfSettingsView: View {
 
     private func serverLabel(_ account: AudiobookShelfAccount) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(account.displayName, systemImage: service.token(for: account) == nil ? "exclamationmark.circle" : "checkmark.circle.fill")
+            let needsSignIn = service.needsSignIn(account)
+            Label(account.displayName, systemImage: needsSignIn ? "exclamationmark.circle" : "checkmark.circle.fill")
                 .foregroundStyle(Color.primaryText)
-            Text(account.username)
+            Text(needsSignIn
+                ? NSLocalizedString("Sign in again", comment: "AudiobookShelf: the server asks for a new sign-in")
+                : account.username)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(needsSignIn ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
         }
     }
 

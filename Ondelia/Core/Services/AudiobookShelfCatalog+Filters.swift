@@ -36,7 +36,7 @@ extension AudiobookShelfCatalog {
         let manager = AudiobookManager.shared
         let hidden = AudiobookShelfHidden.shared
         let servers = service.itemServers
-        let playable = Set(shownAccounts.filter { statuses[$0.id] != .unreachable }.map(\.id))
+        let playable = Set(shownAccounts.filter { !isOut($0) }.map(\.id))
         var leftOut: Set<UUID> = []
         for (item, book) in linked where !manager.hasFile(book) {
             let server = servers[item] ?? service.primary?.id

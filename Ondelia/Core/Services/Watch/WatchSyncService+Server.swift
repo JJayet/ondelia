@@ -8,11 +8,19 @@ extension WatchSyncService {
     /// activation and whenever the account or the selected server library changes.
     func sendServerAccount() {
         let shelf = AudiobookShelfService.shared
-        let accounts = shelf.accounts.compactMap { account in
-            shelf.token(for: account).map { ServerAccount(id: account.id, server: account.server, token: $0, library: account.library) }
+        // Also one this phone has no token for: leaving it out would sign the watch out of a
+        // server it still has a session with.
+        let accounts = shelf.accounts.map { account in
+            ServerAccount(
+                id: account.id, server: account.server, token: shelf.token(for: account) ?? "",
+                library: account.library, session: shelf.watchSession(for: account)
+            )
         }
         // Every foreground reloads the accounts; only a change is worth a transfer.
-        guard session?.activationState == .activated, sentServerAccounts != accounts else { return }
+        // Remembered only when it goes out: `send` drops what no installed watch app can receive,
+        // and an app installed later would then never hear of the servers.
+        guard let session, session.activationState == .activated, session.isWatchAppInstalled,
+              sentServerAccounts != accounts else { return }
         sentServerAccounts = accounts
         send(.serverAccounts(accounts))
         // A watch on an older build understands only the first.

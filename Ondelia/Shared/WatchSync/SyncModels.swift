@@ -153,9 +153,13 @@ struct ServerAccount: Codable, Sendable, Equatable {
     /// `AudiobookShelfAccount.id`. Nil from a phone build before several servers.
     var id: String?
     let server: URL
-    let token: String
+    /// The phone's token. Empty when the phone itself has to sign in again.
+    var token: String
     /// The server library the phone has selected, the one the watch browses.
     let library: String?
+    /// The watch's own session, when the server has them: `token` then runs out within the hour,
+    /// and the watch renews this one without the phone. Nil from an older phone build.
+    var session: AudiobookShelfSession?
 }
 
 /// Transport control of the other side, sent through `sendMessage` while reachable.

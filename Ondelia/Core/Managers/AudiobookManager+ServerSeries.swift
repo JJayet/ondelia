@@ -56,7 +56,7 @@ extension AudiobookManager {
         let catalog = AudiobookShelfCatalog.shared
         let service = AudiobookShelfService.shared
         guard !catalog.shownAccounts.isEmpty else { return false }
-        guard catalog.isReady, !catalog.isUnreachable else {
+        guard catalog.isReady, !catalog.isMissingServer else {
             return books.contains { service.itemID(for: $0) != nil }
         }
         let shown = Set(catalog.series.filter { !catalog.isHidden($0) }.flatMap { $0.books ?? [] }.map(\.id))

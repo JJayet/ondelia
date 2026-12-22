@@ -4,7 +4,9 @@ import SwiftData
 /// The AudiobookShelf sign-ins the phone handed over, and what the watch does with them: stream
 /// a linked book from its server, and make a book of a server audiobook the listener starts here.
 ///
-/// Tokens sit in this device's keychain; servers and server libraries are not secrets.
+/// Tokens sit in this device's keychain; servers and server libraries are not secrets. On a
+/// server with sessions the watch renews its own, through `AudiobookShelfAuthenticator`; the
+/// phone's token is what it falls back on.
 @MainActor
 @Observable
 final class WatchServerAccount {
@@ -20,6 +22,9 @@ final class WatchServerAccount {
         /// clearing them here would sign every device out.
         static let token = "watch.audiobookshelf.token"
         static func token(_ key: String) -> String { "watch.audiobookshelf.token.\(key)" }
+        /// The refresh token the phone handed over last, to tell a new session from the same one
+        /// sent again: the watch has renewed that one since.
+        static func handedSession(_ key: String) -> String { "watch.audiobookshelf.handed.\(key)" }
     }
 
     /// What is kept in defaults: everything but the token.
@@ -51,28 +56,62 @@ final class WatchServerAccount {
 
     private init() {
         browsingKey = UserDefaults.standard.string(forKey: Keys.browsing)
+        AudiobookShelfAuthenticator.shared.observe { key, change in
+            WatchServerAccount.shared.tokenChanged(for: key, change)
+        }
         if let data = UserDefaults.standard.data(forKey: Keys.accounts),
            let stored = try? JSONDecoder().decode([Stored].self, from: data) {
-            accounts = stored.compactMap { entry in
+            accounts = stored.map { entry in
                 let key = entry.id ?? entry.server.absoluteString
-                return Keychain.get(Keys.token(key)).map { ServerAccount(id: entry.id, server: entry.server, token: $0, library: entry.library) }
+                return ServerAccount(id: entry.id, server: entry.server, token: Keychain.get(Keys.token(key)) ?? "", library: entry.library)
             }
         } else if let server = UserDefaults.standard.url(forKey: Keys.server), let token = Keychain.get(Keys.token) {
             accounts = [ServerAccount(server: server, token: token, library: UserDefaults.standard.string(forKey: Keys.library))]
         }
+        accounts = accounts.map(Self.registered)
+    }
+
+    /// The account with the token to use now: its own session's, else the phone's.
+    private static func registered(_ account: ServerAccount) -> ServerAccount {
+        var account = account
+        let token = AudiobookShelfAuthenticator.shared.register(
+            key(account), server: account.server, legacyToken: account.token.isEmpty ? nil : account.token
+        )
+        account.token = token ?? ""
+        account.session = nil
+        return account
+    }
+
+    private func tokenChanged(for key: String, _ change: AudiobookShelfAuthenticator.Change) {
+        guard case .renewed(let token) = change,
+              let index = accounts.firstIndex(where: { Self.key($0) == key }) else { return }
+        accounts[index].token = token
     }
 
     /// What the phone sent; empty signs the watch out.
     func apply(_ next: [ServerAccount]) {
         let kept = Set(next.map(Self.key))
         for account in accounts where !kept.contains(Self.key(account)) {
-            Keychain.set(nil, for: Keys.token(Self.key(account)))
+            let key = Self.key(account)
+            Keychain.set(nil, for: Keys.token(key))
+            Keychain.set(nil, for: Keys.handedSession(key))
+            guard let session = AudiobookShelfAuthenticator.shared.forget(key) else { continue }
+            Task { try? await AudiobookShelfAPI.end(session, server: account.server) }
         }
         Keychain.set(nil, for: Keys.token)
-        for account in next { Keychain.set(account.token, for: Keys.token(Self.key(account))) }
+        for account in next {
+            let key = Self.key(account)
+            Keychain.set(account.token, for: Keys.token(key))
+            guard let session = account.session,
+                  session.refreshToken != Keychain.get(Keys.handedSession(key)) else { continue }
+            Keychain.set(session.refreshToken, for: Keys.handedSession(key))
+            AudiobookShelfAuthenticator.shared.adopt(
+                session, for: key, server: account.server, legacyToken: account.token.isEmpty ? nil : account.token
+            )
+        }
         let stored = next.map { Stored(id: $0.id, server: $0.server, library: $0.library) }
         UserDefaults.standard.set(try? JSONEncoder().encode(stored), forKey: Keys.accounts)
-        accounts = next
+        accounts = next.map(Self.registered)
     }
 
     /// From a phone build before several servers: one account or none.
@@ -145,16 +184,7 @@ final class WatchServerAccount {
         guard let item = itemID(for: book), let account = account(forItem: item) else { return nil }
         let (server, token) = (account.server, account.token)
         do {
-            let playback = try await AudiobookShelfAPI.playbackItem(server: server, token: token, item: item)
-            let headers = ["Authorization": "Bearer \(token)"]
-            return (playback.media.tracks ?? []).map { track in
-                AudiobookTrack(
-                    url: AudiobookShelfAPI.streamURL(server: server, contentPath: track.contentUrl),
-                    start: track.startOffset,
-                    duration: track.duration,
-                    httpHeaders: headers
-                )
-            }
+            return try await AudiobookShelfAPI.streamTracks(server: server, token: token, item: item)
         } catch {
             Log.audio.error("❌ WatchServerAccount: stream unavailable: \(error.localizedDescription)")
             return nil
@@ -172,7 +202,7 @@ final class WatchServerAccount {
         defer { joining.remove(item.id) }
 
         let playback = try await AudiobookShelfAPI.playbackItem(server: server, token: token, item: item.id)
-        let cover = try? await URLSession.shared.data(
+        let cover = try? await AudiobookShelfAPI.data(
             for: AudiobookShelfAPI.coverRequest(server: server, token: token, item: item.id, width: 256)
         )
         let book = AudiobookModel(

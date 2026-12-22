@@ -83,7 +83,7 @@ extension LibraryView {
                     .disabled(shelfBooks.isEmpty)
                 }
             }
-            if catalog.isUnreachable {
+            if catalog.isMissingServer || !catalog.accountsToSignIn.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) { serverUnreachableButton }
             }
             importToolbarItem

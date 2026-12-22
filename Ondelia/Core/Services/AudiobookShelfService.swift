@@ -59,8 +59,13 @@ final class AudiobookShelfService {
     /// Mirrors of the keychain and defaults, so views observing `isSignedIn` update. Another
     /// device's sign-in arrives through iCloud Keychain and `SettingsSync`; `reload` picks it up.
     var accounts: [AudiobookShelfAccount] = []
-    /// Tokens by account id.
+    /// The token to send, by account id: `AudiobookShelfAuthenticator` keeps it current.
     var tokens: [String: String] = [:]
+    /// The permanent tokens servers before 3.0 hand out, by account id: the ones iCloud Keychain
+    /// shares with the listener's other devices.
+    var legacyTokens: [String: String] = [:]
+    /// Accounts whose server takes nothing this device holds.
+    var refusedAccounts: Set<String> = []
 
     /// What was last pushed per book, and the pushes in flight. In memory only: forgetting them
     /// costs one redundant request after a launch.
@@ -80,10 +85,15 @@ final class AudiobookShelfService {
     /// Created at launch, not on first use: a relaunch for finished background downloads only
     /// delivers them once a session with the same identifier exists again.
     private let session = AudiobookShelfDownloader.makeSession()
+    /// Downloads started again because their token had run out, so it happens once each.
+    @ObservationIgnored private var restartedDownloads: Set<String> = []
     /// Handed over by the system when it relaunches the app for this session's events.
     var backgroundCompletion: (() -> Void)?
 
     private init() {
+        AudiobookShelfAuthenticator.shared.observe { accountID, change in
+            AudiobookShelfService.shared.tokenChanged(for: accountID, change)
+        }
         reload()
         // Downloads that finished but whose import a previous launch did not get to finish.
         // The import skips a file the library already holds, so a book imported just before
@@ -123,15 +133,24 @@ final class AudiobookShelfService {
     }
 
     /// `size` stands in for the length a zipped download is sent without.
-    func download(id: String, title: String, author: String?, size: Int64? = nil) {
+    /// `renewing` when the server just refused this download for its token.
+    func download(id: String, title: String, author: String?, size: Int64? = nil, renewing: Bool = false) {
         let owner = account(forItem: id)
         guard let (server, token) = session(for: owner), downloads[id] == nil, !importing.contains(id) else { return }
-        let task = session.downloadTask(
-            with: AudiobookShelfAPI.downloadRequest(server: server, token: token, item: id)
-        )
-        task.taskDescription = AudiobookShelfDownloader.describe(id: id, account: owner?.id, title: title)
         downloads[id] = DownloadProgress(title: title, author: author, expected: size)
-        task.resume()
+        Task {
+            // The background session sends the request as it is, with no second try.
+            let authenticator = AudiobookShelfAuthenticator.shared
+            let renewed = renewing ? try? await authenticator.replacement(for: token) : nil
+            let token = if let renewed { renewed } else { await authenticator.usable(token) }
+            // Cancelled meanwhile.
+            guard downloads[id] != nil else { return }
+            let task = session.downloadTask(
+                with: AudiobookShelfAPI.downloadRequest(server: server, token: token, item: id)
+            )
+            task.taskDescription = AudiobookShelfDownloader.describe(id: id, account: owner?.id, title: title)
+            task.resume()
+        }
     }
 
     func cancelDownload(id: String) {
@@ -157,10 +176,18 @@ final class AudiobookShelfService {
         let finished = downloads.removeValue(forKey: id)
         switch result {
         case .success(let file):
+            restartedDownloads.remove(id)
             importDownload(file, item: id, account: account, title: finished?.title, author: finished?.author)
         case .failure(let error as URLError) where error.code == .cancelled:
             break
+        case .failure(let error as AudiobookShelfAPI.Failure) where error.isUnauthorized && !restartedDownloads.contains(id):
+            // Queued behind others for longer than its token was good for: once more, with a new one.
+            restartedDownloads.insert(id)
+            download(
+                id: id, title: finished?.title ?? "", author: finished?.author, size: finished?.expected, renewing: true
+            )
         case .failure(let error):
+            restartedDownloads.remove(id)
             Log.library.error("AudiobookShelf download failed: \(error.localizedDescription)")
             problem = Problem(
                 title: NSLocalizedString("Download Failed", comment: "AudiobookShelf download error title"),

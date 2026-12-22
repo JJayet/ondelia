@@ -66,7 +66,7 @@ enum HardcoverAPI {
             withJSONObject: ["query": query, "variables": variables]
         )
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPSession.current.data(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             Log.hardcover.error("GraphQL returned \(http.statusCode, privacy: .public): \(String(decoding: data.prefix(500), as: UTF8.self), privacy: .public)")
             // A 401/403 body says why — an expired token, or the scope the query is missing —

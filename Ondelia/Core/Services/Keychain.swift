@@ -32,19 +32,35 @@ enum Keychain {
     ///
     /// `synchronizable` puts it in iCloud Keychain, so the user's other devices get it too, and
     /// removing it there removes it everywhere.
+    ///
+    /// Written over what is there rather than after deleting it: a write that failed used to
+    /// lose the credential it was replacing.
     static func set(_ value: String?, for key: String, synchronizable: Bool = false) {
-        SecItemDelete(query(key) as CFDictionary)
-        guard let value, !value.isEmpty, let data = value.data(using: .utf8) else { return }
+        guard let value, !value.isEmpty, let data = value.data(using: .utf8) else {
+            SecItemDelete(query(key) as CFDictionary)
+            return
+        }
 
+        let attributes: [String: Any] = [
+            kSecValueData as String: data,
+            // Background syncs run with the device locked, so `WhenUnlocked` would fail there.
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock
+        ]
+        // Only an item of the same kind: the two kinds are separate items to the keychain.
         var item = query(key)
         item[kSecAttrSynchronizable as String] = synchronizable
-        item[kSecValueData as String] = data
-        // Background syncs run with the device locked, so `WhenUnlocked` would fail there.
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        let status = SecItemAdd(item as CFDictionary, nil)
-        if status != errSecSuccess {
+        var status = SecItemUpdate(item as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(item.merging(attributes) { $1 } as CFDictionary, nil)
+        }
+        guard status == errSecSuccess else {
             // Never the value: it is an API token.
             Log.hardcover.error("Keychain write failed for \(key, privacy: .public), OSStatus \(status, privacy: .public)")
+            return
         }
+        // The key moved between this device and iCloud Keychain: `get` must not find the old one.
+        var other = query(key)
+        other[kSecAttrSynchronizable as String] = !synchronizable
+        SecItemDelete(other as CFDictionary)
     }
 }

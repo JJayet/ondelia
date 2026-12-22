@@ -11,6 +11,9 @@ struct AudiobookShelfServerView: View {
     private let service = AudiobookShelfService.shared
     @Environment(\.dismiss) private var dismiss
     @State private var libraries: [AudiobookShelfAPI.Library] = []
+    @State private var password = ""
+    @State private var isSigningIn = false
+    @State private var signInError: String?
 
     private var account: AudiobookShelfAccount? { service.account(id: accountID) }
 
@@ -42,14 +45,20 @@ struct AudiobookShelfServerView: View {
                 sections(for: account)
             }
         }
-        .task { await loadLibraries() }
+        // Again once signed in: the first try had no token to ask with.
+        .task(id: account.map(service.needsSignIn)) { await loadLibraries() }
         .scrollContentBackground(.hidden)
     }
 
     @ViewBuilder
     private func sections(for account: AudiobookShelfAccount) -> some View {
+        if service.needsSignIn(account) { signInAgainSection(account) }
+
         Section {
-            Label(account.server.absoluteString, systemImage: "checkmark.circle.fill")
+            Label(
+                account.server.absoluteString,
+                systemImage: service.needsSignIn(account) ? "exclamationmark.circle" : "checkmark.circle.fill"
+            )
                 .foregroundStyle(Color.primaryText)
             Label(account.username, systemImage: "person")
                 .foregroundStyle(Color.primaryText)
@@ -109,6 +118,55 @@ struct AudiobookShelfServerView: View {
 
         if !besideList {
             Section { signOutButton(account) }
+        }
+    }
+
+    /// The password again, for a server that no longer takes what this device holds. Not a sign
+    /// out and in: that would forget the server on every device.
+    private func signInAgainSection(_ account: AudiobookShelfAccount) -> some View {
+        Section {
+            SecureField(NSLocalizedString("Password", comment: "AudiobookShelf password field"), text: $password)
+                .textContentType(.password)
+                .onSubmit { signInAgain(account) }
+            Button { signInAgain(account) } label: {
+                HStack {
+                    Text(NSLocalizedString("Sign In", comment: "AudiobookShelf sign-in button"))
+                    if isSigningIn {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .disabled(isSigningIn || password.isEmpty)
+        } header: {
+            Text(NSLocalizedString("Sign in again", comment: "AudiobookShelf: the server asks for a new sign-in"))
+        } footer: {
+            if let signInError {
+                Text(signInError).foregroundStyle(.red)
+            } else {
+                Text(NSLocalizedString(
+                    "AudiobookShelf 3 replaced the old sign-in. Enter your password once on each device; your books and progress stay as they are.",
+                    comment: "AudiobookShelf server settings footer: why the server asks for the password again"
+                ))
+            }
+        }
+    }
+
+    private func signInAgain(_ account: AudiobookShelfAccount) {
+        guard !isSigningIn, !password.isEmpty else { return }
+        withHapticFeedback {}
+        Task {
+            isSigningIn = true
+            defer { isSigningIn = false }
+            do {
+                try await service.signIn(server: account.server.absoluteString, username: account.username, password: password)
+                password = ""
+                signInError = nil
+                await AudiobookShelfCatalog.shared.refresh(force: true)
+            } catch {
+                signInError = error.localizedDescription
+            }
         }
     }
 

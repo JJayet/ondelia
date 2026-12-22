@@ -7,7 +7,7 @@ import Foundation
 /// Every call takes the server and token explicitly, so this stays a set of pure requests and
 /// `AudiobookShelfService` owns what is stored.
 enum AudiobookShelfAPI {
-    enum Failure: LocalizedError {
+    enum Failure: LocalizedError, Equatable {
         case invalidServer
         /// The login itself was refused. Any later 401 is a token the server no longer takes.
         case badCredentials
@@ -28,7 +28,7 @@ enum AudiobookShelfAPI {
                 )
             case .http(401), .http(403):
                 return NSLocalizedString(
-                    "The server no longer accepts this sign-in. Sign out and sign in again in Settings.",
+                    "The server no longer accepts this sign-in. Sign in again in Settings, under AudiobookShelf.",
                     comment: "AudiobookShelf: saved token refused"
                 )
             case .http(let code):
@@ -45,6 +45,12 @@ enum AudiobookShelfAPI {
                     comment: "AudiobookShelf undecodable response"
                 )
             }
+        }
+
+        /// The token was refused, renewal included: only signing in again helps.
+        var isUnauthorized: Bool {
+            if case .http(401) = self { return true }
+            return false
         }
     }
 
@@ -69,25 +75,68 @@ enum AudiobookShelfAPI {
         return parts.url
     }
 
-    /// Signs in with a username and password and returns the user's API token.
-    ///
-    /// ponytail: uses the legacy non-expiring `user.token`, as BookPlayer does. When ABS drops
-    /// it, switch to `accessToken` + `refreshToken` (sent with `x-return-tokens: true`).
-    static func signIn(server: URL, username: String, password: String) async throws -> String {
-        var request = URLRequest(url: server.appending(path: "login"))
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(["username": username, "password": password])
+    /// What a server hands out for a username and password.
+    struct SignIn: Equatable, Sendable {
+        /// The permanent token. Servers before 3.0 still send it; 3.0 neither sends nor takes it.
+        let legacyToken: String?
+        /// From 2.26 on.
+        let session: AudiobookShelfSession?
+    }
 
-        struct Response: Decodable {
-            struct User: Decodable { let token: String }
-            let user: User
-        }
+    /// Signs in with a username and password. Each call opens a new session on the server.
+    static func signIn(server: URL, username: String, password: String) async throws -> SignIn {
+        var request = sessionRequest(server.appending(path: "login"))
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Without it the refresh token only comes as a cookie, for the web client.
+        request.setValue("true", forHTTPHeaderField: "x-return-tokens")
+        request.httpBody = try JSONEncoder().encode(["username": username, "password": password])
         do {
-            return try await send(request, as: Response.self).user.token
+            let user = try await send(request, as: SignInResponse.self).user
+            let signIn = SignIn(legacyToken: user.token?.isEmpty == false ? user.token : nil, session: user.session)
+            guard signIn.legacyToken != nil || signIn.session != nil else { throw Failure.unexpectedResponse }
+            return signIn
         } catch Failure.http(401) {
             throw Failure.badCredentials
         }
+    }
+
+    /// Trades a session for the next one. Throws `http(401)` when the server ended it.
+    static func renew(_ session: AudiobookShelfSession, server: URL) async throws -> AudiobookShelfSession {
+        var request = sessionRequest(server.appending(path: "auth/refresh"))
+        request.setValue(session.refreshToken, forHTTPHeaderField: "x-refresh-token")
+        guard let renewed = try await send(request, as: SignInResponse.self).user.session else {
+            throw Failure.unexpectedResponse
+        }
+        return renewed
+    }
+
+    /// Ends a session on the server, so a signed-out device leaves nothing usable behind.
+    static func end(_ session: AudiobookShelfSession, server: URL) async throws {
+        var request = sessionRequest(server.appending(path: "logout"))
+        request.setValue(session.refreshToken, forHTTPHeaderField: "x-refresh-token")
+        let (_, response) = try await data(for: request)
+        try check(response)
+    }
+
+    private static func sessionRequest(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 20
+        return request
+    }
+
+    private struct SignInResponse: Decodable {
+        struct User: Decodable {
+            let token: String?
+            let accessToken: String?
+            let refreshToken: String?
+
+            var session: AudiobookShelfSession? {
+                guard let accessToken, !accessToken.isEmpty, let refreshToken, !refreshToken.isEmpty else { return nil }
+                return AudiobookShelfSession(accessToken: accessToken, refreshToken: refreshToken)
+            }
+        }
+        let user: User
     }
 
     /// Book libraries only: podcast libraries hold episodes, which this app does not import.
@@ -233,7 +282,7 @@ enum AudiobookShelfAPI {
     static func authorized(_ url: URL, token: String) -> URLRequest {
         var request = URLRequest(url: url)
         // Header, not `?token=`: a token in the URL ends up in proxy and server access logs.
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        setBearerToken(token, on: &request)
         request.timeoutInterval = 20
         return request
     }
@@ -243,8 +292,35 @@ enum AudiobookShelfAPI {
         guard (200...299).contains(http.statusCode) else { throw Failure.http(http.statusCode) }
     }
 
+    /// Every request goes through here: a token that ran out is replaced, and a request the
+    /// server refused for it is sent once more with the new one. A refused request was not
+    /// carried out, so sending it again is safe whatever it does.
+    static func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        let authenticator = AudiobookShelfAuthenticator.shared
+        var request = request
+        guard var token = bearerToken(of: request) else {
+            return try await HTTPSession.current.data(for: request)
+        }
+        token = await authenticator.usable(token)
+        setBearerToken(token, on: &request)
+        let answer = try await HTTPSession.current.data(for: request)
+        guard (answer.1 as? HTTPURLResponse)?.statusCode == 401,
+              let renewed = try await authenticator.replacement(for: token) else { return answer }
+        setBearerToken(renewed, on: &request)
+        return try await HTTPSession.current.data(for: request)
+    }
+
+    private static func bearerToken(of request: URLRequest) -> String? {
+        guard let value = request.value(forHTTPHeaderField: "Authorization"), value.hasPrefix("Bearer ") else { return nil }
+        return String(value.dropFirst("Bearer ".count))
+    }
+
+    private static func setBearerToken(_ token: String, on request: inout URLRequest) {
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    }
+
     static func send<T: Decodable>(_ request: URLRequest, as type: T.Type) async throws -> T {
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await Self.data(for: request)
         try check(response)
         do {
             return try JSONDecoder().decode(T.self, from: data)

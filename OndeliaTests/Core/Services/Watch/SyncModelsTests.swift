@@ -150,6 +150,13 @@ struct SyncModelsTests {
         let join = SyncEvent.joined(bookID: UUID(), itemID: "li_a", serverID: "b")
         #expect(try roundTrip(join) == join)
 
+        // The watch's own session rides along; a phone from before sessions leaves it out.
+        var own = accounts[0]
+        own.session = AudiobookShelfSession(accessToken: "a1", refreshToken: "r1", receivedAt: Date(timeIntervalSince1970: 5))
+        #expect(try roundTrip(SyncEvent.serverAccounts([own])) == .serverAccounts([own]))
+        let withoutSession = try JSONSerialization.jsonObject(with: SyncCodec.encode(accounts[0]))
+        #expect((withoutSession as? [String: Any])?.keys.contains("session") == false)
+
         // What a watch before several servers sends: no server.
         let older = SyncEvent.joined(bookID: UUID(), itemID: "li_a")
         let data = try SyncCodec.encode(older)

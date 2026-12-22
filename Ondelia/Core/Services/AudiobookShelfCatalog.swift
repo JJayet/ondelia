@@ -19,6 +19,11 @@ final class AudiobookShelfCatalog {
 
     enum Status: Equatable {
         case idle, loading, ready, unreachable
+        /// The server answers, and takes nothing this device holds.
+        case needsSignIn
+
+        /// Its audiobooks cannot play, so they are not shown.
+        var isOut: Bool { self == .unreachable || self == .needsSignIn }
     }
 
     /// One server's catalogue: what is stored between launches, plus how its last fetch went.
@@ -69,11 +74,19 @@ final class AudiobookShelfCatalog {
 
     /// Whether server audiobooks are shown: some server is, and not every one failed to answer.
     /// A fetch still running counts, so the Library does not flicker on every launch.
-    var isActive: Bool { shownAccounts.contains { statuses[$0.id] != .unreachable } }
+    var isActive: Bool { shownAccounts.contains { !isOut($0) } }
 
-    /// Some shown server was asked and did not answer.
-    var isUnreachable: Bool { !unreachableAccounts.isEmpty }
-    var unreachableAccounts: [AudiobookShelfAccount] { shownAccounts.filter { statuses[$0.id] == .unreachable } }
+    /// Whether the account's audiobooks are left out for now.
+    func isOut(_ account: AudiobookShelfAccount) -> Bool { statuses[account.id]?.isOut ?? false }
+
+    /// Some shown server's audiobooks are missing: it did not answer, or wants a sign-in.
+    var isMissingServer: Bool { shownAccounts.contains(where: isOut) }
+
+    /// The servers to sign in to again before their audiobooks can be shown.
+    var accountsToSignIn: [AudiobookShelfAccount] {
+        guard isEnabled else { return [] }
+        return service.accounts.filter { $0.showsInLibrary && service.needsSignIn($0) }
+    }
 
     /// Some server's catalogue is in, so Collections can be reconciled against it.
     var isReady: Bool { statuses.values.contains(.ready) }
@@ -116,7 +129,7 @@ final class AudiobookShelfCatalog {
         let part = parts[account.id]
         let fresh = part.map { Date().timeIntervalSince($0.fetchedAt) < Self.maxAge } ?? false
         let sameLibrary = part != nil && part?.library == account.library
-        guard force || !fresh || !sameLibrary || statuses[account.id] == .unreachable else { return }
+        guard force || !fresh || !sameLibrary || isOut(account) else { return }
         // One fetch per server at a time: a second caller waits for the one already running.
         if let running = fetching[account.id] { return await running.value }
         let task = Task { await fetch(account) }
@@ -132,20 +145,27 @@ final class AudiobookShelfCatalog {
         do {
             let library = try await selectedLibrary(of: account, token: token)
             async let fetched = AudiobookShelfAPI.allItems(server: server, token: token, library: library)
-            async let fetchedSeries = AudiobookShelfAPI.allSeries(server: server, token: token, library: library)
-            // Optional: a server without collections, or one refusing them, still shows its books.
+            // Optional, both: a server without series or collections, or one refusing them, still
+            // shows its books.
+            async let fetchedSeries = try? AudiobookShelfAPI.allSeries(server: server, token: token, library: library)
             async let fetchedCollections = try? AudiobookShelfAPI.collections(server: server, token: token, library: library)
             let part = Part(
                 library: library, fetchedAt: Date(),
-                items: try await fetched, series: try await fetchedSeries, collections: await fetchedCollections
+                items: try await fetched,
+                series: await fetchedSeries ?? parts[account.id]?.series ?? [],
+                collections: await fetchedCollections
             )
             await apply(part, for: account.id)
             let url = Self.snapshotURL(for: account.id)
             Task.detached(priority: .utility) {
                 try? JSONEncoder().encode(part).write(to: url, options: .atomic)
             }
-        } catch is CancellationError {
+        } catch where Task.isCancelled || error is CancellationError {
             if statuses[account.id] == .loading { statuses[account.id] = .idle }
+        } catch let failure as AudiobookShelfAPI.Failure where failure.isUnauthorized {
+            Log.library.info("AudiobookShelf: catalogue waits for a new sign-in")
+            statuses[account.id] = .needsSignIn
+            await merge()
         } catch {
             // The stored copy stays in memory for when the server answers again, but while it
             // does not, its audiobooks are not shown: they could not play.
@@ -166,7 +186,7 @@ final class AudiobookShelfCatalog {
 
     /// Rebuilds the merged lists from the servers that answer, sorting off the main thread.
     private func merge() async {
-        let reachable = parts.filter { statuses[$0.key] != .unreachable }
+        let reachable = parts.filter { statuses[$0.key]?.isOut != true }
         let all = reachable.values.flatMap(\.items)
         sorted = await Task.detached(priority: .userInitiated) { Sorted(all) }.value
         let byName = { (lhs: AudiobookShelfAPI.Series, rhs: AudiobookShelfAPI.Series) in
