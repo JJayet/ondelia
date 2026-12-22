@@ -3,9 +3,7 @@ import SwiftUI
 // MARK: - Server audiobooks beside the Library (ADR 0002)
 extension LibraryView {
     /// The Library's books, minus streamed ones while the server is off.
-    var visibleAudiobooks: [AudiobookModel] {
-        catalog.visible(audiobookManager.audiobooks, linked: AudiobookShelfService.shared.libraryBooks)
-    }
+    var visibleAudiobooks: [AudiobookModel] { shelf.visible }
 
     /// Server audiobooks not in the Library, as the filter lets them through: they have never
     /// been played, so they count as not started. None while selecting, which acts on books.

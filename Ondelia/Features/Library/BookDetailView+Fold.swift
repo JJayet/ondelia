@@ -86,19 +86,16 @@ extension BookDetailView {
     }
 
     private var chaptersTab: some View {
-        let current = currentChapter.flatMap { now in chapters.firstIndex { $0.id == now.id } }
         let position = audiobook.currentPosition
+        let items = chapters.map { ChapterListItem($0) }
+        let current = items.current(at: position).flatMap { now in items.firstIndex { $0.id == now.id } }
         return ScrollViewReader { reader in
             ScrollView {
                 // Not lazy: `scrollTo` needs the resume row to exist.
                 VStack(spacing: 0) {
-                    ForEach(Array(chapters.enumerated()), id: \.element.id) { index, chapter in
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, chapter in
                         WideChapterRow(
                             chapter: chapter,
-                            title: chapter.title ?? String(
-                                format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"),
-                                chapter.chapterNumber
-                            ),
                             state: rowState(index: index, current: current, chapter: chapter, position: position),
                             isPlaying: false,
                             currentLabel: String(
@@ -119,12 +116,11 @@ extension BookDetailView {
         }
     }
 
-    private func rowState(index: Int, current: Int?, chapter: ChapterModel, position: TimeInterval) -> WideChapterRow.State {
+    private func rowState(index: Int, current: Int?, chapter: ChapterListItem, position: TimeInterval) -> WideChapterRow.State {
         guard let current else { return .upcoming }
         if index < current { return .heard }
         if index > current { return .upcoming }
-        let span = max(chapter.endTime - chapter.startTime, 1)
-        return .current(remaining: max(chapter.endTime - position, 0), fraction: (position - chapter.startTime) / span)
+        return .inProgress(chapter, at: position)
     }
 
     @ViewBuilder

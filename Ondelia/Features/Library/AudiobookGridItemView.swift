@@ -28,7 +28,7 @@ struct AudiobookGridItemView: View {
             VStack(alignment: .leading, spacing: 8) {
                 CoverArtView(audiobook: audiobook, size: nil)
                     .overlay(alignment: .topLeading) {
-                        if !AudiobookManager.shared.hasFile(audiobook) {
+                        if !AudiobookManager.shared.isOnDevice(audiobook) {
                             Image(systemName: "icloud.and.arrow.down")
                                 .font(.system(size: 12, weight: .semibold))
                                 .padding(6)

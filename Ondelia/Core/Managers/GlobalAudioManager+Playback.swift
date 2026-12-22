@@ -105,6 +105,13 @@ extension GlobalAudioManager {
     func isPlaying() -> Bool { player?.isPlaying ?? false }
     func getCurrentTime() -> TimeInterval { player?.currentTime ?? 0 }
     func getDuration() -> TimeInterval { player?.duration ?? 0 }
+
+    /// Where the listener is in `audiobook`: the player's clock while it holds it, the saved
+    /// position otherwise.
+    func position(in audiobook: AudiobookModel) -> TimeInterval {
+        currentAudiobook?.id == audiobook.id && player != nil ? getCurrentTime() : audiobook.currentPosition
+    }
+
     func getPlaybackRate() -> Float { player?.playbackRate ?? 1 }
 
     func setPlaybackRate(_ rate: Float) {

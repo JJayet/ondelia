@@ -163,6 +163,6 @@ extension AudiobookShelfService {
         let audio = GlobalAudioManager.shared
         if audio.currentAudiobook?.id == book.id { audio.unload() }
         AudiobookManager.shared.removeAudio(at: file, of: [book])
-        AudiobookManager.shared.fetchAudiobooks()
+        AudiobookManager.shared.refreshAudiobooks()
     }
 }

@@ -19,9 +19,14 @@ final class AudiobookManager {
     static let shared = AudiobookManager()
     let swiftDataController: SwiftDataController
     
-    var audiobooks: [AudiobookModel] = []
+    var audiobooks: [AudiobookModel] = [] { didSet { libraryVersion += 1 } }
     /// Every collection, series and hand-made. See `+Collections`.
-    var collections: [CollectionModel] = []
+    var collections: [CollectionModel] = [] { didSet { libraryVersion += 1 } }
+    /// Changes whenever either list is read again, for what is worked out from them.
+    private(set) var libraryVersion = 0
+    /// The audiobooks whose audio is on this device, as of the last read of the library: lists
+    /// ask for every row they draw, and `hasFile` goes to the disk.
+    var onDevice: Set<UUID> = []
     var collectionPrompt: CollectionPrompt?
     var isImporting = false
     var importQueueTotal: Int = 0
@@ -55,6 +60,8 @@ final class AudiobookManager {
     var importFailures: [ImportError] = []
     /// Name to suggest for that merge, set when the batch clearly came from one folder.
     var pendingMergeTitle: String?
+    /// The titles and authors last given to Spotlight and Siri.
+    @ObservationIgnored var publishedSignature: Int?
     /// See `+RemoteChanges`.
     var remoteChangeObserver: (any NSObjectProtocol)?
     var remoteRefetchTask: Task<Void, Never>?
@@ -122,7 +129,7 @@ final class AudiobookManager {
         // The audio goes only once the deletion is saved: a failed save must not leave a row
         // that comes back without its file.
         if swiftDataController.save(), let fileURL { removeAudio(at: fileURL, of: [audiobook]) }
-        fetchAudiobooks()
+        refreshAudiobooks()
     }
 
     /// Transcript windows, AudiobookShelf links and closed Hardcover reads name a book by id and
@@ -150,7 +157,7 @@ final class AudiobookManager {
         
         audiobook.title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         swiftDataController.save()
-        fetchAudiobooks()
+        refreshAudiobooks()
         
         Log.library.debug("✏️ AudiobookManager: Renamed audiobook to: \(newTitle)")
     }

@@ -41,6 +41,13 @@ struct ChapterListItem: Identifiable, Equatable, Sendable {
             credits: range.isEmpty ? nil : spans.covering(range)?.kind
         )
     }
+
+    /// The chapter's own title, or "Chapter 12".
+    var displayTitle: String {
+        title ?? String(
+            format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"), number
+        )
+    }
 }
 
 extension [ChapterListItem] {
@@ -99,15 +106,11 @@ private struct ChapterListClock: View {
     let onTap: (ChapterListItem) -> Void
     private let audio = GlobalAudioManager.shared
 
-    /// The list can show an audiobook other than the one loaded, from its detail screen.
-    private var isLoaded: Bool { audio.currentAudiobook?.id == audiobook.id && audio.player != nil }
-
     var body: some View {
-        let time = isLoaded ? audio.getCurrentTime() : audiobook.currentPosition
         ChapterRows(
             items: items,
-            currentID: items.current(at: time)?.id,
-            isPlaying: isLoaded && audio.playbackState == .playing,
+            currentID: items.current(at: audio.position(in: audiobook))?.id,
+            isPlaying: audio.currentAudiobook?.id == audiobook.id && audio.playbackState == .playing,
             onTap: onTap,
             onMark: { item, kind in
                 let range = item.startTime..<item.endTime
@@ -211,14 +214,6 @@ struct ChapterRowView: View {
     var isPlaying = false
     let onTap: () -> Void
 
-    private var title: String {
-        chapter.title
-            ?? String(
-                format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"),
-                chapter.number
-            )
-    }
-
     var body: some View {
         Button(action: { withHapticFeedback { onTap() } }) {
             HStack(spacing: 13) {
@@ -236,7 +231,7 @@ struct ChapterRowView: View {
                 .frame(width: 26)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
+                    Text(chapter.displayTitle)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                         .lineLimit(2)

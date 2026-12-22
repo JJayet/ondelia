@@ -63,7 +63,7 @@ struct EnhancedAudiobookRowView: View {
     }
 
     /// Synced from another device, or its file went missing: the row says so instead of the time left.
-    private var hasFile: Bool { AudiobookManager.shared.hasFile(audiobook) }
+    private var hasFile: Bool { AudiobookManager.shared.isOnDevice(audiobook) }
 
     /// One line under the title: what state the book is in, and how much of it is left.
     private var status: String {

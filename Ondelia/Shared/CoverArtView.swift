@@ -25,8 +25,8 @@ struct CoverArtView: View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 
         return Group {
-            if let image = CoverImageCache.image(for: audiobook) {
-                Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            if let audiobook {
+                CoverThumbnail(audiobook: audiobook, side: side) { placeholder(side: side) }
             } else {
                 placeholder(side: side)
             }
@@ -76,5 +76,55 @@ struct CoverArtView: View {
                     .padding(side * 0.075)
                 }
             }
+    }
+}
+
+/// The cover at the size it is drawn. A plain square while it is being decoded, and `placeholder`
+/// for an audiobook that has none.
+private struct CoverThumbnail<Placeholder: View>: View {
+    let audiobook: AudiobookModel
+    let side: CGFloat
+    @ViewBuilder let placeholder: Placeholder
+    @Environment(\.displayScale) private var displayScale
+    /// Held here as well as in the cache, which may drop it while it is on screen.
+    @State private var loaded: (request: Request, image: UIImage)?
+
+    private struct Request: Equatable {
+        let bookID: UUID
+        let tier: Int
+        let revision: Int
+    }
+
+    private var request: Request {
+        Request(
+            bookID: audiobook.id,
+            tier: CoverImageCache.tier(for: side * displayScale),
+            revision: CoverRevision.shared.value
+        )
+    }
+
+    private func image(for request: Request) -> UIImage? {
+        if let loaded, loaded.request == request { return loaded.image }
+        return CoverImageCache.cached(request.bookID, tier: request.tier)
+    }
+
+    var body: some View {
+        let request = request
+        let image = image(for: request)
+        // Read only when there is nothing to draw: it brings the whole file in from the store.
+        let isWaiting = image == nil && audiobook.coverImageData != nil
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            } else if isWaiting {
+                Rectangle().fill(.quaternary)
+            } else {
+                placeholder
+            }
+        }
+        .task(id: isWaiting ? request : nil) {
+            guard isWaiting, let image = await CoverImageCache.load(for: audiobook, tier: request.tier) else { return }
+            loaded = (request, image)
+        }
     }
 }

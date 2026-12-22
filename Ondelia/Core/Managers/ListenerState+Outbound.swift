@@ -58,6 +58,6 @@ extension ListenerState.Outbound {
     /// Finished audiobooks sort and filter differently; a position alone does not reorder.
     static let library = Self(source: nil) { accepted in
         guard accepted.finishedChanged else { return }
-        AudiobookManager.shared.fetchAudiobooks()
+        AudiobookManager.shared.refreshAudiobooks()
     }
 }

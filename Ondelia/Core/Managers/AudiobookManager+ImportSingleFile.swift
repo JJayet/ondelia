@@ -168,7 +168,12 @@ extension AudiobookManager {
                 if pendingMergeTitle == nil, let album = metadata.album, !album.isEmpty {
                     pendingMergeTitle = album
                 }
-                if refetchesLibrary { fetchAudiobooks() } else { audiobooks.append(audiobook) }
+                if refetchesLibrary {
+                    fetchAudiobooks()
+                } else {
+                    onDevice.insert(audiobook.id)
+                    audiobooks.append(audiobook)
+                }
             }
         } catch {
             try? FileManager.default.removeItem(at: localURL)

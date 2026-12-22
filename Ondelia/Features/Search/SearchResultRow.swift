@@ -60,26 +60,8 @@ struct SearchResultRow: View {
         case .server(let item):
             AudiobookShelfCover(item: item.id, title: item.title, size: 60, cornerRadius: 8)
         case .book(let audiobook):
-            bookCover(audiobook)
+            CoverArtView(audiobook: audiobook, size: 60, cornerRadius: 8)
         }
-    }
-
-    private func bookCover(_ audiobook: AudiobookModel) -> some View {
-        Group {
-            if let image = CoverImageCache.image(for: audiobook) {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(1, contentMode: .fill)
-            } else {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 8).fill(Color.secondaryBackground)
-                    Image(systemName: "book.closed")
-                        .foregroundStyle(Color.secondaryText)
-                }
-            }
-        }
-        .frame(width: 60, height: 60)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
     private func percent(_ audiobook: AudiobookModel) -> Double {

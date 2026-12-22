@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - Kind label and menu
-extension CollectionDetailView {
+extension CollectionDetailContent {
     var kindLabel: some View {
         Text((group.isSeries
             ? NSLocalizedString("Series", comment: "Collection detail header: a Hardcover series")

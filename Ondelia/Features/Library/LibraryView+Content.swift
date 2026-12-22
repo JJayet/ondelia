@@ -12,7 +12,7 @@ extension LibraryView {
 
     /// The shelf everywhere but either side of the Duo's fold.
     /// The shelf lists every book, whether or not a collection card also shows it.
-    func fullShelf(_ shelf: Shelf) -> some View {
+    func fullShelf(_ shelf: LibraryShelf.Content) -> some View {
         VStack(spacing: 0) {
             // Wide: the title row carries the count and the buttons, and the navigation bar
             // goes, so nothing hovers as a band above the shelf on the Mac.
@@ -40,7 +40,7 @@ extension LibraryView {
     /// `shelfOnly`: the right half on iPhone Duo, where the sections above the shelf sit on the
     /// left (LibraryView+Fold.swift).
     @ViewBuilder
-    func listModeContent(_ shelf: Shelf, shelfOnly: Bool = false) -> some View {
+    func listModeContent(_ shelf: LibraryShelf.Content, shelfOnly: Bool = false) -> some View {
         List {
             // Continue Reading Section
             if !shelfOnly, !continueReading.isEmpty {
@@ -60,7 +60,7 @@ extension LibraryView {
 
             // Collections: one strip; See All pushes the rest.
             if !shelfOnly, hasCollections(shelf.groups) {
-                collectionsStrip(shelf.groups)
+                collectionsStrip(shelf.recentGroups)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
@@ -97,25 +97,7 @@ extension LibraryView {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 40, leading: 0, bottom: 40, trailing: 0))
             } else {
-                if !AudiobookShelfService.shared.downloads.isEmpty {
-                    DownloadingIndicatorView()
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
-                if CreditsDetector.shared.progress != nil {
-                    DetectingCreditsIndicatorView()
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
-
-                if audiobookManager.isImporting {
-                    ImportingIndicatorView(manager: audiobookManager)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
+                LibraryActivityView(manager: audiobookManager)
 
                 ForEach(shelfEntries(shelf.books), content: listRow)
             }
@@ -126,7 +108,7 @@ extension LibraryView {
 
     // Grid mode - use ScrollView
     @ViewBuilder
-    func gridModeContent(_ shelf: Shelf, shelfOnly: Bool = false) -> some View {
+    func gridModeContent(_ shelf: LibraryShelf.Content, shelfOnly: Bool = false) -> some View {
         ScrollView {
             LazyVStack(spacing: 24) {
                 // Continue Reading Section
@@ -140,7 +122,7 @@ extension LibraryView {
                 }
 
                 // Collections: one strip; See All pushes the rest.
-                if !shelfOnly, hasCollections(shelf.groups) { collectionsStrip(shelf.groups) }
+                if !shelfOnly, hasCollections(shelf.groups) { collectionsStrip(shelf.recentGroups) }
 
                 // Main Library Section
                 VStack(alignment: .leading, spacing: 16) {
@@ -168,19 +150,7 @@ extension LibraryView {
                         .padding(.horizontal)
                     } else {
                         VStack(spacing: 16) {
-                            if !AudiobookShelfService.shared.downloads.isEmpty {
-                                DownloadingIndicatorView()
-                                    .padding(.horizontal)
-                            }
-                            if CreditsDetector.shared.progress != nil {
-                                DetectingCreditsIndicatorView()
-                                    .padding(.horizontal)
-                            }
-
-                            if audiobookManager.isImporting {
-                                ImportingIndicatorView(manager: audiobookManager)
-                                    .padding(.horizontal)
-                            }
+                            LibraryActivityView(manager: audiobookManager, padding: 16)
 
                             // The preference sets the density at phone width; a wider window
                             // (iPad, Split View, iPhone Duo open) keeps that cover size and fits

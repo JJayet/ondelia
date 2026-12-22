@@ -9,6 +9,33 @@ struct CollectionDetailView: View {
     let onSelectBook: (AudiobookModel) -> Void
     let onRename: (CollectionModel) -> Void
     let onDelete: (CollectionModel) -> Void
+    var embedded = false
+
+    var body: some View {
+        // Here, and handed down: the screen reads it a dozen times, once per row among others,
+        // and working it out sorts the books.
+        let books = AudiobookShelfCatalog.shared.visible(
+            // Streamed books hide while the server is off, as on the shelf.
+            AudiobookManager.shared.orderedBooks(in: collection), linked: AudiobookShelfService.shared.libraryBooks
+        )
+        CollectionDetailContent(
+            group: CollectionGroup(collection: collection, books: books),
+            bookActions: bookActions,
+            onSelectBook: onSelectBook,
+            onRename: onRename,
+            onDelete: onDelete,
+            embedded: embedded
+        )
+    }
+}
+
+/// The screen itself, for the books `CollectionDetailView` found.
+struct CollectionDetailContent: View {
+    let group: CollectionGroup
+    let bookActions: BookActions
+    let onSelectBook: (AudiobookModel) -> Void
+    let onRename: (CollectionModel) -> Void
+    let onDelete: (CollectionModel) -> Void
     /// The right half of the Collections screen on iPhone Duo (design 10b): the screen's bar
     /// is the list's, so the label and the menu sit in the pane.
     var embedded = false
@@ -19,13 +46,7 @@ struct CollectionDetailView: View {
     let manager = AudiobookManager.shared
     private let audioManager = GlobalAudioManager.shared
 
-    var group: CollectionGroup {
-        // Streamed books hide while the server is off, as on the shelf.
-        let books = AudiobookShelfCatalog.shared.visible(
-            manager.orderedBooks(in: collection), linked: AudiobookShelfService.shared.libraryBooks
-        )
-        return CollectionGroup(collection: collection, books: books)
-    }
+    var collection: CollectionModel { group.collection }
 
     var body: some View {
         if embedded {

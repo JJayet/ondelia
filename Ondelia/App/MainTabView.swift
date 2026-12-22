@@ -153,13 +153,6 @@ struct MainTabView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
-        // No collapse button above the sidebar: the design keeps it always open. TabView has
-        // no API for it (`.toolbar(removing: .sidebarToggle)` is ignored), so the button is
-        // found by its identifier and hidden. The sidebar is rebuilt whenever it reopens, so
-        // this runs on a slow tick rather than once.
-        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
-            if horizontalSizeClass == .regular { Self.hideSidebarToggle() }
-        }
         // The design's sidebar (iPad landscape, Mac): the app's name up top, import at the
         // bottom, and the Hardcover sync state in the footer.
         .tabViewSidebarHeader {
@@ -277,30 +270,6 @@ extension MainTabView {
     static func sidebarIcon(_ collection: CollectionModel, server: AudiobookShelfAPI.Series?) -> String {
         if let server { return server.isServerCollection ? "rectangle.stack" : "books.vertical" }
         return collection.isSeries ? "books.vertical" : "folder"
-    }
-
-    // ponytail: view-tree walk by accessibility identifier; drop when TabView offers a switch.
-    static func hideSidebarToggle() {
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            for window in scene.windows { hide(in: window) }
-        }
-    }
-
-    private static func hide(in view: UIView) {
-        if view.accessibilityIdentifier == "ToggleSidebar" {
-            // The platter container draws the glass; fade it rather than hide it, since a
-            // hidden view leaves its stack and shifted the sidebar up for a frame on the Mac.
-            // Bounded: a miss touches only the button itself, never the window.
-            var node: UIView? = view
-            while let current = node, !"\(type(of: current))".hasPrefix("NavigationBarPlatterContainer") {
-                node = current.superview
-            }
-            let target = node ?? view
-            target.alpha = 0
-            target.isUserInteractionEnabled = false
-            return
-        }
-        view.subviews.forEach(hide(in:))
     }
 }
 

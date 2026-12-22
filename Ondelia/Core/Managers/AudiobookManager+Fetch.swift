@@ -25,62 +25,83 @@ extension AudiobookManager {
             isLoadingLibrary = false
             Task { @MainActor in
                 await self.swiftDataController.whenLoaded()
+                // It can also fail to load, and is then asked for again by the listener.
+                guard self.swiftDataController.isLoaded else { return }
                 self.fetchAudiobooks()
             }
             return
         }
-        let context = swiftDataController.context
-            let descriptor = FetchDescriptor<AudiobookModel>(
-                sortBy: [
-                    SortDescriptor(\.lastPlayed, order: .reverse),
-                    SortDescriptor(\.dateAdded, order: .reverse)
-                ]
-            )
+        let books = readLibrary()
+        isLoadingLibrary = false
+        guard let books else { return }
+        CreditsDetector.shared.detectRecentImports(in: books)
+        AudiobookShelfService.shared.backfillItemServers()
+        AudiobookShelfHidden.shared.reload()
+        mergeDuplicateAudiobooks()
+        reconcileSeriesCollections()
+        reconcileServerSeriesCollections()
+        publishLibrary()
+        processPendingImports()
+    }
+
+    /// Reads the library again after a change made here that adds nothing to it: a new title, a
+    /// deletion, a finished audiobook. `fetchAudiobooks` also mends and regroups what imports,
+    /// iCloud and servers bring.
+    func refreshAudiobooks() {
+        guard swiftDataController.isLoaded else { return fetchAudiobooks() }
+        guard !isLoadingLibrary, readLibrary() != nil else { return }
+        publishLibrary()
+    }
+
+    /// Brings `audiobooks`, `collections` and `onDevice` in line with the store. Nil when the
+    /// store could not be read, which leaves them as they were.
+    ///
+    /// Audiobooks whose file is missing stay. Deleting them silently threw away progress and
+    /// bookmarks over what is often a recoverable file, and importing the same file again
+    /// restores the entry instead of duplicating it.
+    private func readLibrary() -> [AudiobookModel]? {
+        let descriptor = FetchDescriptor<AudiobookModel>(
+            sortBy: [
+                SortDescriptor(\.lastPlayed, order: .reverse),
+                SortDescriptor(\.dateAdded, order: .reverse)
+            ]
+        )
         do {
-            let fetched = try context.fetch(descriptor)
+            let fetched = try swiftDataController.context.fetch(descriptor)
             // Rows written before paths went relative hold a container-absolute path, which a
             // reinstall or a restore from backup invalidates. Rewrite them on sight.
-            let migrated = fetched.filter { $0.migrateToRelativePath() }.count > 0
-            // Books whose file is missing stay in the library. Deleting them silently threw
-            // away progress and bookmarks over what is often a recoverable file, and a re-import
-            // of the same file now restores the entry instead of duplicating it.
-            // Counted, not named: titles are the listener's, and an audiobook that is streamed or
-            // not downloaded yet has no file here by design.
-            let withoutFile = fetched.count { !hasFile($0) }
-            if withoutFile > 0 {
-                Log.library.debug("📚 AudiobookManager: \(withoutFile) of \(fetched.count) have no file here")
-            }
-            let valid = fetched
-            if migrated {
-                do { try context.save() } catch {
-                    Log.library.error("❌ AudiobookManager: Failed to save migrated paths: \(error)")
-                }
-            }
-            self.audiobooks = valid
-            self.isLoadingLibrary = false
-            CreditsDetector.shared.detectRecentImports(in: valid)
+            if fetched.filter({ $0.migrateToRelativePath() }).count > 0 { swiftDataController.save() }
+            onDevice = Set(fetched.filter { hasFile($0) }.map(\.id))
+            audiobooks = fetched
             AudiobookShelfService.shared.linksDidChange()
-            AudiobookShelfService.shared.backfillItemServers()
-            AudiobookShelfHidden.shared.reload()
             fetchCollections()
-            mergeDuplicateAudiobooks()
-            reconcileSeriesCollections()
-            reconcileServerSeriesCollections()
-            SpotlightIndex.reindex(audiobooks.map {
-                (id: $0.id, title: $0.title ?? AudiobookModel.unknownTitle, author: $0.author ?? AudiobookModel.unknownAuthor)
-            })
-            // Siri's "Play <book>" phrases are built from the entities; Apple asks for this on change.
-            AudiobookShortcuts.updateAppShortcutParameters()
-            self.processPendingImports()
-            // The one funnel every library mutation goes through — import, delete, rename,
-            // mark as read, new cover — so the watch hears about all of them from here.
-            WatchSyncService.shared.pushSnapshot()
+            return fetched
         } catch {
             Log.library.error("❌ AudiobookManager: Failed to fetch audiobooks: \(error)")
-            self.isLoadingLibrary = false
+            return nil
         }
     }
-    
+
+    /// Tells what lives outside the app about the library: Spotlight, Siri and the watch.
+    private func publishLibrary() {
+        let entries = audiobooks.map {
+            (id: $0.id, title: $0.title ?? AudiobookModel.unknownTitle, author: $0.author ?? AudiobookModel.unknownAuthor)
+        }
+        let signature = entries.map { "\($0.id)\($0.title)\($0.author)" }.sorted().hashValue
+        if signature != publishedSignature {
+            publishedSignature = signature
+            SpotlightIndex.reindex(entries)
+            // Siri's "Play <book>" phrases are built from the entities; Apple asks for this on change.
+            AudiobookShortcuts.updateAppShortcutParameters()
+        }
+        // Every library mutation ends up here — import, delete, rename, mark as read, new
+        // cover — so the watch hears about all of them.
+        WatchSyncService.shared.pushSnapshot()
+    }
+
+    /// Whether lists show the audiobook as being on this device. `hasFile` asks the disk.
+    func isOnDevice(_ audiobook: AudiobookModel) -> Bool { onDevice.contains(audiobook.id) }
+
     /// Whether the audio this entry names is on disk right now.
     /// On this device, or streamable from AudiobookShelf.
     func isPlayable(_ audiobook: AudiobookModel) -> Bool {

@@ -6,6 +6,7 @@ struct LibraryView: View {
     // State is internal (not private) so the content extensions in
     // LibraryView+Content.swift can drive it.
     let audiobookManager: AudiobookManager
+    @State private var libraryShelf: LibraryShelf
     @Environment(\.playerRouter) private var playerRouter
     private let themeManager = ThemeManager.shared
     /// The book and the collection whose screens are pushed, if any, and a book opened from a collection.
@@ -64,6 +65,7 @@ struct LibraryView: View {
     // Dependency injection initializer to enable previews/tests to control state
     init(audiobookManager: AudiobookManager, collection: CollectionModel? = nil) {
         self.audiobookManager = audiobookManager
+        _libraryShelf = State(initialValue: LibraryShelf(of: audiobookManager))
         // A sidebar collection entry lands on the collection, with the shelf behind it.
         _collectionForDetail = State(initialValue: collection)
     }
@@ -73,44 +75,11 @@ struct LibraryView: View {
         self.init(audiobookManager: AudiobookManager.shared, collection: collection)
     }
 
-    var filteredAudiobooks: [AudiobookModel] {
-        let source = visibleAudiobooks
-        // Filter in pure Swift to avoid KVC/NSPredicate on SwiftData models
-        let filtered: [AudiobookModel] = {
-            switch filterOption {
-            case .all:
-                return source
-            case .inProgress:
-                return source.filter(SearchFilter.inProgress.includes)
-            case .completed:
-                return source.filter(SearchFilter.completed.includes)
-            case .notStarted:
-                return source.filter(SearchFilter.notStarted.includes)
-            case .downloaded:
-                return source.filter(audiobookManager.hasFile)
-            }
-        }()
-        return filtered.sorted { sortOption.isOrderedBefore($0, $1) }
-    }
-
-    /// The filtered shelf and its collections, worked out once per render and handed down: the
-    /// body redraws every few seconds during playback, and each read used to filter and sort again.
-    struct Shelf {
-        let books: [AudiobookModel]
-        /// The collections, resolved against the filtered library.
-        let groups: [CollectionGroup]
-    }
-
-    var shelf: Shelf {
-        let books = filteredAudiobooks
-        return Shelf(
-            books: books,
-            groups: CollectionGroup.build(
-                collections: audiobookManager.collections,
-                audiobooks: books,
-                keepEmpty: filterOption == .all
-            )
-        )
+    /// The filtered shelf and its collections. Cheap to read: see `LibraryShelf`.
+    var shelf: LibraryShelf.Content {
+        libraryShelf.content(for: LibraryShelf.Key(
+            filter: filterOption, sort: sortOption, library: audiobookManager.libraryVersion, showsServerBooks: blendsServer
+        ))
     }
 
     var screenTitle: String { NSLocalizedString("Library", comment: "Library navigation title") }
@@ -146,13 +115,7 @@ struct LibraryView: View {
         playAndPresent(audiobook)
     }
 
-    var continueReading: [ContinueReadingEntry] {
-        ContinueReadingEntry.build(
-            books: visibleAudiobooks,
-            collections: audiobookManager.collections,
-            orderedBooks: audiobookManager.orderedBooks(in:)
-        )
-    }
+    var continueReading: [ContinueReadingEntry] { shelf.continueReading }
 
     // MARK: - Import Handler (delegates to manager's queue w/ progress)
     private func handleImport(urls: [URL]) {

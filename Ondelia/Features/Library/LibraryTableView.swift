@@ -159,7 +159,7 @@ struct LibraryTableView: View {
             collectionName: collectionName,
             progress: book.progressFraction,
             duration: book.duration,
-            isLocal: AudiobookManager.shared.hasFile(book),
+            isLocal: AudiobookManager.shared.isOnDevice(book),
             book: book,
             group: nil
         )

@@ -20,7 +20,7 @@ extension LibraryView {
                     Text(String(
                         format: NSLocalizedString("%d books · %d on this device", comment: "Wide library subtitle"),
                         shelfBooks.count,
-                        shelfBooks.filter { audiobookManager.hasFile($0) }.count
+                        shelfBooks.count { audiobookManager.isOnDevice($0) }
                     ))
                     .font(.system(size: 15))
                     .foregroundStyle(.secondary)
@@ -80,7 +80,7 @@ extension LibraryView {
     }
 
     @ViewBuilder
-    func tableModeContent(_ shelf: Shelf) -> some View {
+    func tableModeContent(_ shelf: LibraryShelf.Content) -> some View {
         VStack(spacing: 12) {
             LibraryHeaderView(
                 viewMode: $viewMode,
@@ -98,18 +98,7 @@ extension LibraryView {
                 Spacer()
             } else {
                 // The list and grid show these rows too; the table has no row slot for them.
-                if !AudiobookShelfService.shared.downloads.isEmpty {
-                    DownloadingIndicatorView()
-                        .padding(.horizontal)
-                }
-                if CreditsDetector.shared.progress != nil {
-                    DetectingCreditsIndicatorView()
-                        .padding(.horizontal)
-                }
-                if audiobookManager.isImporting {
-                    ImportingIndicatorView(manager: audiobookManager)
-                        .padding(.horizontal)
-                }
+                LibraryActivityView(manager: audiobookManager, padding: 16)
 
                 LibraryTableView(
                     groups: shelf.groups,
@@ -125,7 +114,7 @@ extension LibraryView {
     }
 
     /// The shelf minus every book a collection already lists.
-    func uncollectedBooks(_ shelf: Shelf) -> [AudiobookModel] {
+    func uncollectedBooks(_ shelf: LibraryShelf.Content) -> [AudiobookModel] {
         let inCollections = Set(shelf.groups.flatMap { $0.books.map(\.id) })
         return shelf.books.filter { !inCollections.contains($0.id) }
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - The books
-extension CollectionDetailView {
+extension CollectionDetailContent {
     var booksSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(group.isSeries || group.serverSeries?.isServerCollection == false

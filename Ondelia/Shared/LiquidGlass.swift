@@ -29,7 +29,10 @@ enum CoverTintCache {
     static func tint(for audiobook: AudiobookModel?) -> CoverTint {
         guard let audiobook else { return .fallback }
         if let cached = tints[audiobook.id] { return cached }
-        guard let image = CoverImageCache.image(for: audiobook) else { return .fallback }
+        // Whatever is in memory, else a small one: two colours are all that is kept of it.
+        guard let image = CoverImageCache.cached(audiobook.id, tier: CoverImageCache.tiers[0])
+            ?? audiobook.coverImageData.flatMap({ UIImage.coverThumbnail(from: $0, maxPixels: CoverImageCache.tiers[0]) })
+        else { return .fallback }
         let tint = Self.sample(image)
         // ponytail: flushes the whole dictionary at the cap. Swap in an LRU if a huge library
         // makes the re-sampling visible.
