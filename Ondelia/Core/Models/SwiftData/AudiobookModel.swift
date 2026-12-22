@@ -5,6 +5,8 @@ import SwiftData
 // requires both. Uniqueness of `id` is kept by the code that creates rows, not by the store.
 @Model
 final class AudiobookModel {
+    #Index<AudiobookModel>([\.id], [\.lastPlayed])
+
     var id: UUID = UUID()
     var title: String?
     var author: String?

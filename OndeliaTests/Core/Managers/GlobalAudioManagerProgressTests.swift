@@ -135,6 +135,7 @@ struct GlobalAudioManagerProgressTests {
         let book = try await loadFixtureBook(into: manager)
         defer { manager.unload() }
         manager.unloggedListening = 0
+        manager.unloggedStretch = nil
 
         manager.countListening(from: 1, to: 1.5)
         manager.countListening(from: 1.5, to: 2)
@@ -143,6 +144,16 @@ struct GlobalAudioManagerProgressTests {
 
         #expect(statistics.sessions.map(\.seconds) == [1])
         #expect(statistics.sessions.first?.bookID == book.id)
+        #expect(statistics.sessions.first?.startPosition == 1)
+        #expect(statistics.sessions.first?.endPosition == 2)
+
+        // Still the same sitting: it began where it began, and ends where playback now is.
+        manager.countListening(from: 40, to: 40.5)
+        manager.logListening(into: statistics)
+
+        #expect(statistics.sessions.count == 1)
+        #expect(statistics.sessions.first?.startPosition == 1)
+        #expect(statistics.sessions.first?.endPosition == 40.5)
     }
 
     @Test("Play after a failure opens the book again")

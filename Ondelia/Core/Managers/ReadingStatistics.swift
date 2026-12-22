@@ -61,13 +61,21 @@ final class ReadingStatistics {
     // MARK: - Writing
 
     /// `seconds` of wall-clock listening to `book`, ending at `at`. Speed is irrelevant here:
-    /// two hours at 2× is two hours.
-    func addListeningTime(_ seconds: TimeInterval, for book: AudiobookModel, at: Date = Date()) {
+    /// two hours at 2× is two hours. `stretch` is where in the audiobook that was.
+    func addListeningTime(
+        _ seconds: TimeInterval,
+        for book: AudiobookModel,
+        over stretch: (start: TimeInterval, end: TimeInterval)? = nil,
+        at: Date = Date()
+    ) {
         guard store.isLoaded, seconds > 0 else { return }
         if let openSession, openSession.bookID == book.id, at.timeIntervalSince(lastTickAt) < Self.sessionGap {
             openSession.seconds += seconds
+            if let stretch { openSession.endPosition = stretch.end }
         } else {
             let session = ListeningSessionModel(book: book, startedAt: at.addingTimeInterval(-seconds), seconds: seconds)
+            session.startPosition = stretch?.start
+            session.endPosition = stretch?.end
             store.context.insert(session)
             sessions.append(session)
             openSession = session

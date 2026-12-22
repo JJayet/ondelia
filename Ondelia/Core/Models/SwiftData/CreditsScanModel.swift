@@ -8,6 +8,8 @@ import SwiftData
 /// CloudKit-compatible: defaults on all.
 @Model
 final class CreditsScanModel {
+    #Index<CreditsScanModel>([\.audiobookID])
+
     var audiobookID: UUID = UUID()
     var detectorVersion: Int = 0
     /// The language the audio was recognised in, as a locale identifier.

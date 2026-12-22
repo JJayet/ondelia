@@ -30,6 +30,8 @@ final class GlobalAudioManager {
     var progressTimer: Timer?
     /// Seconds heard that the listening log has not been told about. See `+Progress`.
     @ObservationIgnored var unloggedListening: TimeInterval = 0
+    /// Where in the audiobook that was heard, from its first second to its last.
+    @ObservationIgnored var unloggedStretch: (start: TimeInterval, end: TimeInterval)?
     /// Where the book stood when it opened ahead of its server's answer, until that comes.
     @ObservationIgnored var openedBeforePull: TimeInterval?
     /// When a streamed book last recovered by itself, so one that keeps failing stops trying.

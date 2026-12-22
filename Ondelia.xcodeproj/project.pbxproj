@@ -156,6 +156,7 @@
 				Core/Models/SwiftData/HiddenServerEntryModel.swift,
 				Core/Models/SwiftData/IsoraSchema.swift,
 				Core/Models/SwiftData/ListeningSessionModel.swift,
+				Core/Models/SwiftData/ModelsV7.swift,
 				Core/Models/SwiftData/TranscriptWindowModel.swift,
 				Core/Services/AudioFile.swift,
 				Core/Services/AudiobookPlayer.swift,

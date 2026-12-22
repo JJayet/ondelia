@@ -33,7 +33,10 @@ extension GlobalAudioManager {
     /// Counts what was heard between two ticks. Measured by how far playback got, not by the
     /// clock: a stalled stream moves nowhere, and a seek is not listening.
     func countListening(from previous: TimeInterval, to current: TimeInterval) {
-        unloggedListening += Self.listened(from: previous, to: current, rate: Double(getPlaybackRate()))
+        let listened = Self.listened(from: previous, to: current, rate: Double(getPlaybackRate()))
+        guard listened > 0 else { return }
+        unloggedListening += listened
+        unloggedStretch = (unloggedStretch?.start ?? previous, current)
     }
 
     /// Pure: the wall-clock seconds spent hearing the audiobook from `previous` to `current`.
@@ -47,9 +50,12 @@ extension GlobalAudioManager {
     /// for the same reason: it runs whenever a book plays, player screen open or not.
     func logListening(into statistics: ReadingStatistics = .shared) {
         guard unloggedListening > 0 else { return }
-        defer { unloggedListening = 0 }
+        defer {
+            unloggedListening = 0
+            unloggedStretch = nil
+        }
         guard let audiobook = currentAudiobook else { return }
-        statistics.addListeningTime(unloggedListening, for: audiobook)
+        statistics.addListeningTime(unloggedListening, for: audiobook, over: unloggedStretch)
     }
 
     func stopProgressPersistence() {

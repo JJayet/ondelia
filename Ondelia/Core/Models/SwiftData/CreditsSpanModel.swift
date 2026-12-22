@@ -3,13 +3,14 @@ import SwiftData
 
 /// A stretch of an audiobook's timeline that is opening or closing credits.
 ///
-/// Keyed by the audiobook's id rather than hung on a chapter: credits can sit inside a chapter,
-/// and the model classes are shared between schema versions, so `ChapterModel` cannot gain a
-/// column (see `TranscriptWindowModel`). `AudiobookManager` deletes an audiobook's spans with
+/// Keyed by the audiobook's id rather than hung on a chapter: credits can sit inside a chapter.
+/// `AudiobookManager` deletes an audiobook's spans with
 /// it. Synced, so a span found or marked on one device is skipped on all. CloudKit-compatible:
 /// defaults on all.
 @Model
 final class CreditsSpanModel {
+    #Index<CreditsSpanModel>([\.audiobookID])
+
     var id: UUID = UUID()
     var audiobookID: UUID = UUID()
     /// Seconds on the audiobook's whole timeline.
