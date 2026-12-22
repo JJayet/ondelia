@@ -26,6 +26,7 @@ final class GlobalAudioManager {
     /// Position in the book an "end of chapter" timer is counting towards. Nil for a plain
     /// timed sleep, which counts wall-clock seconds instead.
     var sleepChapterEnd: TimeInterval?
+    @ObservationIgnored let sleepShake = SleepShakeMonitor()
     /// Writes the playback position to the library while a book plays. See `+Progress`.
     var progressTimer: Timer?
     /// Seconds heard that the listening log has not been told about. See `+Progress`.

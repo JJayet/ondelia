@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(ChapterScrubber.showChapterTimesKey) var showChapterTimes = true
     @AppStorage("playback.bookOpeningDelayMS") var bookOpeningDelayMS = 200
     @AppStorage(GlobalAudioManager.autoSleepTimerKey) var autoSleepTimer = false
+    @AppStorage(SleepShakeMonitor.enabledKey) var shakeRestartsSleepTimer = true
     @AppStorage("library.gridColumns") var gridColumns = 2
     @State var appIcon = UIApplication.shared.alternateIconName ?? "Day"
     @AppStorage(AudiobookManager.autoSeriesCollectionsKey) var autoSeriesCollections = true

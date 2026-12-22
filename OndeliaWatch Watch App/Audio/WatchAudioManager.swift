@@ -39,9 +39,6 @@ final class WatchAudioManager {
     var sleepTimer: SleepTimerOption = .off
     private(set) var sleepTimeRemaining: TimeInterval?
 
-    /// The speeds the picker offers, and the only ones ever stored.
-    static let speeds: [Float] = [0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]
-
     var playbackState: WatchPlaybackState {
         guard currentBook != nil else { return .idle }
         return player.isPlaying ? .playing : .paused

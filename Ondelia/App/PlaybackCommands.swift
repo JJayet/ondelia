@@ -105,10 +105,7 @@ enum PlaybackCommands {
     /// One step up or down the player's speed list, clamped at the ends.
     static func stepSpeed(by step: Int) {
         let audio = GlobalAudioManager.shared
-        let choices = PlaybackSpeed.choices
-        let current = audio.getPlaybackRate()
-        let index = choices.firstIndex { abs($0 - current) < 0.01 } ?? choices.firstIndex { $0 > current } ?? 0
-        audio.setPlaybackRate(choices[min(max(index + step, 0), choices.count - 1)])
+        audio.setPlaybackRate(PlaybackSpeed.choice(from: audio.getPlaybackRate(), by: step))
     }
 
     /// A bookmark at the playhead, named by its time. Shared by CarPlay and the keyboard.

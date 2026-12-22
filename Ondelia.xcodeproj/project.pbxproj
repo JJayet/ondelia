@@ -175,6 +175,7 @@
 				Resources/Day.icon,
 				Resources/Localizable.xcstrings,
 				Shared/NowPlayingSharedStore.swift,
+				Shared/PlaybackSpeed.swift,
 				Shared/TimeFormatting.swift,
 				Shared/WatchSync/SyncModels.swift,
 			);

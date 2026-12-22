@@ -53,9 +53,7 @@ extension MiniPlayerBar {
                 Spacer(minLength: 8)
 
                 Menu {
-                    ForEach(PlaybackSpeed.choices, id: \.self) { speed in
-                        Button(PlaybackSpeed.displayName(speed)) { audio.setPlaybackRate(speed) }
-                    }
+                    SpeedMenuItems()
                 } label: {
                     Text(PlaybackSpeed.displayName(audio.getPlaybackRate()))
                         .monospacedDigit()
@@ -63,9 +61,7 @@ extension MiniPlayerBar {
                 }
                 .accessibilityLabel(NSLocalizedString("Playback speed", comment: "Playback speed accessibility label"))
 
-                Menu {
-                    SleepTimerMenuItems()
-                } label: {
+                SleepTimerMenu {
                     HStack(spacing: 6) {
                         Image(systemName: audio.sleepTimeRemaining > 0 ? "moon.fill" : "moon")
                             .font(.system(size: 14, weight: .medium))

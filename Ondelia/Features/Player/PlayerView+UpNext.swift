@@ -50,7 +50,7 @@ extension PlayerView {
             NextBookRowView(audiobook: audiobook, showingQueue: $showingQueue).equatable()
 
             if sleepTimeRemaining > 0 {
-                Menu { sleepTimerMenuItems } label: { sleepTimerRow }
+                SleepTimerMenu { sleepTimerRow }
                     .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
                     .buttonStyle(.plain)
                     .padding(.top, 4)

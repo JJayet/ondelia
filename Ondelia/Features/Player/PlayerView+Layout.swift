@@ -109,9 +109,8 @@ extension PlayerView {
 
             Spacer()
 
-            // Balances the close button so the counter stays centred; the sleep timer lives in
-            // the chip row alone now.
-            Color.clear.frame(width: 38, height: 38)
+            // As wide as the close button, so the counter stays centred.
+            RoutePickerButton()
         }
         .padding(.top, 12)
     }

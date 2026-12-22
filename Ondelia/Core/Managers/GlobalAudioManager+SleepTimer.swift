@@ -16,14 +16,20 @@ extension GlobalAudioManager {
     /// Starts the remembered timer when the setting is on and none is running. Called on every
     /// play, so a timer that already fired is set again on the next resume.
     func startAutomaticSleepTimerIfEnabled() {
+        // Playing again: no longer waiting for a shake after a timer.
+        if sleepTimer == nil { sleepShake.stop() }
         let defaults = UserDefaults.standard
         guard defaults.bool(forKey: Self.autoSleepTimerKey), sleepTimer == nil else { return }
         if defaults.bool(forKey: Self.lastSleepTimerEndOfChapterKey) {
             setSleepTimerEndOfChapter()
             return
         }
-        let seconds = defaults.object(forKey: Self.lastSleepTimerSecondsKey) as? TimeInterval
-        setSleepTimer(seconds ?? 900)
+        setSleepTimer(Self.lastSleepTimerSeconds)
+    }
+
+    /// The last length chosen, 15 minutes before there is one.
+    static var lastSleepTimerSeconds: TimeInterval {
+        UserDefaults.standard.object(forKey: lastSleepTimerSecondsKey) as? TimeInterval ?? 900
     }
 
     private func startSleepTimer(_ seconds: TimeInterval) {
@@ -44,9 +50,19 @@ extension GlobalAudioManager {
                 // Every tick, so a skip back out of the fade brings the volume back up.
                 let fade = min(1, max(self.sleepTimeRemaining, 0) / Self.sleepFadeDuration)
                 self.player?.setVolume(Float(fade))
-                guard self.sleepTimeRemaining <= 0 else { return }
+                guard self.sleepTimeRemaining <= 0 else {
+                    if self.sleepTimeRemaining <= SleepShakeMonitor.leadTime {
+                        self.sleepShake.start { GlobalAudioManager.shared.restartSleepTimer() }
+                    }
+                    return
+                }
+                let stopsAtChapterEnd = self.sleepChapterEnd != nil
+                let audiobookID = self.currentAudiobook?.id
                 self.pausePlayback()
                 self.cancelSleepTimer()
+                self.sleepShake.startAfterStop {
+                    GlobalAudioManager.shared.resumeAfterSleep(audiobookID, untilChapterEnd: stopsAtChapterEnd)
+                }
             }
         }
     }
@@ -67,6 +83,51 @@ extension GlobalAudioManager {
         sleepChapterEnd = chapter.endTime
     }
 
+    // MARK: - More of a running timer
+
+    func extendSleepTimer(by seconds: TimeInterval) {
+        guard sleepTimer != nil, sleepChapterEnd == nil else { return }
+        sleepTimeRemaining += seconds
+        sleepTimerExtended()
+    }
+
+    /// The end of the chapter after the one a running timer stops at.
+    var chapterEndAfterSleep: TimeInterval? {
+        guard let end = sleepChapterEnd else { return nil }
+        // A second's room: chapters do not always meet to the millisecond.
+        return currentAudiobook?.sortedChapters.first { $0.endTime > end + 1 }?.endTime
+    }
+
+    func extendSleepTimerByChapter() {
+        guard sleepTimer != nil, let end = chapterEndAfterSleep else { return }
+        sleepChapterEnd = end
+        sleepTimeRemaining = sleepSecondsUntil(end)
+        sleepTimerExtended()
+    }
+
+    /// Out of the fade at once rather than on the next tick.
+    private func sleepTimerExtended() {
+        sleepShake.stop()
+        player?.setVolume(1)
+    }
+
+    /// Shaken while running out: the same timer again, or one more chapter.
+    func restartSleepTimer() {
+        guard sleepTimer != nil else { return }
+        if sleepChapterEnd == nil {
+            setSleepTimer(Self.lastSleepTimerSeconds)
+        } else {
+            extendSleepTimerByChapter()
+        }
+    }
+
+    /// Shaken just after it stopped playback: the same timer again, and on with the audiobook.
+    private func resumeAfterSleep(_ audiobookID: UUID?, untilChapterEnd: Bool) {
+        guard let audiobookID, currentAudiobook?.id == audiobookID, !isPlaying() else { return }
+        untilChapterEnd ? setSleepTimerEndOfChapter() : setSleepTimer(Self.lastSleepTimerSeconds)
+        resumePlayback()
+    }
+
     /// Wall-clock seconds until a position in the book, at the speed playing now.
     func sleepSecondsUntil(_ position: TimeInterval) -> TimeInterval {
         let rate = Double(getPlaybackRate())
@@ -79,6 +140,7 @@ extension GlobalAudioManager {
     func cancelSleepTimer() {
         sleepTimer?.invalidate()
         sleepTimer = nil
+        sleepShake.stop()
         sleepTimeRemaining = 0
         sleepChapterEnd = nil
         // Whatever the fade left behind, the next play starts at full volume.

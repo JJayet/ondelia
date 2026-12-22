@@ -127,6 +127,16 @@ extension SettingsView {
                 isOn: $autoSleepTimer
             )
 
+            if !ProcessInfo.processInfo.isiOSAppOnMac {
+                SettingsDivider()
+
+                // On by default. Listens for the last half minute of a timer and just after.
+                SettingsToggle(
+                    title: NSLocalizedString("Shake to Restart Sleep Timer", comment: "Setting: a shake as the timer runs out starts it again"),
+                    isOn: $shakeRestartsSleepTimer
+                )
+            }
+
             SettingsDivider()
 
             // Off by default: the file, its progress and its bookmarks go the moment the book ends.
@@ -221,7 +231,7 @@ extension SettingsView {
                     set: { themeManager.setGlobalSpeed($0) }
                 )
             ) {
-                ForEach(PlaybackSpeed.choices, id: \.self) { speed in
+                ForEach(PlaybackSpeed.choices(including: themeManager.globalSpeed), id: \.self) { speed in
                     Text(PlaybackSpeed.displayName(speed)).tag(speed)
                 }
             }

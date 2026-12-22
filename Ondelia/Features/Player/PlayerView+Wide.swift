@@ -78,7 +78,7 @@ extension PlayerView {
 
     // MARK: Top bar
 
-    /// The breadcrumb only: "Series · Mistborn". Closing lives in the transport bar.
+    /// The breadcrumb, "Series · Mistborn", and AirPlay. Closing lives in the transport bar.
     @ViewBuilder
     var wideTopBar: some View {
         HStack {
@@ -88,6 +88,7 @@ extension PlayerView {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
+            RoutePickerButton()
         }
         .frame(height: 38)
         .padding(.top, 12)

@@ -1536,6 +1536,17 @@
         }
       }
     },
+    "Add %d minutes" : {
+      "comment" : "Sleep timer: stop later",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter %d minutes"
+          }
+        }
+      }
+    },
     "Add Bookmark" : {
       "comment" : "Add bookmark button\nAdd bookmark button title\nAdd bookmark view title",
       "localizations" : {
@@ -4338,6 +4349,17 @@
         }
       }
     },
+    "Minutes" : {
+      "comment" : "Sleep timer length: minutes wheel",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutes"
+          }
+        }
+      }
+    },
     "Minutes or end of chapter, with a fade-out." : {
       "comment" : "Onboarding: sleep timer detail",
       "localizations" : {
@@ -4929,6 +4951,17 @@
         }
       }
     },
+    "One More Chapter" : {
+      "comment" : "Sleep timer: stop one chapter later",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un chapitre de plus"
+          }
+        }
+      }
+    },
     "Open a book and choose \"Send to Apple Watch\". Chapters arrive a few at a time and progress syncs both ways." : {
       "comment" : "Tip message: Apple Watch",
       "localizations" : {
@@ -5002,6 +5035,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les autres fichiers sont dans le dossier de la bibliothèque mais n'appartiennent à aucun livre : une importation interrompue, ou un livre supprimé sur un autre appareil."
+          }
+        }
+      }
+    },
+    "Other Length…" : {
+      "comment" : "Sleep timer option: choose hours and minutes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre durée…"
           }
         }
       }
@@ -6249,6 +6293,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réglages"
+          }
+        }
+      }
+    },
+    "Shake to Restart Sleep Timer" : {
+      "comment" : "Setting: a shake as the timer runs out starts it again",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secouer pour relancer le minuteur de sommeil"
           }
         }
       }

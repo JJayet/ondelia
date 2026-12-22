@@ -70,4 +70,51 @@ struct AutoSleepTimerTests {
         #expect(manager.sleepChapterEnd == nil)
         #expect(manager.sleepTimer == nil)
     }
+
+    @Test("Adding minutes lengthens a running timer and leaves the remembered length alone")
+    func extends() {
+        reset()
+        manager.extendSleepTimer(by: 300)
+        #expect(manager.sleepTimer == nil)
+
+        manager.setSleepTimer(600)
+        manager.extendSleepTimer(by: 300)
+        #expect(manager.sleepTimeRemaining == 900)
+        #expect(GlobalAudioManager.lastSleepTimerSeconds == 600)
+        reset()
+    }
+
+    @Test("A shake starts a timed one again from its full length")
+    func restarts() {
+        reset()
+        manager.setSleepTimer(600)
+        manager.sleepTimeRemaining = 4
+        manager.restartSleepTimer()
+        #expect(manager.sleepTimeRemaining == 600)
+        reset()
+    }
+
+    @Test("One more chapter moves the stop to the next chapter's end, until there is none")
+    func oneMoreChapter() {
+        reset()
+        defer {
+            manager.unload()
+            reset()
+        }
+        let book = AudiobookModel(title: "Chaptered", duration: 300)
+        book.chapters = (0..<3).map {
+            ChapterModel(title: "\($0)", startTime: Double($0) * 100, endTime: Double($0 + 1) * 100)
+        }
+        manager.loadAudiobook(book)
+        manager.setSleepTimer(100)
+        manager.sleepChapterEnd = 100
+
+        manager.extendSleepTimerByChapter()
+        #expect(manager.sleepChapterEnd == 200)
+        manager.extendSleepTimerByChapter()
+        #expect(manager.sleepChapterEnd == 300)
+        #expect(manager.chapterEndAfterSleep == nil)
+        manager.extendSleepTimerByChapter()
+        #expect(manager.sleepChapterEnd == 300)
+    }
 }

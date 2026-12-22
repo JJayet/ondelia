@@ -42,9 +42,9 @@ final class CarPlayNowPlaying: NSObject, @preconcurrency CPNowPlayingTemplateObs
     private func showSpeeds() {
         let audio = GlobalAudioManager.shared
         let current = audio.getPlaybackRate()
-        let items = PlaybackSpeed.choices.map { speed in
+        let items = PlaybackSpeed.choices(including: current).map { speed in
             let item = CPListItem(text: PlaybackSpeed.displayName(speed), detailText: nil)
-            item.isPlaying = abs(speed - current) < 0.01
+            item.isPlaying = PlaybackSpeed.isSame(speed, current)
             item.playingIndicatorLocation = .trailing
             item.handler = { [weak self] _, completion in
                 GlobalAudioManager.shared.setPlaybackRate(speed)

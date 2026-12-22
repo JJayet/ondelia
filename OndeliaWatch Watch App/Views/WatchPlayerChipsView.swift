@@ -21,7 +21,7 @@ struct WatchPlayerChipsView: View {
 
     private var speedLabel: String {
         let rate = audio.currentBook?.id == book.id ? audio.player.playbackRate : book.speed
-        return "\(rate.formatted(.number.precision(.fractionLength(0...1))))×"
+        return PlaybackSpeed.displayName(rate)
     }
 
     private var sleepLabel: String {
