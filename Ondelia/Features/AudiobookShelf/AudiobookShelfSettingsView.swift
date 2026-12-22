@@ -7,6 +7,8 @@ struct AudiobookShelfSettingsView: View {
     @AppStorage(AudiobookShelfCatalog.enabledKey) private var showsInLibrary = false
     @AppStorage(AudiobookShelfService.Defaults.tapAction) private var tapAction = AudiobookShelfService.TapAction.stream
     @AppStorage(AudiobookShelfService.Defaults.hidesFinished) private var hidesFinished = true
+    @AppStorage(AudiobookShelfService.Defaults.wifiOnly) private var downloadsOverWiFiOnly = false
+    @AppStorage(AudiobookShelfService.Defaults.downloadsNext) private var downloadsNext = false
     @Environment(\.isFoldSplit) private var isFoldSplit
 
     /// Around the fold, what the right half shows.
@@ -148,6 +150,24 @@ struct AudiobookShelfSettingsView: View {
             Text(NSLocalizedString(
                 "What tapping a book that is not on this device does. A long press offers the other.",
                 comment: "AudiobookShelf settings footer: tap action"
+            ))
+        }
+
+        Section {
+            Toggle(
+                NSLocalizedString("Download over Wi-Fi Only", comment: "AudiobookShelf setting: keep downloads off mobile data"),
+                isOn: $downloadsOverWiFiOnly
+            )
+            Toggle(
+                NSLocalizedString("Download Next Audiobook", comment: "AudiobookShelf setting: download what plays next ahead of time"),
+                isOn: $downloadsNext
+            )
+        } header: {
+            Text(NSLocalizedString("Downloads", comment: "AudiobookShelf settings section: downloads"))
+        } footer: {
+            Text(NSLocalizedString(
+                "During the last hour of an audiobook, the next one in Up Next or its collection is downloaded over Wi-Fi. Wi-Fi Only applies to downloads started from now on.",
+                comment: "AudiobookShelf settings footer: downloads"
             ))
         }
     }

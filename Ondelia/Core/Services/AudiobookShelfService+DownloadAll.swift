@@ -28,6 +28,7 @@ extension AudiobookShelfService {
             case .author(let id):
                 try await AudiobookShelfAPI.authorItems(server: server, token: token, library: library, author: id)
             }
+            for item in items where downloads[item.id]?.isPaused == true { resumeDownload(id: item.id) }
             for item in missing(from: items) { download(item) }
         } catch {
             Log.library.error("AudiobookShelf download-all failed: \(error.localizedDescription)")

@@ -74,6 +74,17 @@
         }
       }
     },
+    "%1$d of %2$d done" : {
+      "comment" : "Downloads Live Activity: finished audiobooks out of all",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d sur %2$d terminés"
+          }
+        }
+      }
+    },
     "%@ elapsed, %@ left" : {
       "comment" : "Player: spoken position, two durations such as 5 minutes, 12 seconds",
       "localizations" : {
@@ -1591,6 +1602,17 @@
         }
       }
     },
+    "Adding to Library" : {
+      "comment" : "Downloads Live Activity: the audiobook is being imported",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajout à la bibliothèque"
+          }
+        }
+      }
+    },
     "Afternoon" : {
       "comment" : "Time of day: 12–17",
       "localizations" : {
@@ -2964,6 +2986,28 @@
         }
       }
     },
+    "Download Next Audiobook" : {
+      "comment" : "AudiobookShelf setting: download what plays next ahead of time",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger le livre audio suivant"
+          }
+        }
+      }
+    },
+    "Download over Wi-Fi Only" : {
+      "comment" : "AudiobookShelf setting: keep downloads off mobile data",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger en Wi-Fi uniquement"
+          }
+        }
+      }
+    },
     "Download this book to transcribe it." : {
       "comment" : "Transcription: the book is streamed",
       "localizations" : {
@@ -3010,6 +3054,47 @@
         }
       }
     },
+    "Downloading %d audiobooks" : {
+      "comment" : "Downloads Live Activity title, %d is how many",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %d audiobook"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %d audiobooks"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Téléchargement de %d livre audio"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Téléchargement de %d livres audio"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Downloading language model…" : {
       "comment" : "Transcription loader: the speech model is being fetched",
       "localizations" : {
@@ -3032,6 +3117,17 @@
         }
       }
     },
+    "Downloads" : {
+      "comment" : "AudiobookShelf settings section: downloads",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargements"
+          }
+        }
+      }
+    },
     "Duration" : {
       "comment" : "Sort option: by duration\nTable column: duration",
       "localizations" : {
@@ -3039,6 +3135,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durée"
+          }
+        }
+      }
+    },
+    "During the last hour of an audiobook, the next one in Up Next or its collection is downloaded over Wi-Fi. Wi-Fi Only applies to downloads started from now on." : {
+      "comment" : "AudiobookShelf settings footer: downloads",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant la dernière heure d’un livre audio, le suivant dans À suivre ou dans sa collection est téléchargé en Wi-Fi. Wi-Fi uniquement s’applique aux téléchargements lancés à partir de maintenant."
           }
         }
       }
@@ -4921,6 +5028,17 @@
         }
       }
     },
+    "Pause Download" : {
+      "comment" : "AudiobookShelf: pause a download",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspendre le téléchargement"
+          }
+        }
+      }
+    },
     "Pause Playback" : {
       "localizations" : {
         "fr" : {
@@ -4937,6 +5055,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Met en pause le livre audio en cours"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "comment" : "AudiobookShelf download status: paused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause"
           }
         }
       }
@@ -5703,6 +5832,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprendre à %@"
+          }
+        }
+      }
+    },
+    "Resume Download" : {
+      "comment" : "AudiobookShelf: go on with a paused download",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre le téléchargement"
           }
         }
       }
@@ -7503,6 +7643,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente du ch."
+          }
+        }
+      }
+    },
+    "Waiting for Wi-Fi" : {
+      "comment" : "AudiobookShelf download status: kept off mobile data",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente du Wi-Fi"
           }
         }
       }

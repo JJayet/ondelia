@@ -18,10 +18,11 @@ struct DownloadingIndicatorView: View {
 
     private func row(id: String, progress: AudiobookShelfService.DownloadProgress) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "arrow.down.circle.fill")
+            Image(systemName: progress.isPaused ? "pause.circle.fill" : "arrow.down.circle.fill")
                 .foregroundStyle(.tint)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(NSLocalizedString("Downloading...", comment: "AudiobookShelf download status in the library"))
+                Text(progress.status)
                     .font(.subheadline)
                     .foregroundStyle(Color.primaryText)
                 if !progress.title.isEmpty {
@@ -46,6 +47,9 @@ struct DownloadingIndicatorView: View {
                 }
             }
             Spacer()
+            AudiobookShelfPauseButton(item: id, isPaused: progress.isPaused)
+                .font(.system(size: 20))
+                .foregroundStyle(.secondary)
             Button {
                 withHapticFeedback { service.cancelDownload(id: id) }
             } label: {
@@ -64,5 +68,47 @@ struct DownloadingIndicatorView: View {
         let received = progress.received.formatted(.byteCount(style: .file))
         guard let expected = progress.expected else { return received }
         return "\(received) / \(expected.formatted(.byteCount(style: .file)))"
+    }
+}
+
+/// Pauses a download, or goes on with it.
+struct AudiobookShelfPauseButton: View {
+    let item: String
+    let isPaused: Bool
+    /// In a menu, where the icon alone would say too little.
+    var showsTitle = false
+    private let service = AudiobookShelfService.shared
+
+    var body: some View {
+        Button {
+            withHapticFeedback { isPaused ? service.resumeDownload(id: item) : service.pauseDownload(id: item) }
+        } label: {
+            if showsTitle {
+                Label(title, systemImage: isPaused ? "play" : "pause")
+            } else {
+                Image(systemName: isPaused ? "play.circle.fill" : "pause.circle.fill")
+                    .accessibilityLabel(title)
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+
+    private var title: String {
+        isPaused
+            ? NSLocalizedString("Resume Download", comment: "AudiobookShelf: go on with a paused download")
+            : NSLocalizedString("Pause Download", comment: "AudiobookShelf: pause a download")
+    }
+}
+
+extension AudiobookShelfService.DownloadProgress {
+    @MainActor var isWaiting: Bool { isPaused || (isWiFiOnly && !NetworkPath.shared.hasWiFi) }
+
+    /// "Downloading...", or why it is not moving.
+    @MainActor var status: String {
+        if isPaused { return NSLocalizedString("Paused", comment: "AudiobookShelf download status: paused") }
+        if isWiFiOnly, !NetworkPath.shared.hasWiFi {
+            return NSLocalizedString("Waiting for Wi-Fi", comment: "AudiobookShelf download status: kept off mobile data")
+        }
+        return NSLocalizedString("Downloading...", comment: "AudiobookShelf download status in the library")
     }
 }

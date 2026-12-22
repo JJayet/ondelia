@@ -10,7 +10,9 @@ struct AudiobookShelfDownloadButton: View {
         Group {
             if let item, let progress = service.downloads[item] {
                 HStack(spacing: 10) {
-                    if let fraction = progress.fraction {
+                    if progress.isWaiting {
+                        Text(progress.status)
+                    } else if let fraction = progress.fraction {
                         ProgressLine(value: fraction, height: 4)
                         Text(fraction, format: .percent.precision(.fractionLength(0)))
                             .monospacedDigit()
@@ -19,6 +21,8 @@ struct AudiobookShelfDownloadButton: View {
                         Text(progress.received.formatted(.byteCount(style: .file)))
                             .monospacedDigit()
                     }
+                    AudiobookShelfPauseButton(item: item, isPaused: progress.isPaused)
+                        .font(.system(size: 22))
                 }
                 .scaledFont(13.5, weight: .semibold)
                 .padding(.horizontal, 18)

@@ -33,7 +33,8 @@ struct AudiobookShelfItemMenu: View {
             }
             Divider()
         }
-        if service.downloads[item.id] != nil {
+        if let download = service.downloads[item.id] {
+            AudiobookShelfPauseButton(item: item.id, isPaused: download.isPaused, showsTitle: true)
             Button(role: .destructive) {
                 service.cancelDownload(id: item.id)
             } label: {

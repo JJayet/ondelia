@@ -31,10 +31,10 @@ extension AudiobookShelfService {
     }
 
     /// Downloads a streamed book, sized from the catalogue when it lists the item.
-    func download(_ book: AudiobookModel) {
+    func download(_ book: AudiobookModel, byListener: Bool = true) {
         guard let item = itemID(for: book) else { return }
         let size = AudiobookShelfCatalog.shared.items.first { $0.id == item }?.size
-        download(id: item, title: book.title ?? "", author: book.author, size: size)
+        download(id: item, title: book.title ?? "", author: book.author, size: size, byListener: byListener)
     }
 
     /// The book's timeline on the server, or nil when it is not a book to stream. A failed

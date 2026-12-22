@@ -20,6 +20,7 @@ extension GlobalAudioManager {
                 guard let self else { return }
                 self.persistProgress()
                 self.logListening()
+                if let book = self.currentAudiobook { AudiobookShelfService.shared.downloadNextIfDue(after: book) }
                 // Refreshes the widget data even with the player screen closed.
                 // No timeline reload: the widget interpolates from `updatedAt` and the rate, and
                 // reloading every few seconds burns the widget's refresh budget for nothing.
