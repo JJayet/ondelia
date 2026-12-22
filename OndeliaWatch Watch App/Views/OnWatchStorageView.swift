@@ -55,7 +55,7 @@ struct OnWatchStorageView: View {
             guard state != .missing else { return nil }
             return Entry(
                 number: number,
-                title: chapter.title ?? "\(String(localized: "Ch.")) \(number)",
+                title: chapter.ownTitle ?? "\(String(localized: "Ch.")) \(number)",
                 length: max(chapter.endTime - chapter.startTime, 0),
                 state: state
             )

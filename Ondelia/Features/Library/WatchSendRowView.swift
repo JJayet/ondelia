@@ -15,16 +15,16 @@ struct WatchSendRowView: View {
                         Image(systemName: "applewatch").font(.system(size: 13, weight: .semibold))
                         Text("Send to Apple Watch")
                     }
-                    .font(.system(size: 13.5, weight: .semibold))
+                    .scaledFont(13.5, weight: .semibold)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 44)
+                    .frame(minHeight: 44)
                     .glassEffect(.regular, in: Capsule())
                 }
                 .buttonStyle(.plain)
 
                 if let status {
                     Text(status)
-                        .font(.system(size: 11.5))
+                        .scaledFont(11.5)
                         .foregroundStyle(.secondary)
                 }
             }

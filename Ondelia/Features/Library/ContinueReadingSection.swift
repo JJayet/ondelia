@@ -137,10 +137,10 @@ private struct ContinueReadingCompactRow: View {
                 CoverArtView(audiobook: entry.book, size: 38, cornerRadius: 8)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 13.5, weight: .medium))
+                        .scaledFont(13.5, weight: .medium)
                         .lineLimit(1)
                     Text(String(format: NSLocalizedString("%@ left", comment: "Remaining listening time"), remaining.hoursMinutesFormatted))
-                        .font(.system(size: 11.5))
+                        .scaledFont(11.5)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -150,7 +150,7 @@ private struct ContinueReadingCompactRow: View {
                     .background(.quaternary, in: Circle())
             }
             .padding(.horizontal, 13)
-            .frame(height: 53)
+            .frame(minHeight: 53)
             .contentShape(Rectangle())
             .glassCard(cornerRadius: 14)
         }

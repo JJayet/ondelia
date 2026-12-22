@@ -98,13 +98,13 @@ struct AudiobookShelfBookTile: View {
                     .overlay { transferOverlay }
 
                 Text(item.title)
-                    .font(.system(size: columns >= 3 ? 11.5 : 12.5, weight: .semibold))
+                    .scaledFont(columns >= 3 ? 11.5 : 12.5, weight: .semibold)
                     .lineLimit(columns >= 4 ? 1 : 2)
                     .multilineTextAlignment(.leading)
 
                 if columns < 4, let meta {
                     Text(meta)
-                        .font(.system(size: columns >= 3 ? 10 : 11))
+                        .scaledFont(columns >= 3 ? 10 : 11)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -175,7 +175,7 @@ struct AudiobookShelfTransferOverlay: View {
                             .rotationEffect(.degrees(-90))
                             .animation(.linear, value: fraction)
                         Text(fraction, format: .percent.precision(.fractionLength(0)))
-                            .font(.system(size: 11, weight: .semibold))
+                            .scaledFont(11, weight: .semibold)
                             .monospacedDigit()
                             .foregroundStyle(.white)
                     }
@@ -224,7 +224,7 @@ struct AudiobookShelfCover: View {
         .overlay(alignment: .bottomLeading) {
             if (size ?? 100) >= 60 {
                 Text(title)
-                    .font(.system(size: 13, weight: .bold))
+                    .scaledFont(13, weight: .bold)
                     .foregroundStyle(.white)
                     .lineLimit(3)
                     .padding(10)

@@ -84,7 +84,7 @@ extension AudiobookManager {
                 let context = swiftDataController.context
                 let audiobook = AudiobookModel(
                     title: folderAudiobook.title,
-                    author: folderAudiobook.author ?? "Unknown Author",
+                    author: folderAudiobook.author,
                     narrator: folderAudiobook.narrator,
                     fileURL: AudiobookModel.storedPath(for: localFolderURL),
                     duration: folderAudiobook.totalDuration,

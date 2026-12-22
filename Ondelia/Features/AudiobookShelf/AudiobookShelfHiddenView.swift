@@ -122,7 +122,7 @@ struct AudiobookShelfHiddenView: View {
         TextField(NSLocalizedString("Search", comment: "Search view title"), text: $query)
             .textFieldStyle(.plain)
             .padding(.leading, 34)
-            .frame(height: 40)
+            .frame(minHeight: 40)
             .overlay(alignment: .leading) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary).padding(.leading, 13)
             }

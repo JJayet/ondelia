@@ -36,7 +36,7 @@ struct HeatmapCard: View {
         StatCard(symbol: "calendar", title: NSLocalizedString("Listening Heatmap", comment: "Statistics card")) {
             Spacer()
             Text(String(format: NSLocalizedString("%d active", comment: "Heatmap: active days count"), active))
-                .font(.system(size: 12, weight: .semibold))
+                .scaledFont(12, weight: .semibold)
                 .foregroundStyle(.secondary)
         } content: {
             HStack(spacing: 4) {
@@ -98,7 +98,7 @@ struct TimeOfDayCard: View {
                         Spacer()
                         Text((buckets[bucket] ?? 0).hoursMinutesFormatted).foregroundStyle(.secondary)
                     }
-                    .font(.system(size: 13))
+                    .scaledFont(13)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -130,18 +130,18 @@ struct RankedListCard: View {
     var body: some View {
         StatCard(symbol: symbol, title: title) { EmptyView() } content: {
             if rows.isEmpty {
-                Text(empty).font(.system(size: 13)).foregroundStyle(.secondary)
+                Text(empty).scaledFont(13).foregroundStyle(.secondary)
             }
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 HStack(spacing: 12) {
                     Text(verbatim: "\(index + 1)")
-                        .font(.system(size: 12, weight: .bold))
+                        .scaledFont(12, weight: .bold)
                         .frame(width: 22, height: 22)
                         .background(.quaternary, in: Circle())
-                    Text(row.name).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                    Text(row.name).scaledFont(14, weight: .medium).lineLimit(1)
                     Spacer()
                     Text(row.seconds.hoursMinutesFormatted)
-                        .font(.system(size: 13))
+                        .scaledFont(13)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -167,7 +167,7 @@ struct CompletedCard: View {
                 HStack {
                     SectionLabel(NSLocalizedString("Top Narrator", comment: "Completed: most finished narrator"))
                     Text(String(format: NSLocalizedString("%@ · %d finished", comment: "Completed: narrator and count"), top.name, top.count))
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledFont(14, weight: .semibold)
                         .lineLimit(1)
                 }
             }
@@ -182,7 +182,7 @@ struct CompletedCard: View {
 
     private func figure(_ value: String, _ caption: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(.system(size: 22, weight: .bold))
+            Text(value).scaledFont(22, weight: .bold)
             SectionLabel(caption)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

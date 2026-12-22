@@ -207,8 +207,7 @@ enum CUEParser {
             return nil
         }
         let baseName = (relativePath as NSString).deletingPathExtension
-        let audioExtensions = ["m4b", "m4a", "mp3", "aac", "wav", "flac"]
-        let candidates = [relativePath] + audioExtensions.map { "\(baseName).\($0)" }
+        let candidates = [relativePath] + AudioFile.extensions.map { "\(baseName).\($0)" }
 
         for candidate in candidates {
             if let candidateURL = try? SafeImportPath.containedFileURL(for: candidate, inside: directoryURL),

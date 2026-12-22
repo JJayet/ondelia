@@ -118,7 +118,7 @@ extension AudiobookManager {
         
         Log.library.debug("✅ AudiobookManager: Metadata extracted successfully:")
         Log.library.debug("   Title: \(metadata.title)")
-        Log.library.debug("   Author: \(metadata.author)")
+        Log.library.debug("   Author: \(metadata.author ?? "none")")
         Log.library.debug("   Duration: \(metadata.duration)s")
         
         // Copy file to documents directory

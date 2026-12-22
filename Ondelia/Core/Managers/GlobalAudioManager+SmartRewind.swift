@@ -44,7 +44,7 @@ extension GlobalAudioManager {
         else { return }
 
         let now = player.currentTime
-        let chapterStart = audiobook.sortedChapters.last { $0.startTime <= now }?.startTime ?? 0
+        let chapterStart = audiobook.sortedChapters.current(at: now)?.startTime ?? 0
         // A book that has never been played holds `.distantPast`, which the chapter clamp turns
         // into no rewind at all: it is sitting at position zero.
         let rewind = Self.smartRewindAmount(

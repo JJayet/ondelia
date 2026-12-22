@@ -18,19 +18,19 @@ extension PlayerView {
                 VStack(alignment: .leading, spacing: 0) {
                     if let eyebrow {
                         Text(eyebrow.uppercased())
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .scaledFont(11.5, weight: .semibold)
                             .tracking(1.8)
                             .foregroundStyle(.tint)
                             .padding(.bottom, 8)
                     }
 
                     Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                        .font(.system(size: 34, weight: .bold))
+                        .scaledFont(34, weight: .bold)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
 
                     Text(credits)
-                        .font(.system(size: 17))
+                        .scaledFont(17)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .padding(.top, 6)
@@ -84,7 +84,7 @@ extension PlayerView {
         HStack {
             if let collection = owningCollection {
                 Text("\(collection.isSeries ? NSLocalizedString("Series", comment: "Collection kind: Hardcover series") : NSLocalizedString("Collections", comment: "Section title for collections")) · \(collection.name)")
-                    .font(.system(size: 13.5))
+                    .scaledFont(13.5)
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -145,7 +145,7 @@ extension PlayerView {
                     .controlSize(.small)
                     .font(.system(size: 14, weight: .bold))
                 Text(positionLabel)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(15, weight: .semibold)
                     .monospacedDigit()
                     .lineLimit(1)
             }
@@ -192,10 +192,10 @@ extension PlayerView {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(currentChapter.map(chapterTitle) ?? (audiobook.title ?? AudiobookModel.unknownTitle))
-                        .font(.system(size: 15.5, weight: .semibold))
+                        .scaledFont(15.5, weight: .semibold)
                         .lineLimit(1)
                     Text(chapterTimes)
-                        .font(.system(size: 13))
+                        .scaledFont(13)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }

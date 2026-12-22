@@ -58,7 +58,7 @@ extension AudiobookManager {
         }
 
         let parts = sources.compactMap { MergePart($0) }
-        let author = sources.compactMap(\.author).first { $0 != "Unknown Author" }
+        let author = sources.compactMap(\.author).first { $0 != AudiobookModel.legacyUnknownAuthor }
         let narrator = sources.compactMap(\.narrator).first
 
         isImporting = true
@@ -139,7 +139,7 @@ extension AudiobookManager {
         let progress = Self.mergedProgress(of: sources, chapters: merged.chapters)
         let audiobook = AudiobookModel(
             title: title,
-            author: author ?? "Unknown Author",
+            author: author,
             narrator: narrator,
             fileURL: AudiobookModel.storedPath(for: merged.folderURL),
             duration: merged.totalDuration,

@@ -17,17 +17,17 @@ extension PlayerView {
                 VStack(alignment: .leading, spacing: 0) {
                     if let eyebrow {
                         Text(eyebrow.uppercased())
-                            .font(.system(size: 11, weight: .semibold))
+                            .scaledFont(11, weight: .semibold)
                             .tracking(1.6)
                             .foregroundStyle(.tint)
                             .padding(.bottom, 6)
                     }
                     Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                        .font(.system(size: 28, weight: .bold))
+                        .scaledFont(28, weight: .bold)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                     Text(credits)
-                        .font(.system(size: 13.5))
+                        .scaledFont(13.5)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                         .padding(.top, 4)

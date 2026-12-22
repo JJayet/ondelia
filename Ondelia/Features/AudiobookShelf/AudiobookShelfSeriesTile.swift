@@ -20,7 +20,7 @@ struct AudiobookShelfSeriesTile: View {
                 .frame(height: 62, alignment: .leading)
 
                 Text(series.name)
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                     .lineLimit(1)
                     .padding(.top, 11)
 
@@ -28,7 +28,7 @@ struct AudiobookShelfSeriesTile: View {
                     format: NSLocalizedString("%d books", comment: "AudiobookShelf: number of books in a series or by an author"),
                     books.count
                 ))
-                .font(.system(size: 12.5))
+                .scaledFont(12.5)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .padding(.top, 3)

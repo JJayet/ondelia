@@ -208,6 +208,7 @@ extension PlayerView {
             }
         }
         .fontWeight(isSelected ? .bold : .regular)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: - Helper Methods

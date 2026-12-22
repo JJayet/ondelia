@@ -70,7 +70,12 @@ extension AudiobookManager {
             let fetched = try swiftDataController.context.fetch(descriptor)
             // Rows written before paths went relative hold a container-absolute path, which a
             // reinstall or a restore from backup invalidates. Rewrite them on sight.
-            if fetched.filter({ $0.migrateToRelativePath() }).count > 0 { swiftDataController.save() }
+            for book in fetched {
+                book.migrateToRelativePath()
+                if book.author == AudiobookModel.legacyUnknownAuthor { book.author = nil }
+            }
+            // Does nothing when there was nothing to rewrite.
+            swiftDataController.save()
             onDevice = Set(fetched.filter { hasFile($0) }.map(\.id))
             audiobooks = fetched
             AudiobookShelfService.shared.linksDidChange()

@@ -60,6 +60,7 @@ struct EnhancedAudiobookRowView: View {
             .glassCard()
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selection == true ? .isSelected : [])
     }
 
     /// Synced from another device, or its file went missing: the row says so instead of the time left.

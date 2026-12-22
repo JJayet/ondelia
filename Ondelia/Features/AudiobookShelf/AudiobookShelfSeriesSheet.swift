@@ -64,16 +64,16 @@ struct AudiobookShelfSeriesSheet: View {
                         : NSLocalizedString("Series · server", comment: "Collections screen row: a server series")).uppercased(),
                     systemImage: "icloud"
                 )
-                .font(.system(size: 11, weight: .semibold))
+                .scaledFont(11, weight: .semibold)
                 .tracking(1.5)
                 .foregroundStyle(.secondary)
 
                 Text(series.name)
-                    .font(.system(size: 30, weight: .bold))
+                    .scaledFont(30, weight: .bold)
                     .padding(.top, 8)
 
                 Text(facts)
-                    .font(.system(size: 14))
+                    .scaledFont(14)
                     .foregroundStyle(.secondary)
                     .padding(.top, 5)
 
@@ -84,7 +84,7 @@ struct AudiobookShelfSeriesSheet: View {
                         format: NSLocalizedString("%@. The books stay on the server until you download them.", comment: "Server series: total download size, and what downloading means"),
                         size
                     ))
-                    .font(.system(size: 12.5))
+                    .scaledFont(12.5)
                     .foregroundStyle(.secondary)
                     .padding(.top, 12)
                 }
@@ -106,10 +106,10 @@ struct AudiobookShelfSeriesSheet: View {
                     }
                 } label: {
                     Label(NSLocalizedString("Play the First", comment: "Server series: play its first book"), systemImage: "play.fill")
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(16, weight: .semibold)
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 50)
+                        .frame(minHeight: 50)
                         .background(.tint, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -119,9 +119,9 @@ struct AudiobookShelfSeriesSheet: View {
                 Task { await service.downloadAll(.series(series), library: library) }
             } label: {
                 Label(NSLocalizedString("Download All", comment: "AudiobookShelf: download every book of a series or author"), systemImage: "arrow.down.circle")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(15, weight: .semibold)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 46)
+                    .frame(minHeight: 46)
                     .glassEffect(.regular, in: Capsule())
             }
             .buttonStyle(.plain)

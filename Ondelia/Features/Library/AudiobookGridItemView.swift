@@ -50,14 +50,14 @@ struct AudiobookGridItemView: View {
                     }
 
                 Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                    .font(.system(size: titleFontSize, weight: .semibold))
+                    .scaledFont(titleFontSize, weight: .semibold)
                     .lineLimit(columns >= 4 ? 1 : 2)
                     .multilineTextAlignment(.leading)
 
                 if columns < 4 {
                     HStack(spacing: 4) {
                         Text(meta)
-                            .font(.system(size: metaFontSize))
+                            .scaledFont(metaFontSize)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                         if audiobook.hardcover != nil {

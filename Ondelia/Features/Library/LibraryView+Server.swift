@@ -119,6 +119,7 @@ extension LibraryView {
         case .book(let audiobook):
             AudiobookGridItemView(audiobook: audiobook, columns: gridColumns) { tapBook(audiobook) }
                 .overlay(alignment: .topTrailing) { selectionBadge(for: audiobook) }
+                .accessibilityAddTraits(selecting && selectedIDs.contains(audiobook.id) ? .isSelected : [])
                 .accessibilityIdentifier(AccessibilityIdentifiers.Library.audiobookCell)
                 .contextMenu {
                     BookActionsMenu(audiobook: audiobook, actions: bookActions)

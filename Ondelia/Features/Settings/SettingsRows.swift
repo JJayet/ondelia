@@ -29,6 +29,8 @@ struct SettingsRow<Trailing: View>: View {
     var icon: String?
     var iconTint: Color = .accentColor
     var titleColor: Color = .primary
+    /// The control on the right says the title itself, so VoiceOver does not read it twice.
+    var isNamedByControl = false
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
@@ -42,8 +44,9 @@ struct SettingsRow<Trailing: View>: View {
             }
 
             Text(title)
-                .font(.system(size: 15))
+                .scaledFont(15)
                 .foregroundStyle(titleColor)
+                .accessibilityHidden(isNamedByControl)
 
             Spacer(minLength: 8)
 
@@ -60,6 +63,33 @@ extension SettingsRow where Trailing == EmptyView {
     }
 }
 
+/// A row that is a switch. One element for VoiceOver, named by the row's title.
+struct SettingsToggle: View {
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) { Text(title).scaledFont(15) }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
+    }
+}
+
+/// A row that is a choice, made in a menu.
+struct SettingsPicker<Value: Hashable, Options: View>: View {
+    let title: String
+    @Binding var selection: Value
+    @ViewBuilder let options: Options
+
+    var body: some View {
+        SettingsRow(title: title, isNamedByControl: true) {
+            Picker(title, selection: $selection) { options }
+                .labelsHidden()
+                .pickerStyle(.menu)
+        }
+    }
+}
+
 /// The right-hand value of a row that opens something rather than holding a control.
 struct SettingsValue: View {
     let text: String
@@ -68,7 +98,7 @@ struct SettingsValue: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(text)
-                .font(.system(size: 15))
+                .scaledFont(15)
                 .foregroundStyle(.secondary)
             if chevron {
                 Image(systemName: "chevron.right")
@@ -92,7 +122,7 @@ struct HardcoverStatusLine: View {
                     .foregroundStyle(.green)
             }
             Text(text)
-                .font(.system(size: 11.5))
+                .scaledFont(11.5)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }

@@ -138,11 +138,11 @@ struct CollectionDetailContent: View {
             .padding(.top, 8)
 
             Text(group.name)
-                .font(.system(size: 28, weight: .bold))
+                .scaledFont(28, weight: .bold)
                 .multilineTextAlignment(.center)
 
             Text(credits)
-                .font(.system(size: 14))
+                .scaledFont(14)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
@@ -151,10 +151,10 @@ struct CollectionDetailContent: View {
                     NSLocalizedString("Series and volumes filled in by Hardcover", comment: "Collection detail: source badge"),
                     systemImage: "checkmark"
                 )
-                .font(.system(size: 12, weight: .semibold))
+                .scaledFont(12, weight: .semibold)
                 .foregroundStyle(.green)
                 .padding(.horizontal, 12)
-                .frame(height: 30)
+                .frame(minHeight: 30)
                 .background(.green.opacity(0.14), in: Capsule())
                 .padding(.top, 4)
             }
@@ -179,7 +179,7 @@ struct CollectionDetailContent: View {
                         : NSLocalizedString("%d%% listened", comment: "Percent of the book heard"),
                     Int(group.progressFraction * 100)
                 ))
-                .font(.system(size: 13.5, weight: .semibold))
+                .scaledFont(13.5, weight: .semibold)
 
                 Spacer()
 
@@ -187,7 +187,7 @@ struct CollectionDetailContent: View {
                     format: NSLocalizedString("%@ left", comment: "Remaining listening time"),
                     group.remaining.hoursMinutesFormatted
                 ))
-                .font(.system(size: 12.5))
+                .scaledFont(12.5)
                 .foregroundStyle(.secondary)
             }
             .padding(.bottom, 10)
@@ -199,13 +199,13 @@ struct CollectionDetailContent: View {
                     HStack(spacing: 9) {
                         Image(systemName: "play.fill").font(.system(size: 14, weight: .bold))
                         Text(resumeTitle(for: current))
-                            .font(.system(size: 15.5, weight: .semibold))
+                            .scaledFont(15.5, weight: .semibold)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 52)
+                    .frame(minHeight: 52)
                     .background(.tint, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -215,13 +215,13 @@ struct CollectionDetailContent: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(NSLocalizedString("Play back to back", comment: "Collection toggle: chain the books"))
-                        .font(.system(size: 15))
+                        .scaledFont(15)
                     Text(NSLocalizedString("The next book starts when this one ends", comment: "Collection toggle explanation"))
-                        .font(.system(size: 11.5))
+                        .scaledFont(11.5)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                Toggle("", isOn: Binding(
+                Toggle(NSLocalizedString("Play back to back", comment: "Collection toggle: chain the books"), isOn: Binding(
                     get: { collection.autoContinue },
                     set: { manager.setAutoContinue($0, for: collection) }
                 ))
@@ -287,7 +287,7 @@ struct CollectionDetailContent: View {
     func currentChapterNumber(of book: AudiobookModel) -> Int? {
         let chapters = book.sortedChapters
         guard !chapters.isEmpty else { return nil }
-        return (chapters.lastIndex { $0.startTime <= book.currentPosition } ?? 0) + 1
+        return (chapters.currentIndex(at: book.currentPosition) ?? 0) + 1
     }
 
     func play(_ book: AudiobookModel) {

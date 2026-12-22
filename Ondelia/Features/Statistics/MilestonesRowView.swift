@@ -50,13 +50,13 @@ struct MilestonesRowView: View {
                         .foregroundStyle(.tint)
                 } else {
                     Text(verbatim: "\(min(progress, milestone.target))/\(milestone.target)")
-                        .font(.system(size: 12, weight: .semibold))
+                        .scaledFont(12, weight: .semibold)
                         .foregroundStyle(.secondary)
                 }
             }
             .frame(width: 66, height: 66)
             Text(milestone.title)
-                .font(.system(size: 11.5, weight: unlocked ? .semibold : .regular))
+                .scaledFont(11.5, weight: unlocked ? .semibold : .regular)
                 .foregroundStyle(unlocked ? .primary : .secondary)
                 .multilineTextAlignment(.center)
                 .frame(width: 78)
@@ -82,7 +82,7 @@ struct MilestoneToast: View {
                 .foregroundStyle(.tint)
             VStack(alignment: .leading, spacing: 2) {
                 SectionLabel(NSLocalizedString("Milestone earned", comment: "Toast title"))
-                Text(milestone.title).font(.system(size: 15, weight: .semibold))
+                Text(milestone.title).scaledFont(15, weight: .semibold)
             }
         }
         .padding(.horizontal, 18)

@@ -28,19 +28,19 @@ struct UpNextRow<Leading: View>: View {
             leading
 
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(14, weight: .semibold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
 
             Spacer(minLength: 8)
 
             Text(trailing)
-                .font(.system(size: 12))
+                .scaledFont(12)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 16)
-        .frame(height: 46)
+        .frame(minHeight: 46)
         .glassCard(cornerRadius: 18)
         .contentShape(Rectangle())
     }

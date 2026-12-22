@@ -70,7 +70,7 @@ extension LibraryView {
                         format: NSLocalizedString("%d selected", comment: "Selection count in the library toolbar"),
                         selectedIDs.count
                     ))
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(15, weight: .semibold)
                 }
             }
         } else {

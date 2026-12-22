@@ -14,10 +14,10 @@ extension MiniPlayerBar {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(chapterOrTitle(chapter))
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                     .lineLimit(1)
                 Text(chapterTimes(chapter))
-                    .font(.system(size: 12.5))
+                    .scaledFont(12.5)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -97,16 +97,12 @@ extension MiniPlayerBar {
 
     private var currentChapter: ChapterModel? {
         guard let book else { return nil }
-        let now = audio.getCurrentTime()
-        return book.sortedChapters.first { now >= $0.startTime && now < $0.endTime }
+        return book.sortedChapters.current(at: audio.getCurrentTime())
     }
 
     private func chapterOrTitle(_ chapter: ChapterModel?) -> String {
         if let chapter {
-            return chapter.title ?? String(
-                format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"),
-                chapter.chapterNumber
-            )
+            return chapter.displayTitle
         }
         return book?.title ?? NSLocalizedString("Unknown Title", comment: "Default title for audiobooks without title")
     }

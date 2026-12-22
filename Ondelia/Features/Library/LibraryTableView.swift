@@ -193,7 +193,7 @@ struct LibraryTableView: View {
                 Text(row.title).fontWeight(.semibold).lineLimit(1)
                 if let group = row.group {
                     Text(group.countLabel)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(.secondary)
                 }
             }

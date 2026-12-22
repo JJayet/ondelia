@@ -180,7 +180,7 @@ extension AudiobookManager {
     nonisolated func createFolderManifest(folderAudiobook: FolderAudiobook) throws -> Data {
         let manifest: [String: Any] = [
             "title": folderAudiobook.title,
-            "author": folderAudiobook.author ?? "Unknown Author",
+            "author": folderAudiobook.author ?? "",
             "narrator": folderAudiobook.narrator ?? "",
             "totalDuration": folderAudiobook.totalDuration,
             "chapters": folderAudiobook.chapters.map { chapter in

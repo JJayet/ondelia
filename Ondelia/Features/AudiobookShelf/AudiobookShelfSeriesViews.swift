@@ -30,14 +30,14 @@ struct AudiobookShelfSeriesCard: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.tint)
                     Text(series.name)
-                        .font(.system(size: 17, weight: .bold))
+                        .scaledFont(17, weight: .bold)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text(countLabel)
-                        .font(.system(size: 10, weight: .semibold))
+                        .scaledFont(10, weight: .semibold)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 8)
-                        .frame(height: 20)
+                        .frame(minHeight: 20)
                         .background(.quaternary, in: Capsule())
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
@@ -54,7 +54,7 @@ struct AudiobookShelfSeriesCard: View {
                         }
                         if duration > 0 {
                             Text(duration.hoursMinutesFormatted)
-                                .font(.system(size: 14, weight: .semibold))
+                                .scaledFont(14, weight: .semibold)
                         }
                         Spacer(minLength: 0)
                     }
@@ -257,16 +257,16 @@ struct AudiobookShelfCollapsedSeriesTile: View {
                     }
                     .overlay(alignment: .bottomTrailing) {
                         Label(String(series.numBooks), systemImage: "books.vertical.fill")
-                            .font(.system(size: 11, weight: .bold))
+                            .scaledFont(11, weight: .bold)
                             .padding(.horizontal, 8)
-                            .frame(height: 22)
+                            .frame(minHeight: 22)
                             .background(.black.opacity(0.55), in: Capsule())
                             .foregroundStyle(.white)
                             .padding(6)
                     }
 
                 Text(series.name)
-                    .font(.system(size: columns >= 3 ? 11.5 : 12.5, weight: .semibold))
+                    .scaledFont(columns >= 3 ? 11.5 : 12.5, weight: .semibold)
                     .lineLimit(columns >= 4 ? 1 : 2)
                     .multilineTextAlignment(.leading)
 
@@ -275,7 +275,7 @@ struct AudiobookShelfCollapsedSeriesTile: View {
                         format: NSLocalizedString("%d books", comment: "AudiobookShelf: number of books in a series or by an author"),
                         series.numBooks
                     ))
-                    .font(.system(size: columns >= 3 ? 10 : 11))
+                    .scaledFont(columns >= 3 ? 10 : 11)
                     .foregroundStyle(.secondary)
                 }
             }

@@ -157,14 +157,14 @@ struct MainTabView: View {
         // bottom, and the Hardcover sync state in the footer.
         .tabViewSidebarHeader {
             Text(verbatim: "Ondelia")
-                .font(.system(size: 25, weight: .bold))
+                .scaledFont(25, weight: .bold)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .tabViewSidebarBottomBar {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 5) {
                     Text(verbatim: "Hardcover ·")
-                        .font(.system(size: 11.5))
+                        .scaledFont(11.5)
                         .foregroundStyle(.secondary)
                     HardcoverStatusLine()
                 }
@@ -172,7 +172,7 @@ struct MainTabView: View {
                     showingImporter = true
                 } label: {
                     Label(NSLocalizedString("Import Files", comment: "Sidebar: import audiobook files"), systemImage: "square.and.arrow.down")
-                        .font(.system(size: 13.5, weight: .medium))
+                        .scaledFont(13.5, weight: .medium)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)

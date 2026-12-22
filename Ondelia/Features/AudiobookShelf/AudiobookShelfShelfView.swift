@@ -101,7 +101,7 @@ struct AudiobookShelfShelfView: View {
                 }
             }
             .padding(.horizontal, 14)
-            .frame(height: 40)
+            .frame(minHeight: 40)
             .glassEffect(in: .capsule)
 
             if query.isEmpty {

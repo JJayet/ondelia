@@ -40,7 +40,7 @@ struct OnboardingView: View {
                         Button(NSLocalizedString("Skip", comment: "Onboarding: skip button")) {
                             withHapticFeedback { onFinish() }
                         }
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledFont(14, weight: .semibold)
                         .buttonStyle(.glass)
                         .foregroundStyle(.primary)
                         .opacity(page == pageCount - 1 ? 0 : 1)
@@ -103,7 +103,7 @@ struct OnboardingView: View {
             Text(page == pageCount - 1
                 ? NSLocalizedString("Get Started", comment: "Onboarding: last page button")
                 : NSLocalizedString("Continue", comment: "Onboarding: next page button"))
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(17, weight: .semibold)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 52)
         }

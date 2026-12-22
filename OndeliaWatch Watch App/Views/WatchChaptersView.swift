@@ -29,7 +29,7 @@ struct WatchChaptersView: View {
     private func row(_ chapter: ChapterModel, number: Int) -> some View {
         HStack(spacing: 6) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(chapter.title ?? "\(String(localized: "Ch.")) \(number)")
+                Text(chapter.ownTitle ?? "\(String(localized: "Ch.")) \(number)")
                     .font(.footnote)
                     .lineLimit(1)
                 Text(max(chapter.endTime - chapter.startTime, 0).hoursMinutesFormatted)

@@ -58,15 +58,15 @@ extension LibraryView {
     private func collectionsHeader(total: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 9) {
             Text(NSLocalizedString("Collections", comment: "Section title for collections"))
-                .font(.system(size: 19, weight: .bold))
+                .scaledFont(19, weight: .bold)
             Text(verbatim: "\(total)")
-                .font(.system(size: 13))
+                .scaledFont(13)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
             Button(NSLocalizedString("See All", comment: "Library: open the Collections screen")) {
                 withHapticFeedback { showsAllCollections = true }
             }
-            .font(.system(size: 14, weight: .medium))
+            .scaledFont(14, weight: .medium)
             .foregroundStyle(.tint)
             .buttonStyle(.plain)
             .accessibilityIdentifier(AccessibilityIdentifiers.Library.seeAllCollections)
@@ -82,9 +82,9 @@ extension LibraryView {
                 Image(systemName: "square.grid.2x2")
                     .font(.system(size: 22, weight: .semibold))
                 Text(NSLocalizedString("See All", comment: "Library: open the Collections screen"))
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                 Text(verbatim: "\(total)")
-                    .font(.system(size: 12.5))
+                    .scaledFont(12.5)
                     .foregroundStyle(.secondary)
             }
             .foregroundStyle(.tint)

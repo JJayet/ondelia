@@ -13,7 +13,7 @@ extension LibraryView {
         HStack(alignment: .center, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(screenTitle)
-                    .font(.system(size: 34, weight: .bold))
+                    .scaledFont(34, weight: .bold)
                     .lineLimit(1)
                 // Half a screen beside the fold: the count would push the title onto two lines.
                 if !isFoldSplit {
@@ -22,7 +22,7 @@ extension LibraryView {
                         shelfBooks.count,
                         shelfBooks.count { audiobookManager.isOnDevice($0) }
                     ))
-                    .font(.system(size: 15))
+                    .scaledFont(15)
                     .foregroundStyle(.secondary)
                 }
             }

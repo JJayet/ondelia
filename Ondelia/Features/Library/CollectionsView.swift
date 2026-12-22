@@ -97,7 +97,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
                 TextField(NSLocalizedString("Search Collections", comment: "Collections screen: search field prompt"), text: $query)
                     .textFieldStyle(.plain)
                     .padding(.leading, 34)
-                    .frame(height: 40)
+                    .frame(minHeight: 40)
                     .overlay(alignment: .leading) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary).padding(.leading, 13)
                     }
@@ -171,7 +171,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.secondary)
                 }
-                .font(.system(size: 13, weight: .medium))
+                .scaledFont(13, weight: .medium)
                 .foregroundStyle(.primary)
             }
 
@@ -257,7 +257,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
                 ).uppercased(),
                 systemImage: "icloud"
             )
-            .font(.system(size: 11.5, weight: .semibold))
+            .scaledFont(11.5, weight: .semibold)
             .tracking(1.1)
             .foregroundStyle(.secondary)
             .padding(.top, 18)

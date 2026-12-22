@@ -18,6 +18,11 @@ struct MiniPlayerBar: View {
     var book: AudiobookModel? { audio.currentAudiobook }
 
     var body: some View {
+        // The accessory's height is the system's and does not grow with the text.
+        placedBar.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    @ViewBuilder private var placedBar: some View {
         // The accessory exists twice — expanded above the tab bar and inline inside it — and
         // a source on both sends the zoom to whichever the system resolves first, which was
         // the hidden inline copy: the player shrank into the bottom-left corner.

@@ -34,11 +34,11 @@ extension CollectionDetailContent {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(volumeLabel(book, index: index)) · \(book.title ?? AudiobookModel.unknownTitle)")
-                        .font(.system(size: 14.5, weight: .semibold))
+                        .scaledFont(14.5, weight: .semibold)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text(status(book))
-                        .font(.system(size: 11.5))
+                        .scaledFont(11.5)
                         .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                         .lineLimit(1)
                 }
@@ -141,12 +141,12 @@ extension CollectionDetailContent {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(volume.badge ?? "") · \(volume.title)")
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Text(NSLocalizedString("Not in your library", comment: "Series volume the reader does not own"))
-                    .font(.system(size: 11.5))
+                    .scaledFont(11.5)
                     .foregroundStyle(.tertiary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

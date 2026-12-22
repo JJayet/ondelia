@@ -11,9 +11,7 @@ extension WatchAudioManager {
     }
 
     func chapter(containing time: TimeInterval) -> ChapterModel? {
-        guard let book = currentBook else { return nil }
-        let chapters = book.sortedChapters
-        return chapters.first { time >= $0.startTime && time < $0.endTime } ?? chapters.last
+        currentBook?.chapter(at: time)
     }
 
     // MARK: - Ticker

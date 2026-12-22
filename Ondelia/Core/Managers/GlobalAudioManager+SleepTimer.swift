@@ -59,8 +59,7 @@ extension GlobalAudioManager {
     func setSleepTimerEndOfChapter() {
         UserDefaults.standard.set(true, forKey: Self.lastSleepTimerEndOfChapterKey)
         let now = getCurrentTime()
-        guard let chapter = currentAudiobook?.sortedChapters
-            .first(where: { now >= $0.startTime && now < $0.endTime }) else {
+        guard let chapter = currentAudiobook?.sortedChapters.current(at: now), now < chapter.endTime else {
             startSleepTimer(900)
             return
         }

@@ -157,9 +157,9 @@ extension View {
     /// Small glass pill: filter chips, speed, sleep timer, transcript.
     func glassPill(height: CGFloat = 38, tinted: Bool = false) -> some View {
         let shape = Capsule(style: .continuous)
-        return font(.system(size: 13, weight: .semibold))
+        return scaledFont(13, weight: .semibold)
             .padding(.horizontal, 16)
-            .frame(height: height)
+            .frame(minHeight: height)
             .glassEffect(.regular, in: shape)
             .overlay { shape.strokeBorder(tinted ? AnyShapeStyle(.tint.opacity(0.35)) : AnyShapeStyle(GlassRim()), lineWidth: 0.5) }
     }
@@ -175,7 +175,7 @@ struct SectionLabel: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 12, weight: .semibold))
+            .scaledFont(12, weight: .semibold)
             .tracking(1.1)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

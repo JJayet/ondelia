@@ -76,7 +76,6 @@ extension AudiobookPlayer {
     /// measuring and gave every chapter a start time of zero, so positions past chapter one
     /// were wrong.
     private nonisolated static func tracksFromDirectoryListing(in folder: URL) async -> [AudiobookTrack] {
-        let audioExtensions: Set<String> = ["mp3", "m4a", "m4b", "aac", "wav", "flac", "aiff", "aif"]
         guard let contents = try? FileManager.default.contentsOfDirectory(
             at: folder,
             includingPropertiesForKeys: [.isRegularFileKey]
@@ -84,7 +83,7 @@ extension AudiobookPlayer {
             return []
         }
         let files = contents
-            .filter { audioExtensions.contains($0.pathExtension.lowercased()) }
+            .filter(AudioFile.isAudio)
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
 
         var tracks: [AudiobookTrack] = []

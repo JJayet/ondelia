@@ -35,14 +35,7 @@ struct ContinueReadingCardView: View {
     /// The chapter the position falls in, so the card says where the book was left rather than
     /// only how far through it is.
     private var chapterTitle: String? {
-        let position = audiobook.currentPosition
-        let chapter = audiobook.sortedChapters.last { position >= $0.startTime }
-        guard let chapter else { return nil }
-        return chapter.title
-            ?? String(
-                format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"),
-                chapter.chapterNumber
-            )
+        audiobook.sortedChapters.current(at: audiobook.currentPosition)?.displayTitle
     }
 
     var body: some View {
@@ -58,14 +51,14 @@ struct ContinueReadingCardView: View {
                                 .foregroundStyle(.tint)
                         }
                         Text(title)
-                            .font(.system(size: 15, weight: .semibold))
+                            .scaledFont(15, weight: .semibold)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                     }
 
                     if let subtitle {
                         Text(subtitle)
-                            .font(.system(size: 12.5))
+                            .scaledFont(12.5)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -79,7 +72,7 @@ struct ContinueReadingCardView: View {
                             remaining.hoursMinutesFormatted
                         )
                     )
-                    .font(.system(size: 11.5))
+                    .scaledFont(11.5)
                     .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

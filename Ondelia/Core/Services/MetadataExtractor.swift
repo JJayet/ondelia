@@ -4,7 +4,7 @@ import UIKit
 
 struct AudiobookMetadata {
     let title: String
-    let author: String
+    let author: String?
     let narrator: String?
     let duration: TimeInterval
     let coverImage: UIImage?
@@ -74,7 +74,7 @@ enum MetadataExtractor {
         }
             
             var title = url.deletingPathExtension().lastPathComponent
-            var author = "Unknown Author"
+            var author: String?
             var narrator: String?
             var coverImage: UIImage?
             var album: String?
@@ -94,7 +94,7 @@ enum MetadataExtractor {
                     }
                 case .commonKeyArtist:
                     do {
-                        if let artistValue = try await item.load(.stringValue) {
+                        if let artistValue = try await item.load(.stringValue), !artistValue.isEmpty {
                             author = artistValue
                         }
                     } catch {
@@ -127,7 +127,7 @@ enum MetadataExtractor {
             
         Log.library.debug("✅ MetadataExtractor: Metadata extraction completed:")
         Log.library.debug("   Title: \(title)")
-        Log.library.debug("   Author: \(author)")
+        Log.library.debug("   Author: \(author ?? "none")")
         Log.library.debug("   Duration: \(duration)s")
         Log.library.debug("   Has cover: \(coverImage != nil)")
         
@@ -164,7 +164,7 @@ enum MetadataExtractor {
                 let startTime = timeRange.start.seconds
                 let endTime = timeRange.end.seconds
                 
-                var chapterTitle = "Chapter \(index + 1)"
+                var chapterTitle: String?
                 
                 for item in chapterGroup.items {
                     if let key = item.commonKey, key == .commonKeyTitle {
@@ -193,7 +193,7 @@ enum MetadataExtractor {
 }
 
 struct ChapterInfo {
-    let title: String
+    let title: String?
     let startTime: TimeInterval
     let endTime: TimeInterval
     let chapterNumber: Int

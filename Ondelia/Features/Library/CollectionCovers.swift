@@ -157,12 +157,12 @@ private struct CollectionGridCell: View {
                     if progress > 0 { ProgressLine(value: progress, height: 3) }
                 }
             Text(name)
-                .font(.system(size: columns >= 3 ? 11.5 : 12.5, weight: .semibold))
+                .scaledFont(columns >= 3 ? 11.5 : 12.5, weight: .semibold)
                 .lineLimit(columns >= 4 ? 1 : 2)
                 .multilineTextAlignment(.leading)
             if columns < 4 {
                 Text(meta)
-                    .font(.system(size: columns >= 3 ? 10 : 11))
+                    .scaledFont(columns >= 3 ? 10 : 11)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }

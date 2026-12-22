@@ -76,10 +76,7 @@ struct TranscriptionView: View {
 
     private var chapterTitle: String {
         if let chapter {
-            return chapter.title ?? String(
-                format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"),
-                chapter.chapterNumber
-            )
+            return chapter.displayTitle
         }
         guard let request else {
             return NSLocalizedString("Transcription", comment: "Default chapter title for transcription")
@@ -226,10 +223,7 @@ struct TranscriptionView: View {
 
     private func updateRequest() {
         let time = audio.getCurrentTime()
-        // Same rule as the player's title, so both name the same chapter.
-        let chapters = audiobook.sortedChapters
-        let current = chapters.first { time >= $0.startTime && time < $0.endTime }
-            ?? chapters.last { time >= $0.startTime }
+        let current = audiobook.sortedChapters.current(at: time)
         if current?.id != chapter?.id { chapter = current }
         let language = TranscriptionRequest.storedLanguage(for: audiobook.id)
         guard let next = makeRequest(at: time, language: language) else { return }
@@ -307,29 +301,26 @@ struct TranscriptionView: View {
     // MARK: - Titles
 
     private func getChapterTitle(for audiobook: AudiobookModel, chapterIndex: Int) -> String {
-        guard let folderURL = audiobook.resolvedFileURL else {
-            return String(format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"), chapterIndex + 1)
-        }
+        let numbered = ChapterModel.displayTitle(nil, number: chapterIndex + 1)
+        guard let folderURL = audiobook.resolvedFileURL else { return numbered }
 
         let manifestURL = folderURL.appendingPathComponent("audiobook_manifest.json")
 
         guard let manifestData = try? Data(contentsOf: manifestURL),
               let manifest = try? JSONSerialization.jsonObject(with: manifestData) as? [String: Any],
               let chaptersData = manifest["chapters"] as? [[String: Any]],
-              chapterIndex < chaptersData.count else {
-            return String(format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"), chapterIndex + 1)
-        }
+              chapterIndex < chaptersData.count else { return numbered }
 
         let chapterData = chaptersData[chapterIndex]
 
         // Try to get title, fallback to fileName without extension, then to Chapter N
         if let title = chapterData["title"] as? String, !title.isEmpty {
-            return title
+            return ChapterModel.displayTitle(title, number: chapterIndex + 1)
         } else if let fileName = chapterData["fileName"] as? String {
             let nameWithoutExtension = (fileName as NSString).deletingPathExtension
-            return nameWithoutExtension.isEmpty ? String(format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"), chapterIndex + 1) : nameWithoutExtension
+            return nameWithoutExtension.isEmpty ? numbered : nameWithoutExtension
         } else {
-            return String(format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"), chapterIndex + 1)
+            return numbered
         }
     }
 }

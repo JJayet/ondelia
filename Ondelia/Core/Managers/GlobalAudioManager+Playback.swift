@@ -146,15 +146,15 @@ extension GlobalAudioManager {
     func skipToPreviousChapter() {
         let chapters = currentAudiobook?.sortedChapters ?? []
         let now = getCurrentTime()
-        guard let current = chapters.last(where: { $0.startTime <= now }) else {
+        guard let index = chapters.currentIndex(at: now) else {
             seek(to: 0)
             return
         }
+        let current = chapters[index]
         guard now - current.startTime <= 3 else {
             seek(to: current.startTime)
             return
         }
-        let index = chapters.firstIndex { $0.id == current.id } ?? 0
         // Past any chapter that is nothing but credits, as playback itself would go.
         let previous = chapters[..<index].last { !isSkippedCredits($0) }
         seek(to: previous?.startTime ?? current.startTime)

@@ -25,12 +25,8 @@ struct PlayerView: View {
     var playbackRate: Float { audioManager.getPlaybackRate() }
     var sleepTimeRemaining: TimeInterval { audioManager.sleepTimeRemaining }
 
-    var currentChapter: ChapterModel? {
-        let now = currentTime
-        return chapters.first { now >= $0.startTime && now < $0.endTime }
-            ?? chapters.last { now >= $0.startTime }
-    }
-  
+    var currentChapter: ChapterModel? { chapters.current(at: currentTime) }
+
     @State var showingBookmarks = false
     @State var showingChapterList = false
     @State var showingTranscription = false
@@ -65,6 +61,8 @@ struct PlayerView: View {
         GeometryReader { geometry in
             fullPlayerView(geometry: geometry)
         }
+        // One screen that never scrolls. Its lists open as sheets, which take any text size.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         // The room is the blurred cover under a black gradient whatever the theme, so the
         // player's type is always light-on-dark; in the light theme `.secondary` vanished.
         .environment(\.colorScheme, .dark)

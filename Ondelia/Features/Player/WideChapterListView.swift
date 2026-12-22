@@ -59,13 +59,13 @@ private struct WideChapterRows: View, Equatable {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
-                    .font(.system(size: 20, weight: .bold))
+                    .scaledFont(20, weight: .bold)
                 Text(String(
                     format: NSLocalizedString("%d listened · %d left", comment: "Player: chapters heard and remaining"),
                     current ?? 0,
                     items.count - (current ?? 0)
                 ))
-                .font(.system(size: 13.5))
+                .scaledFont(13.5)
                 .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 8)
@@ -169,7 +169,7 @@ struct WideChapterRow: View {
                         PlayingBars(animated: isPlaying)
                     } else {
                         Text(verbatim: "\(chapter.number)")
-                            .font(.system(size: 14.5))
+                            .scaledFont(14.5)
                             .monospacedDigit()
                             .foregroundStyle(.tertiary)
                     }
@@ -178,12 +178,12 @@ struct WideChapterRow: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(chapter.displayTitle)
-                        .font(.system(size: 16, weight: isCurrent ? .semibold : .regular))
+                        .scaledFont(16, weight: isCurrent ? .semibold : .regular)
                         .foregroundStyle(isHeard ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                         .lineLimit(1)
                     if let currentLabel, isCurrent {
                         Text(currentLabel)
-                            .font(.system(size: 13))
+                            .scaledFont(13)
                             .monospacedDigit()
                             .foregroundStyle(.tint)
                     } else if case .current(let remaining, _) = state {
@@ -193,7 +193,7 @@ struct WideChapterRow: View {
                                 : NSLocalizedString("paused · -%@", comment: "Chapter table: current row while paused, time left in the chapter"),
                             remaining.clockFormatted
                         ))
-                        .font(.system(size: 13))
+                        .scaledFont(13)
                         .monospacedDigit()
                         .foregroundStyle(.tint)
                     }
@@ -203,12 +203,12 @@ struct WideChapterRow: View {
 
                 if isHeard {
                     Text(NSLocalizedString("Listened", comment: "Chapter already heard"))
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(.tertiary)
                 }
 
                 Text(max(chapter.endTime - chapter.startTime, 0).hoursMinutesFormatted)
-                    .font(.system(size: 14.5, weight: .medium))
+                    .scaledFont(14.5, weight: .medium)
                     .monospacedDigit()
                     .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                     .frame(width: 64, alignment: .trailing)

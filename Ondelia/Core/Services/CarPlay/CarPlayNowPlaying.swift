@@ -103,16 +103,15 @@ final class CarPlayNowPlaying: NSObject, @preconcurrency CPNowPlayingTemplateObs
         // and a single-file book has one.
         let now = audio.getCurrentTime()
         let chapters = book.sortedChapters
-        let current = chapters.firstIndex { now >= $0.startTime && now < $0.endTime } ?? 0
-        let shown = Self.window(of: chapters.count, around: current, limit: CPListTemplate.maximumItemCount)
+        let current = chapters.currentIndex(at: now)
+        let shown = Self.window(of: chapters.count, around: current ?? 0, limit: CPListTemplate.maximumItemCount)
         let items = shown.map { index in
             let chapter = chapters[index]
             let item = CPListItem(
-                text: chapter.title
-                    ?? String(format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"), index + 1),
+                text: ChapterModel.displayTitle(chapter.title, number: index + 1),
                 detailText: (chapter.endTime - chapter.startTime).clockFormatted
             )
-            item.isPlaying = now >= chapter.startTime && now < chapter.endTime
+            item.isPlaying = index == current
             item.playingIndicatorLocation = .trailing
             item.handler = { [weak self] _, completion in
                 GlobalAudioManager.shared.seek(to: chapter.startTime)

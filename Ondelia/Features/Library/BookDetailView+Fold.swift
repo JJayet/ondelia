@@ -32,23 +32,23 @@ extension BookDetailView {
         VStack(alignment: .leading, spacing: 5) {
             if let link = audiobook.hardcover, let series = link.seriesName {
                 Text([series, link.volumeBadge].compactMap { $0 }.joined(separator: " · ").uppercased())
-                    .font(.system(size: 11, weight: .semibold))
+                    .scaledFont(11, weight: .semibold)
                     .tracking(1.5)
                     .foregroundStyle(.tint)
             }
             Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                .font(.system(size: 26, weight: .bold))
+                .scaledFont(26, weight: .bold)
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
             Text(String(
                 format: NSLocalizedString("Written by %@", comment: "Book detail: author credit"),
                 audiobook.author ?? AudiobookModel.unknownAuthor
             ))
-            .font(.system(size: 14))
+            .scaledFont(14)
             .foregroundStyle(.secondary)
             if let narrator = audiobook.narrator {
                 Text(String(format: NSLocalizedString("Narrated by %@", comment: "Book detail: narrator credit"), narrator))
-                    .font(.system(size: 14))
+                    .scaledFont(14)
                     .foregroundStyle(.secondary)
             }
         }
@@ -153,7 +153,7 @@ extension BookDetailView {
                 metaLine
                 if let genres = audiobook.hardcover?.genres, !genres.isEmpty {
                     Text(genres.prefix(4).joined(separator: " · "))
-                        .font(.system(size: 13))
+                        .scaledFont(13)
                         .foregroundStyle(.secondary)
                 }
                 seriesList
@@ -177,7 +177,7 @@ extension BookDetailView {
                     HStack(spacing: 12) {
                         CoverArtView(audiobook: book, size: 40, cornerRadius: 8)
                         Text(verbatim: "\((collection.isSeries ? book.hardcover?.volumeBadge : nil) ?? "#\(index + 1)") · \(book.title ?? AudiobookModel.unknownTitle)")
-                            .font(.system(size: 14.5, weight: isThis ? .semibold : .regular))
+                            .scaledFont(14.5, weight: isThis ? .semibold : .regular)
                             .foregroundStyle(isThis ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                             .lineLimit(1)
                         Spacer(minLength: 0)

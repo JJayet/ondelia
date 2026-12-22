@@ -77,7 +77,7 @@ struct ChapterScrubber: View {
                         )
                     }
                 }
-                .font(.system(size: 12))
+                .scaledFont(12)
                 .monospacedDigit()
                 .contentShape(Rectangle())
             }
@@ -115,7 +115,7 @@ struct ChapterScrubber: View {
         }
         // VoiceOver — and the UI suite — reach this as the playback slider it stands in for.
         // The value has to be spelled out: a `Slider` inside a representation reports none of
-        // its own, which is what left its position unreadable.
+        // its own.
         .accessibilityRepresentation {
             Slider(
                 value: Binding(
@@ -127,21 +127,26 @@ struct ChapterScrubber: View {
                 in: 0...1
             )
                 .accessibilityLabel(NSLocalizedString("Playback position", comment: "Player progress slider label"))
-                .accessibilityValue(Text(Self.percentFormat.string(from: shownFraction as NSNumber) ?? ""))
+                .accessibilityValue(Text(spokenPosition))
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.progressSlider)
         }
     }
 
-    /// The value VoiceOver reads and the UI suite parses: a percentage, as a slider reports.
-    private static let percentFormat: NumberFormatter = {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .percent
-        formatter.maximumFractionDigits = 0
-        // Fixed locale: this string is parsed as a slider position, and a locale that writes
-        // "4 %" with a non-breaking space is not a number to whatever reads it back.
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        return formatter
-    }()
+    /// "12 minutes, 4 seconds elapsed, 31 minutes left", of what the bar spans.
+    private var spokenPosition: String {
+        let elapsed = shownFraction * span
+        return String(
+            format: NSLocalizedString("%@ elapsed, %@ left", comment: "Player: spoken position, two durations such as 5 minutes, 12 seconds"),
+            Self.spoken(elapsed),
+            Self.spoken(span - elapsed)
+        )
+    }
+
+    private static func spoken(_ time: TimeInterval) -> String {
+        Duration.seconds(time.rounded()).formatted(
+            .units(allowed: [.hours, .minutes, .seconds], width: .wide, maximumUnitCount: 2)
+        )
+    }
 
     private func ratio(at x: CGFloat, in width: CGFloat) -> Double {
         guard width > 0 else { return 0 }

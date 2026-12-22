@@ -75,7 +75,7 @@ extension PlayerView {
             trailing: max(chapter.endTime - chapter.startTime, 0).hoursMinutesFormatted
         ) {
             Text(verbatim: "\(chapter.chapterNumber)")
-                .font(.system(size: 12))
+                .scaledFont(12)
                 .monospacedDigit()
                 .foregroundStyle(.tertiary)
         }
@@ -98,13 +98,13 @@ extension PlayerView {
                 .foregroundStyle(.tint)
 
             Text(undoSeekTitle(origin))
-            .font(.system(size: 13, weight: .medium))
+            .scaledFont(13, weight: .medium)
             .monospacedDigit()
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .glassCard(cornerRadius: 18)
         .contentShape(Rectangle())
     }
@@ -135,12 +135,12 @@ extension PlayerView {
                     ? NSLocalizedString("Skip opening credits", comment: "Player: skip the opening credits playing now")
                     : NSLocalizedString("Skip closing credits", comment: "Player: skip the closing credits playing now")
             )
-            .font(.system(size: 13, weight: .medium))
+            .scaledFont(13, weight: .medium)
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .glassCard(cornerRadius: 18)
         .contentShape(Rectangle())
     }
@@ -162,13 +162,13 @@ extension PlayerView {
                     sleepTimeRemaining < 60 ? sleepTimeRemaining.clockFormatted : sleepTimeRemaining.hoursMinutesFormatted
                 )
             )
-            .font(.system(size: 13, weight: .medium))
+            .scaledFont(13, weight: .medium)
             .monospacedDigit()
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .glassCard(cornerRadius: 18)
         .contentShape(Rectangle())
         .accessibilityIdentifier(AccessibilityIdentifiers.Player.sleepTimerRow)

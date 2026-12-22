@@ -12,7 +12,7 @@ extension BookDetailView {
                         Int(audiobook.progressFraction * 100)
                     )
                 )
-                .font(.system(size: 13.5, weight: .semibold))
+                .scaledFont(13.5, weight: .semibold)
 
                 Spacer()
 
@@ -22,7 +22,7 @@ extension BookDetailView {
                         remaining.hoursMinutesFormatted
                     )
                 )
-                .font(.system(size: 12.5))
+                .scaledFont(12.5)
                 .foregroundStyle(.secondary)
             }
             .padding(.bottom, 10)
@@ -41,9 +41,9 @@ extension BookDetailView {
                     NSLocalizedString("Not on this device", comment: "Missing audio badge"),
                     systemImage: "icloud.and.arrow.down"
                 )
-                .font(.system(size: 15.5, weight: .semibold))
+                .scaledFont(15.5, weight: .semibold)
                 .frame(maxWidth: .infinity)
-                .frame(height: 52)
+                .frame(minHeight: 52)
                 .glassEffect(.regular, in: Capsule())
                 .padding(.top, 16)
 
@@ -51,7 +51,7 @@ extension BookDetailView {
                     "Import the same audio file on this device to play it here.",
                     comment: "Missing audio explanation"
                 ))
-                .font(.system(size: 12.5))
+                .scaledFont(12.5)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
@@ -92,11 +92,11 @@ extension BookDetailView {
                         )
                         : NSLocalizedString("Play", comment: "Play playback accessibility label")
                 )
-                .font(.system(size: 15.5, weight: .semibold))
+                .scaledFont(15.5, weight: .semibold)
             }
             .foregroundStyle(.black)
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(minHeight: 52)
             .background(.tint, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -106,9 +106,9 @@ extension BookDetailView {
 
     private func secondaryLabel(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 13.5, weight: .semibold))
+            .scaledFont(13.5, weight: .semibold)
             .frame(maxWidth: .infinity)
-            .frame(height: 44)
+            .frame(minHeight: 44)
             .glassEffect(.regular, in: Capsule())
     }
 }

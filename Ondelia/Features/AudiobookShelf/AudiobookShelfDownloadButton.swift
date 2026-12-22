@@ -20,14 +20,14 @@ struct AudiobookShelfDownloadButton: View {
                             .monospacedDigit()
                     }
                 }
-                .font(.system(size: 13.5, weight: .semibold))
+                .scaledFont(13.5, weight: .semibold)
                 .padding(.horizontal, 18)
             } else if let item, service.importing.contains(item) {
                 HStack(spacing: 8) {
                     ProgressView()
                     Text(NSLocalizedString("Importing...", comment: "Importing audiobook status"))
                 }
-                .font(.system(size: 13.5, weight: .semibold))
+                .scaledFont(13.5, weight: .semibold)
             } else {
                 Button {
                     withHapticFeedback { service.download(book) }
@@ -36,14 +36,14 @@ struct AudiobookShelfDownloadButton: View {
                         NSLocalizedString("Download", comment: "AudiobookShelf: download item button"),
                         systemImage: "arrow.down.circle"
                     )
-                    .font(.system(size: 15.5, weight: .semibold))
+                    .scaledFont(15.5, weight: .semibold)
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 52)
+        .frame(minHeight: 52)
         .glassEffect(.regular, in: Capsule())
     }
 }
