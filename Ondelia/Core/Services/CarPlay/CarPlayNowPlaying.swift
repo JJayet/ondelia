@@ -102,7 +102,11 @@ final class CarPlayNowPlaying: NSObject, @preconcurrency CPNowPlayingTemplateObs
         // Chapters are matched by time, not index: the player's chapter index counts files,
         // and a single-file book has one.
         let now = audio.getCurrentTime()
-        let items = book.sortedChapters.prefix(CPListTemplate.maximumItemCount).enumerated().map { index, chapter in
+        let chapters = book.sortedChapters
+        let current = chapters.firstIndex { now >= $0.startTime && now < $0.endTime } ?? 0
+        let shown = Self.window(of: chapters.count, around: current, limit: CPListTemplate.maximumItemCount)
+        let items = shown.map { index in
+            let chapter = chapters[index]
             let item = CPListItem(
                 text: chapter.title
                     ?? String(format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"), index + 1),
@@ -118,8 +122,16 @@ final class CarPlayNowPlaying: NSObject, @preconcurrency CPNowPlayingTemplateObs
         }
         let template = CPListTemplate(
             title: NSLocalizedString("Chapters", comment: "Chapter list sheet title"),
-            sections: [CPListSection(items: Array(items))]
+            sections: [CPListSection(items: items)]
         )
         interfaceController?.pushTemplate(template, animated: true, completion: nil)
+    }
+
+    /// The rows to list when a car takes fewer than there are: those around the current one,
+    /// most of them after it, since that is where a listener goes.
+    static func window(of count: Int, around current: Int, limit: Int) -> Range<Int> {
+        guard limit > 0, count > limit else { return 0..<max(count, 0) }
+        let start = min(max(current - limit / 4, 0), count - limit)
+        return start..<(start + limit)
     }
 }

@@ -54,6 +54,9 @@ final class WatchAudioManager {
     var listenedSecondsUnsent = 0
     var lastChapterNumber: Int?
     var remoteCommandsInstalled = false
+    @ObservationIgnored var sessionObservers: [any NSObjectProtocol] = []
+    /// Playback stopped for a call or an alarm, not by the listener.
+    var wasInterrupted = false
 
     private init() {}
 
@@ -62,7 +65,8 @@ final class WatchAudioManager {
     /// Makes `book` current and gets its audio ready. Asked again for the same book while that
     /// runs, it waits for it; asked for another, that one wins.
     func load(_ book: AudiobookModel) async {
-        guard currentBook?.id != book.id else {
+        // Current, but neither ready nor loading: its playback failed.
+        guard currentBook?.id != book.id || (!isReady && loading == nil) else {
             await loading?.value
             return
         }
@@ -146,13 +150,19 @@ final class WatchAudioManager {
     private func installCallbacks() {
         player.onTrackEnded = { [weak self] index in self?.handleTrackEnded(index) }
         player.onPlaybackEnded = { [weak self] in self?.handlePlaybackEnded() }
-        player.onPlaybackFailed = { [weak self] in self?.handlePlaybackEnded() }
+        player.onPlaybackFailed = { [weak self] in self?.handlePlaybackFailed() }
     }
 
     // MARK: - Transport
 
     func play() {
-        Task { await startPlayback() }
+        Task {
+            if let currentBook, !isReady {
+                await loadAndPlay(currentBook)
+            } else {
+                await startPlayback()
+            }
+        }
     }
 
     func startPlayback() async {
@@ -166,12 +176,15 @@ final class WatchAudioManager {
             PhoneSyncService.shared.send(SyncEvent.pauseOtherSide, urgent: true)
         }
         waitingForChapter = nil
+        wasInterrupted = false
         player.play()
         startTicker()
         updateNowPlaying()
     }
 
     func pause() {
+        // During a call, a pause means not to start again after it.
+        wasInterrupted = false
         guard player.isPlaying else { return }
         player.pause()
         persistProgress()
@@ -204,10 +217,16 @@ final class WatchAudioManager {
         play()
     }
 
-    func setRate(_ rate: Float) {
-        player.setPlaybackRate(rate)
-        currentBook?.speed = rate
+    /// The book need not be the one loaded here: it can be playing on the phone, which applies
+    /// the speed when it hears of it.
+    func setRate(_ rate: Float, for book: AudiobookModel) {
+        book.speed = rate
         WatchLibraryStore.save()
+        let sync = PhoneSyncService.shared
+        sync.pendingSpeeds[book.id] = PendingSpeed(speed: Double(rate), chosenAt: Date())
+        sync.send(SyncEvent.speedChanged(bookID: book.id, speed: Double(rate)))
+        guard currentBook?.id == book.id else { return }
+        player.setPlaybackRate(rate)
         updateNowPlaying()
     }
 
@@ -234,6 +253,16 @@ final class WatchAudioManager {
     private func handlePlaybackEnded() {
         stopTicker()
         persistProgress()
+        updateNowPlaying()
+    }
+
+    /// A file that cannot be read or a stream that broke off. What failed never plays again, so
+    /// its tracks go: the next Play opens the book anew, where the listener was.
+    private func handlePlaybackFailed() {
+        stopTicker()
+        persistProgress()
+        isReady = false
+        player.tearDown()
         updateNowPlaying()
     }
 

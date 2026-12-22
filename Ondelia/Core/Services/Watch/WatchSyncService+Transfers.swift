@@ -57,7 +57,8 @@ extension WatchSyncService {
             .appendingPathComponent("\(item.bookID.uuidString)-\(item.chapterNumber).m4a")
         // A watch request wakes the app in the background; a long chapter easily outlives the
         // window, so buy what time there is and let the persisted queue resume the rest.
-        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "WatchChapterExport")
+        let backgroundTask = BackgroundTime(named: "WatchChapterExport")
+        defer { backgroundTask.end() }
         do {
             let source = try WatchAudioExporter.exportSource(for: book, chapter: chapter)
             try await WatchAudioExporter.export(source, to: url)
@@ -65,16 +66,9 @@ extension WatchSyncService {
             Log.sync.error("❌ WatchSyncService: export failed — \(error.localizedDescription, privacy: .public)")
             queue.update(item, state: .failed(error.localizedDescription))
             try? FileManager.default.removeItem(at: url)
-            endBackgroundTask(backgroundTask)
             return
         }
-        endBackgroundTask(backgroundTask)
         startTransfer(of: url, for: item, duration: chapter.endTime - chapter.startTime)
-    }
-
-    private func endBackgroundTask(_ identifier: UIBackgroundTaskIdentifier) {
-        guard identifier != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(identifier)
     }
 
     private func startTransfer(
@@ -161,5 +155,24 @@ extension WatchSyncService {
             case .sent, .failed: return false
             }
         }
+    }
+}
+
+/// Time asked of the system to finish something after the app leaves the screen. Handed back when
+/// the system says it is up: an app that keeps it is killed.
+@MainActor
+private final class BackgroundTime {
+    private var identifier = UIBackgroundTaskIdentifier.invalid
+
+    init(named name: String) {
+        identifier = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard identifier != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(identifier)
+        identifier = .invalid
     }
 }

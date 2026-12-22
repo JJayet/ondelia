@@ -128,6 +128,8 @@ enum SyncEvent: Codable, Sendable, Equatable {
     /// Wall-clock seconds the watch played `bookID`, ending at `at`. The phone keeps the log.
     case listened(bookID: UUID, seconds: TimeInterval, at: Date)
     case bookmarkAdded(bookID: UUID, bookmark: BookmarkSummary)
+    /// The listener chose a speed for `bookID` on the watch.
+    case speedChanged(bookID: UUID, speed: Double)
     case chapterRequested(bookID: UUID, chapterNumber: Int)
     case chapterDeleted(bookID: UUID, chapterNumber: Int)
     case bookCleared(bookID: UUID)
@@ -160,6 +162,22 @@ struct ServerAccount: Codable, Sendable, Equatable {
     /// The watch's own session, when the server has them: `token` then runs out within the hour,
     /// and the watch renews this one without the phone. Nil from an older phone build.
     var session: AudiobookShelfSession?
+}
+
+/// A speed chosen on the watch that the phone has yet to confirm. Until a snapshot carries it, the
+/// snapshots still arriving were built before the phone heard of it and hold the old one.
+struct PendingSpeed: Equatable, Sendable {
+    let speed: Double
+    let chosenAt: Date
+
+    /// A confirmation that never comes, as when the phone changed it again, is not waited for
+    /// longer than this.
+    static let patience: TimeInterval = 10 * 60
+
+    /// Whether the snapshot's speed is to be ignored.
+    func holds(against speed: Double?, sentAt: Date) -> Bool {
+        speed != self.speed && sentAt.timeIntervalSince(chosenAt) < Self.patience
+    }
 }
 
 /// Transport control of the other side, sent through `sendMessage` while reachable.

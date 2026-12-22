@@ -4,13 +4,12 @@ import WidgetKit
 
 /// Play/pause from Control Center, the Lock Screen and the Action button.
 ///
-/// The toggle reflects the snapshot the app writes to the shared app group, and its action
-/// goes through the same `NowPlayingSharedStore` command channel the widget buttons already
-/// use, so there is one path into playback rather than two.
+/// The toggle reflects the snapshot the app writes to the shared app group. Its intent is shared
+/// with the app, which is where the system performs it: see `AudiobookPlaybackIntents`.
 struct PlaybackControlWidget: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(
-            kind: "io.jayet.Isora.playback-control",
+            kind: NowPlayingSharedStore.controlKind,
             provider: PlaybackStateProvider()
         ) { state in
             ControlWidgetToggle(
@@ -50,22 +49,5 @@ struct PlaybackStateProvider: ControlValueProvider {
             isPlaying: snapshot.isPlaying,
             title: snapshot.title?.isEmpty == false ? snapshot.title : nil
         )
-    }
-}
-
-/// `SetValueIntent` is what a toggle control requires; `AudioPlaybackIntent` is what lets the
-/// system start audio on our behalf when the app is not already running.
-struct TogglePlaybackControlIntent: SetValueIntent, AudioPlaybackIntent {
-    static let title: LocalizedStringResource = "Play/Pause"
-    static let description = IntentDescription("Toggle playback")
-
-    @Parameter(title: "Playing")
-    var value: Bool
-
-    func perform() async throws -> some IntentResult {
-        // The app owns the player, so the command is queued and consumed there. `.toggle`
-        // rather than `value` because the app's own state is the authority on what to do.
-        NowPlayingSharedStore.send(.toggle)
-        return .result()
     }
 }

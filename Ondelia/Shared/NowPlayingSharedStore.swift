@@ -14,6 +14,8 @@ enum PlaybackCommand: String, Codable, Sendable {
 nonisolated enum NowPlayingSharedStore {
     static let appGroupID = "group.io.jayet.isora"
     static let commandNotificationName = "group.io.jayet.isora.playback-command"
+    /// The Control Center toggle, which shows the same state as the widgets.
+    static let controlKind = "io.jayet.Isora.playback-control"
     private static let coverFileName = "now-playing-cover.jpg"
 
     private static var defaults: UserDefaults? {
@@ -48,6 +50,9 @@ nonisolated enum NowPlayingSharedStore {
         writeChapter(chapter, into: d)
         if reloadTimeline {
             WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
+            #if os(iOS)
+            ControlCenter.shared.reloadControls(ofKind: controlKind)
+            #endif
         }
     }
 

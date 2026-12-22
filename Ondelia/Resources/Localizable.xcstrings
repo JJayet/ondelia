@@ -4364,6 +4364,17 @@
         }
       }
     },
+    "Playing" : {
+      "comment" : "Control Center toggle: the value it sets",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En lecture"
+          }
+        }
+      }
+    },
     "Port" : {
       "comment" : "AudiobookShelf server port field",
       "localizations" : {

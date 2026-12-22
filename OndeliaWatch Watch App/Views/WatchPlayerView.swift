@@ -66,7 +66,7 @@ struct WatchPlayerView: View {
         .navigationTitle(Text(book.displayTitle))
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadIfPossible() }
-        .sheet(isPresented: $showSpeed) { SpeedPickerView() }
+        .sheet(isPresented: $showSpeed) { SpeedPickerView(book: book) }
         .sheet(isPresented: $showSleep) { SleepTimerPickerView() }
         .userActivity("io.jayet.Isora.listening", isActive: true) { activity in
             activity.userInfo = ["bookID": book.id.uuidString, "position": elapsed]

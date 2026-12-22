@@ -19,6 +19,8 @@ final class PhoneSyncService: NSObject, WCSessionDelegate {
     var skipBackSeconds: TimeInterval = 15
     var skipForwardSeconds: TimeInterval = 15
     var isReachable = false
+    /// Speeds chosen here, by book, until the phone's snapshot carries them.
+    @ObservationIgnored var pendingSpeeds: [UUID: PendingSpeed] = [:]
 
     private override init() { super.init() }
 

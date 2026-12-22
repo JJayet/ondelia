@@ -82,6 +82,7 @@ extension SyncEvent {
     var bookID: UUID? {
         switch self {
         case let .progress(bookID, _, _), let .listened(bookID, _, _), let .bookmarkAdded(bookID, _),
+             let .speedChanged(bookID, _),
              let .chapterRequested(bookID, _), let .chapterDeleted(bookID, _), let .bookCleared(bookID),
              let .watchInventory(bookID, _), let .transferProgress(bookID, _, _):
             return bookID

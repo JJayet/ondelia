@@ -59,21 +59,7 @@ struct SmallNowPlayingView: View {
     var body: some View {
         ZStack {
             // Background with cover art
-            if let coverImage = entry.coverImage {
-                Image(uiImage: coverImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .overlay {
-                        LinearGradient(
-                            colors: [Color.clear, Color.black.opacity(0.8)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    }
-            } else {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(.quaternary)
-            }
+            WidgetBackdrop(cover: entry.coverImage, cornerRadius: 16, darkness: 0.8)
             
             VStack(spacing: 4) {
                 Spacer()
@@ -83,6 +69,7 @@ struct SmallNowPlayingView: View {
                     Image(systemName: entry.isPlaying ? "pause.fill" : "play.fill")
                         .font(.title2)
                         .foregroundStyle(.white)
+                        .widgetAccentable()
                 }
                 
                 // Title (truncated)
@@ -108,9 +95,7 @@ struct MediumNowPlayingView: View {
         HStack(spacing: 12) {
             // Cover art
             if let coverImage = entry.coverImage {
-                Image(uiImage: coverImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
+                WidgetCover(image: coverImage)
                     .frame(width: 60, height: 60)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             } else {
@@ -141,6 +126,7 @@ struct MediumNowPlayingView: View {
                     ProgressView(value: audiobook.progress)
                         .progressViewStyle(.linear)
                         .scaleEffect(y: 0.5)
+                        .widgetAccentable()
                     
                     // Time info
                     HStack {
@@ -154,6 +140,7 @@ struct MediumNowPlayingView: View {
                             Image(systemName: entry.isPlaying ? "pause.fill" : "play.fill")
                                 .font(.caption)
                                 .foregroundStyle(.tint)
+                                .widgetAccentable()
                         }
                     }
                 }
@@ -162,6 +149,68 @@ struct MediumNowPlayingView: View {
             Spacer()
         }
         .padding()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .widgetCard()
     }
+}
+
+// MARK: - Tinted and clear Home Screens
+//
+// There, WidgetKit keeps only how opaque each pixel is and draws it in one colour, so a picture, a
+// gradient or a card comes out as a solid block. `.fullColor` is every other Home Screen.
+
+/// A cover, in greys where the Home Screen has no colours.
+struct WidgetCover: View {
+    let image: UIImage
+
+    var body: some View {
+        Image(uiImage: image)
+            .resizable()
+            .widgetAccentedRenderingMode(.desaturated)
+            .aspectRatio(contentMode: .fill)
+    }
+}
+
+/// A cover that fills the widget, darkened so the white text over it reads.
+struct WidgetBackdrop: View {
+    let cover: UIImage?
+    let cornerRadius: CGFloat
+    let darkness: Double
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    var body: some View {
+        if let cover {
+            if renderingMode == .fullColor {
+                WidgetCover(image: cover)
+                    .overlay {
+                        LinearGradient(
+                            colors: [Color.clear, Color.black.opacity(darkness)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+            } else {
+                // The gradient would be a white veil: the picture steps back instead.
+                WidgetCover(image: cover).opacity(0.35)
+            }
+        } else {
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(.quaternary)
+        }
+    }
+}
+
+private struct WidgetCard: ViewModifier {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    func body(content: Content) -> some View {
+        if renderingMode == .fullColor {
+            content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func widgetCard() -> some View { modifier(WidgetCard()) }
 }

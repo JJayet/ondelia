@@ -45,3 +45,25 @@ struct SkipBackwardIntent: AudioPlaybackIntent {
         return .result()
     }
 }
+
+/// The Control Center toggle. `SetValueIntent` is what a toggle control requires.
+///
+/// In this file, and so in the app, for the same reason as the others: declared in the widget
+/// extension alone, it ran there and left a command nobody was running to hear.
+struct TogglePlaybackControlIntent: SetValueIntent, AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Play/Pause"
+    static let description = IntentDescription("Toggle playback")
+    static let isDiscoverable = false
+
+    @Parameter(title: "Playing")
+    var value: Bool
+
+    func perform() async throws -> some IntentResult {
+        #if WIDGET_EXTENSION
+        NowPlayingSharedStore.send(.toggle)
+        #else
+        await PlaybackCommands.setPlaying(value)
+        #endif
+        return .result()
+    }
+}

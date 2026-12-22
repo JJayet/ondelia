@@ -126,6 +126,14 @@ enum PlaybackCommands {
         )
     }
 
+    /// Plays or pauses, as asked: a control that showed an old state does what it said it would.
+    static func setPlaying(_ playing: Bool) async {
+        guard await loadedBook() != nil else { return }
+        let audio = GlobalAudioManager.shared
+        guard audio.isPlaying() != playing || audio.isLoading else { return }
+        playing ? audio.resumePlayback() : audio.pausePlayback()
+    }
+
     static func perform(_ command: PlaybackCommand) async {
         guard await loadedBook() != nil else { return }
         let audio = GlobalAudioManager.shared

@@ -16,11 +16,56 @@ extension WatchAudioManager {
             try await session.activate()
             setNeedsHeadphones(false)
             installRemoteCommands()
+            observeAudioSession()
             return true
         } catch {
             Log.audio.error("❌ WatchAudioManager: audio session refused: \(error.localizedDescription)")
             setNeedsHeadphones(true)
             return false
+        }
+    }
+
+    /// Calls, alarms and headphones taken off. AVFoundation stops the sound by itself; without
+    /// this the watch would go on counting it as playing.
+    private func observeAudioSession() {
+        guard sessionObservers.isEmpty else { return }
+        let center = NotificationCenter.default
+        sessionObservers = [
+            center.addObserver(
+                forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+            ) { notification in
+                let info = notification.userInfo
+                let type = (info?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                    .flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+                let shouldResume = (info?[AVAudioSessionInterruptionOptionKey] as? UInt)
+                    .map { AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) } ?? false
+                Task { @MainActor in
+                    WatchAudioManager.shared.handleInterruption(type, shouldResume: shouldResume)
+                }
+            },
+            center.addObserver(
+                forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+            ) { notification in
+                let reason = (notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
+                    .flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+                guard reason == .oldDeviceUnavailable else { return }
+                Task { @MainActor in WatchAudioManager.shared.pause() }
+            }
+        ]
+    }
+
+    func handleInterruption(_ type: AVAudioSession.InterruptionType?, shouldResume: Bool) {
+        switch type {
+        case .began:
+            guard player.isPlaying else { return }
+            pause()
+            wasInterrupted = true
+        case .ended:
+            guard wasInterrupted else { return }
+            wasInterrupted = false
+            if shouldResume { play() }
+        default:
+            break
         }
     }
 

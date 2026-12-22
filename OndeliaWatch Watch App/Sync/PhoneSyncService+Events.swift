@@ -24,7 +24,7 @@ extension PhoneSyncService {
             WatchServerAccount.shared.apply(account)
         case let .serverAccounts(accounts):
             WatchServerAccount.shared.apply(accounts)
-        case .bookmarkAdded, .chapterRequested, .chapterDeleted, .watchInventory, .listened, .joined:
+        case .bookmarkAdded, .speedChanged, .chapterRequested, .chapterDeleted, .watchInventory, .listened, .joined:
             // Sent by the watch, never to it.
             break
         }

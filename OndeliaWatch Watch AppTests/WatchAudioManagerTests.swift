@@ -47,4 +47,40 @@ struct WatchAudioManagerTests {
         #expect(first.currentPosition == 500)
         #expect(second.currentPosition == 900)
     }
+
+    /// A snapshot of `book` as the phone would send it, at the phone's speed.
+    private func snapshot(of book: AudiobookModel, speed: Double, sentAt: Date) -> LibrarySnapshot {
+        let summary = BookSummary(
+            id: book.id, title: "Test", duration: 3600, currentPosition: book.currentPosition, playbackSpeed: speed
+        )
+        return LibrarySnapshot(books: [summary], sentAt: sentAt)
+    }
+
+    @Test func aSpeedChosenHereOutlivesSnapshotsBuiltBeforeThePhoneKnewIt() {
+        let sync = PhoneSyncService.shared
+        let book = makeBook(at: 0)
+        defer {
+            sync.pendingSpeeds[book.id] = nil
+            WatchLibraryStore.shared.context.delete(book)
+        }
+
+        WatchAudioManager.shared.setRate(1.4, for: book)
+        #expect(book.speed == 1.4)
+        sync.apply(snapshot(of: book, speed: 1, sentAt: Date()))
+        #expect(book.speed == 1.4)
+
+        // The phone took it over: from here on its word counts again.
+        sync.apply(snapshot(of: book, speed: Double(Float(1.4)), sentAt: Date()))
+        #expect(sync.pendingSpeeds[book.id] == nil)
+        sync.apply(snapshot(of: book, speed: 2, sentAt: Date()))
+        #expect(book.speed == 2)
+    }
+
+    @Test func aSpeedThePhoneNeverConfirmedIsGivenUp() {
+        let now = Date()
+        let pending = PendingSpeed(speed: 1.4, chosenAt: now)
+        #expect(pending.holds(against: 1, sentAt: now.addingTimeInterval(5)))
+        #expect(!pending.holds(against: 1.4, sentAt: now.addingTimeInterval(5)))
+        #expect(!pending.holds(against: 1, sentAt: now.addingTimeInterval(3600)))
+    }
 }
