@@ -36,9 +36,10 @@ struct PlayQueueView: View {
                             .foregroundStyle(.secondary)
                     }
                     ForEach(queued, id: \.id) { row($0) }
-                        .onMove { queue.move(fromOffsets: $0, toOffset: $1) }
+                        .onMove { queue.move(queued, fromOffsets: $0, toOffset: $1) }
                         .onDelete { offsets in
-                            for index in offsets { queue.remove(queued[index]) }
+                            // Looked up before the first removal shifts the rest.
+                            for book in offsets.map({ queued[$0] }) { queue.remove(book) }
                         }
                 }
             }

@@ -158,7 +158,8 @@ extension PlayerView {
                         "Stops in %@",
                         comment: "Player: time left on the sleep timer"
                     ),
-                    sleepTimeRemaining.hoursMinutesFormatted
+                    // Whole minutes would read "0m" through the last one.
+                    sleepTimeRemaining < 60 ? sleepTimeRemaining.clockFormatted : sleepTimeRemaining.hoursMinutesFormatted
                 )
             )
             .font(.system(size: 13, weight: .medium))

@@ -2614,6 +2614,17 @@
         }
       }
     },
+    "Hardcover is receiving too many requests. Try again in a minute." : {
+      "comment" : "Hardcover rate limit",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hardcover reçoit trop de requêtes. Réessayez dans une minute."
+          }
+        }
+      }
+    },
     "Hardcover rejected the sign-in. Sign in again in Settings." : {
       "comment" : "Hardcover authentication failure",
       "localizations" : {
@@ -6566,13 +6577,13 @@
         }
       }
     },
-    "Volume %d" : {
-      "comment" : "Position in a series",
+    "Volume %@" : {
+      "comment" : "Position in a series: 1, or 1.5",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tome %d"
+            "value" : "Tome %@"
           }
         }
       }

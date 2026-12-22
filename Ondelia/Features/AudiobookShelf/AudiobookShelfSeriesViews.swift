@@ -139,10 +139,10 @@ struct AudiobookShelfSeriesView: View {
         }
         let service = AudiobookShelfService.shared
         let account = service.account(forGroup: series.id)
-        guard let (server, token) = service.session(for: account) else { return }
         // The series' own server library: the one passed in is the browser's.
         let library = account.flatMap { AudiobookShelfCatalog.shared.library(of: $0.id) } ?? library
         do {
+            let (server, token) = try service.requiredSession(for: account)
             books = try await AudiobookShelfAPI.seriesItems(server: server, token: token, library: library, series: series.id)
         } catch {
             self.error = error.localizedDescription
@@ -175,8 +175,9 @@ struct AudiobookShelfAuthorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 let service = AudiobookShelfService.shared
-                guard books == nil, let (server, token) = service.session(for: service.browsingAccount) else { return }
+                guard books == nil else { return }
                 do {
+                    let (server, token) = try service.requiredSession(for: service.browsingAccount)
                     books = try await AudiobookShelfAPI.authorItems(
                         server: server, token: token, library: library, author: author.id
                     )

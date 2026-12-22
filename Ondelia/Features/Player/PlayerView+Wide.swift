@@ -102,11 +102,12 @@ extension PlayerView {
     /// collection, where Hardcover's number is from some other series.
     var eyebrow: String? {
         guard let collection = owningCollection else { return nil }
-        let number: Int? = collection.isSeries
-            ? audiobook.hardcover?.seriesPosition.map { Int($0.rounded()) }
-            : audiobookManager.orderedBooks(in: collection).firstIndex { $0.id == audiobook.id }.map { $0 + 1 }
+        let number: String? = collection.isSeries
+            ? audiobook.hardcover?.volumeNumber
+            : audiobookManager.orderedBooks(in: collection).firstIndex { $0.id == audiobook.id }.map { "\($0 + 1)" }
         guard let number else { return collection.name }
-        return "\(collection.name) · " + String(format: NSLocalizedString("Volume %d", comment: "Position in a series"), number)
+        return "\(collection.name) · "
+            + String(format: NSLocalizedString("Volume %@", comment: "Position in a series: 1, or 1.5"), number)
     }
 
     // MARK: Identity

@@ -42,8 +42,15 @@ final class PlayQueue {
         contains(book) ? remove(book) : append(book)
     }
 
-    func move(fromOffsets: IndexSet, toOffset: Int) {
-        bookIDs.move(fromOffsets: fromOffsets, toOffset: toOffset)
+    /// Moves rows of a list showing `shown`, which can leave out part of the queue: a book the
+    /// Library no longer holds, or the one a collection plays next. Those keep their place.
+    func move(_ shown: [AudiobookModel], fromOffsets: IndexSet, toOffset: Int) {
+        var order = shown.map(\.id).filter(bookIDs.contains)
+        guard order.count == shown.count else { return }
+        let moved = Set(order)
+        order.move(fromOffsets: fromOffsets, toOffset: toOffset)
+        var next = order.makeIterator()
+        bookIDs = bookIDs.map { moved.contains($0) ? next.next() ?? $0 : $0 }
         save()
     }
 
@@ -63,16 +70,20 @@ final class PlayQueue {
         return bookIDs.compactMap { byID[$0] }
     }
 
-    /// Removes and returns the first queued book found in `library`, nil if empty. Stale ids —
-    /// a queued book deleted while the app was not running — are dropped on the way.
-    func popNext(from library: [AudiobookModel]) -> AudiobookModel? {
+    /// Removes and returns the first queued book in `library` that can play, nil if there is
+    /// none. One whose audio is missing keeps its place, for when it is back. Stale ids — a
+    /// queued book deleted while the app was not running — are dropped on the way.
+    func popNext(
+        from library: [AudiobookModel],
+        where isPlayable: (AudiobookModel) -> Bool = { _ in true }
+    ) -> AudiobookModel? {
         let resolved = books(in: library)
-        guard let next = resolved.first else {
-            if !bookIDs.isEmpty { bookIDs = []; save() }
-            return nil
+        let next = resolved.first(where: isPlayable)
+        let left = resolved.map(\.id).filter { $0 != next?.id }
+        if left != bookIDs {
+            bookIDs = left
+            save()
         }
-        bookIDs = resolved.dropFirst().map(\.id)
-        save()
         return next
     }
 

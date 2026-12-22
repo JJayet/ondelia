@@ -190,10 +190,20 @@ struct AudiobookShelfHiddenView: View {
 
     /// Books and series from the catalogue when it holds this server library, else the server.
     private func load() async {
-        guard rows.isEmpty, let token = AudiobookShelfService.shared.token(for: account), let library = account.library else { return }
+        guard rows.isEmpty else { return }
         let catalog = AudiobookShelfCatalog.shared
-        let server = account.server
         do {
+            let (server, token) = try AudiobookShelfService.shared.requiredSession(for: account)
+            // Chosen on the server's shelf; until then, the one that shelf would open.
+            var chosen = account.library
+            if chosen == nil {
+                chosen = try await AudiobookShelfAPI.libraries(server: server, token: token).first?.id
+            }
+            guard let library = chosen else {
+                error = NSLocalizedString("This server has no book library.", comment: "AudiobookShelf: server has no book library")
+                hiddenOnly = true
+                return
+            }
             let part = catalog.parts[account.id]
             var items = part?.items ?? []
             var series = part?.series ?? []

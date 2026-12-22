@@ -185,6 +185,33 @@ extension HardcoverAPI {
         }
     }
 
+    /// Where a book sits on the reader's shelves.
+    struct ShelvedBook: Decodable, Sendable {
+        let id: Int
+        private let statusID: Int
+
+        /// Paused, given up or ignored have no place in the app: they count as shelved and not
+        /// started, so listening moves the book on and nothing else does.
+        var status: HardcoverLink.Status { HardcoverLink.Status(rawValue: statusID) ?? .wantToRead }
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case statusID = "status_id"
+        }
+    }
+
+    struct ShelvedBookResponse: Decodable {
+        let me: [Reader]
+
+        struct Reader: Decodable {
+            let userBooks: [ShelvedBook]
+
+            enum CodingKeys: String, CodingKey {
+                case userBooks = "user_books"
+            }
+        }
+    }
+
     struct InsertUserBookResponse: Decodable {
         let insertUserBook: Row
 

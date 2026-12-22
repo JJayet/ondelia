@@ -110,6 +110,9 @@ struct TranscriptionEmptyView: View {
                 .font(.title2)
                 .fontWeight(.semibold)
                 .foregroundStyle(Color.primaryText)
+
+            Button(NSLocalizedString("Try Again", comment: "Retry button"), action: onStartTranscription)
+                .buttonStyle(.glass)
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)

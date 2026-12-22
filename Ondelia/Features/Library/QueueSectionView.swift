@@ -78,7 +78,7 @@ struct QueueSectionView: View {
     private func menu(for index: Int, audiobook: AudiobookModel) -> some View {
         if index > 0 {
             Button {
-                PlayQueue.shared.move(fromOffsets: [index], toOffset: index - 1)
+                PlayQueue.shared.move(books, fromOffsets: [index], toOffset: index - 1)
             } label: {
                 Label(
                     NSLocalizedString("Move Up", comment: "Move a book earlier in the play queue"),
@@ -89,7 +89,7 @@ struct QueueSectionView: View {
 
         if index < books.count - 1 {
             Button {
-                PlayQueue.shared.move(fromOffsets: [index], toOffset: index + 2)
+                PlayQueue.shared.move(books, fromOffsets: [index], toOffset: index + 2)
             } label: {
                 Label(
                     NSLocalizedString("Move Down", comment: "Move a book later in the play queue"),

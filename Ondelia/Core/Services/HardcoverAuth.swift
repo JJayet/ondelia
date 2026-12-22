@@ -166,8 +166,7 @@ enum HardcoverAuth {
 
         let (data, response) = try await HTTPSession.current.data(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            // An error body carries no secret, only the reason.
-            Log.hardcover.error("Token endpoint returned \(http.statusCode, privacy: .public): \(String(decoding: data, as: UTF8.self), privacy: .public)")
+            Log.hardcover.error("Token endpoint returned \(http.statusCode, privacy: .public): \(String(decoding: data, as: UTF8.self))")
             throw Failure.http(http.statusCode)
         }
         let tokens = try JSONDecoder().decode(Tokens.self, from: data)

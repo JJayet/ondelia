@@ -30,6 +30,8 @@ final class GlobalAudioManager {
     var progressTimer: Timer?
     /// Seconds heard that the listening log has not been told about. See `+Progress`.
     @ObservationIgnored var unloggedListening: TimeInterval = 0
+    /// Where the book stood when it opened ahead of its server's answer, until that comes.
+    @ObservationIgnored var openedBeforePull: TimeInterval?
     /// When a streamed book last recovered by itself, so one that keeps failing stops trying.
     @ObservationIgnored var lastRecovery: Date?
     var pendingAutoplay = false
@@ -114,6 +116,7 @@ final class GlobalAudioManager {
         playbackState = .loading
         pendingAutoplay = false
         pendingSeek = nil
+        openedBeforePull = nil
         audioSessionDeferred = !activatesSession && !hasActivatedAudioSession
 
         loadTask = Task { [weak self] in
@@ -121,7 +124,13 @@ final class GlobalAudioManager {
             if activatesSession { await self.activateAudioSession() }
             guard !Task.isCancelled else { return }
             // The server's position first, when it is newer: `finishLoad` seeks to the stored one.
-            await AudiobookShelfService.shared.pullProgress(for: audiobook)
+            let pull = Task { await AudiobookShelfService.shared.pullProgress(for: audiobook) }
+            if AudiobookManager.shared.hasFile(audiobook) {
+                // Nothing else is needed from a server that is slow or out of reach.
+                await Self.wait(for: pull, atMost: .milliseconds(500))
+            } else {
+                await pull.value
+            }
             guard !Task.isCancelled else { return }
             let newPlayer = AudiobookPlayer()
             // A linked book with no file here plays from the server.
@@ -134,8 +143,37 @@ final class GlobalAudioManager {
                 newPlayer.tearDown()
                 return
             }
+            let opened = audiobook.currentPosition
             self.finishLoad(newPlayer, loaded: loaded, for: audiobook)
+            // An answer that is still to come moves the player: see `ListenerState.Outbound.player`.
+            guard loaded else { return }
+            self.openedBeforePull = opened
+            await pull.value
+            guard !Task.isCancelled else { return }
+            self.openedBeforePull = nil
         }
+    }
+
+    /// Waits until `task` is done, but no longer than `limit`. The task itself runs on.
+    private static func wait(for task: Task<Void, Never>, atMost limit: Duration) async {
+        let (waiting, done) = AsyncStream.makeStream(of: Void.self)
+        Task {
+            await task.value
+            done.finish()
+        }
+        Task {
+            try? await Task.sleep(for: limit)
+            done.finish()
+        }
+        for await _ in waiting {}
+    }
+
+    /// Whether the player still stands where the book opened, give or take a few seconds of
+    /// playing, with the server's answer yet to come. That answer then moves it even while it
+    /// plays; once the listener has gone elsewhere, it does not.
+    var awaitsServerPosition: Bool {
+        guard let openedBeforePull, let player else { return false }
+        return abs(player.currentTime - openedBeforePull) < AudiobookShelfService.pullGrace
     }
 
     private func finishLoad(_ newPlayer: AudiobookPlayer, loaded: Bool, for audiobook: AudiobookModel) {
@@ -229,7 +267,7 @@ final class GlobalAudioManager {
             loadAudiobook(next)
             startPlaybackAfterOpeningBook()
         case nil:
-            if let next = PlayQueue.shared.popNext(from: library.audiobooks) {
+            if let next = PlayQueue.shared.popNext(from: library.audiobooks, where: { library.isPlayable($0) }) {
                 loadAudiobook(next)
                 startPlaybackAfterOpeningBook()
             }

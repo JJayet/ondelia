@@ -109,11 +109,10 @@ struct HardcoverLink: Codable, Hashable, Sendable {
     }
 
     /// The compact volume badge — "#1", or "#1.5" for a novella between two volumes.
-    var volumeBadge: String? {
-        guard let seriesPosition else { return nil }
-        let rounded = seriesPosition.rounded()
-        return rounded == seriesPosition
-            ? "#\(Int(rounded))"
-            : "#\(seriesPosition.formatted(.number.precision(.fractionLength(0...1))))"
+    var volumeBadge: String? { volumeNumber.map { "#\($0)" } }
+
+    /// "1", or "1.5" for a novella between two volumes.
+    var volumeNumber: String? {
+        seriesPosition?.formatted(.number.precision(.fractionLength(0...1)).grouping(.never))
     }
 }

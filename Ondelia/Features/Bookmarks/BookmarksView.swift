@@ -8,6 +8,8 @@ struct BookmarksView: View {
     @State private var showingAdd = false
     @State private var newTitle = ""
     @State private var newNote = ""
+    /// Where the listener was when they tapped +, not where they finish typing.
+    @State private var newTime: TimeInterval = 0
     
     private var bookmarks: [BookmarkModel] {
         audiobook.bookmarks.sorted { $0.timestamp < $1.timestamp }
@@ -22,7 +24,7 @@ struct BookmarksView: View {
     }
 
     private func addBookmark() {
-        let time = bookmarkTime
+        let time = newTime
         audiobookManager.createBookmark(
             for: audiobook,
             at: time,
@@ -82,7 +84,12 @@ struct BookmarksView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { withHapticFeedback { showingAdd = true } } label: {
+                    Button {
+                        withHapticFeedback {
+                            newTime = bookmarkTime
+                            showingAdd = true
+                        }
+                    } label: {
                         Label(NSLocalizedString("Add Bookmark", comment: "Add bookmark button title"), systemImage: "plus")
                     }
                     .accessibilityIdentifier(AccessibilityIdentifiers.Player.addBookmarkButton)

@@ -166,4 +166,22 @@ struct GlobalAudioManagerProgressTests {
         #expect(!GlobalAudioManager.mayRecover(lastRecovery: now.addingTimeInterval(-10), now: now))
         #expect(GlobalAudioManager.mayRecover(lastRecovery: now.addingTimeInterval(-600), now: now))
     }
+
+    @Test("A server position that comes just after opening moves the player, even while it plays")
+    func lateServerPosition() async throws {
+        let book = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        manager.resumePlayback()
+        let accepted = ListenerState.Accepted(
+            change: .position(1.8), audiobook: book, source: .server, finishedChanged: false
+        )
+        book.currentPosition = 1.8
+
+        ListenerState.Outbound.player.notify(accepted)
+        #expect(manager.getCurrentTime() < 1.5)
+
+        manager.openedBeforePull = 0
+        ListenerState.Outbound.player.notify(accepted)
+        #expect(manager.getCurrentTime() >= 1.7)
+    }
 }

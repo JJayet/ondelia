@@ -132,6 +132,13 @@ extension AudiobookShelfService {
         account.flatMap { account in token(for: account).map { (account.server, $0) } }
     }
 
+    /// The session a screen cannot do without. Throws what to tell the listener when it is gone,
+    /// rather than leaving the screen loading for ever.
+    func requiredSession(for account: AudiobookShelfAccount?) throws -> (server: URL, token: String) {
+        guard let session = session(for: account) else { throw AudiobookShelfAPI.Failure.http(401) }
+        return session
+    }
+
     /// Signs in, adding the server or refreshing its token when it is already known.
     func signIn(server input: String, port: Int? = nil, username: String, password: String) async throws {
         guard let server = AudiobookShelfAPI.serverURL(from: input, port: port) else {

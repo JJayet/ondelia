@@ -42,8 +42,9 @@ enum PlaybackCommands {
         audio.loadAudiobook(book, activatesSession: false)
     }
 
-    /// The book a media intent names: by donated identifier, else by title, else the one that
-    /// would resume anyway. Waits for the store, since Siri can cold-launch the app.
+    /// The book a media intent names: by donated identifier, else by title. Naming none means
+    /// the one that would resume anyway; naming one the Library does not hold finds nothing,
+    /// rather than starting another. Waits for the store, since Siri can cold-launch the app.
     static func book(identifier: String?, named name: String?) async -> AudiobookModel? {
         let store = SwiftDataController.shared
         await store.whenLoaded()
@@ -55,13 +56,42 @@ enum PlaybackCommands {
             )
             if let match = try? store.context.fetch(descriptor).first { return match }
         }
-        if let name, !name.isEmpty {
-            let descriptor = FetchDescriptor<AudiobookModel>(
-                predicate: #Predicate<AudiobookModel> { $0.title == name }
-            )
-            if let match = try? store.context.fetch(descriptor).first { return match }
+        if let name, !words(in: name).isEmpty {
+            // Most recently played first, which settles a tie.
+            let descriptor = FetchDescriptor<AudiobookModel>(sortBy: [SortDescriptor(\.lastPlayed, order: .reverse)])
+            return bestMatch(for: name, in: (try? store.context.fetch(descriptor)) ?? [])
         }
         return await loadedBook()
+    }
+
+    /// The audiobook whose title is closest to `name` as it was spoken, so without case, accents
+    /// or punctuation. Nil when no title resembles it. The first of equals wins.
+    static func bestMatch(for name: String, in audiobooks: [AudiobookModel]) -> AudiobookModel? {
+        let wanted = words(in: name)
+        guard !wanted.isEmpty else { return nil }
+        func score(_ audiobook: AudiobookModel) -> Int {
+            let title = words(in: audiobook.title ?? "")
+            guard !title.isEmpty else { return 0 }
+            if title == wanted { return 4 }
+            if title.starts(with: wanted) { return 3 }
+            if title.contains(wanted) { return 2 }
+            // "The Hobbit by Tolkien" says more than the title does.
+            return wanted.starts(with: title) ? 1 : 0
+        }
+        var best: (audiobook: AudiobookModel, score: Int)?
+        for audiobook in audiobooks {
+            let score = score(audiobook)
+            if score > best?.score ?? 0 { best = (audiobook, score) }
+        }
+        return best?.audiobook
+    }
+
+    private static func words(in text: String) -> [String] {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .replacingOccurrences(of: "'", with: "")
+            .replacingOccurrences(of: "’", with: "")
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
     }
 
     /// Loads a book and starts it. `loadAudiobook` is asynchronous, so the play is queued

@@ -15,6 +15,7 @@ final class HardcoverService {
         static let autoAddWantToRead = "hardcover.autoAddWantToRead"
         static let readingThreshold = "hardcover.readingThreshold"
         static let lastSync = "hardcover.lastSync"
+        static let addedShelfRows = "hardcover.addedShelfRows"
     }
 
     private static let tokenKey = "hardcover.token"
@@ -37,6 +38,8 @@ final class HardcoverService {
     /// tick and a failing one is not retried on every tick either. In memory only: the cost of
     /// forgetting it is one redundant request after a launch.
     var attemptedSeconds: [UUID: Int] = [:]
+    /// When a book's status last failed to go through. In memory only, like the above.
+    var failedStatusPushes: [UUID: Date] = [:]
 
     private init() {}
 
@@ -187,14 +190,16 @@ final class HardcoverService {
 
     /// Links `audiobook` to `book`, or clears the link when `book` is nil.
     ///
-    /// Clearing takes the book off the Hardcover shelf too, so unlinking a mistaken match does
-    /// not leave a stranger's book sitting on the reader's profile.
+    /// Clearing takes the book off the Hardcover shelf too when this app put it there, so
+    /// unlinking a mistaken match does not leave a stranger's book sitting on the reader's
+    /// profile. One the reader had shelved keeps its place, status and dates.
     func link(_ book: HardcoverLink?, to audiobook: AudiobookModel) async {
         guard let book else {
             if let previous = audiobook.hardcover, let userBookID = previous.userBookID,
-               let token = await validToken() {
+               Self.addedShelfRows.contains(userBookID), let token = await validToken() {
                 do {
                     try await HardcoverAPI.removeFromShelf(userBookID: userBookID, token: token)
+                    Self.addedShelfRows.removeAll { $0 == userBookID }
                 } catch {
                     Log.hardcover.error("Failed to remove book from shelf: \(error.localizedDescription)")
                 }
@@ -206,12 +211,18 @@ final class HardcoverService {
         }
 
         var link = book
-        if autoAddWantToRead, link.status < .wantToRead, let token = await validToken() {
+        if link.status == .local, let token = await validToken() {
             do {
-                link.userBookID = try await HardcoverAPI.setStatus(
-                    bookID: link.id, status: .wantToRead, token: token
-                )
-                link.status = .wantToRead
+                if let shelved = try await HardcoverAPI.shelvedBook(bookID: link.id, token: token) {
+                    // Setting a status would take back the one the reader gave it.
+                    link.status = shelved.status
+                    link.userBookID = shelved.id
+                } else if autoAddWantToRead {
+                    let row = try await HardcoverAPI.setStatus(bookID: link.id, status: .wantToRead, token: token)
+                    Self.addedShelfRows.append(row)
+                    link.userBookID = row
+                    link.status = .wantToRead
+                }
             } catch {
                 // The local link is still worth keeping: the shelf can be pushed on the next sync.
                 Log.hardcover.error("Failed to shelve book: \(error.localizedDescription)")
@@ -221,6 +232,12 @@ final class HardcoverService {
         save()
         AudiobookManager.shared.leaveSeriesCollections(audiobook)
         await refreshSeries(for: audiobook)
+    }
+
+    /// The shelf rows this app made on this device, which are its own to delete.
+    static var addedShelfRows: [Int] {
+        get { UserDefaults.standard.array(forKey: Defaults.addedShelfRows) as? [Int] ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: Defaults.addedShelfRows) }
     }
 
     // MARK: - Book details

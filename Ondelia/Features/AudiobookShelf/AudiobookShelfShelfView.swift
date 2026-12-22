@@ -69,6 +69,13 @@ struct AudiobookShelfShelfView: View {
             shelves = id.map(AudiobookShelfShelves.init(library:))
         }
         .refreshable {
+            error = nil
+            guard library != nil else {
+                // The first load failed: there is no library to refresh yet.
+                libraries = []
+                await loadLibraries()
+                return
+            }
             shelves = library.map(AudiobookShelfShelves.init(library:))
         }
     }
@@ -145,8 +152,9 @@ struct AudiobookShelfShelfView: View {
     }
 
     private func loadLibraries() async {
-        guard libraries.isEmpty, let (server, token) = service.session(for: service.browsingAccount) else { return }
+        guard libraries.isEmpty else { return }
         do {
+            let (server, token) = try service.requiredSession(for: service.browsingAccount)
             libraries = try await AudiobookShelfAPI.libraries(server: server, token: token)
             let saved = service.browsingAccount?.library
             library = libraries.contains { $0.id == saved } ? saved : libraries.first?.id
@@ -181,10 +189,7 @@ final class AudiobookShelfShelves {
     init(library: String) {
         func session() throws -> (URL, String) {
             let service = AudiobookShelfService.shared
-            guard let session = service.session(for: service.browsingAccount) else {
-                throw AudiobookShelfAPI.Failure.http(401)
-            }
-            return session
+            return try service.requiredSession(for: service.browsingAccount)
         }
         books = AudiobookShelfPager { page in
             let (server, token) = try await MainActor.run { try session() }

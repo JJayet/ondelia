@@ -52,21 +52,29 @@ struct MainTabView: View {
         // Accessory modifier reserves an empty bar even with no content, so apply it only when
         // there is a mini player to put in it — a stopped book leaves one behind. Around the
         // fold the system would centre it on the crease; `FoldSplit` docks it instead.
-        if let book = globalAudioManager.currentAudiobook, globalAudioManager.showMiniPlayer, !isFoldSplit {
-            tabs
-                .tabViewBottomAccessory {
-                    MiniPlayerBar(namespace: namespace)
-                        .onTapGesture { withHapticFeedback { playerRouter.present(book) } }
-                        // The tap gesture is invisible to VoiceOver, which reaches the bar as a
-                        // container of buttons and would otherwise have no way to expand it.
-                        .accessibilityAction(
-                            named: Text(NSLocalizedString("Open Player", comment: "Accessibility action: expand the mini player"))
-                        ) {
-                            playerRouter.present(book)
-                        }
-                }
+        let showsMiniPlayer = globalAudioManager.showMiniPlayer && !isFoldSplit
+        if #available(iOS 26.1, *) {
+            tabs.tabViewBottomAccessory(isEnabled: showsMiniPlayer) { miniPlayer }
+        } else if showsMiniPlayer {
+            // 26.0 cannot switch the bar off, so the tabs are built again as it comes and goes.
+            tabs.tabViewBottomAccessory { miniPlayer }
         } else {
             tabs
+        }
+    }
+
+    @ViewBuilder
+    private var miniPlayer: some View {
+        if let book = globalAudioManager.currentAudiobook {
+            MiniPlayerBar(namespace: namespace)
+                .onTapGesture { withHapticFeedback { playerRouter.present(book) } }
+                // The tap gesture is invisible to VoiceOver, which reaches the bar as a
+                // container of buttons and would otherwise have no way to expand it.
+                .accessibilityAction(
+                    named: Text(NSLocalizedString("Open Player", comment: "Accessibility action: expand the mini player"))
+                ) {
+                    playerRouter.present(book)
+                }
         }
     }
 

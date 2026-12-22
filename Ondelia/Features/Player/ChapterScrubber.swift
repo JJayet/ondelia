@@ -23,7 +23,8 @@ struct ChapterScrubber: View {
 
     /// Where the finger is, while it is down. The bar and the labels follow this instead of
     /// playback, so a drag is something you can see before you commit to it.
-    @State private var dragFraction: Double?
+    /// Gesture state, so it also clears when the system takes the drag away.
+    @GestureState private var dragFraction: Double?
 
     /// The span of the chapter around `time`, or nil when the book has none there.
     private func chapterRange(at time: TimeInterval) -> ClosedRange<TimeInterval>? {
@@ -99,12 +100,11 @@ struct ChapterScrubber: View {
                     // buttons under it. The finger has to travel first.
                     .gesture(
                         DragGesture(minimumDistance: 8)
-                            .onChanged { value in
-                                dragFraction = ratio(at: value.location.x, in: geometry.size.width)
+                            .updating($dragFraction) { value, fraction, _ in
+                                fraction = ratio(at: value.location.x, in: geometry.size.width)
                             }
                             .onEnded { value in
                                 let target = ratio(at: value.location.x, in: geometry.size.width)
-                                dragFraction = nil
                                 withHapticFeedback { onSeek(range.lowerBound + target * span) }
                             }
                     )

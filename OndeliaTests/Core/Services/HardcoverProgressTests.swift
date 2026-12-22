@@ -34,6 +34,35 @@ struct HardcoverProgressTests {
         #expect(HardcoverAPI.closestEdition([], to: 3600) == nil)
     }
 
+    @Test("Reads where a book already sits on the shelves")
+    func shelvedBook() throws {
+        func decode(_ json: String) throws -> HardcoverAPI.ShelvedBook? {
+            try JSONDecoder().decode(HardcoverAPI.ShelvedBookResponse.self, from: Data(json.utf8)).me.first?.userBooks.first
+        }
+        let read = try decode(#"{"me":[{"user_books":[{"id":7,"status_id":3}]}]}"#)
+        #expect(read?.id == 7)
+        #expect(read?.status == .read)
+        // Given up: shelved, but not a status the app has.
+        #expect(try decode(#"{"me":[{"user_books":[{"id":8,"status_id":5}]}]}"#)?.status == .wantToRead)
+        #expect(try decode(#"{"me":[{"user_books":[]}]}"#) == nil)
+    }
+
+    @Test("Waits as long as Hardcover asks, within a minute")
+    func rateLimitDelay() {
+        #expect(HardcoverAPI.retryDelay(header: "12", attempt: 1) == 12)
+        #expect(HardcoverAPI.retryDelay(header: "3600", attempt: 1) == 60)
+        #expect(HardcoverAPI.retryDelay(header: nil, attempt: 2) == 20)
+        #expect(HardcoverAPI.retryDelay(header: "soon", attempt: 1) == 10)
+    }
+
+    @Test("A status that failed to go through waits before it is sent again")
+    func statusRetry() {
+        let now = Date()
+        #expect(HardcoverService.mayPushStatus(lastFailure: nil, now: now))
+        #expect(!HardcoverService.mayPushStatus(lastFailure: now.addingTimeInterval(-5), now: now))
+        #expect(HardcoverService.mayPushStatus(lastFailure: now.addingTimeInterval(-90), now: now))
+    }
+
     @Test("Dates are sent as plain calendar days")
     func dateStamp() {
         let date = Date(timeIntervalSince1970: 1_757_000_000)

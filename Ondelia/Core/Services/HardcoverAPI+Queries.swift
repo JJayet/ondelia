@@ -21,6 +21,17 @@ extension HardcoverAPI {
         }
         """
 
+    static let shelvedBookQuery = """
+        query ShelvedBook($id: Int!) {
+          me {
+            user_books(where: {book_id: {_eq: $id}}, limit: 1) {
+              id
+              status_id
+            }
+          }
+        }
+        """
+
     static let bookSeriesQuery = """
         query BookSeries($id: Int!) {
           books(where: {id: {_eq: $id}}, limit: 1) {

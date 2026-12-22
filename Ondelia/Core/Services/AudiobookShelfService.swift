@@ -71,8 +71,9 @@ final class AudiobookShelfService {
     /// costs one redundant request after a launch.
     var pushedProgress: [UUID: PushedProgress] = [:]
     var pushingProgress: Set<UUID> = []
-    /// Books whose pull is in flight or failed; their pushes wait for a successful one.
-    var awaitingPull: Set<UUID> = []
+    /// Books whose position on the server has been read since the launch. The others' pushes
+    /// wait for that: the server may hold a newer position.
+    var pulledProgress: Set<UUID> = []
     /// Pulls in flight, and when each book's last one started, so a failed pull is retried
     /// without piling up requests.
     var pullingProgress: Set<UUID> = []
