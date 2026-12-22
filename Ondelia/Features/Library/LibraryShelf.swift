@@ -14,6 +14,7 @@ final class LibraryShelf {
     /// the content held may name an audiobook that was just deleted.
     struct Key: Equatable {
         var filter: LibraryView.FilterOption
+        var person: LibraryPerson?
         var sort: LibraryView.SortOption
         /// `AudiobookManager.libraryVersion`.
         var library: Int
@@ -86,10 +87,12 @@ extension LibraryShelf {
             let visible = AudiobookShelfCatalog.shared.visible(
                 manager.audiobooks, linked: AudiobookShelfService.shared.libraryBooks
             )
-            let books = visible.filter { key.filter.includes($0, in: manager) }
+            let books = visible
+                .filter { key.filter.includes($0, in: manager) }
+                .filter { key.person?.matches(author: $0.author, narrator: $0.narrator) ?? true }
                 .sorted { key.sort.isOrderedBefore($0, $1) }
             let groups = CollectionGroup.build(
-                collections: manager.collections, audiobooks: books, keepEmpty: key.filter == .all
+                collections: manager.collections, audiobooks: books, keepEmpty: key.filter == .all && key.person == nil
             )
             return Content(
                 visible: visible,

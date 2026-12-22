@@ -9,7 +9,9 @@ extension LibraryView {
     /// been played, so they count as not started. None while selecting, which acts on books.
     var shelfServerItems: [AudiobookShelfAPI.Item] {
         guard !selecting, filterOption == .all || filterOption == .notStarted else { return [] }
-        return catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks, sortedFor: sortOption)
+        let items = catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks, sortedFor: sortOption)
+        guard let person else { return items }
+        return items.filter { person.matches(author: $0.author, narrator: nil) }
     }
 
     /// The shelf: the Library's books with the server audiobooks woven in.
@@ -29,7 +31,7 @@ extension LibraryView {
     /// The same, as the Library's filter lets them through: only where server audiobooks
     /// themselves are listed.
     var displayOnlyServerCollections: [AudiobookShelfAPI.Series] {
-        guard !selecting, filterOption == .all || filterOption == .notStarted else { return [] }
+        guard !selecting, person == nil, filterOption == .all || filterOption == .notStarted else { return [] }
         return serverOnlyCollections
     }
 

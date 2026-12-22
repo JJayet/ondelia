@@ -42,8 +42,8 @@ extension AudiobookManager {
     }
 
     /// `merged` takes the first source's place in every Collection and in Up Next. Idempotent,
-    /// so a merge that already synced from another device can run it again: Up Next is per
-    /// device and never synced.
+    /// so a merge that already synced from another device can run it again: Up Next syncs on
+    /// its own way, and may still hold the sources.
     func replaceInCollectionsAndQueue(_ sources: [AudiobookModel], with merged: AudiobookModel) {
         let sourceIDs = Set(sources.map(\.id))
         var changed = false

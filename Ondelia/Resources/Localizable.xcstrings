@@ -1816,6 +1816,17 @@
         }
       }
     },
+    "Author or Narrator…" : {
+      "comment" : "Library filter: pick a person",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auteur ou narrateur…"
+          }
+        }
+      }
+    },
     "Authors" : {
       "comment" : "AudiobookShelf shelf tab: authors\nSearch: authors section",
       "localizations" : {
@@ -1823,6 +1834,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auteurs"
+          }
+        }
+      }
+    },
+    "Authors and Narrators" : {
+      "comment" : "Browse the Library by person: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auteurs et narrateurs"
           }
         }
       }
@@ -2251,6 +2273,17 @@
         }
       }
     },
+    "Changes what the Library shows, not the audio files." : {
+      "comment" : "Edit audiobook: footer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change ce qu’affiche la bibliothèque, pas les fichiers audio."
+          }
+        }
+      }
+    },
     "Chapter %d" : {
       "comment" : "Default chapter title with number",
       "localizations" : {
@@ -2330,6 +2363,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les chapitres sont ici"
+          }
+        }
+      }
+    },
+    "Choose Cover" : {
+      "comment" : "Edit audiobook: pick a cover from the photos",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir une couverture"
           }
         }
       }
@@ -3139,6 +3183,17 @@
         }
       }
     },
+    "Drop to Import" : {
+      "comment" : "Library: files are held over it",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déposer pour importer"
+          }
+        }
+      }
+    },
     "Duration" : {
       "comment" : "Sort option: by duration\nTable column: duration",
       "localizations" : {
@@ -3161,6 +3216,17 @@
         }
       }
     },
+    "Each time you listen, where you started and stopped appears here." : {
+      "comment" : "Listening history: empty state explanation",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À chaque écoute, l’endroit où vous avez commencé et arrêté s’affiche ici."
+          }
+        }
+      }
+    },
     "Early Bird" : {
       "localizations" : {
         "fr" : {
@@ -3178,6 +3244,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier"
+          }
+        }
+      }
+    },
+    "Edit Audiobook" : {
+      "comment" : "Edit audiobook: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le livre audio"
           }
         }
       }
@@ -3211,17 +3288,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profitez bien de votre livre"
-          }
-        }
-      }
-    },
-    "Enter a new title for '%@'" : {
-      "comment" : "Alert message for renaming",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrez un nouveau titre pour « %@ »"
           }
         }
       }
@@ -3442,6 +3508,17 @@
         }
       }
     },
+    "Goes back to this place" : {
+      "comment" : "Listening history: what tapping a place does",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revient à cet endroit"
+          }
+        }
+      }
+    },
     "Green" : {
       "comment" : "Green accent color",
       "localizations" : {
@@ -3658,6 +3735,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquer un auteur masque aussi tous ses livres."
+          }
+        }
+      }
+    },
+    "History" : {
+      "comment" : "Beside Bookmarks: where the listener has been",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historique"
           }
         }
       }
@@ -4469,6 +4557,28 @@
         }
       }
     },
+    "Narrator" : {
+      "comment" : "Edit audiobook: narrator field",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narrateur"
+          }
+        }
+      }
+    },
+    "Narrators" : {
+      "comment" : "Browse the Library by person: narrators",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narrateurs"
+          }
+        }
+      }
+    },
     "New Collection" : {
       "comment" : "New collection section",
       "localizations" : {
@@ -4476,17 +4586,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle collection"
-          }
-        }
-      }
-    },
-    "New title" : {
-      "comment" : "Placeholder for new title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveau titre"
           }
         }
       }
@@ -4551,6 +4650,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun livre audio dans votre bibliothèque"
+          }
+        }
+      }
+    },
+    "No Authors" : {
+      "comment" : "Browse by person: no audiobook names an author",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun auteur"
           }
         }
       }
@@ -4622,6 +4732,17 @@
         }
       }
     },
+    "No listening history yet" : {
+      "comment" : "Listening history: empty state title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore d’historique d’écoute"
+          }
+        }
+      }
+    },
     "No listening yet" : {
       "comment" : "Snapshot: empty",
       "localizations" : {
@@ -4640,6 +4761,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune correspondance"
+          }
+        }
+      }
+    },
+    "No Narrators" : {
+      "comment" : "Browse by person: no audiobook names a narrator",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun narrateur"
           }
         }
       }
@@ -5638,6 +5770,17 @@
         }
       }
     },
+    "Remove Cover" : {
+      "comment" : "Edit audiobook: go back to no cover",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer la couverture"
+          }
+        }
+      }
+    },
     "Remove Download" : {
       "comment" : "AudiobookShelf: delete a downloaded book's audio, keep it streamable",
       "localizations" : {
@@ -5678,17 +5821,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer"
-          }
-        }
-      }
-    },
-    "Rename Audiobook" : {
-      "comment" : "Alert title for renaming",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renommer le livre audio"
           }
         }
       }
@@ -6436,6 +6568,17 @@
         }
       }
     },
+    "Shows everyone’s audiobooks again" : {
+      "comment" : "Library: removes the author or narrator filter",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche à nouveau les livres audio de tout le monde"
+          }
+        }
+      }
+    },
     "Sign In" : {
       "comment" : "AudiobookShelf sign-in button",
       "localizations" : {
@@ -6789,6 +6932,17 @@
         }
       }
     },
+    "Started" : {
+      "comment" : "Listening history: where a session began",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début"
+          }
+        }
+      }
+    },
     "Started At" : {
       "comment" : "Hardcover reading threshold label",
       "localizations" : {
@@ -6839,6 +6993,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrête la lecture à la fin du chapitre en cours"
+          }
+        }
+      }
+    },
+    "Stopped" : {
+      "comment" : "Listening history: where a session ended",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêt"
           }
         }
       }
@@ -7215,6 +7380,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet en-tête ne peut pas être défini."
+          }
+        }
+      }
+    },
+    "This image could not be read." : {
+      "comment" : "Edit audiobook: the picked cover is unusable",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire cette image."
           }
         }
       }

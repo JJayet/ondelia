@@ -8,6 +8,18 @@ extension LibraryView {
         PlayQueue.shared.books(in: visibleAudiobooks)
     }
 
+    /// The filter, sort and view mode above the shelf, in every mode.
+    var shelfHeader: some View {
+        LibraryHeaderView(
+            viewMode: $viewMode,
+            sortOption: $sortOption,
+            filterOption: $filterOption,
+            gridColumns: $gridColumns,
+            person: $person,
+            onBrowsePeople: { showingPeople = true }
+        )
+    }
+
     var gridSpacing: CGFloat { gridColumns >= 4 ? 10 : 16 }
 
     /// The shelf everywhere but either side of the Duo's fold.
@@ -79,12 +91,7 @@ extension LibraryView {
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
 
             // Header with filters
-            LibraryHeaderView(
-                viewMode: $viewMode,
-                sortOption: $sortOption,
-                filterOption: $filterOption,
-                gridColumns: $gridColumns
-            )
+            shelfHeader
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -135,12 +142,7 @@ extension LibraryView {
                         .padding(.horizontal)
 
                     // Header with filters
-                    LibraryHeaderView(
-                        viewMode: $viewMode,
-                        sortOption: $sortOption,
-                        filterOption: $filterOption,
-                        gridColumns: $gridColumns
-                    )
+                    shelfHeader
                     .padding(.horizontal)
 
                     // Content
@@ -209,12 +211,8 @@ extension LibraryView {
                 }
                 .tint(audiobook.isFinished ? .orange : .green)
 
-                Button(NSLocalizedString("Rename", comment: "Rename button")) {
-                    withHapticFeedback {
-                        audiobookToRename = audiobook
-                        newAudiobookTitle = audiobook.title ?? ""
-                        activeAlert = .rename
-                    }
+                Button(NSLocalizedString("Edit", comment: "Edit bookmark button")) {
+                    withHapticFeedback { audiobookToEdit = audiobook }
                 }
                 .tint(.blue)
                 }

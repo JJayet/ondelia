@@ -166,13 +166,32 @@ final class AudiobookManager {
     }
     
     @MainActor
-    func renameAudiobook(_ audiobook: AudiobookModel, newTitle: String) {
-        guard !newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        
-        audiobook.title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+    func update(
+        _ audiobook: AudiobookModel, title: String, author: String, narrator: String, cover: CoverEdit = .keep
+    ) {
+        func trimmed(_ text: String) -> String? {
+            let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : text
+        }
+        // An audiobook without a title could not be told from another.
+        audiobook.title = trimmed(title) ?? audiobook.title
+        audiobook.author = trimmed(author)
+        audiobook.narrator = trimmed(narrator)
+        switch cover {
+        case .keep: break
+        case .remove: audiobook.coverImageData = nil
+        case .replace(let jpeg): audiobook.coverImageData = jpeg
+        }
+        if cover != .keep { CoverImageCache.invalidate(audiobook) }
         swiftDataController.save()
         refreshAudiobooks()
-        
-        Log.library.debug("✏️ AudiobookManager: Renamed audiobook to: \(newTitle)")
+        GlobalAudioManager.shared.detailsDidChange(of: audiobook)
+    }
+
+    /// What an edit does to the cover.
+    enum CoverEdit: Equatable {
+        case keep, remove
+        /// JPEG, from `UIImage.coverJPEGData()`.
+        case replace(Data)
     }
 }

@@ -40,7 +40,7 @@ struct SearchView: View {
         // Query match, narrowed to the picked author's books when there is one, each entry
         // normalized once rather than on every comparison.
         var items: [(entry: LibraryEntry, weight: Int)] = entries(for: filter).compactMap { entry in
-            if let pickedAuthor, !Self.authorNames(entry.author).contains(pickedAuthor) { return nil }
+            if let pickedAuthor, !LibraryPerson.names(in: entry.author).contains(pickedAuthor) { return nil }
             let t = normalize(entry.title)
             let a = normalize(entry.author)
             let n = normalize(entry.narrator)

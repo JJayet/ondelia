@@ -15,8 +15,7 @@ struct LibraryView: View {
     @State var bookFromCollection: AudiobookModel?
     @State var audiobookForHardcover: AudiobookModel?
     @State var audiobookForServerLink: AudiobookModel?
-    @State var audiobookToRename: AudiobookModel?
-    @State var newAudiobookTitle = ""
+    @State var audiobookToEdit: AudiobookModel?
     @State var collectionToRename: CollectionModel?
     @State var newCollectionName = ""
     /// Books waiting for the collection picker sheet; empty when it is closed.
@@ -28,6 +27,9 @@ struct LibraryView: View {
     @AppStorage("library.viewMode") var viewMode: ViewMode = .list
     @AppStorage("library.sortOption") var sortOption: SortOption = .lastPlayed
     @AppStorage("library.filterOption") var filterOption: FilterOption = .all
+    /// The author or narrator the shelf is narrowed to. Not kept: it answers one question.
+    @State var person: LibraryPerson?
+    @State var showingPeople = false
     @AppStorage(CollectionGroup.showMissingKey) var showMissingSeriesBooks = true
     /// Grid density, kept as the cover size it stood for at phone width: 2, 3 or 4 covers per
     /// 300 pt. Wider windows fit more, so the user picks a density, not a count.
@@ -78,7 +80,8 @@ struct LibraryView: View {
     /// The filtered shelf and its collections. Cheap to read: see `LibraryShelf`.
     var shelf: LibraryShelf.Content {
         libraryShelf.content(for: LibraryShelf.Key(
-            filter: filterOption, sort: sortOption, library: audiobookManager.libraryVersion, showsServerBooks: blendsServer
+            filter: filterOption, person: person, sort: sortOption,
+            library: audiobookManager.libraryVersion, showsServerBooks: blendsServer
         ))
     }
 
@@ -97,11 +100,7 @@ struct LibraryView: View {
     /// menu can be shown from the grid, the list rows and the detail screen alike.
     var bookActions: BookActions {
         BookActions(
-            rename: { audiobook in
-                audiobookToRename = audiobook
-                newAudiobookTitle = audiobook.title ?? ""
-                activeAlert = .rename
-            },
+            edit: { audiobookToEdit = $0 },
             linkHardcover: { audiobookForHardcover = $0 },
             addToCollection: { openCollectionPicker(for: [$0]) },
             linkServer: { audiobookForServerLink = $0 },
@@ -189,10 +188,26 @@ struct LibraryView: View {
         .task { await HardcoverService.shared.refreshSeries(for: audiobookManager.audiobooks) }
     }
 
-    var body: some View {
+    /// The Library's audiobooks and the server's beside them, whatever the filter.
+    private var everyEntry: [LibraryEntry] {
+        let server = catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks)
+        return visibleAudiobooks.map(LibraryEntry.book) + server.map(LibraryEntry.server)
+    }
+
+    /// Apart from `body`, whose modifiers are already as many as the type checker takes.
+    private var stack: some View {
         NavigationStack {
             libraryContent
         }
+        .modifier(AudiobookDropTarget(manager: audiobookManager))
+        .sheet(item: $audiobookToEdit) { AudiobookEditView(audiobook: $0) }
+        .sheet(isPresented: $showingPeople) {
+            LibraryPeopleView(entries: everyEntry) { person = $0 }
+        }
+    }
+
+    var body: some View {
+        stack
         // On the stack, not the shelf: screens it pushes (a series, an author) read the
         // environment of the stack, and tapping a downloaded book there must still play it.
         .environment(\.audiobookShelfPlay, AudiobookShelfAction { playAndPresent($0) })

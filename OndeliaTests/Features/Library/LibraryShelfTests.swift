@@ -52,4 +52,20 @@ struct LibraryShelfTests {
         manager.deleteAudiobook(dune)
         #expect(shelf.content(for: key()).books.map(\.title) == ["Emma"])
     }
+
+    @Test("Narrowed to a person, the shelf lists only their audiobooks and nobody's empty collections")
+    func onePerson() {
+        _ = addBooks()
+        _ = manager.createCollection(name: "Empty", books: [])
+        let shelf = LibraryShelf(of: manager)
+        var key = key()
+        #expect(shelf.content(for: key).groups.count == 1)
+
+        key.person = LibraryPerson(role: .author, name: "jane austen")
+        #expect(shelf.content(for: key).books.map(\.title) == ["Emma"])
+        #expect(shelf.content(for: key).groups.isEmpty)
+
+        key.person = LibraryPerson(role: .narrator, name: "Jane Austen")
+        #expect(shelf.content(for: key).books.isEmpty)
+    }
 }

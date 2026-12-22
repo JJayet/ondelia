@@ -79,15 +79,15 @@ struct PlayQueueTests {
         #expect(queue.bookIDs == [gone.id, kept.id])
     }
 
-    @Test("popNext returns the head and skips stale ids")
-    func popNextSkipsStale() {
-        let gone = book("Gone")
+    @Test("popNext passes over an audiobook the library does not hold yet and keeps it queued")
+    func popNextSkipsUnknown() {
+        let onItsWay = book("On its way")
         let next = book("Next")
-        queue.append(gone)
+        queue.append(onItsWay)
         queue.append(next)
 
         #expect(queue.popNext(from: [next])?.id == next.id)
-        #expect(queue.bookIDs.isEmpty)
+        #expect(queue.bookIDs == [onItsWay.id])
         #expect(queue.popNext(from: [next]) == nil)
     }
 
@@ -100,5 +100,17 @@ struct PlayQueueTests {
 
         let reloaded = PlayQueue(defaults: try #require(UserDefaults(suiteName: suiteName)))
         #expect(reloaded.bookIDs == [first.id, second.id])
+    }
+
+    @Test("A change another device made replaces the queue")
+    func reload() throws {
+        let first = book("First")
+        let second = book("Second")
+        queue.append(first)
+        try #require(UserDefaults(suiteName: suiteName))
+            .set([second.id.uuidString, first.id.uuidString], forKey: PlayQueue.defaultsKey)
+
+        queue.reload()
+        #expect(queue.bookIDs == [second.id, first.id])
     }
 }

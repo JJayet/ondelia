@@ -8,7 +8,9 @@ struct NowPlayingWidgetView: View {
     @Environment(\.widgetFamily) var widgetFamily
     
     var body: some View {
-        if entry.audiobook == nil {
+        if [.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(widgetFamily) {
+            AccessoryNowPlayingView(entry: entry)
+        } else if entry.audiobook == nil {
             NothingPlayingView()
         } else {
             playerView
@@ -27,7 +29,7 @@ struct NowPlayingWidgetView: View {
         case .systemExtraLarge:
             ExtraLargeNowPlayingView(entry: entry)
         case .accessoryCircular, .accessoryRectangular, .accessoryInline:
-            SmallNowPlayingView(entry: entry)
+            AccessoryNowPlayingView(entry: entry)
         case .systemExtraLargePortrait:
             ExtraLargeNowPlayingView(entry: entry)
         @unknown default:

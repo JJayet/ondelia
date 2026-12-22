@@ -177,17 +177,10 @@ extension SearchView {
         }
     }
 
-    /// "Peter Straub, Stephen King" is two authors, each with their own row.
-    static func authorNames(_ credit: String) -> [String] {
-        credit.split(whereSeparator: { ",;&".contains($0) })
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-    }
-
     /// Authors whose name holds the query, with how many results are theirs: they come first.
     private func matchedAuthors(in results: [LibraryEntry]) -> [(name: String, books: Int)] {
         let q = normalize(debouncedQuery)
-        let names = results.flatMap { Self.authorNames($0.author) }.filter { normalize($0).contains(q) }
+        let names = results.flatMap { LibraryPerson.names(in: $0.author) }.filter { normalize($0).contains(q) }
         return Dictionary(grouping: names, by: { $0 })
             .map { (name: $0.key, books: $0.value.count) }
             .sorted { $0.books > $1.books }

@@ -5,13 +5,14 @@ import SwiftUI
 /// head of this queue and plays it.
 ///
 /// Only the ids are kept, in `UserDefaults` — the books themselves already live in SwiftData,
-/// so there is nothing here worth a schema of its own.
+/// so there is nothing here worth a schema of its own. `SettingsSync` carries them between
+/// devices, whole: the last change made anywhere wins.
 @MainActor
 @Observable
 final class PlayQueue {
     static let shared = PlayQueue()
 
-    private static let defaultsKey = "playQueue.bookIDs"
+    static let defaultsKey = "playQueue.bookIDs"
 
     /// Ordered book ids, first = next to play.
     private(set) var bookIDs: [UUID]
@@ -20,8 +21,17 @@ final class PlayQueue {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        bookIDs = (defaults.stringArray(forKey: Self.defaultsKey) ?? [])
-            .compactMap(UUID.init(uuidString:))
+        bookIDs = Self.stored(in: defaults)
+    }
+
+    private static func stored(in defaults: UserDefaults) -> [UUID] {
+        (defaults.stringArray(forKey: defaultsKey) ?? []).compactMap(UUID.init(uuidString:))
+    }
+
+    /// Another device changed the queue.
+    func reload() {
+        let stored = Self.stored(in: defaults)
+        if stored != bookIDs { bookIDs = stored }
     }
 
     func contains(_ book: AudiobookModel) -> Bool { bookIDs.contains(book.id) }
@@ -63,31 +73,26 @@ final class PlayQueue {
     }
 
     /// Books in queue order, resolved against a library. Ids with no book are skipped, not
-    /// removed: this is read from view bodies, and writing state there is a SwiftUI violation.
-    /// `popNext` prunes them.
+    /// removed: the audiobook can still be on its way from the device that queued it.
     func books(in library: [AudiobookModel]) -> [AudiobookModel] {
         let byID = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return bookIDs.compactMap { byID[$0] }
     }
 
     /// Removes and returns the first queued book in `library` that can play, nil if there is
-    /// none. One whose audio is missing keeps its place, for when it is back. Stale ids — a
-    /// queued book deleted while the app was not running — are dropped on the way.
+    /// none. One whose audio is missing keeps its place, for when it is back, and so does one
+    /// the library does not hold yet.
     func popNext(
         from library: [AudiobookModel],
         where isPlayable: (AudiobookModel) -> Bool = { _ in true }
     ) -> AudiobookModel? {
-        let resolved = books(in: library)
-        let next = resolved.first(where: isPlayable)
-        let left = resolved.map(\.id).filter { $0 != next?.id }
-        if left != bookIDs {
-            bookIDs = left
-            save()
-        }
+        guard let next = books(in: library).first(where: isPlayable) else { return nil }
+        remove(next)
         return next
     }
 
     private func save() {
         defaults.set(bookIDs.map(\.uuidString), forKey: Self.defaultsKey)
+        if defaults === UserDefaults.standard { SettingsSync.publish(Self.defaultsKey) }
     }
 }

@@ -31,7 +31,7 @@ enum SettingsSync {
     /// Set by the listener and never pushed on their own: `publish` sends the listener's change,
     /// and a device seeds the cloud from its own value only after hearing that the cloud has none,
     /// so a stale or default value never overwrites one set elsewhere.
-    static let listenerSetKeys = [ReadingStatistics.Defaults.monthlyGoal]
+    static let listenerSetKeys = [ReadingStatistics.Defaults.monthlyGoal, PlayQueue.defaultsKey]
 
     /// String sets merged as a union both ways, so nothing added on one device is ever dropped.
     static let unionKeys = [ReadingStatistics.Defaults.shownMilestones]
@@ -98,6 +98,7 @@ enum SettingsSync {
         if changed {
             ThemeManager.shared.loadSettings()
             ReadingStatistics.shared.loadMonthlyGoal(from: defaults)
+            PlayQueue.shared.reload()
         }
     }
 

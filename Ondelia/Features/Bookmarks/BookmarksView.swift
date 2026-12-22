@@ -1,10 +1,14 @@
 import SwiftUI
 
+/// An audiobook's bookmarks, and beside them where the listener has been in it.
 struct BookmarksView: View {
+    private enum Page { case bookmarks, history }
+
     let audiobook: AudiobookModel
     let globalAudioManager: GlobalAudioManager
     private let audiobookManager = AudiobookManager.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var page = Page.bookmarks
     @State private var showingAdd = false
     @State private var newTitle = ""
     @State private var newNote = ""
@@ -35,10 +39,20 @@ struct BookmarksView: View {
         newNote = ""
     }
     
+    /// The place belongs to this book, which is not necessarily the one playing: seeking alone
+    /// would move that one.
+    private func go(to time: TimeInterval) {
+        globalAudioManager.loadAudiobook(audiobook)
+        globalAudioManager.seek(to: time)
+        dismiss()
+    }
+
     var body: some View {
         NavigationStack {
             Group {
-                if bookmarks.isEmpty {
+                if page == .history {
+                    ListeningHistoryView(audiobook: audiobook, onSeek: go)
+                } else if bookmarks.isEmpty {
                     VStack(spacing: 20) {
                         Image(systemName: "bookmark")
                             .font(.system(size: 60))
@@ -60,13 +74,7 @@ struct BookmarksView: View {
                             BookmarkRowView(
                                 bookmark: bookmark,
                                 onTap: {
-                                    Log.ui.debug("🔖 Seeking to bookmark at \(bookmark.timestamp) seconds")
-                                    // The bookmark belongs to this book, which is not
-                                    // necessarily the one playing: seeking alone would
-                                    // move that one.
-                                    globalAudioManager.loadAudiobook(audiobook)
-                                    globalAudioManager.seek(to: bookmark.timestamp)
-                                    dismiss()
+                                    go(to: bookmark.timestamp)
                                 },
                                 onDelete: {
                                     audiobookManager.deleteBookmark(bookmark)
@@ -79,18 +87,28 @@ struct BookmarksView: View {
             .navigationTitle(NSLocalizedString("Bookmarks", comment: "Bookmarks view title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        withHapticFeedback {
-                            newTime = bookmarkTime
-                            showingAdd = true
-                        }
-                    } label: {
-                        Label(NSLocalizedString("Add Bookmark", comment: "Add bookmark button title"), systemImage: "plus")
+                ToolbarItem(placement: .principal) {
+                    Picker(NSLocalizedString("Bookmarks", comment: "Bookmarks view title"), selection: $page) {
+                        Text(NSLocalizedString("Bookmarks", comment: "Bookmarks view title")).tag(Page.bookmarks)
+                        Text(NSLocalizedString("History", comment: "Beside Bookmarks: where the listener has been")).tag(Page.history)
                     }
-                    .accessibilityIdentifier(AccessibilityIdentifiers.Player.addBookmarkButton)
+                    .pickerStyle(.segmented)
+                    .fixedSize()
                 }
-                if !bookmarks.isEmpty {
+                if page == .bookmarks {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            withHapticFeedback {
+                                newTime = bookmarkTime
+                                showingAdd = true
+                            }
+                        } label: {
+                            Label(NSLocalizedString("Add Bookmark", comment: "Add bookmark button title"), systemImage: "plus")
+                        }
+                        .accessibilityIdentifier(AccessibilityIdentifiers.Player.addBookmarkButton)
+                    }
+                }
+                if page == .bookmarks, !bookmarks.isEmpty {
                     ToolbarItem(placement: .secondaryAction) {
                         ShareLink(item: BookmarkExport.text(for: audiobook)) {
                             Label(

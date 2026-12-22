@@ -82,12 +82,7 @@ extension LibraryView {
     @ViewBuilder
     func tableModeContent(_ shelf: LibraryShelf.Content) -> some View {
         VStack(spacing: 12) {
-            LibraryHeaderView(
-                viewMode: $viewMode,
-                sortOption: $sortOption,
-                filterOption: $filterOption,
-                gridColumns: $gridColumns
-            )
+            shelfHeader
             .padding(.horizontal)
             .padding(.top, 8)
 

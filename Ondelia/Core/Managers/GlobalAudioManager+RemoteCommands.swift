@@ -117,6 +117,14 @@ extension GlobalAudioManager {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
+    /// The title, author or cover of an audiobook was edited: the lock screen and widgets follow.
+    func detailsDidChange(of audiobook: AudiobookModel) {
+        guard currentAudiobook?.id == audiobook.id, player != nil else { return }
+        setupNowPlayingInfo(for: audiobook)
+        updateNowPlayingInfo()
+        publishPlaybackSnapshot(reloadTimeline: true)
+    }
+
     /// Builds the artwork outside any actor.
     ///
     /// `MPMediaItemArtwork` keeps the request handler and calls it later on MediaPlayer's own

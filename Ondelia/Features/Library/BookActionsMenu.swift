@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Closures the library hosts for a book's actions: the alerts and sheets live on LibraryView.
 struct BookActions {
-    var rename: (AudiobookModel) -> Void
+    var edit: (AudiobookModel) -> Void
     var linkHardcover: (AudiobookModel) -> Void
     var addToCollection: (AudiobookModel) -> Void
     var linkServer: (AudiobookModel) -> Void
@@ -26,9 +26,9 @@ struct BookActionsMenu: View {
         }
 
         Button {
-            actions.rename(audiobook)
+            actions.edit(audiobook)
         } label: {
-            Label(NSLocalizedString("Rename", comment: "Rename button"), systemImage: "pencil")
+            Label(NSLocalizedString("Edit", comment: "Edit bookmark button"), systemImage: "pencil")
         }
 
         Button {
