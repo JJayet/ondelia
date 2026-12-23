@@ -104,16 +104,10 @@ struct TintedBackground: View {
             ground
             GeometryReader { geometry in
                 let side = geometry.size.width * 1.1
-                Circle()
-                    .fill(tint.primary)
-                    .frame(width: side, height: side)
-                    .blur(radius: 90)
+                BlurredDisc(color: tint.primary, diameter: side, blur: 90)
                     .opacity(0.5 * intensity)
                     .offset(x: -side * 0.32, y: -side * 0.34)
-                Circle()
-                    .fill(tint.secondary)
-                    .frame(width: side, height: side)
-                    .blur(radius: 96)
+                BlurredDisc(color: tint.secondary, diameter: side, blur: 96)
                     .opacity(0.38 * intensity)
                     .offset(x: geometry.size.width - side * 0.62, y: geometry.size.height - side * 0.72)
             }
