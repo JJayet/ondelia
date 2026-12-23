@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import LibraryModels
 
 // MARK: - Server series as Collections (ADR 0002)
 extension AudiobookManager {

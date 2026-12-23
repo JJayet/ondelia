@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import WatchSync
 
 // MARK: - Incoming events, incoming commands, outgoing progress

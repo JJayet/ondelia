@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import WatchSync
 
 /// Progress persistence, chapter bookkeeping and the sleep timer — everything driven by the

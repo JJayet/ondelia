@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// "Up Next" header + the vertical stack of queued books, for the library screen.

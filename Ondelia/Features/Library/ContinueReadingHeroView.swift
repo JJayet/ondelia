@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// The one book in evidence on the wide shelf (design 7a): big cover, "Resume" eyebrow, the

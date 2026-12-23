@@ -1,4 +1,5 @@
 import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 /// The long-press menu of a server book's tile and row: download it, or cancel the download.

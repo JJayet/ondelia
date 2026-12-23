@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 extension GlobalAudioManager {
     /// The speed a book should start at.

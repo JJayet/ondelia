@@ -1,4 +1,5 @@
 import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 /// Up to three covers of a collection, each overlapping the one before: the Library's books and,

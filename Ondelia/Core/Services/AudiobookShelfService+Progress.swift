@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import LibraryModels
 
 /// Keeps a linked book's position in step with the server, so the web client and other apps
 /// resume where this one stopped, and the other way round. Streamed and downloaded books alike:

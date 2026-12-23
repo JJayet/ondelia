@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// Credits an automatic skip just passed, kept while the undo for it is on offer.
 struct SkippedCredits: Equatable {

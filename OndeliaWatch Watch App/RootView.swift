@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftData
 import SwiftUI
 import WatchSync

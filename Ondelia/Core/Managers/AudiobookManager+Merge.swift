@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import LibraryModels
 import Playback
 import SwiftData
 import UIKit

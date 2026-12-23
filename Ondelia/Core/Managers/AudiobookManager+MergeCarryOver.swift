@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// What a Merge keeps of the listener's state. Each source becomes one chapter of the merged
 /// audiobook, so everything measured on a source's own timeline moves by that chapter's start.

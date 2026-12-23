@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// One stretch of listening to an audiobook, as the history lists it.
 struct ListeningStretch: Identifiable, Equatable {

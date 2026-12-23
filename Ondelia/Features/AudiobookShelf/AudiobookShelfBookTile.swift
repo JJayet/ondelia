@@ -1,4 +1,5 @@
 import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 extension EnvironmentValues {

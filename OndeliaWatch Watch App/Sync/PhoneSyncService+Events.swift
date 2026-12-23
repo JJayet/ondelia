@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import WatchSync
 
 /// One-shot facts pushed by the phone.

@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// Small read-only helpers the watch screens need. Watch target only.
 extension AudiobookModel {

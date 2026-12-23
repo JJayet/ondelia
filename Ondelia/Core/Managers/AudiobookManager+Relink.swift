@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import LibraryModels
 import SwiftData
 
 extension AudiobookManager {

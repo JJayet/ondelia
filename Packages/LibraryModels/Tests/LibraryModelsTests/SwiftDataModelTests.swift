@@ -1,7 +1,7 @@
-import Testing
 import Foundation
+import LibraryModels
 import SwiftData
-@testable import Isora
+import Testing
 
 @MainActor
 struct SwiftDataModelTests {

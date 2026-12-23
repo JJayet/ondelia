@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// What the listener wants done with opening and closing credits.
 enum CreditsSkipMode: String, CaseIterable, Sendable {

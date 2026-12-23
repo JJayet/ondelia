@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import LibraryModels
 
 /// One line of the Library list: a Library audiobook, or a server audiobook that has not
 /// joined yet (ADR 0002).

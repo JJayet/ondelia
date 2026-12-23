@@ -8,22 +8,22 @@ import SwiftData
 /// brings them here. `AudiobookManager` deletes a book's windows with the book.
 /// CloudKit-compatible: defaults on all.
 @Model
-final class TranscriptWindowModel {
+public final class TranscriptWindowModel {
     #Index<TranscriptWindowModel>([\.audiobookID])
 
-    var id: UUID = UUID()
-    var audiobookID: UUID = UUID()
-    var trackIndex: Int16 = 0
+    public var id: UUID = UUID()
+    public var audiobookID: UUID = UUID()
+    public var trackIndex: Int16 = 0
     /// Track-local seconds.
-    var windowStart: Double = 0
-    var windowEnd: Double = 0
-    var text: String = ""
-    var language: String?
-    var engine: String?
-    var segmentsData: Data?
-    var dateCreated: Date = Date()
+    public var windowStart: Double = 0
+    public var windowEnd: Double = 0
+    public var text: String = ""
+    public var language: String?
+    public var engine: String?
+    public var segmentsData: Data?
+    public var dateCreated: Date = Date()
 
-    init(
+    public init(
         audiobookID: UUID,
         trackIndex: Int16,
         windowStart: Double,

@@ -6,21 +6,21 @@ import SwiftData
 /// Synced, so hiding on one device hides on all. Two devices hiding the same entry make two
 /// records; showing it again deletes every match. CloudKit-compatible: defaults on all.
 @Model
-final class HiddenServerEntryModel {
-    enum Kind: String, CaseIterable {
+public final class HiddenServerEntryModel {
+    public enum Kind: String, CaseIterable, Sendable {
         case book, series, collection, author
     }
 
-    var serverID: String = ""
+    public var serverID: String = ""
     /// A `Kind` raw value: SwiftData with CloudKit stores plain values best.
-    var kind: String = ""
+    public var kind: String = ""
     /// The AudiobookShelf id of the book, series, collection or author.
-    var entityID: String = ""
+    public var entityID: String = ""
     /// Shown in Settings without fetching the server.
-    var name: String = ""
-    var hiddenAt: Date = Date()
+    public var name: String = ""
+    public var hiddenAt: Date = Date()
 
-    init(serverID: String, kind: Kind, entityID: String, name: String) {
+    public init(serverID: String, kind: Kind, entityID: String, name: String) {
         self.serverID = serverID
         self.kind = kind.rawValue
         self.entityID = entityID

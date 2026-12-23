@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// One volume of a series as Hardcover lists it — owned or not.
 struct SeriesVolume: Codable, Hashable, Identifiable, Sendable {

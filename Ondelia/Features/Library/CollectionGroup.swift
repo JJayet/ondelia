@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import LibraryModels
 
 /// One collection as the shelf shows it: the stored collection plus the books it resolves to,
 /// in the collection's order, after the library's filter.

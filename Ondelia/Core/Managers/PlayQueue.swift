@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftUI
 
 /// Books stacked to be read next. When the playing book ends, `GlobalAudioManager` pops the

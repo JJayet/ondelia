@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import LibraryModels
 @testable import Isora
 
 // MARK: - Helper Methods (shared by GlobalAudioManagerTests and GlobalAudioManagerTests.EdgeCases)

@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// Bookmarks as plain text, to keep in a note or send to someone.
 enum BookmarkExport {

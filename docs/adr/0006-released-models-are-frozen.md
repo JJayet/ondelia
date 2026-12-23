@@ -2,7 +2,7 @@
 
 A store is recognised by the hash of every entity in it. Schema versions 1 to 7 listed the classes the app uses, so no released entity could change: every addition became an entity of its own, joined by an id. From version 8 the classes of the last released version are copied into a frozen namespace (`ModelsV7`), the older versions list the copies, and the app's own classes can gain a property in a new version.
 
-Before changing a model class: if its version was released, freeze a copy, point that version at the copy, and add a version with a lightweight stage. `SchemaMigrationTests` pins the frozen hashes and opens an old store.
+Before changing a model class (`Packages/LibraryModels`): if its version was released, freeze a copy, point that version at the copy, and add a version with a lightweight stage. `SchemaMigrationTests` pins the frozen hashes and opens an old store.
 
 What version 8 left alone, because devices on different app versions share one iCloud library:
 

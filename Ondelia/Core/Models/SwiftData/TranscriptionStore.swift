@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 
 /// Reads and writes cached transcripts on their own SwiftData context.

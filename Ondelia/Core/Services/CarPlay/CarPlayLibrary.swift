@@ -1,4 +1,5 @@
 import CarPlay
+import LibraryModels
 import UIKit
 
 /// The CarPlay library: three tabs, plus the book list a collection row pushes.

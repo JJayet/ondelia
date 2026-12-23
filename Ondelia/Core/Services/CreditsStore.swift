@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 
 /// The opening and closing credits of each audiobook, held in memory for the player, which

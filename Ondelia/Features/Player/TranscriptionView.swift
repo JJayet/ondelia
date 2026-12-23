@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 struct TranscriptionView: View {

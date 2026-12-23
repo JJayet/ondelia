@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 extension AudiobookModel {
     /// Fallback shown when an audiobook has no title.

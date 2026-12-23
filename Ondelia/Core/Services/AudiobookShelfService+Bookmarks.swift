@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import LibraryModels
 
 /// Keeps the bookmarks of linked books in step with their servers. A server bookmark has a title
 /// and no note: the note stays in Ondelia.

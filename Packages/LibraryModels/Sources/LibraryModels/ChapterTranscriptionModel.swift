@@ -2,18 +2,18 @@ import Foundation
 import SwiftData
 
 @Model
-final class ChapterTranscriptionModel {
-    var id: UUID = UUID()
-    var chapterIndex: Int16 = 0
-    var transcriptionText: String?
-    var language: String?
-    var transcriptionEngine: String?
-    var segmentsData: Data?
-    var dateCreated: Date?
+public final class ChapterTranscriptionModel {
+    public var id: UUID = UUID()
+    public var chapterIndex: Int16 = 0
+    public var transcriptionText: String?
+    public var language: String?
+    public var transcriptionEngine: String?
+    public var segmentsData: Data?
+    public var dateCreated: Date?
     
-    var audiobook: AudiobookModel?
+    public var audiobook: AudiobookModel?
     
-    init(
+    public init(
         id: UUID = UUID(),
         chapterIndex: Int16 = 0,
         transcriptionText: String? = nil,

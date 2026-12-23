@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 enum BookDetailTab: Hashable { case chapters, bookmarks, about }

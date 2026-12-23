@@ -4,16 +4,16 @@
 
 - App entry: `Ondelia/App` (`IsoraApp.swift`, `MainTabView.swift`).
 - Core logic: `Ondelia/Core`
-  - Managers, Services, Models, SwiftData models. Shared singletons (`GlobalAudioManager`,
+  - Managers, Services, the store. Shared singletons (`GlobalAudioManager`,
     `AudiobookManager`, `ThemeManager`) are read directly by the views that need them.
 - Features: `Ondelia/Features/*` (e.g., `Player`, `Library`, `Settings`). Views end with `View`.
 - Shared UI/utilities: `Ondelia/Shared` (e.g., `AccessibilityIdentifiers.swift`).
 - Assets & config: `Ondelia/Resources` (colors, `Info.plist`, entitlements, `Localizable.xcstrings` String Catalog).
 - Local packages: `Packages/*`. `NowPlayingShared` is what the apps and their widgets share.
   `AudiobookShelfClient` talks to AudiobookShelf servers; its `NetworkSupport` product (URL
-  session, PKCE, keychain) also serves Hardcover. `Playback` plays an audiobook's files. `WatchSync`
-  is what the iPhone and the Apple Watch say to each other. The app's tests import these without
-  linking them.
+  session, PKCE, keychain) also serves Hardcover. `LibraryModels` holds the SwiftData models and
+  schema versions. `Playback` plays an audiobook's files. `WatchSync` is what the iPhone and the
+  Apple Watch say to each other. The app's tests import these without linking them.
 - Tests: `OndeliaTests` (unit/integration) and `OndeliaUITests` (UI).
 
 - The Xcode project, schemes, targets, and products use Ondelia. Internal Swift module names

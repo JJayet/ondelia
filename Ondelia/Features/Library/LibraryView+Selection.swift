@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 // MARK: - Multi-selection and bulk actions

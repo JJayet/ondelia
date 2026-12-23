@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// The player's scrubber: two lines of time — the book's, the chapter's — over a line that

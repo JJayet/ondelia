@@ -1,4 +1,5 @@
 import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 /// One signed-in server: its account, whether its audiobooks are shown, which server library,

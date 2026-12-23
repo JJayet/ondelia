@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// What the library weighs on disk, book by book, with a way to drop the heavy ones.

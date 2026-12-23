@@ -1,3 +1,4 @@
+import LibraryModels
 import UIKit
 
 /// Decoded covers, kept between row rebuilds.

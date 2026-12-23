@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import NowPlayingShared
 import SwiftData
 

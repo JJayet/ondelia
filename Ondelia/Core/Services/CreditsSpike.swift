@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import LibraryModels
 import UIKit
 
 /// A measuring tool, not a feature: recognises the stretches of the playing audiobook where

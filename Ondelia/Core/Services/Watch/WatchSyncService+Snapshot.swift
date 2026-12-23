@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LibraryModels
 import UIKit
 import WatchConnectivity
 import WatchSync

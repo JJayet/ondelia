@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import LibraryModels
 import NetworkSupport
 import Playback
 import SwiftData

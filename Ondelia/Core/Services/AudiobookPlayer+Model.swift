@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import Playback
 
 extension AudiobookPlayer {

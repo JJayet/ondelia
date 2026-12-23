@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import WatchSync
 
 /// Everything the watch does to `Documents/Audiobooks/<bookID>/`: naming, inventory, the

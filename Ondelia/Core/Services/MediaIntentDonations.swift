@@ -1,5 +1,6 @@
 import Foundation
 import Intents
+import LibraryModels
 import SwiftData
 
 /// What makes the app eligible for the system's media suggestions — the row of covers in

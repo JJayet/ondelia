@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 // MARK: - Kind label and menu

@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import Observation
 
 /// What the Library screen lists, worked out when something it depends on changes rather than

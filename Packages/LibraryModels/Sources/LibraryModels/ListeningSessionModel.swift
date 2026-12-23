@@ -8,26 +8,26 @@ import SwiftData
 /// copy of the book's title, author, narrator and genres rather than a relationship: deleting
 /// the book must not delete the hours that went into it. CloudKit-compatible: defaults on all.
 @Model
-final class ListeningSessionModel {
+public final class ListeningSessionModel {
     #Index<ListeningSessionModel>([\.bookID], [\.startedAt])
 
-    var id: UUID = UUID()
-    var bookID: UUID = UUID()
-    var title: String = ""
-    var author: String?
-    var narrator: String?
-    var genres: [String] = []
-    var startedAt: Date = Date()
-    var seconds: Double = 0
+    public var id: UUID = UUID()
+    public var bookID: UUID = UUID()
+    public var title: String = ""
+    public var author: String?
+    public var narrator: String?
+    public var genres: [String] = []
+    public var startedAt: Date = Date()
+    public var seconds: Double = 0
     /// The session during which the book was finished. A book marked finished by hand gets a
     /// zero-second session with this set, so completions survive the book's deletion too.
-    var finishedBook: Bool = false
+    public var finishedBook: Bool = false
     /// Where in the audiobook the session began, and how far it got. Nil for sessions logged
     /// before this was kept, or by a device on an earlier version.
-    var startPosition: Double?
-    var endPosition: Double?
+    public var startPosition: Double?
+    public var endPosition: Double?
 
-    init(book: AudiobookModel, startedAt: Date = Date(), seconds: Double = 0, finishedBook: Bool = false) {
+    public init(book: AudiobookModel, startedAt: Date = Date(), seconds: Double = 0, finishedBook: Bool = false) {
         self.bookID = book.id
         self.title = book.title ?? ""
         self.author = book.author

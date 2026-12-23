@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// The chapters of the audiobook the player shows, as the table of the wide layouts (iPad, Mac,

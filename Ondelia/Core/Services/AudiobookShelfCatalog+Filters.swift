@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import LibraryModels
 
 // MARK: - What the Library, Search and Collections show
 extension AudiobookShelfCatalog {

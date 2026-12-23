@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// One card in "Continue Reading": a lone book, or the collection a book in progress belongs

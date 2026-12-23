@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// Closures the library hosts for a book's actions: the alerts and sheets live on LibraryView.

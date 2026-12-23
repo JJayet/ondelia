@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import LibraryModels
 import SwiftData
 
 /// Sends the listening log of linked books to the server, so its statistics count the time

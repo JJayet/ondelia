@@ -7,16 +7,16 @@ import SwiftData
 /// scan it again. Keyed by the audiobook's id, for the reason on `CreditsSpanModel`.
 /// CloudKit-compatible: defaults on all.
 @Model
-final class CreditsScanModel {
+public final class CreditsScanModel {
     #Index<CreditsScanModel>([\.audiobookID])
 
-    var audiobookID: UUID = UUID()
-    var detectorVersion: Int = 0
+    public var audiobookID: UUID = UUID()
+    public var detectorVersion: Int = 0
     /// The language the audio was recognised in, as a locale identifier.
-    var language: String?
-    var scannedAt: Date = Date()
+    public var language: String?
+    public var scannedAt: Date = Date()
 
-    init(audiobookID: UUID, detectorVersion: Int, language: String?) {
+    public init(audiobookID: UUID, detectorVersion: Int, language: String?) {
         self.audiobookID = audiobookID
         self.detectorVersion = detectorVersion
         self.language = language

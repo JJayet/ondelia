@@ -8,28 +8,28 @@ import SwiftData
 /// it. Synced, so a span found or marked on one device is skipped on all. CloudKit-compatible:
 /// defaults on all.
 @Model
-final class CreditsSpanModel {
+public final class CreditsSpanModel {
     #Index<CreditsSpanModel>([\.audiobookID])
 
-    var id: UUID = UUID()
-    var audiobookID: UUID = UUID()
+    public var id: UUID = UUID()
+    public var audiobookID: UUID = UUID()
     /// Seconds on the audiobook's whole timeline.
-    var start: Double = 0
-    var end: Double = 0
+    public var start: Double = 0
+    public var end: Double = 0
     /// A `CreditsSpan.Kind` raw value: SwiftData with CloudKit stores plain values best.
-    var kind: String = ""
+    public var kind: String = ""
     /// A `CreditsSpan.Source` raw value.
-    var source: String = ""
+    public var source: String = ""
     /// How sure the detector was, 0 to 1. A span the listener marked is 1.
-    var confidence: Double = 1
+    public var confidence: Double = 1
     /// The listener said this is not credits. Kept, so detection does not bring it back.
-    var isDismissed: Bool = false
+    public var isDismissed: Bool = false
     /// The detector that found it, so a better one can replace its own findings. 0 for a
     /// span the listener marked.
-    var detectorVersion: Int = 0
-    var dateCreated: Date = Date()
+    public var detectorVersion: Int = 0
+    public var dateCreated: Date = Date()
 
-    init(
+    public init(
         audiobookID: UUID,
         start: Double,
         end: Double,

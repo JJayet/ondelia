@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import CoreSpotlight
+import LibraryModels
 import SwiftData
 import SwiftUI
 import UIKit

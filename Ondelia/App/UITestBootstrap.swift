@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import LibraryModels
 import SwiftData
 import SwiftUI
 

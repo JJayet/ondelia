@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// An import waiting for its turn.
 struct ImportRequest: Sendable {

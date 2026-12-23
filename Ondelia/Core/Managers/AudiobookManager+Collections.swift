@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 
 /// Offered when a book turns out to belong to a Hardcover series and series are not grouped

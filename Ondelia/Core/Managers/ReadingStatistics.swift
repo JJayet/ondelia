@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 
 /// The listening log and the numbers read straight off it. Sessions are appended while a

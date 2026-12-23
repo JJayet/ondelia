@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 
 /// The watch's own SwiftData store. Nothing is shared with the iPhone store — the watch only

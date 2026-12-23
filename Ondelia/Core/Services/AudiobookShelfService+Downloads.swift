@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import LibraryModels
 
 // MARK: - Downloading a server audiobook into the Library
 extension AudiobookShelfService {

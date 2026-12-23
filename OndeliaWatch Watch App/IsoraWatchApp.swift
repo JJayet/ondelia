@@ -5,6 +5,7 @@
 //  Created by Jonathan Jayet on 06/09/2026.
 //
 
+import LibraryModels
 import SwiftData
 import SwiftUI
 

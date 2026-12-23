@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import NetworkSupport
 import SwiftData
 

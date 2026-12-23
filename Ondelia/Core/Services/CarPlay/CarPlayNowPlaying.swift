@@ -1,4 +1,5 @@
 import CarPlay
+import LibraryModels
 import UIKit
 
 /// Dresses the system Now Playing screen. Transport, artwork and title come from

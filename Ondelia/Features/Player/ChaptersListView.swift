@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// One chapter as the list shows it: a plain value, read from the model once.

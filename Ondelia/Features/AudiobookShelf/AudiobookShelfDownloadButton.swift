@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// "Download" under a streamed book's play button, then its progress while it downloads.

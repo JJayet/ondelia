@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 import Testing
 @testable import Isora

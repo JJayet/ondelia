@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// Square cover art, used at every size from the mini player to the full player.
