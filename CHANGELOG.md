@@ -53,6 +53,7 @@ Library
 
 Fixes
 
+- The next and previous buttons of a car or headphones skip by the seconds you chose, instead of changing chapter.
 - Apple Watch: skipping while a book was loading no longer sends you back to the beginning, and playback continues with your wrist down.
 - An import that fails says why, and one that lacks space can be tried again.
 - Importing or deleting a book never replaces or removes the audio of another one.
@@ -106,6 +107,7 @@ Bibliothèque
 
 Corrections
 
+- Les boutons suivant et précédent d'une voiture ou d'écouteurs avancent et reculent du nombre de secondes choisi, au lieu de changer de chapitre.
 - Apple Watch : avancer ou reculer pendant le chargement d'un livre ne vous ramène plus au début, et la lecture continue poignet baissé.
 - Un import qui échoue dit pourquoi, et peut être relancé s'il manquait de place.
 - Importer ou supprimer un livre ne remplace ni ne supprime jamais l'audio d'un autre.

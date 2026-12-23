@@ -19,8 +19,11 @@ extension GlobalAudioManager {
         addSkipCommand(center.skipForwardCommand) { $0.skipForward($1) }
         addSkipCommand(center.skipBackwardCommand) { $0.skipBackward($1) }
 
-        addCommand(center.nextTrackCommand) { $0.skipToNextChapter() }
-        addCommand(center.previousTrackCommand) { $0.skipToPreviousChapter() }
+        // All a car or headphones on Bluetooth can send: they have no button for a number of seconds.
+        // So these skip like the app's own buttons, and a sentence missed while driving is one press
+        // away rather than the whole chapter.
+        addCommand(center.nextTrackCommand) { $0.skipForward() }
+        addCommand(center.previousTrackCommand) { $0.skipBackward() }
 
         // The bar may span the chapter, so its position is relative to where the span starts.
         addPositionCommand(center.changePlaybackPositionCommand) { $0.seek(to: $0.nowPlayingSpan().lowerBound + $1) }
