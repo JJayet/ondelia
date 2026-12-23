@@ -196,6 +196,7 @@ struct AudiobookShelfCover: View {
     var title = ""
     var size: CGFloat?
     var cornerRadius: CGFloat = 16
+    var shadowOpacity = 0.35
 
     @State private var image: UIImage?
 
@@ -212,7 +213,13 @@ struct AudiobookShelfCover: View {
                 }
             }
             .clipShape(shape)
-            .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+            .background {
+                GeometryReader { geometry in
+                    CoverShadow(
+                        side: geometry.size.width, cornerRadius: cornerRadius, radius: 8, y: 4, opacity: shadowOpacity
+                    )
+                }
+            }
             .task(id: item) { await load() }
     }
 

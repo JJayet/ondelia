@@ -14,8 +14,7 @@ extension BookDetailView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .top, spacing: 18) {
-                        CoverArtView(audiobook: audiobook, size: 140, cornerRadius: 18)
-                            .shadow(color: .black.opacity(0.4), radius: 18, y: 10)
+                        CoverArtView(audiobook: audiobook, size: 140, cornerRadius: 18, shadowOpacity: 0.7)
                         identity
                     }
                     chips(alignment: .leading).padding(.top, 16)

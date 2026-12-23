@@ -52,11 +52,11 @@ struct CollectionCovers: View {
 
     private func cover(_ source: Source, size: CGFloat, cornerRadius: CGFloat) -> some View {
         CollectionCover(source: source, size: size, cornerRadius: cornerRadius)
-            .shadow(color: .black.opacity(0.4), radius: 6, x: -3, y: 4)
     }
 }
 
-/// One cover: a Library book's, or a server book's.
+/// One cover: a Library book's, or a server book's. Its shadow is a dark one, to tell it from the
+/// cover it lies on.
 struct CollectionCover: View {
     let source: CollectionCovers.Source
     let size: CGFloat
@@ -64,8 +64,8 @@ struct CollectionCover: View {
 
     var body: some View {
         switch source {
-        case .book(let book): CoverArtView(audiobook: book, size: size, cornerRadius: cornerRadius)
-        case .server(let item): AudiobookShelfCover(item: item, size: size, cornerRadius: cornerRadius)
+        case .book(let book): CoverArtView(audiobook: book, size: size, cornerRadius: cornerRadius, shadowOpacity: 0.7)
+        case .server(let item): AudiobookShelfCover(item: item, size: size, cornerRadius: cornerRadius, shadowOpacity: 0.7)
         }
     }
 }

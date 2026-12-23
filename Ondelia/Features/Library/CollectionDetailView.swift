@@ -131,7 +131,6 @@ struct CollectionDetailContent: View {
                     CollectionCover(source: source, size: 118, cornerRadius: 18)
                         .rotationEffect(.degrees(spread * 12))
                         .offset(x: spread * 62, y: abs(spread) * 6)
-                        .shadow(color: .black.opacity(0.35), radius: 14, y: 8)
                         .zIndex(Double(-index))
                 }
             }

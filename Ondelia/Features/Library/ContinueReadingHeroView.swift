@@ -39,8 +39,7 @@ struct ContinueReadingHeroView: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 18) {
-                CoverArtView(audiobook: book, size: 112, cornerRadius: 13)
-                    .shadow(color: .black.opacity(0.45), radius: 13, y: 12)
+                CoverArtView(audiobook: book, size: 112, cornerRadius: 13, shadowOpacity: 0.7)
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text(NSLocalizedString("Resume", comment: "Wide shelf: eyebrow over the book to pick up").uppercased())

@@ -10,6 +10,8 @@ struct CoverArtView: View {
     /// Fixed side, or `nil` to fill the available width as a square (library grid).
     var size: CGFloat?
     var cornerRadius: CGFloat = 16
+    /// Darker where covers are fanned over one another. Never a `.shadow` on top: see `CoverShadow`.
+    var shadowOpacity = 0.5
 
     var body: some View {
         if let size {
@@ -45,7 +47,11 @@ struct CoverArtView: View {
                 )
                 .allowsHitTesting(false)
         }
-        .shadow(color: .black.opacity(0.5), radius: side * 0.12, y: side * 0.06)
+        .background {
+            CoverShadow(
+                side: side, cornerRadius: cornerRadius, radius: side * 0.12, y: side * 0.06, opacity: shadowOpacity
+            )
+        }
         .accessibilityLabel(
             String(
                 format: NSLocalizedString("Cover of %@", comment: "Audiobook cover accessibility label"),

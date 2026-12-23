@@ -11,8 +11,7 @@ extension PlayerView {
             wideTopBar
 
             HStack(alignment: .top, spacing: 20) {
-                CoverArtView(audiobook: audiobook, size: 150, cornerRadius: 18)
-                    .shadow(color: .black.opacity(0.45), radius: 20, y: 12)
+                CoverArtView(audiobook: audiobook, size: 150, cornerRadius: 18, shadowOpacity: 0.7)
                     .id(audiobook.id)
 
                 VStack(alignment: .leading, spacing: 0) {
