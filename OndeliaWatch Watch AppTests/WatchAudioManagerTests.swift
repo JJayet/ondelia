@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+import WatchSync
 @testable import IsoraWatch_Watch_App
 
 /// What the watch must never do is write 0:00 over where the listener was.

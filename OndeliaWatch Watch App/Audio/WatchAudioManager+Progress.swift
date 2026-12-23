@@ -1,4 +1,5 @@
 import Foundation
+import WatchSync
 
 /// Progress persistence, chapter bookkeeping and the sleep timer — everything driven by the
 /// one-second ticker.

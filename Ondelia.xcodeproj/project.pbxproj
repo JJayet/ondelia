@@ -23,6 +23,8 @@
 		F1A9600000000000000000B2 /* NetworkSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A2 /* NetworkSupport */; };
 		F1A9600000000000000000B3 /* AudiobookShelfClient in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A3 /* AudiobookShelfClient */; };
 		F1A9600000000000000000B4 /* NetworkSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A4 /* NetworkSupport */; };
+		F1A9700000000000000000B1 /* WatchSync in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9700000000000000000A1 /* WatchSync */; };
+		F1A9700000000000000000B2 /* WatchSync in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9700000000000000000A2 /* WatchSync */; };
 		F1A9600000000000000000C2 /* StubServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9600000000000000000C1 /* StubServer.swift */; };
 /* End PBXBuildFile section */
 
@@ -177,7 +179,6 @@
 				Resources/Localizable.xcstrings,
 				Shared/PlaybackSpeed.swift,
 				Shared/TimeFormatting.swift,
-				Shared/WatchSync/SyncModels.swift,
 			);
 			target = F140E5D2304DE9B7004492CC /* OndeliaWatch Watch App */;
 		};
@@ -279,6 +280,7 @@
 				F1A9500000000000000000B1 /* NowPlayingShared in Frameworks */,
 				F1A9600000000000000000B1 /* AudiobookShelfClient in Frameworks */,
 				F1A9600000000000000000B2 /* NetworkSupport in Frameworks */,
+				F1A9700000000000000000B1 /* WatchSync in Frameworks */,
 				F10305092E62B31B0085F8D4 /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -304,6 +306,7 @@
 				F1A9500000000000000000B2 /* NowPlayingShared in Frameworks */,
 				F1A9600000000000000000B3 /* AudiobookShelfClient in Frameworks */,
 				F1A9600000000000000000B4 /* NetworkSupport in Frameworks */,
+				F1A9700000000000000000B2 /* WatchSync in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -423,6 +426,7 @@
 				F1A9500000000000000000A1 /* NowPlayingShared */,
 				F1A9600000000000000000A1 /* AudiobookShelfClient */,
 				F1A9600000000000000000A2 /* NetworkSupport */,
+				F1A9700000000000000000A1 /* WatchSync */,
 			);
 			productName = Ondelia;
 			productReference = F13289A02E4DBA6B004EC064 /* Ondelia.app */;
@@ -496,6 +500,7 @@
 				F1A9500000000000000000A2 /* NowPlayingShared */,
 				F1A9600000000000000000A3 /* AudiobookShelfClient */,
 				F1A9600000000000000000A4 /* NetworkSupport */,
+				F1A9700000000000000000A2 /* WatchSync */,
 			);
 			productName = "OndeliaWatch Watch App";
 			productReference = F140E5D3304DE9B7004492CC /* OndeliaWatch Watch App.app */;
@@ -646,6 +651,7 @@
 			packageReferences = (
 				F1A9600000000000000000A0 /* XCLocalSwiftPackageReference "Packages/AudiobookShelfClient" */,
 				F1A9500000000000000000A0 /* XCLocalSwiftPackageReference "Packages/NowPlayingShared" */,
+				F1A9700000000000000000A0 /* XCLocalSwiftPackageReference "Packages/WatchSync" */,
 				F11938C32E60A52D003F868D /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -1471,6 +1477,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/NowPlayingShared;
 		};
+		F1A9700000000000000000A0 /* XCLocalSwiftPackageReference "Packages/WatchSync" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/WatchSync;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -1521,6 +1531,14 @@
 		F1A9600000000000000000A4 /* NetworkSupport */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NetworkSupport;
+		};
+		F1A9700000000000000000A1 /* WatchSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WatchSync;
+		};
+		F1A9700000000000000000A2 /* WatchSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WatchSync;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

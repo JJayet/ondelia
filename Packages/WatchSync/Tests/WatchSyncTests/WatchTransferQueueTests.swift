@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Isora
+import WatchSync
 
 @Suite("Watch transfer queue")
 @MainActor

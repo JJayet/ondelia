@@ -1,5 +1,6 @@
 import Foundation
 import WatchConnectivity
+import WatchSync
 
 /// The watch end of the link. Owns the `WCSession`, applies whatever the phone pushes into the
 /// local store, and is the only place that sends anything back.

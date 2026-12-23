@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import WatchSync
 @testable import Isora
 
 /// The two rules the sync service has that are worth pinning down without a `WCSession`:

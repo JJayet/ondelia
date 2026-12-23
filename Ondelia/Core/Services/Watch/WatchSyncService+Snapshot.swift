@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 import UIKit
 import WatchConnectivity
+import WatchSync
 
 // MARK: - The library snapshot, and the covers that go with it
 extension WatchSyncService {

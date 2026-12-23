@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchSync
 
 /// "Send to Apple Watch" and what the watch currently holds of this book. Draws nothing at all
 /// unless a watch is paired with the app installed, which is most people.

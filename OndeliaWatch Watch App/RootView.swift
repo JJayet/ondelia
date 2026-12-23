@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import WatchSync
 
 /// The "In progress" list: at most three books, whichever the phone put first.
 struct RootView: View {

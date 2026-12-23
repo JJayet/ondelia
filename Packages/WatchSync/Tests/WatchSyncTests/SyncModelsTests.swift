@@ -1,7 +1,7 @@
 import AudiobookShelfClient
 import Foundation
 import Testing
-@testable import Isora
+import WatchSync
 
 /// The watch and the phone never see each other's types, only these bytes, so the only thing
 /// worth asserting is that every payload survives the round trip unchanged.

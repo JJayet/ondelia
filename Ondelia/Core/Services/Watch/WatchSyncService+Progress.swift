@@ -1,4 +1,5 @@
 import Foundation
+import WatchSync
 
 // MARK: - Incoming events, incoming commands, outgoing progress
 extension WatchSyncService {

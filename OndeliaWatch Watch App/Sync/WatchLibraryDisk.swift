@@ -1,4 +1,5 @@
 import Foundation
+import WatchSync
 
 /// Everything the watch does to `Documents/Audiobooks/<bookID>/`: naming, inventory, the
 /// playback manifest and deletion. Pure Foundation and nonisolated so the `WCSessionDelegate`
@@ -141,9 +142,9 @@ enum WatchLibraryDisk {
 
     // MARK: - Last write wins
 
-    /// The one progress rule both sides share: a remote write only lands when it is newer than
-    /// what is stored here. A remote write with no timestamp never wins; a local row with no
-    /// timestamp always loses.
+    /// A position from the phone only lands when it is newer than what is stored here. One with no
+    /// timestamp never wins; a local row with no timestamp always loses. The phone's own rule is
+    /// `ListenerState.isNewer`.
     static func shouldApplyRemotePosition(remote: Date?, local: Date?) -> Bool {
         guard let remote else { return false }
         return remote > (local ?? .distantPast)

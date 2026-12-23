@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchSync
 
 /// One row of the "In progress" list: cover, title, where the audio is, and the one action
 /// that makes sense right now — play it, or ask the phone for it.

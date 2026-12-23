@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchKit
+import WatchSync
 
 /// The player screen. Drives the local player when the audio is here, and the phone when it
 /// is not — same layout either way, with a caption saying which.

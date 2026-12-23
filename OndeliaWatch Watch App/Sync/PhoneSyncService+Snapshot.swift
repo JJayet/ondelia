@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import WatchSync
 
 /// Applying a `LibrarySnapshot` into the watch's own store.
 extension PhoneSyncService {

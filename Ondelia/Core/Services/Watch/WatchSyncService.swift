@@ -1,5 +1,6 @@
 import Foundation
 import WatchConnectivity
+import WatchSync
 
 /// The iPhone half of the Apple Watch link: one `WCSession` delegate, the library snapshot the
 /// watch draws from, the events and transport commands it sends back, and the chapter transfers.

@@ -1,4 +1,5 @@
 import Foundation
+import WatchSync
 
 /// One-shot facts pushed by the phone.
 extension PhoneSyncService {

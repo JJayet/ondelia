@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import SwiftData
+import WatchSync
 
 enum WatchPlaybackState: Equatable {
     case idle

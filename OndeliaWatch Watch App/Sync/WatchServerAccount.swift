@@ -2,6 +2,7 @@ import AudiobookShelfClient
 import Foundation
 import NetworkSupport
 import SwiftData
+import WatchSync
 
 /// The AudiobookShelf sign-ins the phone handed over, and what the watch does with them: stream
 /// a linked book from its server, and make a book of a server audiobook the listener starts here.

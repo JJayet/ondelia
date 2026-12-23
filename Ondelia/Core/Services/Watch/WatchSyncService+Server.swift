@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import WatchSync
 
 // MARK: - Streaming on the watch: its sign-in, and the books it starts by itself
 extension WatchSyncService {
@@ -75,21 +76,6 @@ extension WatchSyncService {
             let buffered = joinBuffers.removeValue(forKey: bookID) ?? []
             for event in buffered { handle(event) }
             pushSnapshot()
-        }
-    }
-}
-
-extension SyncEvent {
-    /// The book an event from the watch is about, so it can wait for that book to join.
-    var bookID: UUID? {
-        switch self {
-        case let .progress(bookID, _, _), let .listened(bookID, _, _), let .bookmarkAdded(bookID, _),
-             let .speedChanged(bookID, _),
-             let .chapterRequested(bookID, _), let .chapterDeleted(bookID, _), let .bookCleared(bookID),
-             let .watchInventory(bookID, _), let .transferProgress(bookID, _, _):
-            return bookID
-        case .pauseOtherSide, .serverAccount, .serverAccounts, .joined:
-            return nil
         }
     }
 }

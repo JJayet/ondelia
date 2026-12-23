@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import WatchConnectivity
+import WatchSync
 
 // MARK: - Exporting chapters and shipping them to the watch
 extension WatchSyncService {

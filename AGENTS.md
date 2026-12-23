@@ -11,7 +11,8 @@
 - Assets & config: `Ondelia/Resources` (colors, `Info.plist`, entitlements, `Localizable.xcstrings` String Catalog).
 - Local packages: `Packages/*`. `NowPlayingShared` is what the apps and their widgets share.
   `AudiobookShelfClient` talks to AudiobookShelf servers; its `NetworkSupport` product (URL
-  session, PKCE, keychain) also serves Hardcover. The app's tests import these without linking them.
+  session, PKCE, keychain) also serves Hardcover. `WatchSync` is what the iPhone and the Apple Watch
+  say to each other. The app's tests import these without linking them.
 - Tests: `OndeliaTests` (unit/integration) and `OndeliaUITests` (UI).
 
 - The Xcode project, schemes, targets, and products use Ondelia. Internal Swift module names
