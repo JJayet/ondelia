@@ -10,12 +10,15 @@ import Testing
 struct GlobalAudioManagerProgressTests {
     private let manager = GlobalAudioManager.shared
 
-    /// The fixture, playing, past its first half second.
+    /// The fixture, playing, half way through. Put there, not waited for: the CI simulator has no
+    /// audio output and playback on it stalls at random, and these tests are about what is written.
     private func playingBook() async throws -> AudiobookModel {
         await AudiobookManager.shared.swiftDataController.whenLoaded()
         let book = try await loadFixtureBook(into: manager)
         manager.resumePlayback()
-        try #require(await waitUntil(timeout: 5) { manager.getCurrentTime() > 0.5 })
+        try #require(await waitUntil { manager.isPlaying() })
+        // On the player itself: the manager would write the position as it seeks.
+        try #require(manager.player).seek(to: 1.3)
         return book
     }
 
