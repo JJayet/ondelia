@@ -3,6 +3,7 @@
 //  IsoraTests
 //
 
+import AudiobookShelfClient
 import Testing
 import Foundation
 @testable import Isora

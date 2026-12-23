@@ -4,55 +4,55 @@ import Foundation
 extension AudiobookShelfAPI {
     /// What playing an item needs: its audio files on the book's timeline, its chapters, and
     /// enough metadata to give it a library entry.
-    struct PlaybackItem: Decodable {
-        struct Media: Decodable {
-            struct Track: Decodable {
-                let startOffset: Double
-                let duration: Double
+    public struct PlaybackItem: Decodable, Sendable {
+        public struct Media: Decodable, Sendable {
+            public struct Track: Decodable, Sendable {
+                public let startOffset: Double
+                public let duration: Double
                 /// A server path, "/api/items/<id>/file/<ino>".
-                let contentUrl: String
+                public let contentUrl: String
             }
-            struct Chapter: Decodable {
-                let start: Double
-                let end: Double
-                let title: String?
+            public struct Chapter: Decodable, Sendable {
+                public let start: Double
+                public let end: Double
+                public let title: String?
             }
-            struct Metadata: Decodable {
-                struct Author: Decodable { let name: String }
-                let title: String?
-                let authors: [Author]?
-                let narrators: [String]?
+            public struct Metadata: Decodable, Sendable {
+                public struct Author: Decodable, Sendable { public let name: String }
+                public let title: String?
+                public let authors: [Author]?
+                public let narrators: [String]?
             }
-            let duration: Double?
-            let tracks: [Track]?
-            let chapters: [Chapter]?
-            let metadata: Metadata
+            public let duration: Double?
+            public let tracks: [Track]?
+            public let chapters: [Chapter]?
+            public let metadata: Metadata
         }
-        let id: String
-        let media: Media
+        public let id: String
+        public let media: Media
 
-        var author: String? {
+        public var author: String? {
             let names = media.metadata.authors?.map(\.name).joined(separator: ", ")
             return names?.isEmpty == false ? names : nil
         }
 
-        var narrator: String? {
+        public var narrator: String? {
             let names = media.metadata.narrators?.joined(separator: ", ")
             return names?.isEmpty == false ? names : nil
         }
     }
 
     /// The server's record of how far into an item the user is.
-    struct MediaProgress: Decodable, Equatable {
-        let currentTime: Double
-        let isFinished: Bool
+    public struct MediaProgress: Decodable, Equatable, Sendable {
+        public let currentTime: Double
+        public let isFinished: Bool
         /// Milliseconds since 1970, on the server's clock.
-        let lastUpdate: Double
+        public let lastUpdate: Double
 
-        var updatedAt: Date { Date(timeIntervalSince1970: lastUpdate / 1000) }
+        public var updatedAt: Date { Date(timeIntervalSince1970: lastUpdate / 1000) }
     }
 
-    static func playbackItem(server: URL, token: String, item: String) async throws -> PlaybackItem {
+    public static func playbackItem(server: URL, token: String, item: String) async throws -> PlaybackItem {
         let url = server.appending(path: "api/items/\(item)")
             .appending(queryItems: [URLQueryItem(name: "expanded", value: "1")])
         return try await send(authorized(url, token: token), as: PlaybackItem.self)
@@ -64,18 +64,26 @@ extension AudiobookShelfAPI {
         server.appending(path: contentPath.hasPrefix("/") ? String(contentPath.dropFirst()) : contentPath)
     }
 
-    /// The item's audio on its timeline, ready for the player.
+    /// One audio file on the book's timeline, and what to send along when asking for it.
+    public struct StreamTrack: Equatable, Sendable {
+        public let url: URL
+        public let start: Double
+        public let duration: Double
+        public let httpHeaders: [String: String]
+    }
+
+    /// The item's audio on its timeline, ready for a player.
     ///
     /// A session's token runs out after about an hour and the player sends its headers with
     /// every range it asks for, so a book would stop mid-listen. The server serves the files of
     /// an open playback session without a token instead, which is how its own apps stream. That
     /// session lasts until the server restarts or forgets it; the player then asks here again.
-    static func streamTracks(server: URL, token: String, item: String) async throws -> [AudiobookTrack] {
+    public static func streamTracks(server: URL, token: String, item: String) async throws -> [StreamTrack] {
         guard AudiobookShelfAuthenticator.shared.expires(token) else {
             let playback = try await playbackItem(server: server, token: token, item: item)
             let headers = AudiobookShelfHeaders.headers(for: server).merging(["Authorization": "Bearer \(token)"]) { $1 }
             return (playback.media.tracks ?? []).map { track in
-                AudiobookTrack(
+                StreamTrack(
                     url: streamURL(server: server, contentPath: track.contentUrl),
                     start: track.startOffset,
                     duration: track.duration,
@@ -86,7 +94,7 @@ extension AudiobookShelfAPI {
         let session = try await openPlaybackSession(server: server, token: token, item: item)
         let headers = AudiobookShelfHeaders.headers(for: server)
         return session.audioTracks.map { track in
-            AudiobookTrack(
+            StreamTrack(
                 url: server.appending(path: "public/session/\(session.id)/track/\(track.index)"),
                 start: track.startOffset,
                 duration: track.duration,
@@ -95,7 +103,7 @@ extension AudiobookShelfAPI {
         }
     }
 
-    struct OpenPlaybackSession: Decodable {
+    private struct OpenPlaybackSession: Decodable {
         struct Track: Decodable {
             let index: Int
             let startOffset: Double
@@ -145,7 +153,7 @@ extension AudiobookShelfAPI {
     }
 
     /// Nil when the user has never played the item.
-    static func progress(
+    public static func progress(
         server: URL,
         token: String,
         item: String,
@@ -160,7 +168,7 @@ extension AudiobookShelfAPI {
         }
     }
 
-    static func updateProgress(
+    public static func updateProgress(
         server: URL,
         token: String,
         item: String,

@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 // MARK: - What the Library, Search and Collections show

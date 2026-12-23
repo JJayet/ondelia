@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 // MARK: - Downloading a server audiobook into the Library

@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 import SwiftData
 
@@ -42,7 +43,7 @@ extension AudiobookShelfService {
     func streamTracks(for book: AudiobookModel) async -> [AudiobookTrack]? {
         guard canStream(book), let item = itemID(for: book), let (server, token) = session(forItem: item) else { return nil }
         do {
-            return try await AudiobookShelfAPI.streamTracks(server: server, token: token, item: item)
+            return try await AudiobookShelfAPI.streamTracks(server: server, token: token, item: item).map(AudiobookTrack.init)
         } catch {
             Log.audio.error("AudiobookShelf: stream unavailable: \(error.localizedDescription)")
             problem = Problem(

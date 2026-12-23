@@ -32,7 +32,9 @@ jobs:
         run: xcodebuild -version
 
       - name: Test packages
-        run: swift test --package-path Packages/NowPlayingShared
+        run: |
+          swift test --package-path Packages/NowPlayingShared
+          swift test --package-path Packages/AudiobookShelfClient
 
       - name: Cache build dependencies
         uses: actions/cache@v6

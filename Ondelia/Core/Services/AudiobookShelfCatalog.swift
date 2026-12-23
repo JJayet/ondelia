@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import CryptoKit
 import Foundation
 import Observation

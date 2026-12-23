@@ -1,4 +1,6 @@
+import AudiobookShelfClient
 import Foundation
+import NetworkSupport
 import SwiftData
 
 // MARK: - Servers the listener signed in to

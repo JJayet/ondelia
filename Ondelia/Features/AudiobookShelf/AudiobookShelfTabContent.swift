@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// One tab of the server shelf, paging as it scrolls.

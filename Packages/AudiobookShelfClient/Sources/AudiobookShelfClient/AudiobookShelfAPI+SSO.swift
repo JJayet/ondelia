@@ -1,4 +1,5 @@
 import Foundation
+import NetworkSupport
 
 /// Signing in through the server's identity provider (OpenID Connect).
 ///
@@ -6,17 +7,25 @@ import Foundation
 /// sends the listener back here with a code, and trades that code for a session of its own when
 /// this app proves it is the one that asked (PKCE, and the cookies of the first request).
 extension AudiobookShelfAPI {
-    static let ssoCallbackScheme = "ondelia"
+    public static let ssoCallbackScheme = "ondelia"
 
     /// The ways a server lets people in.
-    struct SignInOptions: Equatable, Sendable {
-        var takesPassword = true
-        var takesSSO = false
+    public struct SignInOptions: Equatable, Sendable {
+        public var takesPassword = true
+        public var takesSSO = false
         /// What the server calls its provider's button, when it says.
-        var ssoTitle: String?
+        public var ssoTitle: String?
+
+        public init() {}
+
+        init(takesPassword: Bool, takesSSO: Bool, ssoTitle: String?) {
+            self.takesPassword = takesPassword
+            self.takesSSO = takesSSO
+            self.ssoTitle = ssoTitle
+        }
     }
 
-    static func signInOptions(server: URL) async throws -> SignInOptions {
+    public static func signInOptions(server: URL) async throws -> SignInOptions {
         struct Status: Decodable {
             struct Form: Decodable { let authOpenIDButtonText: String? }
             let authMethods: [String]?
@@ -37,16 +46,16 @@ extension AudiobookShelfAPI {
     }
 
     /// One attempt: the page to show, and what ties the answer to it.
-    struct SSORequest: Sendable {
-        let server: URL
-        let page: URL
-        let verifier: String
-        let state: String
+    public struct SSORequest: Sendable {
+        public let server: URL
+        public let page: URL
+        public let verifier: String
+        public let state: String
         /// The server keeps its half of the attempt in a session, found by these.
-        let cookies: [String: String]
+        public let cookies: [String: String]
     }
 
-    static func beginSSO(server: URL) async throws -> SSORequest {
+    public static func beginSSO(server: URL) async throws -> SSORequest {
         let verifier = PKCE.randomToken()
         let state = PKCE.randomToken()
         let url = server.appending(path: "auth/openid").appending(queryItems: [
@@ -81,7 +90,7 @@ extension AudiobookShelfAPI {
     }
 
     /// Trades the code the listener came back with for a sign-in.
-    static func finishSSO(_ sso: SSORequest, callback: URL) async throws -> SignIn {
+    public static func finishSSO(_ sso: SSORequest, callback: URL) async throws -> SignIn {
         let query = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? { query.first { $0.name == name }?.value }
         // The server passes a missing code on as the word JavaScript has for it.

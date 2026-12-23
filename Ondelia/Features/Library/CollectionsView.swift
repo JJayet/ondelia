@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// Every Collection, pushed from the Library strip's See All (design 8b): a scope filter,

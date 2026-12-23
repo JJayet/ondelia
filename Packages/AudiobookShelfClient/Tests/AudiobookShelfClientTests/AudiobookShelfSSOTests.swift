@@ -1,9 +1,9 @@
 import Foundation
-import Synchronization
+import NetworkSupport
 import Testing
-@testable import Isora
+@testable import AudiobookShelfClient
 
-@Suite("AudiobookShelf single sign-on and custom headers")
+@Suite("AudiobookShelf single sign-on and custom headers", .keychainStandIn)
 struct AudiobookShelfSSOTests {
     // MARK: - What a server accepts
 

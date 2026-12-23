@@ -1,4 +1,5 @@
 import Foundation
+import NetworkSupport
 import Synchronization
 
 /// An AudiobookShelf session: an access token good for about an hour, and the refresh token
@@ -7,11 +8,17 @@ import Synchronization
 /// One per device, never shared. The server replaces the refresh token on every renewal and
 /// refuses the previous one minutes later, so two devices holding the same session would sign
 /// each other out.
-struct AudiobookShelfSession: Codable, Equatable, Sendable {
-    let accessToken: String
-    let refreshToken: String
+public struct AudiobookShelfSession: Codable, Equatable, Sendable {
+    public let accessToken: String
+    public let refreshToken: String
     /// On this device's clock, which need not agree with the server's.
-    var receivedAt = Date()
+    public var receivedAt = Date()
+
+    public init(accessToken: String, refreshToken: String, receivedAt: Date = Date()) {
+        self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.receivedAt = receivedAt
+    }
 
     /// When to renew rather than send the access token once more. Nil when the token does not
     /// say how long it lasts: the server's refusal is then what triggers a renewal.
@@ -45,16 +52,16 @@ struct AudiobookShelfSession: Codable, Equatable, Sendable {
 ///
 /// Servers from 2.26 hand out sessions; older ones a permanent token, which 3.0 removed. Both
 /// are kept while a server offers both, the session first.
-final class AudiobookShelfAuthenticator: Sendable {
-    static let shared = AudiobookShelfAuthenticator()
+public final class AudiobookShelfAuthenticator: Sendable {
+    public static let shared = AudiobookShelfAuthenticator()
 
-    enum Change: Equatable, Sendable {
+    public enum Change: Equatable, Sendable {
         case renewed(token: String)
         /// The server takes nothing this device holds: the listener has to sign in again.
         case refused
     }
 
-    typealias Observer = @MainActor @Sendable (_ accountID: String, _ change: Change) -> Void
+    public typealias Observer = @MainActor @Sendable (_ accountID: String, _ change: Change) -> Void
 
     private struct Account {
         let server: URL
@@ -83,8 +90,10 @@ final class AudiobookShelfAuthenticator: Sendable {
 
     private let state = Mutex(State())
 
+    init() {}
+
     /// Whoever holds the accounts: the service on the phone, the account list on the watch.
-    func observe(_ observer: @escaping Observer) {
+    public func observe(_ observer: @escaping Observer) {
         state.withLock { $0.observer = observer }
     }
 
@@ -93,7 +102,7 @@ final class AudiobookShelfAuthenticator: Sendable {
     /// Makes an account known, with the session this device keeps for it, and returns the token
     /// to use. Nil: this device has to sign in.
     @discardableResult
-    func register(_ accountID: String, server: URL, legacyToken: String?) -> String? {
+    public func register(_ accountID: String, server: URL, legacyToken: String?) -> String? {
         state.withLock { state in
             // What is in memory is at least as recent as the keychain.
             let known = state.accounts[accountID]
@@ -104,7 +113,7 @@ final class AudiobookShelfAuthenticator: Sendable {
 
     /// A sign-in just answered: its session replaces the account's.
     @discardableResult
-    func adopt(
+    public func adopt(
         _ session: AudiobookShelfSession?,
         for accountID: String,
         server: URL,
@@ -118,7 +127,7 @@ final class AudiobookShelfAuthenticator: Sendable {
 
     /// Drops an account and returns its session, for the caller to end on the server.
     @discardableResult
-    func forget(_ accountID: String) -> AudiobookShelfSession? {
+    public func forget(_ accountID: String) -> AudiobookShelfSession? {
         state.withLock { state in
             Self.store(nil, for: accountID)
             let session = state.accounts.removeValue(forKey: accountID)?.session
@@ -128,7 +137,7 @@ final class AudiobookShelfAuthenticator: Sendable {
     }
 
     /// Whether `token` runs out, rather than being a permanent one.
-    func expires(_ token: String) -> Bool {
+    public func expires(_ token: String) -> Bool {
         guard AudiobookShelfSession.lifetime(of: token) == nil else { return true }
         return state.withLock { state in
             guard let id = state.owners[token] else { return false }

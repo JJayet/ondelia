@@ -1,4 +1,5 @@
 import Foundation
+import NetworkSupport
 
 /// The slice of the AudiobookShelf REST API this app speaks: sign in, list book libraries,
 /// page their items, and download one to import. Series, authors and search are in
@@ -6,12 +7,12 @@ import Foundation
 ///
 /// Every call takes the server and token explicitly, so this stays a set of pure requests and
 /// `AudiobookShelfService` owns what is stored.
-enum AudiobookShelfAPI {
+public enum AudiobookShelfAPI {
     /// Where a server sends the listener back to after single sign-on (`+SSO`). A server only
     /// accepts the addresses its administrator listed, which at first is the official app's alone.
-    static let ssoRedirectURI = "ondelia://oauth/audiobookshelf"
+    public static let ssoRedirectURI = "ondelia://oauth/audiobookshelf"
 
-    enum Failure: LocalizedError, Equatable {
+    public enum Failure: Error, Equatable {
         case invalidServer
         /// The login itself was refused. Any later 401 is a token the server no longer takes.
         case badCredentials
@@ -22,66 +23,20 @@ enum AudiobookShelfAPI {
         case http(Int)
         case unexpectedResponse
 
-        var errorDescription: String? {
-            switch self {
-            case .invalidServer:
-                return NSLocalizedString(
-                    "That server address is not valid.",
-                    comment: "AudiobookShelf: malformed server URL"
-                )
-            case .badCredentials:
-                return NSLocalizedString(
-                    "AudiobookShelf rejected the sign-in. Check your username and password.",
-                    comment: "AudiobookShelf authentication failure"
-                )
-            case .ssoAddressNotAllowed:
-                return String(
-                    format: NSLocalizedString(
-                        "This server does not allow single sign-on from Ondelia yet. Its administrator has to add %@ to the allowed mobile redirect URIs, in the server's authentication settings.",
-                        comment: "AudiobookShelf single sign-on: the server refuses the app's address, %@ is that address"
-                    ),
-                    AudiobookShelfAPI.ssoRedirectURI
-                )
-            case .ssoRefused:
-                return NSLocalizedString(
-                    "The sign-in was refused. Ask the server's administrator whether your account can use it.",
-                    comment: "AudiobookShelf single sign-on failure"
-                )
-            case .http(401), .http(403):
-                return NSLocalizedString(
-                    "The server no longer accepts this sign-in. Sign in again in Settings, under AudiobookShelf.",
-                    comment: "AudiobookShelf: saved token refused"
-                )
-            case .http(let code):
-                return String(
-                    format: NSLocalizedString(
-                        "AudiobookShelf returned an error (%d).",
-                        comment: "AudiobookShelf HTTP failure, %d is the status code"
-                    ),
-                    code
-                )
-            case .unexpectedResponse:
-                return NSLocalizedString(
-                    "The server did not answer like an AudiobookShelf server.",
-                    comment: "AudiobookShelf undecodable response"
-                )
-            }
-        }
-
         /// The token was refused, renewal included: only signing in again helps.
-        var isUnauthorized: Bool {
+        public var isUnauthorized: Bool {
             if case .http(401) = self { return true }
             return false
         }
     }
 
-    static let pageSize = 50
+    public static let pageSize = 50
 
     /// What the reader typed, as a base URL: trimmed, `https://` when no scheme was given, no
     /// trailing slash. A path is kept, for servers behind a reverse proxy at `/audiobookshelf`.
     /// `port`, from the Port field, replaces any port typed in the address; out of range, the
     /// address is rejected.
-    static func serverURL(from input: String, port: Int? = nil) -> URL? {
+    public static func serverURL(from input: String, port: Int? = nil) -> URL? {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         while text.hasSuffix("/") { text.removeLast() }
         guard !text.isEmpty else { return nil }
@@ -97,17 +52,17 @@ enum AudiobookShelfAPI {
     }
 
     /// What a server hands out once it knows who is asking.
-    struct SignIn: Equatable, Sendable {
+    public struct SignIn: Equatable, Sendable {
         /// The permanent token. Servers before 3.0 still send it; 3.0 neither sends nor takes it.
-        let legacyToken: String?
+        public let legacyToken: String?
         /// From 2.26 on.
-        let session: AudiobookShelfSession?
+        public let session: AudiobookShelfSession?
         /// Who signed in: with single sign-on only the server knows.
-        var username: String?
+        public var username: String?
     }
 
     /// Signs in with a username and password. Each call opens a new session on the server.
-    static func signIn(server: URL, username: String, password: String) async throws -> SignIn {
+    public static func signIn(server: URL, username: String, password: String) async throws -> SignIn {
         var request = sessionRequest(server.appending(path: "login"))
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         // Without it the refresh token only comes as a cookie, for the web client.
@@ -143,7 +98,7 @@ enum AudiobookShelfAPI {
     }
 
     /// Ends a session on the server, so a signed-out device leaves nothing usable behind.
-    static func end(_ session: AudiobookShelfSession, server: URL) async throws {
+    public static func end(_ session: AudiobookShelfSession, server: URL) async throws {
         var request = sessionRequest(server.appending(path: "logout"))
         request.setValue(session.refreshToken, forHTTPHeaderField: "x-refresh-token")
         let (_, response) = try await data(for: request)
@@ -174,7 +129,7 @@ enum AudiobookShelfAPI {
     }
 
     /// Book libraries only: podcast libraries hold episodes, which this app does not import.
-    static func libraries(server: URL, token: String) async throws -> [Library] {
+    public static func libraries(server: URL, token: String) async throws -> [Library] {
         struct Response: Decodable { let libraries: [Library] }
         let request = authorized(server.appending(path: "api/libraries"), token: token)
         return try await send(request, as: Response.self).libraries.filter { $0.mediaType == "book" }
@@ -200,7 +155,7 @@ enum AudiobookShelfAPI {
     }
 
     /// One page of a library, sorted by title, plus the total number of entries.
-    static func items(
+    public static func items(
         server: URL,
         token: String,
         library: String,
@@ -218,7 +173,7 @@ enum AudiobookShelfAPI {
     }
 
     /// Every book of a library, series unfolded, fetched a few hundred at a time.
-    static func allItems(server: URL, token: String, library: String) async throws -> [Item] {
+    public static func allItems(server: URL, token: String, library: String) async throws -> [Item] {
         var all: [Item] = []
         var page = 0
         while true {
@@ -229,7 +184,7 @@ enum AudiobookShelfAPI {
         }
     }
 
-    static func coverRequest(server: URL, token: String, item: String, width: Int = 300) -> URLRequest {
+    public static func coverRequest(server: URL, token: String, item: String, width: Int = 300) -> URLRequest {
         authorized(
             server.appending(path: "api/items/\(item)/cover")
                 .appending(queryItems: [URLQueryItem(name: "width", value: String(width))]),
@@ -237,75 +192,12 @@ enum AudiobookShelfAPI {
         )
     }
 
-    static func downloadRequest(server: URL, token: String, item: String) -> URLRequest {
+    public static func downloadRequest(server: URL, token: String, item: String) -> URLRequest {
         var request = authorized(server.appending(path: "api/items/\(item)/download"), token: token)
         // A big book streams for longer than any single-request timeout; the background session
         // still gives up after its own resource timeout.
         request.timeoutInterval = 60
         return request
-    }
-
-    /// Where finished downloads wait for their import. Application Support, not the temporary
-    /// directory: the app can be killed between download and import, and the file must still
-    /// be there at the next launch for `pendingDownloads` to find.
-    static var pendingDownloadsFolder: URL {
-        URL.applicationSupportDirectory.appending(path: "AudiobookShelfDownloads", directoryHint: .isDirectory)
-    }
-
-    /// Downloads a previous launch left unimported, with the item each came from.
-    ///
-    /// Laid out as `<item id>/<one folder per download>/<file>`, so the item id survives a
-    /// relaunch. Empty folders — from an interrupted move, or an import that finished — are
-    /// deleted on the way.
-    static func pendingDownloads(in root: URL = pendingDownloadsFolder) -> [(item: String, file: URL)] {
-        let fileManager = FileManager.default
-        func contents(_ folder: URL) -> [URL] {
-            (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        }
-        return contents(root).flatMap { itemFolder in
-            let downloads = contents(itemFolder).compactMap { download -> (item: String, file: URL)? in
-                guard let file = contents(download).first else {
-                    try? fileManager.removeItem(at: download)
-                    return nil
-                }
-                return (itemFolder.lastPathComponent, file)
-            }
-            if downloads.isEmpty { try? fileManager.removeItem(at: itemFolder) }
-            return downloads
-        }
-    }
-
-    /// Moves a finished download of `item` into a fresh folder under `root` and returns
-    /// the file. The download's own location is deleted as soon as its delegate call returns.
-    ///
-    /// The server answers with a zip of the item's folder, or with the audio file itself when
-    /// the item is a single file. Both keep the server's filename, whose extension is what the
-    /// import pipeline dispatches on.
-    static func keepDownload(
-        at location: URL,
-        response: URLResponse?,
-        item: String,
-        in root: URL = pendingDownloadsFolder
-    ) throws -> URL {
-        guard let response else { throw Failure.unexpectedResponse }
-        try check(response)
-
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        // A book can weigh gigabytes, and it is deleted once imported: not worth an iCloud backup.
-        root.excludeFromBackup()
-
-        let folder = root.appending(path: safeFilename(item)).appending(path: UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = response.suggestedFilename.map(safeFilename) ?? "\(safeFilename(item)).zip"
-        let destination = folder.appending(path: name)
-        try FileManager.default.moveItem(at: location, to: destination)
-        return destination
-    }
-
-    /// A server-supplied name, reduced to a single path component.
-    static func safeFilename(_ name: String) -> String {
-        let cleaned = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        return cleaned.isEmpty || cleaned.hasPrefix(".") ? "download\(cleaned)" : cleaned
     }
 
     // MARK: - Plumbing
@@ -319,7 +211,7 @@ enum AudiobookShelfAPI {
         return request
     }
 
-    static func check(_ response: URLResponse) throws {
+    public static func check(_ response: URLResponse) throws {
         guard let http = response as? HTTPURLResponse else { throw Failure.unexpectedResponse }
         guard (200...299).contains(http.statusCode) else { throw Failure.http(http.statusCode) }
     }
@@ -327,7 +219,7 @@ enum AudiobookShelfAPI {
     /// Every request goes through here: a token that ran out is replaced, and a request the
     /// server refused for it is sent once more with the new one. A refused request was not
     /// carried out, so sending it again is safe whatever it does.
-    static func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+    public static func data(for request: URLRequest) async throws -> (Data, URLResponse) {
         let authenticator = AudiobookShelfAuthenticator.shared
         var request = request
         guard var token = bearerToken(of: request) else {
@@ -351,8 +243,7 @@ enum AudiobookShelfAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     }
 
-    /// Concurrent by name: the watch compiles this file with async functions staying on their
-    /// caller's actor, and a large library takes long enough to decode to freeze its screen.
+    /// Concurrent by name: a large library takes long enough to decode to freeze a screen.
     @concurrent
     static func send<T: Decodable & Sendable>(_ request: URLRequest, as type: T.Type) async throws -> T {
         let (data, response) = try await Self.data(for: request)

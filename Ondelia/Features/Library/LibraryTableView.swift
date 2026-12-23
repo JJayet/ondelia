@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// One line of the table: a collection (with its books as children) or a book.

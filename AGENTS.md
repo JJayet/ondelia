@@ -10,6 +10,8 @@
 - Shared UI/utilities: `Ondelia/Shared` (e.g., `AccessibilityIdentifiers.swift`).
 - Assets & config: `Ondelia/Resources` (colors, `Info.plist`, entitlements, `Localizable.xcstrings` String Catalog).
 - Local packages: `Packages/*`. `NowPlayingShared` is what the apps and their widgets share.
+  `AudiobookShelfClient` talks to AudiobookShelf servers; its `NetworkSupport` product (URL
+  session, PKCE, keychain) also serves Hardcover. The app's tests import these without linking them.
 - Tests: `OndeliaTests` (unit/integration) and `OndeliaUITests` (UI).
 
 - The Xcode project, schemes, targets, and products use Ondelia. Internal Swift module names
@@ -21,7 +23,7 @@
 - Build for testing: `xcodebuild build-for-testing -project Ondelia.xcodeproj -scheme Ondelia -destination 'platform=iOS Simulator,name=iPhone 17'`
 - Unit tests only: `xcodebuild test-without-building -project Ondelia.xcodeproj -scheme Ondelia -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:OndeliaTests`
 - All tests (when UI tests compile): `xcodebuild test -project Ondelia.xcodeproj -scheme Ondelia -destination 'platform=iOS Simulator,name=iPhone 17'`
-- Package tests, without a simulator: `swift test --package-path Packages/NowPlayingShared`
+- Package tests, without a simulator: `swift test --package-path Packages/<package>`
 - Open in Xcode: `open Ondelia.xcodeproj` and run the `Ondelia` scheme.
 
 ## Coding Style & Naming Conventions

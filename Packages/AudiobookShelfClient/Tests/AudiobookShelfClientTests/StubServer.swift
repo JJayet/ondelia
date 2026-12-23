@@ -1,11 +1,11 @@
 import Foundation
+import NetworkSupport
 import Synchronization
-@testable import Isora
 
 /// A made-up server: answers the requests to its own host from a closure and remembers them.
 ///
 /// Each has a host of its own, so suites run beside each other without seeing the other's
-/// requests. Use it around the code under test:
+/// requests. The app's tests compile this file too. Use it around the code under test:
 ///
 ///     let stub = StubServer { request in .init(status: 200, body: "{}") }
 ///     try await stub.run { try await AudiobookShelfAPI.libraries(server: stub.url, token: "t") }

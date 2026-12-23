@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 // The wire format between the iPhone and the Apple Watch. Pure Foundation on purpose: this

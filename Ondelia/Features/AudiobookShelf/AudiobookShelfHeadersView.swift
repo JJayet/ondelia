@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// One header being typed.

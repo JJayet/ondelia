@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 // MARK: - Server audiobooks beside the Library (ADR 0002)

@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 // MARK: - Streaming on the watch: its sign-in, and the books it starts by itself

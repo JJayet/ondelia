@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// A Collection as a row of the Collections screen: a stack of covers, the name, what kind it

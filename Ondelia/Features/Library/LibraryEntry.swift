@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 /// One line of the Library list: a Library audiobook, or a server audiobook that has not

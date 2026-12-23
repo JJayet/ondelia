@@ -1,4 +1,5 @@
 import Foundation
+import NetworkSupport
 
 /// The slice of Hardcover's GraphQL API this app speaks: search for a book, put one on the
 /// reader's shelf, take it off again.

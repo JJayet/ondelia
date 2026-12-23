@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// One server's books, series and authors, each with a switch to show or hide it.

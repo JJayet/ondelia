@@ -4,8 +4,8 @@ import Foundation
 ///
 /// Task-local, so a test can stand a stub in for the network around the code it runs, without
 /// touching what the rest of the suite uses at the same time.
-enum HTTPSession {
-    @TaskLocal static var current: URLSession = withoutCookies
+public enum HTTPSession {
+    @TaskLocal public static var current: URLSession = withoutCookies
 
     /// Without cookies: an AudiobookShelf server also sets the refresh token as one, for its web
     /// client, and prefers it over the header when signing out. Cookies are shared by all ports

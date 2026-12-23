@@ -1,4 +1,5 @@
 import Foundation
+import NetworkSupport
 
 /// Hardcover's OAuth 2.0 flow for a public client: authorization code with PKCE (S256), no
 /// client secret. Endpoints come from `hardcover.app/.well-known/oauth-authorization-server`.

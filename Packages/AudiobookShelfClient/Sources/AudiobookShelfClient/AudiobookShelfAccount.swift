@@ -3,17 +3,17 @@ import Foundation
 
 /// One AudiobookShelf server the listener signed in to. The token is not here: it lives in the
 /// keychain under `tokenKey`.
-struct AudiobookShelfAccount: Codable, Hashable, Identifiable, Sendable {
+public struct AudiobookShelfAccount: Codable, Hashable, Identifiable, Sendable {
     /// Derived from the server and username, so every device gives the same server the same id
     /// without agreeing on it first: links and hidden entries refer to it.
-    let id: String
-    let server: URL
-    let username: String
+    public let id: String
+    public let server: URL
+    public let username: String
     /// The server library browsed and blended in; nil until one is picked.
-    var library: String?
-    var showsInLibrary: Bool
+    public var library: String?
+    public var showsInLibrary: Bool
 
-    init(server: URL, username: String, library: String? = nil, showsInLibrary: Bool = true) {
+    public init(server: URL, username: String, library: String? = nil, showsInLibrary: Bool = true) {
         self.id = Self.id(server: server, username: username)
         self.server = server
         self.username = username
@@ -21,19 +21,19 @@ struct AudiobookShelfAccount: Codable, Hashable, Identifiable, Sendable {
         self.showsInLibrary = showsInLibrary
     }
 
-    var tokenKey: String { "audiobookshelf.token.\(id)" }
+    public var tokenKey: String { "audiobookshelf.token.\(id)" }
     /// See `AudiobookShelfHeaders`.
-    var headersKey: String { "audiobookshelf.headers.\(id)" }
+    public var headersKey: String { "audiobookshelf.headers.\(id)" }
 
     /// "nas.local:13378", the way the listener tells their servers apart.
-    var displayName: String {
+    public var displayName: String {
         let host = server.host() ?? server.absoluteString
         return server.port.map { "\(host):\($0)" } ?? host
     }
 
     /// A UUID-shaped hash of the normalised server and the username. Scheme and host compare
     /// without case, a default port counts as none, a trailing slash is dropped.
-    static func id(server: URL, username: String) -> String {
+    public static func id(server: URL, username: String) -> String {
         var parts = URLComponents(url: server, resolvingAgainstBaseURL: false) ?? URLComponents()
         let scheme = parts.scheme?.lowercased()
         if (scheme == "https" && parts.port == 443) || (scheme == "http" && parts.port == 80) { parts.port = nil }

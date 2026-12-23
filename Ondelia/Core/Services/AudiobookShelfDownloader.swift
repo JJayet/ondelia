@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 /// The delegate of the background `URLSession` that AudiobookShelf downloads run on, so a book keeps

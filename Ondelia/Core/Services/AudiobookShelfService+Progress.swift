@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 /// Keeps a linked book's position in step with the server, so the web client and other apps

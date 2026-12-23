@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// What plays after the current book, in order: the collection's next volume when one chains,

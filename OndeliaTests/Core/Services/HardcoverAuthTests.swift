@@ -3,6 +3,7 @@
 //  IsoraTests
 //
 
+import NetworkSupport
 import Testing
 import Foundation
 @testable import Isora

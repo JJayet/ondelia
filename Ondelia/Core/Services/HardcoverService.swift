@@ -1,4 +1,5 @@
 import Foundation
+import NetworkSupport
 import SwiftData
 
 /// Keeps the library in step with the reader's Hardcover shelves.

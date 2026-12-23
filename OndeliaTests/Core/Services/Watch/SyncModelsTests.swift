@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 import Testing
 @testable import Isora

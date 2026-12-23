@@ -3,6 +3,7 @@
 //  IsoraTests
 //
 
+import AudiobookShelfClient
 import Testing
 import Foundation
 import SwiftData
@@ -33,30 +34,6 @@ struct AudiobookShelfStreamingTests {
         #expect(!push(Pushed(position: 10, isFinished: false), nil, false, true))
         #expect(!push(Pushed(position: 7200, isFinished: false), Pushed(position: 10, isFinished: false), false, true))
         #expect(!push(Pushed(position: 10, isFinished: true), Pushed(position: 10, isFinished: false), false, true))
-    }
-
-    @Test("Stream addresses sit under the server's own path")
-    func streamURL() throws {
-        let server = try #require(URL(string: "https://host/abs"))
-        let url = AudiobookShelfAPI.streamURL(server: server, contentPath: "/api/items/li_a/file/4395")
-        #expect(url.absoluteString == "https://host/abs/api/items/li_a/file/4395")
-    }
-
-    @Test("An expanded item decodes into tracks, chapters and metadata")
-    func playbackDecoding() throws {
-        // Shape taken from AudiobookShelf 2.37.
-        let json = """
-        {"id":"li_a","media":{"duration":210,
-          "tracks":[{"index":1,"startOffset":0,"duration":120,"contentUrl":"/api/items/li_a/file/1"},
-                    {"index":2,"startOffset":120,"duration":90,"contentUrl":"/api/items/li_a/file/2"}],
-          "chapters":[{"id":0,"start":0,"end":120,"title":"Part One"},{"id":1,"start":120,"end":210,"title":"Part Two"}],
-          "metadata":{"title":"Dune","authors":[{"id":"x","name":"Frank Herbert"}],"narrators":[]}}}
-        """
-        let item = try JSONDecoder().decode(AudiobookShelfAPI.PlaybackItem.self, from: Data(json.utf8))
-        #expect(item.media.tracks?.map(\.startOffset) == [0, 120])
-        #expect(item.media.chapters?.map(\.title) == ["Part One", "Part Two"])
-        #expect(item.author == "Frank Herbert")
-        #expect(item.narrator == nil)
     }
 
     @Test("A downloaded file moves onto the streamed entry, which keeps its position and bookmarks")

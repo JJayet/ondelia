@@ -1,12 +1,22 @@
 import Foundation
 import os
 import Security
+import Synchronization
 
 /// Minimal string store for credentials.
 ///
 /// Not `UserDefaults`: that is a plain plist in the app container and it lands in every
 /// unencrypted backup. An API token belongs in the keychain.
-enum Keychain {
+public enum Keychain {
+    /// Where values go instead while a package test runs: `swift test` has no keychain to use.
+    final class StandIn: Sendable {
+        let items = Mutex<[String: String]>([:])
+    }
+
+    @TaskLocal static var standIn: StandIn?
+
+    private static let logger = Logger(subsystem: "io.jayet.Isora", category: "keychain")
+
     private static func query(_ key: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
@@ -17,7 +27,8 @@ enum Keychain {
         ]
     }
 
-    static func get(_ key: String) -> String? {
+    public static func get(_ key: String) -> String? {
+        if let standIn { return standIn.items.withLock { $0[key] } }
         var query = query(key)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -35,7 +46,11 @@ enum Keychain {
     ///
     /// Written over what is there rather than after deleting it: a write that failed used to
     /// lose the credential it was replacing.
-    static func set(_ value: String?, for key: String, synchronizable: Bool = false) {
+    public static func set(_ value: String?, for key: String, synchronizable: Bool = false) {
+        if let standIn {
+            standIn.items.withLock { $0[key] = value?.isEmpty == false ? value : nil }
+            return
+        }
         guard let value, !value.isEmpty, let data = value.data(using: .utf8) else {
             SecItemDelete(query(key) as CFDictionary)
             return
@@ -55,7 +70,7 @@ enum Keychain {
         }
         guard status == errSecSuccess else {
             // Never the value: it is an API token.
-            Log.hardcover.error("Keychain write failed for \(key, privacy: .public), OSStatus \(status, privacy: .public)")
+            logger.error("Keychain write failed for \(key, privacy: .public), OSStatus \(status, privacy: .public)")
             return
         }
         // The key moved between this device and iCloud Keychain: `get` must not find the old one.

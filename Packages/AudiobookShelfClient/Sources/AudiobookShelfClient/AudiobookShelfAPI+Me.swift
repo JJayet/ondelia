@@ -2,29 +2,29 @@ import Foundation
 
 /// What a server knows about its user: finished items and bookmarks.
 extension AudiobookShelfAPI {
-    struct ServerBookmark: Decodable, Equatable, Sendable {
-        let libraryItemId: String
-        let time: Double
-        let title: String
+    public struct ServerBookmark: Decodable, Equatable, Sendable {
+        public let libraryItemId: String
+        public let time: Double
+        public let title: String
     }
 
-    struct Me: Decodable, Sendable {
-        struct Progress: Decodable, Sendable {
-            let libraryItemId: String
-            let isFinished: Bool
+    public struct Me: Decodable, Sendable {
+        public struct Progress: Decodable, Sendable {
+            public let libraryItemId: String
+            public let isFinished: Bool
         }
-        let mediaProgress: [Progress]
-        let bookmarks: [ServerBookmark]?
+        public let mediaProgress: [Progress]
+        public let bookmarks: [ServerBookmark]?
 
-        var finishedItems: Set<String> { Set(mediaProgress.filter(\.isFinished).map(\.libraryItemId)) }
+        public var finishedItems: Set<String> { Set(mediaProgress.filter(\.isFinished).map(\.libraryItemId)) }
     }
 
-    static func me(server: URL, token: String) async throws -> Me {
+    public static func me(server: URL, token: String) async throws -> Me {
         try await send(authorized(server.appending(path: "api/me"), token: token), as: Me.self)
     }
 
     /// Adds a bookmark, or renames the one at that very time.
-    static func saveBookmark(server: URL, token: String, item: String, time: Double, title: String) async throws {
+    public static func saveBookmark(server: URL, token: String, item: String, time: Double, title: String) async throws {
         struct Body: Encodable {
             let time: Double
             let title: String
@@ -38,7 +38,7 @@ extension AudiobookShelfAPI {
     }
 
     /// One that is already gone counts as removed.
-    static func removeBookmark(server: URL, token: String, item: String, time: Double) async throws {
+    public static func removeBookmark(server: URL, token: String, item: String, time: Double) async throws {
         // "60", not "60.0": older servers compare what is in the path with what they stored.
         let path = time == time.rounded() ? String(Int(time)) : String(time)
         var request = authorized(server.appending(path: "api/me/item/\(item)/bookmark/\(path)"), token: token)

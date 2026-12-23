@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import CoreSpotlight
 import SwiftData
 import SwiftUI

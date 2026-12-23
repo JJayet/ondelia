@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 // MARK: - Server series as Collections (ADR 0002)

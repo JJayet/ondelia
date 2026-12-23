@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// A server book that has not joined the Library, drawn like `EnhancedAudiobookRowView` so it

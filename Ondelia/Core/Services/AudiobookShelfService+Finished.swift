@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 /// Server books already finished stay off the shelves, Search and Collections, so what is left

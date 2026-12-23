@@ -1,4 +1,5 @@
 #if DEBUG
+import AudiobookShelfClient
 import Foundation
 import SwiftData
 

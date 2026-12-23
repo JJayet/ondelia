@@ -1,39 +1,39 @@
 import Foundation
 
 extension AudiobookShelfAPI {
-    struct Library: Decodable, Identifiable, Hashable {
-        let id: String
-        let name: String
-        let mediaType: String
+    public struct Library: Decodable, Identifiable, Hashable, Sendable {
+        public let id: String
+        public let name: String
+        public let mediaType: String
     }
 
     /// A book's place in one series. `sequence` is free text: "1", "1.5", "Prequel".
-    struct SeriesSequence: Codable, Hashable {
-        let id: String
-        let name: String?
-        let sequence: String?
+    public struct SeriesSequence: Codable, Hashable, Sendable {
+        public let id: String
+        public let name: String?
+        public let sequence: String?
     }
 
-    struct Item: Codable, Identifiable, Hashable {
-        struct Media: Codable, Hashable {
-            struct Metadata: Codable, Hashable {
-                struct Author: Codable, Hashable { let name: String }
-                let title: String?
+    public struct Item: Codable, Identifiable, Hashable, Sendable {
+        public struct Media: Codable, Hashable, Sendable {
+            public struct Metadata: Codable, Hashable, Sendable {
+                public struct Author: Codable, Hashable, Sendable { public let name: String }
+                public let title: String?
                 /// Filled by the minified item list.
-                let authorName: String?
+                public let authorName: String?
                 /// Filled by search, which returns expanded items instead.
-                let authors: [Author]?
+                public let authors: [Author]?
                 /// "Name #1, Other #2", filled by the minified item list.
-                let seriesName: String?
+                public let seriesName: String?
                 /// The series this book was fetched through, when it was: filtering by series
                 /// fills it. Expanded items list every series instead, and the first one is kept.
-                let series: SeriesSequence?
+                public let series: SeriesSequence?
 
                 private enum CodingKeys: String, CodingKey {
                     case title, authorName, authors, seriesName, series
                 }
 
-                init(from decoder: any Decoder) throws {
+                public init(from decoder: any Decoder) throws {
                     let container = try decoder.container(keyedBy: CodingKeys.self)
                     title = try container.decodeIfPresent(String.self, forKey: .title)
                     authorName = try container.decodeIfPresent(String.self, forKey: .authorName)
@@ -44,7 +44,7 @@ extension AudiobookShelfAPI {
                 }
 
                 /// For the catalogue's disk cache; reads back through `init(from:)`.
-                func encode(to encoder: any Encoder) throws {
+                public func encode(to encoder: any Encoder) throws {
                     var container = encoder.container(keyedBy: CodingKeys.self)
                     try container.encodeIfPresent(title, forKey: .title)
                     try container.encodeIfPresent(authorName, forKey: .authorName)
@@ -53,44 +53,44 @@ extension AudiobookShelfAPI {
                     try container.encodeIfPresent(series, forKey: .series)
                 }
             }
-            let metadata: Metadata
-            let duration: Double?
+            public let metadata: Metadata
+            public let duration: Double?
         }
 
         /// Present when the list was asked to fold series: this entry stands for the series.
-        struct CollapsedSeries: Codable, Hashable {
-            let id: String
-            let name: String
-            let numBooks: Int
+        public struct CollapsedSeries: Codable, Hashable, Sendable {
+            public let id: String
+            public let name: String
+            public let numBooks: Int
         }
 
-        let id: String
-        let media: Media
-        let collapsedSeries: CollapsedSeries?
+        public let id: String
+        public let media: Media
+        public let collapsedSeries: CollapsedSeries?
         /// When the server got the book, in milliseconds since 1970.
-        var addedAt: Double?
+        public var addedAt: Double?
         /// The book's files, in bytes: what a download will weigh when the server zips it
         /// without saying.
-        var size: Int64?
+        public var size: Int64?
 
-        var dateAdded: Date { Date(timeIntervalSince1970: (addedAt ?? 0) / 1000) }
+        public var dateAdded: Date { Date(timeIntervalSince1970: (addedAt ?? 0) / 1000) }
 
-        var title: String { media.metadata.title ?? "" }
+        public var title: String { media.metadata.title ?? "" }
 
-        var author: String? {
+        public var author: String? {
             if let name = media.metadata.authorName, !name.isEmpty { return name }
             let names = media.metadata.authors?.map(\.name).joined(separator: ", ")
             return names?.isEmpty == false ? names : nil
         }
 
-        var sequence: String? {
+        public var sequence: String? {
             guard let sequence = media.metadata.series?.sequence, !sequence.isEmpty else { return nil }
             return sequence
         }
 
         /// Series order: by sequence the way Finder sorts numbers ("2" before "10"), books
         /// without one last, then by title.
-        static func bySequence(_ lhs: Item, _ rhs: Item) -> Bool {
+        public static func bySequence(_ lhs: Item, _ rhs: Item) -> Bool {
             switch (lhs.sequence, rhs.sequence) {
             case let (left?, right?) where left != right:
                 return left.localizedStandardCompare(right) == .orderedAscending
@@ -101,32 +101,43 @@ extension AudiobookShelfAPI {
         }
     }
 
-    struct Series: Codable, Identifiable, Hashable {
-        let id: String
-        let name: String
+    public struct Series: Codable, Identifiable, Hashable, Sendable {
+        public let id: String
+        public let name: String
         /// Filled by the series list and search, in series order but without their sequence.
-        var books: [Item]?
-        var totalDuration: Double?
+        public var books: [Item]?
+        public var totalDuration: Double?
         /// A server collection, drawn as a series: a named, ordered list of books. Its books come
         /// with it, so nothing is fetched to open it.
-        var isCollection: Bool?
+        public var isCollection: Bool?
 
-        var isServerCollection: Bool { isCollection == true }
-        var hiddenKind: HiddenServerEntryModel.Kind { isServerCollection ? .collection : .series }
+        public init(
+            id: String, name: String, books: [Item]? = nil, totalDuration: Double? = nil, isCollection: Bool? = nil
+        ) {
+            self.id = id
+            self.name = name
+            self.books = books
+            self.totalDuration = totalDuration
+            self.isCollection = isCollection
+        }
+
+        public var isServerCollection: Bool { isCollection == true }
     }
 
-    struct Author: Decodable, Identifiable, Hashable {
-        let id: String
-        let name: String
-        let numBooks: Int?
-        let imagePath: String?
+    public struct Author: Decodable, Identifiable, Hashable, Sendable {
+        public let id: String
+        public let name: String
+        public let numBooks: Int?
+        public let imagePath: String?
     }
 
-    struct SearchResults: Equatable {
-        var books: [Item] = []
-        var series: [Series] = []
-        var authors: [Author] = []
+    public struct SearchResults: Equatable, Sendable {
+        public var books: [Item] = []
+        public var series: [Series] = []
+        public var authors: [Author] = []
 
-        var isEmpty: Bool { books.isEmpty && series.isEmpty && authors.isEmpty }
+        public init() {}
+
+        public var isEmpty: Bool { books.isEmpty && series.isEmpty && authors.isEmpty }
     }
 }

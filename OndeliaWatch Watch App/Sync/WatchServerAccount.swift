@@ -1,4 +1,6 @@
+import AudiobookShelfClient
 import Foundation
+import NetworkSupport
 import SwiftData
 
 /// The AudiobookShelf sign-ins the phone handed over, and what the watch does with them: stream
@@ -189,7 +191,7 @@ final class WatchServerAccount {
         guard let item = itemID(for: book), let account = account(forItem: item) else { return nil }
         let (server, token) = (account.server, account.token)
         do {
-            return try await AudiobookShelfAPI.streamTracks(server: server, token: token, item: item)
+            return try await AudiobookShelfAPI.streamTracks(server: server, token: token, item: item).map(AudiobookTrack.init)
         } catch {
             Log.audio.error("❌ WatchServerAccount: stream unavailable: \(error.localizedDescription)")
             return nil

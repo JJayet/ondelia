@@ -1,9 +1,8 @@
 import Foundation
-import Synchronization
 import Testing
-@testable import Isora
+@testable import AudiobookShelfClient
 
-@Suite("AudiobookShelf sign-in and tokens")
+@Suite("AudiobookShelf sign-in and tokens", .keychainStandIn)
 struct AudiobookShelfAuthenticatorTests {
     // MARK: - Signing in
 

@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 /// One collection as the shelf shows it: the stored collection plus the books it resolves to,

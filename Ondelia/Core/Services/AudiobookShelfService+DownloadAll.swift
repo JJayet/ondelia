@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 /// Downloading a whole series or everything by an author, from a long press on the shelf.

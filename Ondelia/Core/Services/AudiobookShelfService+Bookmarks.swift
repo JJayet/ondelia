@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 /// Keeps the bookmarks of linked books in step with their servers. A server bookmark has a title

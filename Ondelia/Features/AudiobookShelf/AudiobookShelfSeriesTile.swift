@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// A server series not stored as a Collection, as a compact tile for the wide Library, drawn

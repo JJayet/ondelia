@@ -19,6 +19,11 @@
 		F1A9500000000000000000B2 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A2 /* NowPlayingShared */; };
 		F1A9500000000000000000B3 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A3 /* NowPlayingShared */; };
 		F1A9500000000000000000B4 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A4 /* NowPlayingShared */; };
+		F1A9600000000000000000B1 /* AudiobookShelfClient in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A1 /* AudiobookShelfClient */; };
+		F1A9600000000000000000B2 /* NetworkSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A2 /* NetworkSupport */; };
+		F1A9600000000000000000B3 /* AudiobookShelfClient in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A3 /* AudiobookShelfClient */; };
+		F1A9600000000000000000B4 /* NetworkSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A4 /* NetworkSupport */; };
+		F1A9600000000000000000C2 /* StubServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9600000000000000000C1 /* StubServer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -122,6 +127,7 @@
 		F1A887012E66445100718F1B /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		F1A8871A2E6644BA00718F1B /* OndeliaWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OndeliaWidgetExtension.entitlements; sourceTree = "<group>"; };
 		F1F056362E65D0B300C6E809 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		F1A9600000000000000000C1 /* StubServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StubServer.swift; path = Packages/AudiobookShelfClient/Tests/AudiobookShelfClientTests/StubServer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -142,7 +148,6 @@
 		F140E7A0304DEA0000000001 /* Exceptions for "Ondelia" folder in "OndeliaWatch Watch App" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Core/Models/AudiobookShelfAccount.swift,
 				Core/Models/CreditsSpan.swift,
 				Core/Models/HardcoverLink.swift,
 				Core/Models/SwiftData/AudiobookModel.swift,
@@ -165,17 +170,9 @@
 				Core/Services/AudioFile.swift,
 				Core/Services/AudiobookPlayer.swift,
 				"Core/Services/AudiobookPlayer+Tracks.swift",
-				Core/Services/AudiobookShelfAPI.swift,
-				"Core/Services/AudiobookShelfAPI+Browse.swift",
-				"Core/Services/AudiobookShelfAPI+Models.swift",
-				"Core/Services/AudiobookShelfAPI+Playback.swift",
-				Core/Services/AudiobookShelfAuthenticator.swift,
-				Core/Services/AudiobookShelfHeaders.swift,
-				Core/Services/HTTPSession.swift,
-				Core/Services/Keychain.swift,
+				"Core/Services/AudiobookShelfAPI+App.swift",
 				Core/Services/Log.swift,
 				Core/Services/SafeImportPath.swift,
-				"Core/Services/URL+Backup.swift",
 				Resources/Day.icon,
 				Resources/Localizable.xcstrings,
 				Shared/PlaybackSpeed.swift,
@@ -280,6 +277,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				F1A9500000000000000000B1 /* NowPlayingShared in Frameworks */,
+				F1A9600000000000000000B1 /* AudiobookShelfClient in Frameworks */,
+				F1A9600000000000000000B2 /* NetworkSupport in Frameworks */,
 				F10305092E62B31B0085F8D4 /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -303,6 +302,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				F1A9500000000000000000B2 /* NowPlayingShared in Frameworks */,
+				F1A9600000000000000000B3 /* AudiobookShelfClient in Frameworks */,
+				F1A9600000000000000000B4 /* NetworkSupport in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -349,6 +350,7 @@
 				F1A8871A2E6644BA00718F1B /* OndeliaWidgetExtension.entitlements */,
 				F13289A22E4DBA6B004EC064 /* Ondelia */,
 				F13289B42E4DBA6D004EC064 /* OndeliaTests */,
+				F1A9600000000000000000C1 /* StubServer.swift */,
 				F13289BE2E4DBA6D004EC064 /* OndeliaUITests */,
 				F1C0NF1G0000000000000003 /* Config */,
 				F1A887032E66445100718F1B /* OndeliaWidget */,
@@ -419,6 +421,8 @@
 			packageProductDependencies = (
 				F11938C42E60A52D003F868D /* ZIPFoundation */,
 				F1A9500000000000000000A1 /* NowPlayingShared */,
+				F1A9600000000000000000A1 /* AudiobookShelfClient */,
+				F1A9600000000000000000A2 /* NetworkSupport */,
 			);
 			productName = Ondelia;
 			productReference = F13289A02E4DBA6B004EC064 /* Ondelia.app */;
@@ -490,6 +494,8 @@
 			name = "OndeliaWatch Watch App";
 			packageProductDependencies = (
 				F1A9500000000000000000A2 /* NowPlayingShared */,
+				F1A9600000000000000000A3 /* AudiobookShelfClient */,
+				F1A9600000000000000000A4 /* NetworkSupport */,
 			);
 			productName = "OndeliaWatch Watch App";
 			productReference = F140E5D3304DE9B7004492CC /* OndeliaWatch Watch App.app */;
@@ -638,6 +644,7 @@
 			mainGroup = F13289972E4DBA6B004EC064;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				F1A9600000000000000000A0 /* XCLocalSwiftPackageReference "Packages/AudiobookShelfClient" */,
 				F1A9500000000000000000A0 /* XCLocalSwiftPackageReference "Packages/NowPlayingShared" */,
 				F11938C32E60A52D003F868D /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
@@ -729,6 +736,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9600000000000000000C2 /* StubServer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1455,6 +1463,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		F1A9600000000000000000A0 /* XCLocalSwiftPackageReference "Packages/AudiobookShelfClient" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/AudiobookShelfClient;
+		};
 		F1A9500000000000000000A0 /* XCLocalSwiftPackageReference "Packages/NowPlayingShared" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/NowPlayingShared;
@@ -1493,6 +1505,22 @@
 		F1A9500000000000000000A4 /* NowPlayingShared */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NowPlayingShared;
+		};
+		F1A9600000000000000000A1 /* AudiobookShelfClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AudiobookShelfClient;
+		};
+		F1A9600000000000000000A2 /* NetworkSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NetworkSupport;
+		};
+		F1A9600000000000000000A3 /* AudiobookShelfClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AudiobookShelfClient;
+		};
+		F1A9600000000000000000A4 /* NetworkSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NetworkSupport;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

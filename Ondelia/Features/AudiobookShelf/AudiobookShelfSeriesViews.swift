@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// Where a server shelf leads. Pushed on the library's navigation stack.

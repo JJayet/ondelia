@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// Which shelf the Library screen shows.

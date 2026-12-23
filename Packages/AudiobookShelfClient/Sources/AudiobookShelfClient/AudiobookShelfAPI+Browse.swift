@@ -2,10 +2,10 @@ import Foundation
 
 /// Browsing a library the way its shelves are organised: series, authors, search.
 extension AudiobookShelfAPI {
-    static let seriesPageSize = 30
+    public static let seriesPageSize = 30
 
     /// One page of series by name, each with its books, plus the total number of series.
-    static func series(
+    public static func series(
         server: URL,
         token: String,
         library: String,
@@ -26,7 +26,7 @@ extension AudiobookShelfAPI {
     }
 
     /// Every series of a library, each with its books in series order.
-    static func allSeries(server: URL, token: String, library: String) async throws -> [Series] {
+    public static func allSeries(server: URL, token: String, library: String) async throws -> [Series] {
         var all: [Series] = []
         var page = 0
         while true {
@@ -39,13 +39,13 @@ extension AudiobookShelfAPI {
 
     /// Every collection of a library with its books in the collection's order, as series.
     /// No limit: the server then sends them all.
-    static func collections(server: URL, token: String, library: String) async throws -> [Series] {
+    public static func collections(server: URL, token: String, library: String) async throws -> [Series] {
         let url = server.appending(path: "api/libraries/\(library)/collections")
         return try await send(authorized(url, token: token), as: CollectionsResponse.self).series
     }
 
-    struct CollectionsResponse: Decodable {
-        struct Collection: Decodable {
+    struct CollectionsResponse: Decodable, Sendable {
+        struct Collection: Decodable, Sendable {
             let id: String
             let name: String
             let books: [Item]?
@@ -76,7 +76,7 @@ extension AudiobookShelfAPI {
     }
 
     /// A series' books in series order.
-    static func seriesItems(server: URL, token: String, library: String, series: String) async throws -> [Item] {
+    public static func seriesItems(server: URL, token: String, library: String, series: String) async throws -> [Item] {
         struct Response: Decodable { let results: [Item] }
         guard let url = seriesItemsURL(server: server, library: library, series: series) else {
             throw Failure.invalidServer
@@ -85,7 +85,7 @@ extension AudiobookShelfAPI {
     }
 
     /// Every author of a library, by name. Not paged by the server; one author row is small.
-    static func authors(server: URL, token: String, library: String) async throws -> [Author] {
+    public static func authors(server: URL, token: String, library: String) async throws -> [Author] {
         struct Response: Decodable { let authors: [Author] }
         let url = server.appending(path: "api/libraries/\(library)/authors")
         return try await send(authorized(url, token: token), as: Response.self).authors
@@ -97,7 +97,7 @@ extension AudiobookShelfAPI {
     /// Through the author rather than `filter=authors.<id>`: AudiobookShelf can leave the
     /// filter table pointing at a stale author id after a merge, and the filter then finds one
     /// book instead of all of them. The author record is what the web client reads.
-    static func authorItems(server: URL, token: String, library: String, author: String) async throws -> [Item] {
+    public static func authorItems(server: URL, token: String, library: String, author: String) async throws -> [Item] {
         struct Response: Decodable { let libraryItems: [Item]? }
         let url = server.appending(path: "api/authors/\(author)").appending(queryItems: [
             URLQueryItem(name: "include", value: "items"),
@@ -107,7 +107,7 @@ extension AudiobookShelfAPI {
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
-    static func search(server: URL, token: String, library: String, query: String) async throws -> SearchResults {
+    public static func search(server: URL, token: String, library: String, query: String) async throws -> SearchResults {
         struct Response: Decodable {
             struct BookHit: Decodable { let libraryItem: Item }
             struct SeriesHit: Decodable {
@@ -121,18 +121,18 @@ extension AudiobookShelfAPI {
         let url = server.appending(path: "api/libraries/\(library)/search")
             .appending(queryItems: [URLQueryItem(name: "q", value: query), URLQueryItem(name: "limit", value: "25")])
         let response = try await send(authorized(url, token: token), as: Response.self)
-        return SearchResults(
-            books: (response.book ?? []).map(\.libraryItem),
-            series: (response.series ?? []).map { hit in
-                var series = hit.series
-                series.books = hit.books
-                return series
-            },
-            authors: response.authors ?? []
-        )
+        var results = SearchResults()
+        results.books = (response.book ?? []).map(\.libraryItem)
+        results.series = (response.series ?? []).map { hit in
+            var series = hit.series
+            series.books = hit.books
+            return series
+        }
+        results.authors = response.authors ?? []
+        return results
     }
 
-    static func authorImageRequest(server: URL, token: String, author: String, width: Int = 200) -> URLRequest {
+    public static func authorImageRequest(server: URL, token: String, author: String, width: Int = 200) -> URLRequest {
         authorized(
             server.appending(path: "api/authors/\(author)/image")
                 .appending(queryItems: [URLQueryItem(name: "width", value: String(width))]),
