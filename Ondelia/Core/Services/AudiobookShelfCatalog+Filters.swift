@@ -39,8 +39,10 @@ extension AudiobookShelfCatalog {
         let hidden = AudiobookShelfHidden.shared
         let servers = service.itemServers
         let playable = Set(shownAccounts.filter { !isOut($0) }.map(\.id))
+        // Asks the disk, so only about the books at hand: a collection has a few, the server hundreds.
+        let asked = Set(books.map(\.id))
         var leftOut: Set<UUID> = []
-        for (item, book) in linked where !manager.hasFile(book) {
+        for (item, book) in linked where asked.contains(book.id) && !manager.hasFile(book) {
             let server = servers[item] ?? service.primary?.id
             guard let server, playable.contains(server),
                   !hidden.isHidden(item: item, authors: book.author, on: server)

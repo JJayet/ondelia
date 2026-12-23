@@ -11,8 +11,9 @@ extension LibraryView {
     /// is left: they have never been played.
     func collectionsStrip(_ collectionGroups: [CollectionGroup]) -> some View {
         let groups = collectionGroups.prefix(Self.stripLimit)
-        let server = displayOnlyServerCollections.prefix(Self.stripLimit - groups.count)
-        let total = collectionGroups.count + displayOnlyServerCollections.count
+        let serverCollections = displayOnlyServerCollections
+        let server = serverCollections.prefix(Self.stripLimit - groups.count)
+        let total = collectionGroups.count + serverCollections.count
         let tileWidth: CGFloat = isWide ? 200 : 150
         let padding: CGFloat = isWide ? 24 : 16
         return VStack(alignment: .leading, spacing: 12) {
@@ -41,9 +42,10 @@ extension LibraryView {
     /// sideways would run into the fold. See All, as on the strip, opens the rest.
     func collectionsGrid(_ collectionGroups: [CollectionGroup]) -> some View {
         let groups = collectionGroups.prefix(4)
-        let server = displayOnlyServerCollections.prefix(4 - groups.count)
+        let serverCollections = displayOnlyServerCollections
+        let server = serverCollections.prefix(4 - groups.count)
         return VStack(alignment: .leading, spacing: 12) {
-            collectionsHeader(total: collectionGroups.count + displayOnlyServerCollections.count)
+            collectionsHeader(total: collectionGroups.count + serverCollections.count)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                 ForEach(groups) { group in
                     CollectionTileView(group: group, onOpen: { collectionForDetail = group.collection }, width: nil)

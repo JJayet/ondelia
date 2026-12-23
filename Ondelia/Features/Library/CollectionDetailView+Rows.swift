@@ -103,11 +103,11 @@ extension CollectionDetailContent {
             return String(format: NSLocalizedString("Completed · %@", comment: "Finished book with its duration"), book.duration.hoursMinutesFormatted)
         }
         if book.currentPosition > 0 {
-            if let chapter = currentChapterNumber(of: book) {
+            if let chapter = chapterPosition(in: book) {
                 return String(
                     format: NSLocalizedString("in progress · ch. %d of %d", comment: "Collection row: chapter position"),
-                    chapter,
-                    book.sortedChapters.count
+                    chapter.number,
+                    chapter.count
                 )
             }
             return String(
@@ -115,7 +115,7 @@ extension CollectionDetailContent {
                 max(book.duration - book.currentPosition, 0).hoursMinutesFormatted
             )
         }
-        guard manager.hasFile(book) else {
+        guard manager.isOnDevice(book) else {
             return NSLocalizedString("Not on this device", comment: "Missing audio badge")
         }
         return String(format: NSLocalizedString("Downloaded · %@", comment: "Collection row: unplayed book on this device"), book.duration.hoursMinutesFormatted)
