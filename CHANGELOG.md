@@ -33,6 +33,7 @@ Player
 - Shorten Silences plays long pauses in the narration faster, for audiobooks on your device. It is in the speed menu and in Settings › Playback.
 - Speeds from 0.5× to 3×, in steps of 0.05.
 - Sleep Timer: choose any length with Other Length…, add minutes or One More Chapter while it runs, or shake your iPhone to start it again.
+- The next and previous buttons of a car or headphones now skip by the seconds you chose. To change chapter instead, choose Chapter for Car and headphone buttons in Settings › Playback.
 - An AirPlay button in the player.
 - History, next to Bookmarks, shows where each time you listened started and stopped, to find your place after falling asleep.
 - Edit your bookmarks, and share them all as text.
@@ -53,7 +54,6 @@ Library
 
 Fixes
 
-- The next and previous buttons of a car or headphones skip by the seconds you chose, instead of changing chapter.
 - Apple Watch: skipping while a book was loading no longer sends you back to the beginning, and playback continues with your wrist down.
 - An import that fails says why, and one that lacks space can be tried again.
 - Importing or deleting a book never replaces or removes the audio of another one.
@@ -87,6 +87,7 @@ Lecteur
 - Raccourcir les silences passe plus vite les longues pauses de la narration, pour les livres audio présents sur votre appareil. L'option est dans le menu de vitesse et dans Réglages › Lecture.
 - Des vitesses de 0,5× à 3×, par pas de 0,05.
 - Minuteur de sommeil : choisissez n'importe quelle durée avec Autre durée…, ajoutez des minutes ou Un chapitre de plus pendant qu'il tourne, ou secouez votre iPhone pour le relancer.
+- Les boutons suivant et précédent d'une voiture ou d'écouteurs avancent et reculent maintenant du nombre de secondes choisi. Pour changer plutôt de chapitre, choisissez Chapitre pour Boutons de la voiture et des écouteurs, dans Réglages › Lecture.
 - Un bouton AirPlay dans le lecteur.
 - Historique, à côté de Signets, montre où chaque écoute a commencé et s'est arrêtée, pour retrouver votre place après vous être endormi.
 - Modifiez vos signets, et partagez-les tous sous forme de texte.
@@ -107,7 +108,6 @@ Bibliothèque
 
 Corrections
 
-- Les boutons suivant et précédent d'une voiture ou d'écouteurs avancent et reculent du nombre de secondes choisi, au lieu de changer de chapitre.
 - Apple Watch : avancer ou reculer pendant le chargement d'un livre ne vous ramène plus au début, et la lecture continue poignet baissé.
 - Un import qui échoue dit pourquoi, et peut être relancé s'il manquait de place.
 - Importer ou supprimer un livre ne remplace ni ne supprime jamais l'audio d'un autre.

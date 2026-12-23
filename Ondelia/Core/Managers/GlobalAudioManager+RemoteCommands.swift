@@ -19,17 +19,26 @@ extension GlobalAudioManager {
         addSkipCommand(center.skipForwardCommand) { $0.skipForward($1) }
         addSkipCommand(center.skipBackwardCommand) { $0.skipBackward($1) }
 
-        // All a car or headphones on Bluetooth can send: they have no button for a number of seconds.
-        // So these skip like the app's own buttons, and a sentence missed while driving is one press
-        // away rather than the whole chapter.
-        addCommand(center.nextTrackCommand) { $0.skipForward() }
-        addCommand(center.previousTrackCommand) { $0.skipBackward() }
+        addCommand(center.nextTrackCommand) { $0.trackButtonPressed(.next) }
+        addCommand(center.previousTrackCommand) { $0.trackButtonPressed(.previous) }
 
         // The bar may span the chapter, so its position is relative to where the span starts.
         addPositionCommand(center.changePlaybackPositionCommand) { $0.seek(to: $0.nowPlayingSpan().lowerBound + $1) }
 
         applyRemoteSkipInterval()
         applyRemoteScrubbing()
+    }
+
+    enum TrackButton { case next, previous }
+
+    /// A press on a car's or headphones' own button, which does what the listener chose.
+    func trackButtonPressed(_ button: TrackButton, does action: TrackButtons = .current) {
+        switch (action, button) {
+        case (.seconds, .next): skipForward()
+        case (.seconds, .previous): skipBackward()
+        case (.chapter, .next): skipToNextChapter()
+        case (.chapter, .previous): skipToPreviousChapter()
+        }
     }
 
     /// Settings key: off, dragging the lock screen and Control Center bar no longer seeks.

@@ -97,6 +97,16 @@ extension SettingsView {
             SettingsDivider()
 
             SettingsPicker(
+                title: NSLocalizedString("Car and headphone buttons", comment: "Setting: what the next and previous buttons of a car or headphones do"),
+                selection: $trackButtons
+            ) {
+                Text(NSLocalizedString("Seconds", comment: "Car and headphone buttons: they skip by the chosen number of seconds")).tag(TrackButtons.seconds)
+                Text(NSLocalizedString("Chapter", comment: "Car and headphone buttons: they change chapter")).tag(TrackButtons.chapter)
+            }
+
+            SettingsDivider()
+
+            SettingsPicker(
                 title: NSLocalizedString("Book opening delay", comment: "Full player playback delay setting"),
                 selection: $bookOpeningDelayMS
             ) {

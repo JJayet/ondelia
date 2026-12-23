@@ -48,7 +48,8 @@ Sections 1, 2, 3 and 4 are done except for the items listed under **Deliberately
       unheard; the extension's copy of the intent only compiles, guarded by `WIDGET_EXTENSION`.
       This cannot be exercised in the simulator — confirm on a device with the app force-quit.
 - [ ] **Next and previous on a car or headphones** (`nextTrackCommand` / `previousTrackCommand`) skip
-      by the chosen seconds, not by chapter: confirm over Bluetooth in a car.
+      by the chosen seconds, or change chapter when Settings says so: confirm both over Bluetooth
+      in a car.
 - [X] **The re-applied skip interval on the lock screen**: `MPRemoteCommandCenter` behaviour, so it
       needs the real lock screen.
 - [X] **"Play &lt;book&gt;" App Shortcut phrase.** Spotlight indexing itself is verified working.

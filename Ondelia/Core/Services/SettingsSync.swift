@@ -15,7 +15,7 @@ enum SettingsSync {
     /// Same value on every device.
     static let sharedKeys = [
         "selectedTheme", "accentColor",
-        "skipBackInterval", "skipForwardInterval",
+        "skipBackInterval", "skipForwardInterval", TrackButtons.key,
         "globalSpeedEnabled", "globalSpeed", PauseSkip.key, "smartRewindEnabled",
         "playback.autoSleepTimer", SleepShakeMonitor.enabledKey, "playback.deleteOnCompletion", "playback.bookOpeningDelayMS",
         "library.autoSeriesCollections", "library.showMissingSeriesBooks",
