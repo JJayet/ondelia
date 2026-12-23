@@ -1,0 +1,14 @@
+Ondelia/Resources/Localizable.xcstrings
+  h_59e29111fad4d9 144,7201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3f0d4e2233851155a72079cdc1f35b0b9f52dd02",
+  "prompts": {},
+  "humans": {
+    "h_59e29111fad4d9": {
+      "author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
