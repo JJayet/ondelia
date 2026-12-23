@@ -1,8 +1,16 @@
 import Foundation
 
 extension GlobalAudioManager {
-    /// How often a playing book writes its position to the library.
-    private static let progressSaveInterval: TimeInterval = 5
+    /// How often a playing book refreshes the widget data and the lock screen.
+    private static let progressTickInterval: TimeInterval = 5
+    /// How often a playing book writes its position to the library. Every write is also an iCloud
+    /// upload, which keeps the radio awake: every five seconds drained the battery.
+    private static let progressSaveInterval: TimeInterval = 30
+
+    /// Pure: whether a playing book's position is due for another write.
+    static func isProgressSaveDue(lastSave: Date, now: Date = Date()) -> Bool {
+        now.timeIntervalSince(lastSave) >= progressSaveInterval
+    }
 
     /// Starts writing the playback position to the library while a book plays.
     ///
@@ -12,15 +20,20 @@ extension GlobalAudioManager {
     /// instead of everything since the app was last backgrounded.
     func startProgressPersistence() {
         guard progressTimer == nil else { return }
+        lastProgressSave = .distantPast
         progressTimer = Timer.scheduledTimer(
-            withTimeInterval: Self.progressSaveInterval,
+            withTimeInterval: Self.progressTickInterval,
             repeats: true
         ) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
-                self.persistProgress()
-                self.logListening()
-                if let book = self.currentAudiobook { AudiobookShelfService.shared.downloadNextIfDue(after: book) }
+                if Self.isProgressSaveDue(lastSave: self.lastProgressSave) {
+                    self.lastProgressSave = Date()
+                    // The log first, so one save carries both: left dirty, the store saves itself again.
+                    self.logListening()
+                    self.persistProgress()
+                    if let book = self.currentAudiobook { AudiobookShelfService.shared.downloadNextIfDue(after: book) }
+                }
                 // Refreshes the widget data even with the player screen closed.
                 // No timeline reload: the widget interpolates from `updatedAt` and the rate, and
                 // reloading every few seconds burns the widget's refresh budget for nothing.

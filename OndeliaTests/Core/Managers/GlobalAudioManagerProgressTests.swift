@@ -38,6 +38,14 @@ struct GlobalAudioManagerProgressTests {
         #expect(manager.playbackState == .playing)
     }
 
+    @Test("The save timer writes the position every half minute, not on every tick")
+    func savesAreSpacedOut() {
+        let now = Date()
+        #expect(GlobalAudioManager.isProgressSaveDue(lastSave: .distantPast, now: now))
+        #expect(!GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-5), now: now))
+        #expect(GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-30), now: now))
+    }
+
     @Test("The save timer runs only while playing")
     func saveTimerStopsOnPause() async throws {
         _ = try await playingBook()

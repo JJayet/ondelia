@@ -6,7 +6,7 @@ import SwiftData
 //
 // CloudKit merges another device's edits straight into the store; `audiobooks` is a fetched
 // array and would not notice. The store's remote-change notification is no use for telling:
-// it is posted for every save this app makes too, and progress is saved every few seconds
+// it is posted for every save this app makes too, and progress is saved every half minute
 // while an audiobook plays, so the library was refetched over and over. Instead every save in
 // the process is watched, and only one this app did not author, touching the app's own rows,
 // refetches.

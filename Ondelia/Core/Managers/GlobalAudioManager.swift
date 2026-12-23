@@ -31,6 +31,8 @@ final class GlobalAudioManager {
     @ObservationIgnored let sleepShake = SleepShakeMonitor()
     /// Writes the playback position to the library while a book plays. See `+Progress`.
     var progressTimer: Timer?
+    /// When the timer last wrote the position; its ticks in between only refresh the widgets.
+    @ObservationIgnored var lastProgressSave = Date.distantPast
     /// Seconds heard that the listening log has not been told about. See `+Progress`.
     @ObservationIgnored var unloggedListening: TimeInterval = 0
     /// Where in the audiobook that was heard, from its first second to its last.

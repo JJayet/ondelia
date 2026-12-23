@@ -35,7 +35,7 @@ final class ReadingStatistics {
     private var openSession: ListeningSessionModel?
     private var lastTickAt: Date = .distantPast
     /// Listening time moves the hour and streak badges slowly, and checking them scans the
-    /// whole log: once a minute is plenty for a tick that comes every five seconds.
+    /// whole log: once a minute is plenty for a tick that comes every half minute.
     private static let milestoneCheckInterval: TimeInterval = 60
     private var lastMilestoneCheckAt: Date = .distantPast
 

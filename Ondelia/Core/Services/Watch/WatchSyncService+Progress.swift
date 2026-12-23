@@ -4,7 +4,7 @@ import WatchSync
 
 // MARK: - Incoming events, incoming commands, outgoing progress
 extension WatchSyncService {
-    /// A playing book writes its position every five seconds; the watch does not need to hear
+    /// A playing book writes its position every half minute and on every seek; the watch does not need to hear
     /// about all of them. Pause and stop flush regardless.
     private static let progressInterval: TimeInterval = 30
 

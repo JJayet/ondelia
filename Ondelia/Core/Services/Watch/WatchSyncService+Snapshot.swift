@@ -8,7 +8,7 @@ import WatchSync
 // MARK: - The library snapshot, and the covers that go with it
 extension WatchSyncService {
     /// How long a burst of "something changed" calls is allowed to coalesce. A playing book
-    /// persists its position every five seconds, and every one of those would otherwise be a
+    /// persists its position on every seek, and every one of those would otherwise be a
     /// full application context.
     private static let debounce: Duration = .seconds(1)
     private static let sentCoversKey = "watchSentCovers"
