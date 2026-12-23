@@ -118,7 +118,10 @@ extension LibraryView {
     @ViewBuilder
     func gridModeContent(_ shelf: LibraryShelf.Content, shelfOnly: Bool = false) -> some View {
         ScrollView {
-            LazyVStack(spacing: 24) {
+            // The grid is the only lazy container. Inside a lazy stack, a row of another height
+            // than expected had the whole stack laid out again mid-scroll, and the sections above
+            // were built anew on the way back up.
+            VStack(spacing: 24) {
                 // Continue Reading Section
                 if !shelfOnly, !continueReading.isEmpty {
                     ContinueReadingSection(entries: continueReading, headerPadding: nil, rowPadding: nil, wide: isWide) { playAndPresent($0) }
@@ -159,7 +162,11 @@ extension LibraryView {
                             // (iPad, Split View, iPhone Duo open) keeps that cover size and fits
                             // more columns, so the grid follows the space rather than the idiom.
                             LazyVGrid(
-                                columns: [GridItem(.adaptive(minimum: 300 / CGFloat(gridColumns)), spacing: gridSpacing)],
+                                columns: [
+                                    GridItem(
+                                        .adaptive(minimum: 300 / CGFloat(gridColumns)), spacing: gridSpacing, alignment: .top
+                                    )
+                                ],
                                 spacing: gridSpacing
                             ) {
                                 ForEach(shelfEntries(shelf.books), content: gridCell)

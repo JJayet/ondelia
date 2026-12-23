@@ -160,7 +160,7 @@ private struct CollectionGridCell: View {
                 }
             Text(name)
                 .scaledFont(columns >= 3 ? 11.5 : 12.5, weight: .semibold)
-                .lineLimit(columns >= 4 ? 1 : 2)
+                .lineLimit(columns >= 4 ? 1 : 2, reservesSpace: true)
                 .multilineTextAlignment(.leading)
             if columns < 4 {
                 Text(meta)

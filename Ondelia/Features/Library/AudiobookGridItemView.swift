@@ -52,7 +52,8 @@ struct AudiobookGridItemView: View {
 
                 Text(audiobook.title ?? AudiobookModel.unknownTitle)
                     .scaledFont(titleFontSize, weight: .semibold)
-                    .lineLimit(columns >= 4 ? 1 : 2)
+                    // Always room for both lines: rows of one height, their covers level.
+                    .lineLimit(columns >= 4 ? 1 : 2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
 
                 if columns < 4 {
