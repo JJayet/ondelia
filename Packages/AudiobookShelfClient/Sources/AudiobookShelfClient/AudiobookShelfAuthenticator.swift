@@ -149,7 +149,7 @@ public final class AudiobookShelfAuthenticator: Sendable {
 
     /// `token`, or its replacement when it is known to have run out. Never fails: when a
     /// renewal does, the request goes out as it is and reports what is wrong.
-    func usable(_ token: String, now: Date = Date()) async -> String {
+    public func usable(_ token: String, now: Date = Date()) async -> String {
         let isStale = state.withLock { state -> Bool in
             guard let id = state.owners[token], let account = state.accounts[id] else { return false }
             guard account.token == token else { return true }
@@ -161,7 +161,7 @@ public final class AudiobookShelfAuthenticator: Sendable {
 
     /// The token to use now that the server refused `token`. Nil when only a new sign-in helps.
     /// Throws when the server cannot be asked, which says nothing about the sign-in.
-    func replacement(for token: String) async throws -> String? {
+    public func replacement(for token: String) async throws -> String? {
         let next = state.withLock { state -> Next in
             guard let id = state.owners[token], let account = state.accounts[id] else { return .unknown }
             // Another request renewed it while this one was on its way.
