@@ -25,11 +25,14 @@ struct BlurredDiscTests {
 
     @Test("It looks like SwiftUI's own blur")
     func looksTheSame() throws {
-        let disc = BlurredDisc(color: .black, diameter: 200, blur: 40).opacity(0.5)
-        let blurred = Circle().fill(.black).frame(width: 200, height: 200).blur(radius: 40).opacity(0.5)
-        let image = try #require(RenderedPixels(disc, width: 460, height: 460))
-        let reference = try #require(RenderedPixels(blurred, width: 460, height: 460))
-        #expect(reference[230, 230] < 160)
+        let disc = BlurredDisc(color: .black, diameter: 160, blur: 32).opacity(0.5)
+        let blurred = Circle().fill(.black).frame(width: 160, height: 160).blur(radius: 32).opacity(0.5)
+        let image = try #require(RenderedPixels(onScreen: disc, width: 370, height: 370))
+        let reference = try #require(RenderedPixels(onScreen: blurred, width: 370, height: 370))
+        // Both are there: white in the corner, half black in the middle.
+        for drawing in [image, reference] {
+            try #require(drawing[0, 0] > 250 && (110...160).contains(drawing[185, 185]), "\(drawing[0, 0]) \(drawing[185, 185])")
+        }
 
         let difference = image.largestDifference(from: reference)
         #expect(difference.shades <= 6, "\(difference)")

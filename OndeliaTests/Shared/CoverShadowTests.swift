@@ -17,6 +17,7 @@ struct CoverShadowTests {
         let reference = try #require(RenderedPixels(
             cover.shadow(color: .black.opacity(0.5), radius: 13.4, y: 6.7), width: 220, height: 220
         ))
+        #expect(image[0, 0] == 255 && reference[0, 0] == 255)
         // It is there at all, and falls downwards.
         #expect(reference[110, 170] < 200)
         #expect(image[110, 170] < image[110, 49])
