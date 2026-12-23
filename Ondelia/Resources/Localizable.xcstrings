@@ -141,7 +141,7 @@
       }
     },
     "%@ · this week" : {
-      "comment" : "Recommendations thread: the persona's name",
+      "comment" : "Recommendations thread: the Librarian's name",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
