@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 
 /// Listens through an audiobook for its opening and closing credits, once.
 ///

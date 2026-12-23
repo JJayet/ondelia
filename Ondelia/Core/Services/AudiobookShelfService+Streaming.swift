@@ -1,5 +1,6 @@
 import AudiobookShelfClient
 import Foundation
+import Playback
 import SwiftData
 
 /// Playing a server book without downloading it.

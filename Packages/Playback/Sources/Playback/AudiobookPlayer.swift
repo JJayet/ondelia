@@ -1,20 +1,31 @@
-import Foundation
 import AVFoundation
+import Foundation
+import Observation
+import os
+
+let logger = Logger(subsystem: "io.jayet.Isora", category: "audio")
 
 /// One audio file placed on the book's timeline.
 ///
 /// A single-file book has exactly one of these, so the rest of the player never needs to know
 /// which kind of book it is holding.
-struct AudiobookTrack: Sendable, Equatable {
-    let url: URL
+public struct AudiobookTrack: Sendable, Equatable {
+    public let url: URL
     /// Offset of this file from the start of the book.
-    let start: TimeInterval
-    let duration: TimeInterval
+    public let start: TimeInterval
+    public let duration: TimeInterval
     /// Sent with every request for a streamed track (the server's bearer token); empty for a
     /// file on the device.
-    var httpHeaders: [String: String] = [:]
+    public var httpHeaders: [String: String] = [:]
 
-    var end: TimeInterval { start + duration }
+    public var end: TimeInterval { start + duration }
+
+    public init(url: URL, start: TimeInterval, duration: TimeInterval, httpHeaders: [String: String] = [:]) {
+        self.url = url
+        self.start = start
+        self.duration = duration
+        self.httpHeaders = httpHeaders
+    }
 }
 
 /// Plays an audiobook, whether it is one file or a folder of chapter files.
@@ -27,40 +38,40 @@ struct AudiobookTrack: Sendable, Equatable {
 /// Everything runs on the main actor. The old engines drove `AVPlayer` from private dispatch
 /// queues and wrote player state from several of them at once, which is what made their state
 /// races possible. The audio session and the remote controls are process-wide rather than
-/// per-book, so they live on `GlobalAudioManager` instead of here.
+/// per-book, so they live on each app's audio manager instead of here.
 @MainActor
 @Observable
-final class AudiobookPlayer {
+public final class AudiobookPlayer {
     /// Exposed so the manager and tests can inspect the underlying player.
-    let player = AVQueuePlayer()
+    public let player = AVQueuePlayer()
 
     /// Whether playback is wanted: what the play button shows, and what `isBuffering` holds up.
-    private(set) var isPlaying = false
+    public private(set) var isPlaying = false
     /// Playing, but silent: AVFoundation is waiting for data. Only after half a second of it,
     /// as every play and seek waits for a moment.
-    private(set) var isBuffering = false
+    public private(set) var isBuffering = false
     /// Position in the book, not in the current file.
-    private(set) var currentTime: TimeInterval = 0
-    private(set) var duration: TimeInterval = 0
+    public private(set) var currentTime: TimeInterval = 0
+    public private(set) var duration: TimeInterval = 0
     /// The listener's speed. A pause in the narration may play faster: see `hurry(at:)`.
-    private(set) var playbackRate: Float = 1
+    public private(set) var playbackRate: Float = 1
     private var isHurrying = false
-    private(set) var currentChapterIndex = 0
-    private(set) var tracks: [AudiobookTrack] = []
+    public private(set) var currentChapterIndex = 0
+    public private(set) var tracks: [AudiobookTrack] = []
 
     /// Called when the queue runs out, so the manager can settle its own state.
-    var onPlaybackEnded: (@MainActor () -> Void)?
+    public var onPlaybackEnded: (@MainActor () -> Void)?
     /// Called when AVFoundation rejects the item that was supposed to play. A file can pass
     /// loading — the manifest carries its duration — and only fail once it is decoded.
-    var onPlaybackFailed: (@MainActor () -> Void)?
+    public var onPlaybackFailed: (@MainActor () -> Void)?
     /// Called when `isBuffering` changes.
-    var onBufferingChanged: (@MainActor () -> Void)?
+    public var onBufferingChanged: (@MainActor () -> Void)?
     /// Called with the track that just finished, before the queue moves on to the next one.
     /// The watch uses it to stop at a chapter it has not been sent yet.
-    var onTrackEnded: (@MainActor (_ trackIndex: Int) -> Void)?
+    public var onTrackEnded: (@MainActor (_ trackIndex: Int) -> Void)?
     /// Called on every playback tick with the position before it and the one it reached, so
     /// the manager can tell playback running into something from a seek landing on it.
-    var onTick: (@MainActor (_ previous: TimeInterval, _ current: TimeInterval) -> Void)?
+    public var onTick: (@MainActor (_ previous: TimeInterval, _ current: TimeInterval) -> Void)?
 
     /// Maps a queued item back to its track, so a tick can tell where playback has reached.
     private var trackIndexByItem: [ObjectIdentifier: Int] = [:]
@@ -84,7 +95,7 @@ final class AudiobookPlayer {
     /// How long a seek may take before the player's own clock is believed again.
     private static let longestSeek: Duration = .seconds(3)
 
-    init() {
+    public init() {
         player.actionAtItemEnd = .advance
         #if !os(watchOS)
         player.allowsExternalPlayback = false
@@ -94,7 +105,7 @@ final class AudiobookPlayer {
     /// Stops playback and releases the queue. The manager calls this before dropping the player
     /// rather than relying on `deinit` running at a useful moment — which is what the old
     /// engines did, leaving remote-control targets registered against dead objects.
-    func tearDown() {
+    public func tearDown() {
         pause()
         removeObservers()
         player.removeAllItems()
@@ -113,16 +124,12 @@ final class AudiobookPlayer {
     /// Returns false when the book has no playable audio, or when something else was loaded, or
     /// the player torn down, while the layout was being read.
     @discardableResult
-    func load(_ audiobook: AudiobookModel) async -> Bool {
-        guard let url = audiobook.resolvedFileURL else {
-            Log.audio.error("❌ AudiobookPlayer: No resolved file URL")
-            return false
-        }
+    public func load(at url: URL, fallbackDuration: TimeInterval) async -> Bool {
         let generation = timelineGeneration
-        let newTracks = await Self.makeTracks(at: url, fallbackDuration: audiobook.duration)
+        let newTracks = await Self.makeTracks(at: url, fallbackDuration: fallbackDuration)
         guard generation == timelineGeneration else { return false }
         guard !newTracks.isEmpty else {
-            Log.audio.error("❌ AudiobookPlayer: No playable audio at \(url.lastPathComponent)")
+            logger.error("❌ AudiobookPlayer: No playable audio at \(url.lastPathComponent)")
             return false
         }
         return load(tracks: newTracks)
@@ -130,7 +137,7 @@ final class AudiobookPlayer {
 
     /// Queues a timeline worked out elsewhere — a streamed book's, from its server.
     @discardableResult
-    func load(tracks newTracks: [AudiobookTrack]) -> Bool {
+    public func load(tracks newTracks: [AudiobookTrack]) -> Bool {
         guard !newTracks.isEmpty else { return false }
         timelineGeneration += 1
         settleSeek()
@@ -140,7 +147,7 @@ final class AudiobookPlayer {
         currentTime = 0
         moveQueue(to: 0)
         addObservers()
-        Log.audio.debug("✅ AudiobookPlayer: Loaded \(newTracks.count) track(s)")
+        logger.debug("✅ AudiobookPlayer: Loaded \(newTracks.count) track(s)")
         return true
     }
 
@@ -173,7 +180,7 @@ final class AudiobookPlayer {
 
     // MARK: - Transport
 
-    func play() {
+    public func play() {
         guard !tracks.isEmpty else { return }
         // `defaultRate` makes `play()` resume at the listener's speed. The old engines set
         // `rate` directly, which both starts playback and sets the speed, so a rate chosen
@@ -188,27 +195,27 @@ final class AudiobookPlayer {
         Task { [weak self] in self?.checkForFailure() }
     }
 
-    func pause() {
+    public func pause() {
         isHurrying = false
         player.pause()
         isPlaying = false
         waitingChanged()
     }
 
-    func togglePlayback() {
+    public func togglePlayback() {
         if isPlaying { pause() } else { play() }
     }
 
     /// A seek playback makes by itself. Silent until it lands: AVFoundation plays on from the
     /// old position while it looks for the new one, which let a moment of skipped credits through.
-    func jump(to time: TimeInterval) {
+    public func jump(to time: TimeInterval) {
         guard !tracks.isEmpty, time.isFinite else { return }
         player.isMuted = true
         seek(to: time)
     }
 
     /// Where playback is this instant, not at the last tick.
-    var livePosition: TimeInterval {
+    public var livePosition: TimeInterval {
         guard seekInFlight == nil, let item = player.currentItem,
               let index = trackIndexByItem[ObjectIdentifier(item)] else { return currentTime }
         let withinTrack = item.currentTime().seconds
@@ -216,13 +223,13 @@ final class AudiobookPlayer {
     }
 
     /// Seeks to a position in the book, crossing into another file when needed.
-    func seek(to time: TimeInterval) {
+    public func seek(to time: TimeInterval) {
         guard !tracks.isEmpty else { return }
         // NaN has to be rejected before the clamp, not after: `max(NaN, 0)` is NaN, because
         // every comparison against NaN is false, so it would sail through into an invalid
         // CMTime and AVPlayer would raise on the seek.
         guard time.isFinite else {
-            Log.audio.warning("⚠️ AudiobookPlayer: Ignoring a seek to a non-finite time")
+            logger.warning("⚠️ AudiobookPlayer: Ignoring a seek to a non-finite time")
             return
         }
         let target = min(max(time, 0), duration)
@@ -265,20 +272,20 @@ final class AudiobookPlayer {
         player.isMuted = false
     }
 
-    func skipForward(_ seconds: TimeInterval = 15) {
+    public func skipForward(_ seconds: TimeInterval = 15) {
         seek(to: currentTime + seconds)
     }
 
-    func skipBackward(_ seconds: TimeInterval = 15) {
+    public func skipBackward(_ seconds: TimeInterval = 15) {
         seek(to: currentTime - seconds)
     }
 
     /// Used by the sleep timer's fade-out. Reset to 1 whenever the timer is cancelled.
-    func setVolume(_ volume: Float) {
+    public func setVolume(_ volume: Float) {
         player.volume = min(max(volume, 0), 1)
     }
 
-    func setPlaybackRate(_ rate: Float) {
+    public func setPlaybackRate(_ rate: Float) {
         guard rate.isFinite, rate > 0 else { return }
         playbackRate = rate
         isHurrying = false
@@ -291,7 +298,7 @@ final class AudiobookPlayer {
 
     /// Plays faster than the listener's speed until `endHurry`. A play, pause, seek or change of
     /// speed ends it too. False when nothing is playing to be hurried.
-    func hurry(at rate: Float) -> Bool {
+    public func hurry(at rate: Float) -> Bool {
         guard isPlaying, !isBuffering, seekInFlight == nil, player.currentItem != nil else { return false }
         isHurrying = true
         player.rate = rate
@@ -300,7 +307,7 @@ final class AudiobookPlayer {
 
     /// Back to the listener's speed. False when something else ended it before.
     @discardableResult
-    func endHurry() -> Bool {
+    public func endHurry() -> Bool {
         guard isHurrying else { return false }
         isHurrying = false
         if isPlaying { player.rate = playbackRate }
@@ -308,7 +315,7 @@ final class AudiobookPlayer {
     }
 
     /// Jumps to the start of a chapter.
-    func playChapter(at index: Int) {
+    public func playChapter(at index: Int) {
         guard tracks.indices.contains(index) else { return }
         seek(to: tracks[index].start)
     }
@@ -316,12 +323,12 @@ final class AudiobookPlayer {
     // MARK: - Timeline
 
     /// Index of the track covering `time`, clamped to the book.
-    func trackIndex(at time: TimeInterval) -> Int {
+    public func trackIndex(at time: TimeInterval) -> Int {
         Self.trackIndex(at: time, in: tracks)
     }
 
     /// Pure so it can be exercised without a player or an audio file.
-    nonisolated static func trackIndex(at time: TimeInterval, in tracks: [AudiobookTrack]) -> Int {
+    public nonisolated static func trackIndex(at time: TimeInterval, in tracks: [AudiobookTrack]) -> Int {
         guard !tracks.isEmpty else { return 0 }
         if let index = tracks.firstIndex(where: { time >= $0.start && time < $0.end }) {
             return index
@@ -409,7 +416,7 @@ final class AudiobookPlayer {
     /// Playback cannot go on: "playing" has to stop being claimed for something silent.
     private func fail(reason: String) {
         guard isPlaying else { return }
-        Log.audio.error("❌ AudiobookPlayer: Playback failed: \(reason)")
+        logger.error("❌ AudiobookPlayer: Playback failed: \(reason)")
         pause()
         onPlaybackFailed?()
     }

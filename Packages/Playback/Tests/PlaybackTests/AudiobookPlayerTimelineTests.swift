@@ -1,6 +1,6 @@
 import Foundation
+import Playback
 import Testing
-@testable import Isora
 
 /// The timeline is the only thing `AudiobookPlayer` adds on top of `AVQueuePlayer`, so it is
 /// the part worth testing without touching audio hardware.

@@ -1,6 +1,6 @@
 import Foundation
+import Playback
 import Testing
-@testable import Isora
 
 struct SafeImportPathTests {
     @Test("Normal relative paths are preserved and nested inside the root")

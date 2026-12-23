@@ -1,6 +1,7 @@
 import AudiobookShelfClient
 import Foundation
 import NetworkSupport
+import Playback
 import SwiftData
 import WatchSync
 

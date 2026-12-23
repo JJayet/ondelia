@@ -35,6 +35,7 @@ jobs:
         run: |
           swift test --package-path Packages/NowPlayingShared
           swift test --package-path Packages/AudiobookShelfClient
+          swift test --package-path Packages/Playback
           swift test --package-path Packages/WatchSync
 
       - name: Cache build dependencies

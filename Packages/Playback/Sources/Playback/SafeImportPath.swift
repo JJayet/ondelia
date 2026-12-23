@@ -1,13 +1,13 @@
 import Foundation
 
-enum SafeImportPathError: LocalizedError, Equatable {
+public enum SafeImportPathError: LocalizedError, Equatable {
     case empty
     case absolute(String)
     case traversal(String)
     case invalidComponent(String)
     case outsideRoot(String)
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .empty:
             return "The imported path is empty."
@@ -23,8 +23,8 @@ enum SafeImportPathError: LocalizedError, Equatable {
     }
 }
 
-enum SafeImportPath {
-    static func normalizedRelativePath(_ rawPath: String) throws -> String {
+public enum SafeImportPath {
+    public static func normalizedRelativePath(_ rawPath: String) throws -> String {
         let path = rawPath.replacingOccurrences(of: "\\", with: "/")
         guard !path.isEmpty else { throw SafeImportPathError.empty }
         guard !path.hasPrefix("/"), !hasWindowsDrivePrefix(path) else {
@@ -51,7 +51,7 @@ enum SafeImportPath {
         return normalized.joined(separator: "/")
     }
 
-    static func resolvedURL(for rawPath: String, inside root: URL) throws -> URL {
+    public static func resolvedURL(for rawPath: String, inside root: URL) throws -> URL {
         let relativePath = try normalizedRelativePath(rawPath)
         let standardizedRoot = root.standardizedFileURL
         let candidate = standardizedRoot.appendingPathComponent(relativePath).standardizedFileURL
@@ -68,7 +68,7 @@ enum SafeImportPath {
     /// following symlinks first so a link cannot point out of it.
     ///
     /// Says nothing about whether the file exists — callers that need that must check.
-    static func containedFileURL(for rawPath: String, inside root: URL) throws -> URL {
+    public static func containedFileURL(for rawPath: String, inside root: URL) throws -> URL {
         let candidate = try resolvedURL(for: rawPath, inside: root)
         let resolvedRoot = root.resolvingSymlinksInPath().standardizedFileURL
         let resolvedCandidate = candidate.resolvingSymlinksInPath().standardizedFileURL

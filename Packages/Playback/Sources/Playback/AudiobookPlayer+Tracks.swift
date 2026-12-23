@@ -1,12 +1,12 @@
-import Foundation
 import AVFoundation
+import Foundation
 
 extension AudiobookPlayer {
     /// Works out the book's timeline. Runs off the main actor, on the watch too, where async
     /// functions otherwise stay on their caller's: it touches the file system and, in the
     /// fallback path, loads asset durations.
     @concurrent
-    nonisolated static func makeTracks(
+    public nonisolated static func makeTracks(
         at url: URL,
         fallbackDuration: TimeInterval
     ) async -> [AudiobookTrack] {
@@ -20,7 +20,7 @@ extension AudiobookPlayer {
             // so it is not trusted to be a usable number.
             let stored = fallbackDuration.isFinite && fallbackDuration > 0 ? fallbackDuration : nil
             guard let duration = await assetDuration(of: url) ?? stored else {
-                Log.audio.error("❌ AudiobookPlayer: No usable duration for \(url.lastPathComponent)")
+                logger.error("❌ AudiobookPlayer: No usable duration for \(url.lastPathComponent)")
                 return []
             }
             return [AudiobookTrack(url: url, start: 0, duration: duration)]
@@ -52,19 +52,19 @@ extension AudiobookPlayer {
                 // Containment only, so a missing chapter still has to be caught below.
                 fileURL = try SafeImportPath.containedFileURL(for: fileName, inside: folder)
             } catch {
-                Log.audio.warning("⚠️ AudiobookPlayer: Chapter path rejected: \(fileName)")
+                logger.warning("⚠️ AudiobookPlayer: Chapter path rejected: \(fileName)")
                 continue
             }
             let duration = entry["duration"] as? TimeInterval ?? 0
             guard duration > 0 else {
-                Log.audio.warning("⚠️ AudiobookPlayer: Chapter has no duration: \(fileName)")
+                logger.warning("⚠️ AudiobookPlayer: Chapter has no duration: \(fileName)")
                 continue
             }
             guard FileManager.default.fileExists(atPath: fileURL.path) else {
                 // The file is gone, but its place on the timeline is not: stored chapter times,
                 // bookmarks and the saved position are all measured against the full book, so
                 // the gap is kept and only the audio is dropped.
-                Log.audio.warning("⚠️ AudiobookPlayer: Chapter file missing: \(fileName)")
+                logger.warning("⚠️ AudiobookPlayer: Chapter file missing: \(fileName)")
                 start += duration
                 continue
             }
@@ -97,7 +97,7 @@ extension AudiobookPlayer {
         return tracks
     }
 
-    nonisolated static func assetDuration(of url: URL) async -> TimeInterval? {
+    public nonisolated static func assetDuration(of url: URL) async -> TimeInterval? {
         let asset = AVURLAsset(url: url)
         guard let seconds = try? await asset.load(.duration).seconds,
               seconds.isFinite, seconds > 0 else {

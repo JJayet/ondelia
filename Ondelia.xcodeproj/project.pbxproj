@@ -23,6 +23,8 @@
 		F1A9600000000000000000B2 /* NetworkSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A2 /* NetworkSupport */; };
 		F1A9600000000000000000B3 /* AudiobookShelfClient in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A3 /* AudiobookShelfClient */; };
 		F1A9600000000000000000B4 /* NetworkSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A4 /* NetworkSupport */; };
+		F1A9800000000000000000B1 /* Playback in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9800000000000000000A1 /* Playback */; };
+		F1A9800000000000000000B2 /* Playback in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9800000000000000000A2 /* Playback */; };
 		F1A9700000000000000000B1 /* WatchSync in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9700000000000000000A1 /* WatchSync */; };
 		F1A9700000000000000000B2 /* WatchSync in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9700000000000000000A2 /* WatchSync */; };
 		F1A9600000000000000000C2 /* StubServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9600000000000000000C1 /* StubServer.swift */; };
@@ -169,12 +171,9 @@
 				Core/Models/SwiftData/ListeningSessionModel.swift,
 				Core/Models/SwiftData/ModelsV7.swift,
 				Core/Models/SwiftData/TranscriptWindowModel.swift,
-				Core/Services/AudioFile.swift,
-				Core/Services/AudiobookPlayer.swift,
-				"Core/Services/AudiobookPlayer+Tracks.swift",
+				"Core/Services/AudiobookPlayer+Model.swift",
 				"Core/Services/AudiobookShelfAPI+App.swift",
 				Core/Services/Log.swift,
-				Core/Services/SafeImportPath.swift,
 				Resources/Day.icon,
 				Resources/Localizable.xcstrings,
 				Shared/PlaybackSpeed.swift,
@@ -280,6 +279,7 @@
 				F1A9500000000000000000B1 /* NowPlayingShared in Frameworks */,
 				F1A9600000000000000000B1 /* AudiobookShelfClient in Frameworks */,
 				F1A9600000000000000000B2 /* NetworkSupport in Frameworks */,
+				F1A9800000000000000000B1 /* Playback in Frameworks */,
 				F1A9700000000000000000B1 /* WatchSync in Frameworks */,
 				F10305092E62B31B0085F8D4 /* ZIPFoundation in Frameworks */,
 			);
@@ -306,6 +306,7 @@
 				F1A9500000000000000000B2 /* NowPlayingShared in Frameworks */,
 				F1A9600000000000000000B3 /* AudiobookShelfClient in Frameworks */,
 				F1A9600000000000000000B4 /* NetworkSupport in Frameworks */,
+				F1A9800000000000000000B2 /* Playback in Frameworks */,
 				F1A9700000000000000000B2 /* WatchSync in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -426,6 +427,7 @@
 				F1A9500000000000000000A1 /* NowPlayingShared */,
 				F1A9600000000000000000A1 /* AudiobookShelfClient */,
 				F1A9600000000000000000A2 /* NetworkSupport */,
+				F1A9800000000000000000A1 /* Playback */,
 				F1A9700000000000000000A1 /* WatchSync */,
 			);
 			productName = Ondelia;
@@ -500,6 +502,7 @@
 				F1A9500000000000000000A2 /* NowPlayingShared */,
 				F1A9600000000000000000A3 /* AudiobookShelfClient */,
 				F1A9600000000000000000A4 /* NetworkSupport */,
+				F1A9800000000000000000A2 /* Playback */,
 				F1A9700000000000000000A2 /* WatchSync */,
 			);
 			productName = "OndeliaWatch Watch App";
@@ -651,6 +654,7 @@
 			packageReferences = (
 				F1A9600000000000000000A0 /* XCLocalSwiftPackageReference "Packages/AudiobookShelfClient" */,
 				F1A9500000000000000000A0 /* XCLocalSwiftPackageReference "Packages/NowPlayingShared" */,
+				F1A9800000000000000000A0 /* XCLocalSwiftPackageReference "Packages/Playback" */,
 				F1A9700000000000000000A0 /* XCLocalSwiftPackageReference "Packages/WatchSync" */,
 				F11938C32E60A52D003F868D /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
@@ -1477,6 +1481,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/NowPlayingShared;
 		};
+		F1A9800000000000000000A0 /* XCLocalSwiftPackageReference "Packages/Playback" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Playback;
+		};
 		F1A9700000000000000000A0 /* XCLocalSwiftPackageReference "Packages/WatchSync" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/WatchSync;
@@ -1539,6 +1547,14 @@
 		F1A9700000000000000000A2 /* WatchSync */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WatchSync;
+		};
+		F1A9800000000000000000A1 /* Playback */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Playback;
+		};
+		F1A9800000000000000000A2 /* Playback */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Playback;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

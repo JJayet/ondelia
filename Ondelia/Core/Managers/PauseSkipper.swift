@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 
 /// Plays the pauses in a narration faster, when the listener asked for that.
 ///
