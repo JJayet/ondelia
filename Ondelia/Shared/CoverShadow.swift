@@ -13,7 +13,14 @@ struct CoverShadow: View {
     /// As `.shadow(radius:y:)` takes them.
     let radius: CGFloat
     let y: CGFloat
+    /// On a dark screen; a light one takes less than half of it.
     var opacity: Double = 0.5
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// What reads as depth on near-black is a grey smudge on white.
+    static func strength(_ opacity: Double, in colorScheme: ColorScheme) -> Double {
+        colorScheme == .dark ? opacity : opacity * 0.4
+    }
 
     var body: some View {
         // Nothing to draw while a grid cell is being measured.
@@ -23,7 +30,7 @@ struct CoverShadow: View {
                 .resizable()
                 .frame(width: side + 2 * margin, height: side + 2 * margin)
                 .padding(-margin)
-                .opacity(opacity)
+                .opacity(Self.strength(opacity, in: colorScheme))
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }

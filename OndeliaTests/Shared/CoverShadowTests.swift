@@ -10,7 +10,9 @@ struct CoverShadowTests {
     func looksTheSame() throws {
         let cover = RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.black).frame(width: side, height: side)
         let image = try #require(RenderedPixels(
-            cover.background { CoverShadow(side: side, cornerRadius: 16, radius: 13.4, y: 6.7) }, width: 220, height: 220
+            cover.background { CoverShadow(side: side, cornerRadius: 16, radius: 13.4, y: 6.7) }
+                .environment(\.colorScheme, .dark),
+            width: 220, height: 220
         ))
         let reference = try #require(RenderedPixels(
             cover.shadow(color: .black.opacity(0.5), radius: 13.4, y: 6.7), width: 220, height: 220
@@ -30,6 +32,12 @@ struct CoverShadowTests {
         ))
         #expect(shadow[110, 110] == 255)
         #expect(shadow[110, 160] == 255)
+    }
+
+    @Test("A light screen gets a fainter shadow than a dark one")
+    func lightMode() {
+        #expect(CoverShadow.strength(0.5, in: .dark) == 0.5)
+        #expect(CoverShadow.strength(0.5, in: .light) == 0.2)
     }
 
     @Test("Covers of nearly the same size share one image")

@@ -35,6 +35,8 @@ extension LibraryView {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, padding)
             }
+            // The glass casts a shadow past the tiles; cut off, it drew a grey band across a light screen.
+            .scrollClipDisabled()
         }
     }
 
