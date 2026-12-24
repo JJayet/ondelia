@@ -60,6 +60,9 @@ final class GlobalAudioManager {
     var skippedCredits: SkippedCredits?
     /// Credits to play through: the listener seeked into them, or came back after a skip.
     var heldCredits: Set<CreditsSpan.ID> = []
+    /// Whether the open book has yet to be played, which is when its credits are looked for:
+    /// the one opened at launch may never be. See `resumePlayback`.
+    @ObservationIgnored var awaitsCreditsScan = false
     /// The jump over credits about to start, from the tick that saw them coming.
     var creditsJump: Task<Void, Never>?
     let pauseSkipper = PauseSkipper()
@@ -222,9 +225,7 @@ final class GlobalAudioManager {
         heldCredits = []
         hasPlayedToPosition = false
         player = newPlayer
-        // An audiobook played for the first time: its opening credits are found within a second
-        // or two, the rest while it plays.
-        CreditsDetector.shared.detect(audiobook, near: audiobook.currentPosition)
+        awaitsCreditsScan = true
 
         // A chapter or bookmark chosen while this book was still loading wins over the saved
         // position: it is the newer request of the two.

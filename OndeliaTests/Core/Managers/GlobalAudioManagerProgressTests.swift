@@ -171,6 +171,16 @@ struct GlobalAudioManagerProgressTests {
         manager.unloggedStretch = nil
     }
 
+    @Test("Opening a book leaves its credits alone until it plays")
+    func creditsScanWaitsForPlay() async throws {
+        _ = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        #expect(manager.awaitsCreditsScan)
+
+        manager.resumePlayback()
+        #expect(!manager.awaitsCreditsScan)
+    }
+
     @Test("The save timer runs only while playing")
     func saveTimerStopsOnPause() async throws {
         _ = try await playingBook()

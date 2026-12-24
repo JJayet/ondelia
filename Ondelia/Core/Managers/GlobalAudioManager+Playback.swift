@@ -49,8 +49,14 @@ extension GlobalAudioManager {
         playbackState = .playing
         playbackStateDidChange()
         startAutomaticSleepTimerIfEnabled()
-        // Feeds the system's media suggestions — the row of covers in Control Center.
         if let currentAudiobook {
+            // An audiobook played for the first time: its opening credits are found within a second
+            // or two, the rest while it plays. Does nothing for one that was scanned before.
+            if awaitsCreditsScan {
+                awaitsCreditsScan = false
+                CreditsDetector.shared.detect(currentAudiobook, near: getCurrentTime())
+            }
+            // Feeds the system's media suggestions — the row of covers in Control Center.
             MediaIntentDonations.donatePlayback(of: currentAudiobook)
         }
     }
