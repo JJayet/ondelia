@@ -19,7 +19,7 @@ extension BookDetailView {
                     }
                     chips(alignment: .leading).padding(.top, 16)
                     Spacer(minLength: 18)
-                    progressCard(sheets: false)
+                    progressCard()
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)

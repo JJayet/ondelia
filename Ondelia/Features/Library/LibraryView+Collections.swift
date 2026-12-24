@@ -14,8 +14,8 @@ extension LibraryView {
         let serverCollections = displayOnlyServerCollections
         let server = serverCollections.prefix(Self.stripLimit - groups.count)
         let total = collectionGroups.count + serverCollections.count
-        let tileWidth: CGFloat = isWide ? 200 : 150
-        let padding: CGFloat = isWide ? 24 : 16
+        let tileWidth: CGFloat = 200
+        let padding: CGFloat = 24
         return VStack(alignment: .leading, spacing: 12) {
             collectionsHeader(total: total)
                 .padding(.horizontal, padding)

@@ -12,55 +12,25 @@ extension AudiobookManager {
     }
 }
 
-/// One row of the player's up-next list: a small leading marker, a title, a duration.
-struct UpNextRow<Leading: View>: View {
-    let title: String
-    let trailing: String
-    let leading: Leading
-
-    init(title: String, trailing: String, @ViewBuilder leading: () -> Leading) {
-        self.title = title
-        self.trailing = trailing
-        self.leading = leading()
-    }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            leading
-
-            Text(title)
-                .scaledFont(14, weight: .semibold)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-
-            Spacer(minLength: 8)
-
-            Text(trailing)
-                .scaledFont(12)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 46)
-        .glassCard(cornerRadius: 18)
-        .contentShape(Rectangle())
-    }
-}
-
-/// "Next: <audiobook>" in the player, opening Up Next.
+/// "Next: <audiobook>", opening Up Next: in the player when the audiobook is about to end, and
+/// under its chapters at any time.
 ///
 /// Equatable on the audiobook and presented with `.equatable()`, so the player's 4 Hz body does
 /// not run this one: it redraws when the Library, the Collections or Up Next change, which is
 /// when the answer can.
 struct NextBookRowView: View, Equatable {
-    let audiobook: AudiobookModel
-    private let audiobookID: UUID
-    @Binding var showingQueue: Bool
+    /// One centred line under the player's controls, or the last row of the chapters.
+    enum Style { case line, footer }
 
-    init(audiobook: AudiobookModel, showingQueue: Binding<Bool>) {
+    let audiobook: AudiobookModel
+    private let style: Style
+    private let audiobookID: UUID
+    @State private var showingQueue = false
+
+    init(audiobook: AudiobookModel, style: Style = .line) {
         self.audiobook = audiobook
+        self.style = style
         self.audiobookID = audiobook.id
-        self._showingQueue = showingQueue
     }
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
@@ -74,20 +44,69 @@ struct NextBookRowView: View, Equatable {
             Button {
                 withHapticFeedback { showingQueue = true }
             } label: {
-                UpNextRow(
-                    title: String(
-                        format: NSLocalizedString("Next: %@", comment: "Player: next queued book"),
-                        next.title.isEmpty ? AudiobookModel.unknownTitle : next.title
-                    ),
-                    trailing: next.duration.hoursMinutesFormatted
-                ) {
-                    Image(systemName: "text.line.first.and.arrowtriangle.forward")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.tertiary)
+                Group {
+                    if style == .footer { footer(next) } else { line(next) }
                 }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .sheet(isPresented: $showingQueue) {
+                PlayQueueView(chained: AudiobookManager.shared.nextEntry(after: audiobook)) { book in
+                    let audio = GlobalAudioManager.shared
+                    audio.loadAudiobook(book)
+                    audio.startPlaybackAfterOpeningBook()
+                    PlayQueue.shared.remove(book)
+                }
+            }
         }
+    }
+}
+
+extension NextBookRowView {
+    @ViewBuilder
+    private func cover(_ next: LibraryEntry, size: CGFloat) -> some View {
+        switch next {
+        case .book(let book): CoverArtView(audiobook: book, size: size, cornerRadius: size / 5, shadowOpacity: 0.3)
+        case .server(let item): AudiobookShelfCover(item: item.id, title: item.title, size: size, cornerRadius: size / 5)
+        }
+    }
+
+    private func title(_ next: LibraryEntry) -> String {
+        next.title.isEmpty ? AudiobookModel.unknownTitle : next.title
+    }
+
+    private func line(_ next: LibraryEntry) -> some View {
+        HStack(spacing: 10) {
+            cover(next, size: 30)
+            Text(String(format: NSLocalizedString("Next: %@", comment: "Player: next queued book"), title(next)))
+                .scaledFont(14, weight: .semibold)
+                .lineLimit(1)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 8)
+        .frame(minHeight: 44)
+    }
+
+    private func footer(_ next: LibraryEntry) -> some View {
+        HStack(spacing: 12) {
+            cover(next, size: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(NSLocalizedString("After This Book", comment: "Chapters sheet: over the audiobook that plays next"))
+                    .scaledFont(12.5)
+                    .foregroundStyle(.secondary)
+                Text(title(next)).scaledFont(15, weight: .semibold)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(NSLocalizedString("Change", comment: "Chapters sheet: choose what plays next"))
+                .scaledFont(14, weight: .semibold)
+                .accentText()
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { SheetHairline() }
     }
 }
 

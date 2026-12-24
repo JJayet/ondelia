@@ -12,9 +12,8 @@ extension LibraryView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     if !continueReading.isEmpty {
-                        ContinueReadingSection(entries: continueReading, headerPadding: nil, rowPadding: nil, wide: true, stacked: true) {
-                            playAndPresent($0)
-                        }
+                        ContinueReadingSection(entries: continueReading, stacked: true) { playAndPresent($0) }
+                            .padding(.horizontal)
                     }
                     if !queuedBooks.isEmpty {
                         QueueSectionView(books: queuedBooks, horizontalPadding: nil, onSelect: playQueued)

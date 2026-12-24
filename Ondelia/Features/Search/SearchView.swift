@@ -12,7 +12,7 @@ struct SearchView: View {
     private let catalog = AudiobookShelfCatalog.shared
     /// Redraws the results when server audiobooks are switched on or off.
     @AppStorage(AudiobookShelfCatalog.enabledKey) private var blendsServer = false
-    @Environment(\.playerRouter) private var playerRouter
+    @Environment(\.playerRouter) var playerRouter
     @Environment(\.isFoldSplit) var isFoldSplit
     @State var debouncedQuery: String = ""
     @State private var searchTask: Task<Void, Never>? = nil
@@ -23,7 +23,10 @@ struct SearchView: View {
     /// An author picked from the results around the fold: only their books are shown.
     @State var pickedAuthor: String?
     /// The book a swipe asked to delete, waiting on the confirmation.
-    @State private var pendingDelete: AudiobookModel?
+    @State var pendingDelete: AudiobookModel?
+    /// The audiobook whose page is pushed, and the sheet one of its actions opened.
+    @State var bookForDetail: AudiobookModel?
+    @State var actionSheet: BookActionSheet?
 
     /// Library books and, when shown beside them, server audiobooks not in the Library
     /// (ADR 0002). Server audiobooks have never been played, so they count as not started.
@@ -143,6 +146,8 @@ struct SearchView: View {
                     self.pickedAuthor = nil
                 }
             }
+            .navigationDestination(item: $bookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
+            .sheet(item: $actionSheet) { $0.content }
             .alert(
                 NSLocalizedString("Delete Audiobook", comment: "Delete confirmation alert title"),
                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
@@ -150,6 +155,8 @@ struct SearchView: View {
             ) { audiobook in
                 Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
                 Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
+                    // Not left on the page of a book that no longer exists.
+                    if bookForDetail?.id == audiobook.id { bookForDetail = nil }
                     audiobookManager.deleteAudiobook(audiobook)
                 }
             } message: { audiobook in
@@ -209,8 +216,15 @@ struct SearchView: View {
             .onTapGesture {
                 withHapticFeedback(.medium) {
                     rememberSearch()
-                    present(book)
+                    bookForDetail = book
                 }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Library.searchResult)
+            .contextMenu {
+                listenButton { present(book) }
+                BookActionsMenu(audiobook: book, actions: bookActions)
             }
             .swipeActions(edge: .leading) {
                 Button(book.isFinished ? NSLocalizedString("Mark Unread", comment: "Mark as unread") : NSLocalizedString("Mark Read", comment: "Mark as read")) {
@@ -229,28 +243,25 @@ struct SearchView: View {
             }
     }
 
-    /// Tapping streams it, which makes it join the Library, or downloads it, as `TapAction`
-    /// says; a long press offers the other.
+    /// A page is about a Library audiobook, so a tap makes it join the Library, as streaming it
+    /// does. A long press plays or downloads it.
     private func serverRow(_ item: AudiobookShelfAPI.Item) -> some View {
         SearchResultRow(entry: .server(item), query: debouncedQuery)
             .contentShape(Rectangle())
             .onTapGesture {
                 withHapticFeedback(.medium) {
                     rememberSearch()
-                    AudiobookShelfService.shared.open(item, local: nil) { present($0) }
+                    AudiobookShelfService.shared.join(item) { bookForDetail = $0 }
                 }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             .contextMenu {
-                AudiobookShelfItemMenu(item: item, isOnDevice: false, joined: false)
+                listenButton { AudiobookShelfService.shared.play(item, local: nil) { present($0) } }
+                AudiobookShelfItemMenu(item: item, isOnDevice: false, joined: false, tapOpensPage: true)
+                    .environment(\.audiobookShelfAddToCollection, AudiobookShelfAction { actionSheet = .collection($0) })
                     .environment(\.audiobookShelfPlay, AudiobookShelfAction { present($0) })
             }
-    }
-
-    private func present(_ book: AudiobookModel) {
-        let audio = GlobalAudioManager.shared
-        audio.loadAudiobook(book)
-        audio.resumePlayback()
-        playerRouter?.present(book)
     }
 
     private var header: some View {

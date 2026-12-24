@@ -43,6 +43,14 @@ final class PlayQueue {
         save()
     }
 
+    var next: UUID? { bookIDs.first }
+
+    /// Right after the audiobook playing, ahead of the rest.
+    func prepend(_ book: AudiobookModel) {
+        bookIDs = [book.id] + bookIDs.filter { $0 != book.id }
+        save()
+    }
+
     func remove(_ book: AudiobookModel) {
         guard let index = bookIDs.firstIndex(of: book.id) else { return }
         bookIDs.remove(at: index)

@@ -69,10 +69,16 @@ enum UITestBootstrap {
                 ("The Hero of Ages", 3.0, 0.0)
             ]
             for (title, position, progress) in volumes {
+                // A file each: books sharing one are duplicates, and only one stayed.
+                let volumeURL = audioURL.deletingLastPathComponent()
+                    .appendingPathComponent("series-\(Int(position)).wav")
+                if !FileManager.default.fileExists(atPath: volumeURL.path) {
+                    try FileManager.default.linkItem(at: audioURL, to: volumeURL)
+                }
                 let volume = AudiobookModel(
                     title: title,
                     author: "Brandon Sanderson",
-                    fileURL: AudiobookModel.storedPath(for: audioURL),
+                    fileURL: AudiobookModel.storedPath(for: volumeURL),
                     duration: 30,
                     currentPosition: 30 * progress,
                     dateAdded: Date(),

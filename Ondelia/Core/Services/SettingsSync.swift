@@ -20,7 +20,7 @@ enum SettingsSync {
         "playback.autoSleepTimer", SleepShakeMonitor.enabledKey, "playback.deleteOnCompletion",
         "library.autoSeriesCollections", "library.showMissingSeriesBooks",
         "library.viewMode", "library.sortOption", "library.filterOption",
-        "player.showChapterTimes", "player.scrubsBook", CreditsSkipMode.key, CreditsDetector.enabledKey,
+        "player.scrubsBook", CreditsSkipMode.key, CreditsDetector.enabledKey,
         // The AudiobookShelf token itself goes through iCloud Keychain, never through here.
         AudiobookShelfService.accountsKey,
         AudiobookShelfService.Defaults.server, AudiobookShelfService.Defaults.username,
@@ -34,7 +34,7 @@ enum SettingsSync {
     static let listenerSetKeys = [ReadingStatistics.Defaults.monthlyGoal, PlayQueue.defaultsKey]
 
     /// String sets merged as a union both ways, so nothing added on one device is ever dropped.
-    static let unionKeys = [ReadingStatistics.Defaults.shownMilestones]
+    static let unionKeys = [ReadingStatistics.Defaults.shownMilestones, HardcoverDeclined.key]
 
     /// One value per device family: the grid density that suits a phone is wrong on a Mac.
     static let perDeviceFamilyKeys = ["library.gridColumns"]

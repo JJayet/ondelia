@@ -56,7 +56,7 @@ struct MainTabView: View {
         // fold the system would centre it on the crease; `FoldSplit` docks it instead.
         let showsMiniPlayer = globalAudioManager.showMiniPlayer && !isFoldSplit
         if #available(iOS 26.1, *) {
-            tabs.tabViewBottomAccessory(isEnabled: showsMiniPlayer) { miniPlayer }
+            tabs.tabViewBottomAccessory(isEnabled: showsMiniPlayer && !playerRouter.hidesMiniPlayer) { miniPlayer }
         } else if showsMiniPlayer {
             // 26.0 cannot switch the bar off, so the tabs are built again as it comes and goes.
             tabs.tabViewBottomAccessory { miniPlayer }
@@ -139,7 +139,10 @@ struct MainTabView: View {
             if horizontalSizeClass == .regular { collectionTabs }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // Minimized, the bar leaves the middle to the mini player: with none there it was a hole.
+        .tabBarMinimizeBehavior(
+            globalAudioManager.showMiniPlayer && !playerRouter.hidesMiniPlayer ? .onScrollDown : .never
+        )
         // The design's sidebar (iPad landscape, Mac): the app's name up top, import at the
         // bottom, and the Hardcover sync state in the footer.
         .tabViewSidebarHeader {
@@ -156,6 +159,9 @@ struct MainTabView: View {
             .ignoresSafeArea()
         }
         .environment(\.playerRouter, playerRouter)
+        .onChange(of: playerRouter.requestedPage?.id) { _, id in
+            if id != nil { selectedTab = "library" }
+        }
         // Regular width shows the player as the Now Playing pane instead of a cover.
         .onChange(of: horizontalSizeClass, initial: true) { _, sizeClass in
             playerRouter.showPane = sizeClass == .regular ? { selectedTab = "inProgress" } : nil

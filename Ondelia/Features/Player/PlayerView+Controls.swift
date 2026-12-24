@@ -115,21 +115,9 @@ extension PlayerView {
     @ViewBuilder
     var chipRow: some View {
         HStack(spacing: 9) {
-            Menu {
-                SpeedMenuItems()
-            } label: {
-                chip(PlaybackSpeed.displayName(playbackRate))
-            }
-            .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
-            // Plain, like the two button chips: a menu label is tinted by default.
-            .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("Playback speed", comment: "Playback speed accessibility label"))
-            // The chip's own text is the rate; without this the label alone reaches VoiceOver.
-            .accessibilityValue(PlaybackSpeed.displayName(playbackRate))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.speedControl)
+            speedMenu { chip(PlaybackSpeed.displayName(playbackRate)) }
 
-            // A menu, like the speed chip, so it opens from the button.
-            SleepTimerMenu {
+            sleepMenu {
                 // A running timer keeps its countdown beside the moon; otherwise the icon alone.
                 iconChip(
                     sleepTimeRemaining > 0 ? "moon.fill" : "moon",
@@ -137,10 +125,6 @@ extension PlayerView {
                     tinted: sleepTimeRemaining > 0
                 )
             }
-            .buttonStyle(.plain)
-            .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
-            .accessibilityLabel(NSLocalizedString("Sleep Timer", comment: "Sleep timer accessibility label"))
-            .accessibilityValue(sleepTimeRemaining > 0 ? sleepTimeRemaining.clockFormatted : "")
 
             Button {
                 withHapticFeedback { showingBookmarks = true }
@@ -159,6 +143,30 @@ extension PlayerView {
             .buttonStyle(.plain)
             .accessibilityLabel(NSLocalizedString("Transcript", comment: "Transcription button title"))
         }
+    }
+
+    func speedMenu(@ViewBuilder label: () -> some View) -> some View {
+        Menu {
+            SpeedMenuItems()
+        } label: {
+            label()
+        }
+        .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
+        // Plain, like the buttons beside it: a menu label is tinted by default.
+        .buttonStyle(.plain)
+        .accessibilityLabel(NSLocalizedString("Playback speed", comment: "Playback speed accessibility label"))
+        // The chip's own text is the rate; without this the label alone reaches VoiceOver.
+        .accessibilityValue(PlaybackSpeed.displayName(playbackRate))
+        .accessibilityIdentifier(AccessibilityIdentifiers.Player.speedControl)
+    }
+
+    /// A menu, like the speed, so it opens from the button.
+    func sleepMenu(@ViewBuilder label: @escaping () -> some View) -> some View {
+        SleepTimerMenu(label: label)
+            .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
+            .accessibilityLabel(NSLocalizedString("Sleep Timer", comment: "Sleep timer accessibility label"))
+            .accessibilityValue(sleepTimeRemaining > 0 ? sleepTimeRemaining.clockFormatted : "")
     }
 
     @ViewBuilder

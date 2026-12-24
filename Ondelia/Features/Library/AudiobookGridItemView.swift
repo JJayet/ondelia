@@ -9,19 +9,12 @@ struct AudiobookGridItemView: View {
     private var titleFontSize: CGFloat { columns >= 3 ? 11.5 : 12.5 }
     private var metaFontSize: CGFloat { columns >= 3 ? 10 : 11 }
 
-    private var progressPercentage: Double { audiobook.progressFraction }
+    private var isStarted: Bool { audiobook.currentPosition > 0 && !audiobook.isFinished }
 
+    /// The time left once started, the whole length before.
     private var meta: String {
-        audiobook.isFinished
-            ? String(
-                format: NSLocalizedString("Completed · %@", comment: "Finished book with its duration"),
-                audiobook.duration.hoursMinutesFormatted
-            )
-            : String(
-                format: NSLocalizedString("%d%% · %@", comment: "Progress percentage and duration"),
-                Int(progressPercentage * 100),
-                audiobook.duration.hoursMinutesFormatted
-            )
+        if audiobook.isFinished { return NSLocalizedString("Completed", comment: "Filter: completed books") }
+        return isStarted ? audiobook.timeLeft.timeLeftLabel : audiobook.duration.hoursMinutesFormatted
     }
 
     var body: some View {
@@ -39,29 +32,18 @@ struct AudiobookGridItemView: View {
                                 .accessibilityLabel(NSLocalizedString("Not on this device", comment: "Missing audio badge"))
                         }
                     }
-                    // The progress hairline rides the bottom edge of the artwork itself.
-                    .overlay(alignment: .bottom) {
-                        if audiobook.currentPosition > 0 {
-                            ProgressLine(
-                                value: progressPercentage,
-                                height: 3,
-                                color: audiobook.isFinished ? .green : nil
-                            )
-                        }
-                    }
 
                 Text(audiobook.title ?? AudiobookModel.unknownTitle)
                     .scaledFont(titleFontSize, weight: .semibold)
-                    // Always room for both lines: rows of one height, their covers level.
-                    .lineLimit(columns >= 4 ? 1 : 2, reservesSpace: true)
-                    .multilineTextAlignment(.leading)
+                    .lineLimit(1)
 
                 if columns < 4 {
                     HStack(spacing: 4) {
                         Text(meta)
                             .scaledFont(metaFontSize)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(isStarted ? .primary : .secondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                         if audiobook.hardcover != nil {
                             HardcoverLinkMark(size: metaFontSize - 1)
                         }

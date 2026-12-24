@@ -30,7 +30,7 @@ enum AppTips {
 struct ChaptersTip: Tip {
     var title: Text { Text(NSLocalizedString("Chapters live here", comment: "Tip title: chapter counter")) }
     var message: Text? {
-        Text(NSLocalizedString("Tap the counter to see every chapter and jump to one.", comment: "Tip message: chapter counter"))
+        Text(NSLocalizedString("Tap the chapter’s name to see every chapter and jump to one.", comment: "Tip message: the chapter's name in the player"))
     }
     var image: Image? { Image(systemName: "list.number") }
     var rules: [Rule] {

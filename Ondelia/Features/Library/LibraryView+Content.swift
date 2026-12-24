@@ -55,44 +55,16 @@ extension LibraryView {
     @ViewBuilder
     func listModeContent(_ shelf: LibraryShelf.Content, shelfOnly: Bool = false) -> some View {
         List {
-            // Continue Reading Section
-            if !shelfOnly, !continueReading.isEmpty {
-                ContinueReadingSection(entries: continueReading, headerPadding: 0, rowPadding: 4, wide: isWide) { playAndPresent($0) }
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-            }
-
-            // Play queue
-            if !shelfOnly, !queuedBooks.isEmpty {
-                QueueSectionView(books: queuedBooks, horizontalPadding: 0, onSelect: playQueued)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-            }
-
-            // Collections: one strip; See All pushes the rest.
-            if !shelfOnly, hasCollections(shelf.groups) {
-                collectionsStrip(shelf.recentGroups)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-            }
-
-            if !isShelfEmpty {
-                SectionLabel(NSLocalizedString("Library", comment: "Library navigation title"))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 2, trailing: 16))
-            }
+            if !shelfOnly { listTop(shelf) }
 
             TipView(LongPressBookTip())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
 
-            // Header with filters
-            shelfHeader
+            Group {
+                if isWide { shelfHeader } else if !isShelfEmpty { shelfBar(shelf) }
+            }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -104,6 +76,11 @@ extension LibraryView {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 40, leading: 0, bottom: 40, trailing: 0))
+            } else if listsCollections(shelf) {
+                compactCollections(shelf)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             } else {
                 LibraryActivityView(manager: audiobookManager)
 
@@ -122,22 +99,11 @@ extension LibraryView {
             // than expected had the whole stack laid out again mid-scroll, and the sections above
             // were built anew on the way back up.
             VStack(spacing: 24) {
-                // Continue Reading Section
-                if !shelfOnly, !continueReading.isEmpty {
-                    ContinueReadingSection(entries: continueReading, headerPadding: nil, rowPadding: nil, wide: isWide) { playAndPresent($0) }
-                }
-
-                // Play queue
-                if !shelfOnly, !queuedBooks.isEmpty {
-                    QueueSectionView(books: queuedBooks, horizontalPadding: nil, onSelect: playQueued)
-                }
-
-                // Collections: one strip; See All pushes the rest.
-                if !shelfOnly, hasCollections(shelf.groups) { collectionsStrip(shelf.recentGroups) }
+                if !shelfOnly { gridTop(shelf) }
 
                 // Main Library Section
                 VStack(alignment: .leading, spacing: 16) {
-                    if !isShelfEmpty {
+                    if isWide, !isShelfEmpty {
                         SectionLabel(NSLocalizedString("Library", comment: "Library navigation title"))
                             .padding(.horizontal)
                     }
@@ -145,8 +111,9 @@ extension LibraryView {
                     TipView(LongPressBookTip())
                         .padding(.horizontal)
 
-                    // Header with filters
-                    shelfHeader
+                    Group {
+                        if isWide { shelfHeader } else if !isShelfEmpty { shelfBar(shelf) }
+                    }
                     .padding(.horizontal)
 
                     // Content
@@ -154,6 +121,8 @@ extension LibraryView {
                         && AudiobookShelfService.shared.downloads.isEmpty {
                         EmptyLibraryView(onImport: { showingImporter = true }, onAudiobookShelf: openServerShelf)
                         .padding(.horizontal)
+                    } else if listsCollections(shelf) {
+                        compactCollections(shelf).padding(.horizontal)
                     } else {
                         VStack(spacing: 16) {
                             LibraryActivityView(manager: audiobookManager, padding: 16)
@@ -177,6 +146,55 @@ extension LibraryView {
                 }
             }
             .padding(.vertical)
+        }
+    }
+}
+
+// MARK: - Above the shelf
+extension LibraryView {
+    @ViewBuilder
+    private func listTop(_ shelf: LibraryShelf.Content) -> some View {
+        Group {
+            if isWide {
+                if !shelf.continueReading.isEmpty {
+                    ContinueReadingSection(entries: shelf.continueReading) { playAndPresent($0) }
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                }
+                if !queuedBooks.isEmpty {
+                    QueueSectionView(books: queuedBooks, horizontalPadding: 0, onSelect: playQueued)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                }
+                // One strip; See All pushes the rest.
+                if hasCollections(shelf.groups) {
+                    collectionsStrip(shelf.recentGroups)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                }
+                if !isShelfEmpty {
+                    SectionLabel(NSLocalizedString("Library", comment: "Library navigation title"))
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 2, trailing: 16))
+                }
+            } else {
+                compactTop(shelf)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            }
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    @ViewBuilder
+    private func gridTop(_ shelf: LibraryShelf.Content) -> some View {
+        if isWide {
+            if !shelf.continueReading.isEmpty {
+                ContinueReadingSection(entries: shelf.continueReading) { playAndPresent($0) }
+                    .padding(.horizontal)
+            }
+            if !queuedBooks.isEmpty {
+                QueueSectionView(books: queuedBooks, horizontalPadding: nil, onSelect: playQueued)
+            }
+            if hasCollections(shelf.groups) { collectionsStrip(shelf.recentGroups) }
+        } else {
+            compactTop(shelf).padding(.horizontal)
         }
     }
 }

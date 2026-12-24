@@ -31,7 +31,6 @@ struct PlayerView: View {
     @State var showingBookmarks = false
     @State var showingChapterList = false
     @State var showingTranscription = false
-    @State var showingQueue = false
     // Sheet presentation handles dragging/dismiss. No custom drag state needed.
     @Environment(\.dismiss) var dismiss
     @Environment(\.playerRouter) var playerRouter
@@ -77,30 +76,15 @@ struct PlayerView: View {
         // Its own view: what plays next takes a pass over the library and its files to work
         // out, and in this body it was worked out again on every playback tick.
         .background { NextEntryTipUpdater(audiobook: audiobook).equatable() }
+        // Equatable: this body runs on every playback tick, the lists must not.
         .sheet(isPresented: $showingBookmarks) {
-            BookmarksView(
-                audiobook: audiobook,
-                globalAudioManager: audioManager
-            )
+            BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable().preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showingChapterList) {
-            // Equatable: this body runs on every playback tick, the list must not.
-            ChapterListView(audiobook: audiobook) { chapter in
-                audioManager.seek(to: chapter.startTime)
-                audioManager.resumePlayback()
-                showingChapterList = false
-            }
-            .equatable()
+            BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable().preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showingTranscription) {
             TranscriptionView(audiobook: audiobook)
-        }
-        .sheet(isPresented: $showingQueue) {
-            PlayQueueView(chained: audiobookManager.nextEntry(after: audiobook)) { book in
-                audioManager.loadAudiobook(book)
-                audioManager.startPlaybackAfterOpeningBook()
-                PlayQueue.shared.remove(book)
-            }
         }
     }
 }

@@ -8,12 +8,22 @@ final class CollectionNavigationUITests: AudiobookUITestCase {
 
     private var seriesHeader: XCUIElement { app.staticTexts["SERIES"] }
 
+    /// Outside the navigation bar on iPhone Duo.
+    private var backButton: XCUIElement { app.buttons["BackButton"].firstMatch }
+
     private func mistborn(in query: XCUIElementQuery) -> XCUIElement {
         query.matching(NSPredicate(format: "label CONTAINS 'Mistborn'")).firstMatch
     }
 
-    func testBackFromCollectionReturnsToCollectionsScreen() throws {
+    /// The phone's shelf has them on a segment of its own.
+    private func openCollections() {
         libraryTab.tap()
+        let segment = app.buttons[AccessibilityIdentifiers.Library.collectionsSegment]
+        if segment.waitForExistence(timeout: 5) { segment.tap() }
+    }
+
+    func testBackFromCollectionReturnsToCollectionsScreen() throws {
+        openCollections()
         let seeAll = app.buttons[AccessibilityIdentifiers.Library.seeAllCollections]
         XCTAssertTrue(seeAll.waitForExistence(timeout: 5), "--seed-series should make a Collection")
         seeAll.tap()
@@ -22,7 +32,7 @@ final class CollectionNavigationUITests: AudiobookUITestCase {
         mistborn(in: app.buttons).tap()
         XCTAssertTrue(seriesHeader.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        backButton.tap()
         XCTAssertTrue(
             app.navigationBars["Collections"].waitForExistence(timeout: 3),
             "Back should return to Collections. On screen instead:\n\(app.debugDescription)"
@@ -30,16 +40,18 @@ final class CollectionNavigationUITests: AudiobookUITestCase {
     }
 
     func testBackFromBookReturnsToCollection() throws {
-        libraryTab.tap()
+        openCollections()
         let tile = mistborn(in: app.scrollViews.buttons)
         XCTAssertTrue(tile.waitForExistence(timeout: 5), "--seed-series should make a Collection")
         tile.tap()
         XCTAssertTrue(seriesHeader.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
 
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Well of Ascension'")).firstMatch.tap()
+        let volume = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Well of Ascension'")).firstMatch
+        XCTAssertTrue(volume.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
+        volume.tap()
         XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Library.resumeButton].waitForExistence(timeout: 3))
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        backButton.tap()
         XCTAssertTrue(
             seriesHeader.waitForExistence(timeout: 3),
             "Back should return to the Collection. On screen instead:\n\(app.debugDescription)"

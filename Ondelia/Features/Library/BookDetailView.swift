@@ -2,17 +2,23 @@ import LibraryModels
 import Playback
 import SwiftUI
 
-/// What a book looks like before it is playing: the cover as a lit header, what the book is,
-/// how far in you are, and the ways in — resume, chapters, bookmarks.
+/// An audiobook's page: what it is, how far in the listener is, and the ways in. The layout is
+/// in BookDetailView+Page.swift, and either side of the Duo's fold in BookDetailView+Fold.swift.
 struct BookDetailView: View {
     let audiobook: AudiobookModel
     let actions: BookActions
 
-    @Environment(\.playerRouter) private var playerRouter
+    @Environment(\.playerRouter) var playerRouter
     let audioManager = GlobalAudioManager.shared
 
     @State var showingChapters = false
     @State var showingBookmarks = false
+    @State private var showingOptions = false
+    @State private var pendingOption: (() -> Void)?
+    /// No Hardcover link when the page opened: its row stays put when one is made.
+    @State var wasUnlinked = false
+    /// The audiobook that was playing when this one took its place.
+    @State var interrupted: AudiobookModel?
     @State var fileBytes: Int64?
     @State var seriesOptions: [HardcoverAPI.SeriesRef] = []
     @State var showingSeriesPicker = false
@@ -33,28 +39,9 @@ struct BookDetailView: View {
         } secondary: {
             foldTabs
         } fallback: {
-            ScrollView {
-                VStack(spacing: 0) {
-                    header
-
-                    VStack(spacing: 14) {
-                        titleBlock
-                        chips()
-                        progressCard()
-                        metaLine
-                        summary
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 18)
-                    .padding(.bottom, 30)
-                    .frame(maxWidth: 640)
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            // Under the bar: the blurred cover is the header's light.
-            .ignoresSafeArea(edges: .top)
+            page
         }
-        .background(TintedBackground(tint: CoverTintCache.tint(for: audiobook), intensity: 1))
+        .background(CoverBackground(audiobook: audiobook))
         // The blurb, genres, moods and content warnings come from Hardcover the first time this
         // screen is opened, and are stored on the link afterwards.
         .task { await HardcoverService.shared.refreshDetails(for: audiobook) }
@@ -71,98 +58,34 @@ struct BookDetailView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    BookActionsMenu(audiobook: audiobook, actions: actions)
+                Button {
+                    withHapticFeedback { showingOptions = true }
                 } label: {
                     Image(systemName: "ellipsis")
                 }
-                .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
                 .accessibilityLabel(NSLocalizedString("More", comment: "Book actions menu"))
                 .accessibilityIdentifier(AccessibilityIdentifiers.Library.bookActionsMenu)
             }
         }
+        .sheet(isPresented: $showingOptions, onDismiss: runPendingOption) {
+            BookOptionsSheet(audiobook: audiobook, actions: actions, pending: $pendingOption)
+        }
         .sheet(isPresented: $showingChapters) {
-            ChapterListView(audiobook: audiobook) { chapter in
-                // The seek is queued when this book is not the one loaded: `loadAudiobook` is
-                // asynchronous, and the load applies the pending position when it lands.
-                audioManager.loadAudiobook(audiobook)
-                audioManager.seek(to: chapter.startTime)
-                showingChapters = false
-                play()
-            }
+            BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
         }
         .sheet(isPresented: $showingBookmarks) {
-            BookmarksView(audiobook: audiobook, globalAudioManager: audioManager)
+            BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable()
         }
+        .onAppear { wasUnlinked = audiobook.hardcover == nil }
+    }
+
+    private func runPendingOption() {
+        pendingOption?()
+        pendingOption = nil
     }
 
     var currentChapter: ChapterModel? {
         chapters.current(at: audiobook.currentPosition)
-    }
-
-    // MARK: - Header
-
-    private var header: some View {
-        ZStack(alignment: .bottom) {
-            // The cover, blurred out to the full width, is the header's own light.
-            if let cover = CoverImageCache.image(for: audiobook) {
-                Image(uiImage: cover)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(height: 300)
-                    .blur(radius: 46)
-                    .clipped()
-            }
-
-            LinearGradient(
-                colors: [.black.opacity(0.2), .black.opacity(0.55), .black.opacity(0.95)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            CoverArtView(audiobook: audiobook, size: 186, cornerRadius: 22)
-                .padding(.bottom, 14)
-        }
-        .frame(height: 300)
-        .clipped()
-    }
-
-    // MARK: - Identity
-
-    private var titleBlock: some View {
-        VStack(spacing: 6) {
-            Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                .scaledFont(23, weight: .bold)
-                .multilineTextAlignment(.center)
-
-            Text(String(
-                format: NSLocalizedString("Written by %@", comment: "Book detail: author credit"),
-                audiobook.author ?? AudiobookModel.unknownAuthor
-            ))
-            .scaledFont(14)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-
-            if let narrator = audiobook.narrator {
-                Text(String(
-                    format: NSLocalizedString("Narrated by %@", comment: "Book detail: narrator credit"),
-                    narrator
-                ))
-                .scaledFont(14)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            }
-
-            if audiobook.hardcover != nil {
-                HStack(spacing: 5) {
-                    HardcoverLinkMark(size: 11)
-                    Text(NSLocalizedString("Linked to Hardcover", comment: "Book is linked to a Hardcover entry"))
-                        .scaledFont(12, weight: .medium)
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(.top, 2)
-            }
-        }
     }
 
     /// Books imported before narrators were read carry none. Read it from the first audio file

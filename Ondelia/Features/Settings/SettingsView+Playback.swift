@@ -81,14 +81,6 @@ extension SettingsView {
 
             SettingsDivider()
 
-            SettingsToggle(
-                title: NSLocalizedString("Show Chapter Times", comment: "Player chapter time line toggle"),
-                subtitle: NSLocalizedString("Time elapsed and left, under the book’s.", comment: "Settings: explains Show Chapter Times"),
-                isOn: $showChapterTimes
-            )
-
-            SettingsDivider()
-
             // On by default. Off keeps a brushed lock screen bar from moving the book.
             SettingsToggle(
                 title: NSLocalizedString("Move the Bar on the Lock Screen", comment: "Lock screen progress bar seek toggle"),

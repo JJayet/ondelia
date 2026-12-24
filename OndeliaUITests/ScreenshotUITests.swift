@@ -33,6 +33,9 @@ final class ScreenshotUITests: AudiobookUITestCase {
         audiobookRows.firstMatch.tap()
         XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Library.resumeButton].waitForExistence(timeout: 5))
         snap("02-book-detail")
+        app.swipeUp()
+        snap("02b-book-detail-scrolled")
+        app.swipeDown()
 
         XCTAssertTrue(openPlayerFromDetail())
         snap("03-player")
@@ -43,8 +46,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
         if chaptersButton.exists {
             chaptersButton.tap()
             snap("04-chapters")
-            // The sheet's Done is its only bar button, whatever the language calls it.
-            app.navigationBars.buttons.firstMatch.tap()
+            app.buttons[AccessibilityIdentifiers.Player.contentsCloseButton].tap()
             app.buttons[AccessibilityIdentifiers.Player.closeButton].tap()
         }
         XCTAssertTrue(statisticsTab.waitForExistence(timeout: 5))

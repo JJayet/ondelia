@@ -170,8 +170,16 @@ final class HardcoverService {
     /// "Book 3 - The Fellowship" and "03. The Fellowship" are how ripped audiobooks name
     /// themselves; Hardcover indexes neither, and the numbering alone sinks the match.
     nonisolated func searchQuery(for audiobook: AudiobookModel) -> String {
+        let title = searchTitle(for: audiobook)
+        let author = audiobook.author?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return author.isEmpty ? title : "\(title), \(author)"
+    }
+
+    /// The title without its volume numbering, nor the "(1 of 2)" of one split in parts.
+    nonisolated func searchTitle(for audiobook: AudiobookModel) -> String {
         var title = audiobook.title ?? ""
         let noise = [
+            #"(?i)\(\s*\d+\s+(of|sur|/)\s+\d+\s*\)"#,
             #"(?i)\b(book|part|chapter|volume|vol\.?|tome)\s+\d+\b"#,
             #"(?i)\b\d+\s*-\s*"#,
             #"(?i)^\d+\.\s*"#
@@ -179,13 +187,10 @@ final class HardcoverService {
         for pattern in noise {
             title = title.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
         }
-        title = title
+        return title
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             // "Book 3 - The Fellowship" leaves its separator behind once the volume goes.
             .trimmingCharacters(in: CharacterSet(charactersIn: " .-–—:"))
-
-        let author = audiobook.author?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return author.isEmpty ? title : "\(title), \(author)"
     }
 
     // MARK: - Linking

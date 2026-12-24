@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - Progress
 extension BookDetailView {
-    /// `sheets`: the Chapters and Bookmarks buttons; around the fold those are tabs instead.
-    func progressCard(sheets: Bool = true) -> some View {
+    /// Either side of the Duo's fold, where the chapters and bookmarks are tabs beside it.
+    func progressCard() -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(
@@ -57,22 +57,6 @@ extension BookDetailView {
                 .padding(.top, 8)
             }
 
-            if sheets {
-                HStack(spacing: 10) {
-                    Button { withHapticFeedback { showingChapters = true } } label: {
-                        secondaryLabel(NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(chapters.isEmpty)
-
-                    Button { withHapticFeedback { showingBookmarks = true } } label: {
-                        secondaryLabel(NSLocalizedString("Bookmarks", comment: "Bookmarks button title"))
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.top, 10)
-            }
-
             WatchSendRowView(audiobook: audiobook)
                 .padding(.top, 10)
         }
@@ -102,13 +86,5 @@ extension BookDetailView {
         .buttonStyle(.plain)
         .padding(.top, 16)
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.resumeButton)
-    }
-
-    private func secondaryLabel(_ title: String) -> some View {
-        Text(title)
-            .scaledFont(13.5, weight: .semibold)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
-            .glassEffect(.regular, in: Capsule())
     }
 }

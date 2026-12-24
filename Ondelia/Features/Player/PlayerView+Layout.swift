@@ -6,18 +6,23 @@ import UIKit
 extension PlayerView {
     // MARK: - Full Player View
     //
-    // The ambience layout: the cover is the room the screen sits in rather than an object on
-    // it, the title carries the top half, and everything you can touch lives in one glass
-    // panel — chapter, waveform, transport — with the chips under it.
+    // The phone's layout is PlayerView+Compact.swift. The wide ones sit in the blurred cover,
+    // with everything you can touch in one glass panel and the chips under it.
     @ViewBuilder
     func fullPlayerView(geometry: GeometryProxy) -> some View {
         ZStack {
             // Keyed on the book: rolling into the next one cross-fades the backdrop instead of
             // swapping it in one frame. The rest of the screen redraws in place under the same
             // animation, so title and rows settle rather than jump.
-            PlayerBackdrop(audiobook: audiobook)
-                .id(audiobook.id)
-                .transition(.opacity)
+            Group {
+                if horizontalSizeClass == .regular {
+                    PlayerBackdrop(audiobook: audiobook)
+                } else {
+                    CoverBackground(audiobook: audiobook)
+                }
+            }
+            .id(audiobook.id)
+            .transition(.opacity)
 
             VStack(spacing: 0) {
                 if horizontalSizeClass == .regular {
@@ -31,33 +36,12 @@ extension PlayerView {
                         wideLayout
                     }
                 } else {
-                    headerControls
-
-                    titleBlock.padding(.top, 18)
-
-                    Spacer(minLength: 16)
-
-                    controlColumn
-
-                    Spacer(minLength: 16)
+                    compactLayout
                 }
             }
             .padding(.horizontal, 16)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: audiobook.id)
-    }
-
-    /// Everything you can touch, stacked: panel, chips, tips, up next.
-    var controlColumn: some View {
-        VStack(spacing: 0) {
-            controlPanel
-
-            chipRow.padding(.top, 12)
-
-            playerTips.padding(.top, 12)
-
-            upNextSection.padding(.top, 22)
-        }
     }
 
     // MARK: - Tips
@@ -69,51 +53,6 @@ extension PlayerView {
         TipView(ChaptersTip())
         TipView(SleepTimerTip())
         TipView(TranscriptTip())
-        TipView(QueueTip())
-    }
-
-    // MARK: - Header
-    @ViewBuilder
-    var headerControls: some View {
-        HStack {
-            Button {
-                withHapticFeedback { closePlayer() }
-            } label: {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 15, weight: .semibold))
-                    .frame(width: 38, height: 38)
-                    .glassEffect(.regular, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("Close Player", comment: "Close player accessibility label"))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.closeButton)
-
-            Spacer()
-
-            // The chapter counter doubles as the way into the chapter list: the design has no
-            // separate chapters button on this screen.
-            Button {
-                withHapticFeedback { showingChapterList = true }
-            } label: {
-                Text(chapterCounter)
-                    .scaledFont(11, weight: .semibold)
-                    .tracking(1.5)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(chapters.isEmpty)
-            .accessibilityLabel(NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.chaptersButton)
-
-            Spacer()
-
-            // As wide as the close button, so the counter stays centred.
-            RoutePickerButton()
-        }
-        .padding(.top, 12)
     }
 
     /// Clears the router's presentation, or dismisses when there is no router (previews).
@@ -123,39 +62,6 @@ extension PlayerView {
         } else {
             dismiss()
         }
-    }
-
-    /// "CHAPTER 14 / 42", or the book's own name when it has no chapters to count.
-    var chapterCounter: String {
-        guard let chapter = currentChapter, !chapters.isEmpty else {
-            return NSLocalizedString("Now Playing", comment: "Player header label").uppercased()
-        }
-        let index = (chapters.firstIndex { $0.id == chapter.id } ?? 0) + 1
-        return String(
-            format: NSLocalizedString("Chapter %d / %d", comment: "Player header: chapter counter"),
-            index,
-            chapters.count
-        ).uppercased()
-    }
-
-    // MARK: - Title
-    @ViewBuilder
-    var titleBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                .scaledFont(32, weight: .bold)
-                .lineLimit(2)
-                .minimumScaleFactor(0.6)
-
-            Text(audioManager.playbackNotice ?? credits)
-                .scaledFont(14.5)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(AccessibilityIdentifiers.Player.coverArt)
     }
 
     /// "Author · narrated by X", collapsed to the author alone when there is no narrator.

@@ -48,32 +48,6 @@ struct BookActionsMenu: View {
             Label(NSLocalizedString("Add to Collection", comment: "Collection picker title"), systemImage: "folder.badge.plus")
         }
 
-        // Only a file on this device can be listened through.
-        if AudiobookManager.shared.hasFile(audiobook) {
-            Button {
-                CreditsDetector.shared.detect(audiobook, near: audiobook.currentPosition, asked: true)
-            } label: {
-                // Greyed out with nothing said, a scan in flight read as a broken button.
-                if CreditsDetector.shared.isBusy(with: audiobook.id) {
-                    Label(
-                        NSLocalizedString("Detecting credits…", comment: "An audiobook is being scanned for its credits"),
-                        systemImage: "wand.and.stars"
-                    )
-                } else if CreditsStore.shared.isScanned(audiobook.id, detectorVersion: CreditsDetector.version) {
-                    Label(
-                        NSLocalizedString("Redetect credits", comment: "Scan an audiobook for its credits again"),
-                        systemImage: "wand.and.stars"
-                    )
-                } else {
-                    Label(
-                        NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
-                        systemImage: "wand.and.stars"
-                    )
-                }
-            }
-            .disabled(CreditsDetector.shared.isBusy(with: audiobook.id))
-        }
-
         // A streamed book: download it, or cancel its download.
         let server = AudiobookShelfService.shared
         if let item = server.itemID(for: audiobook) {

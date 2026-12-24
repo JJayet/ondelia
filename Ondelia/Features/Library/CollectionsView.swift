@@ -21,7 +21,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
     @AppStorage("collections.sort") private var sort: Sort = .recent
     @AppStorage("collections.viewMode") private var viewMode: LibraryView.ViewMode = .list
     /// The Library's grid density, so a collection is the size of a book beside it.
-    @AppStorage("library.gridColumns") private var gridColumns = 2
+    @AppStorage("library.gridColumns") private var gridColumns = 3
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isFoldSplit) private var isFoldSplit
     /// The right half's Collection; the first one listed until a row is tapped.

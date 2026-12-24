@@ -13,6 +13,26 @@ extension HardcoverAPI {
         }
         """
 
+    static let bookBySlugQuery = """
+        query BookBySlug($slug: String!) {
+          books(where: {slug: {_eq: $slug}}, limit: 1) {
+            id
+            title
+            image { url }
+            contributions { author { name } }
+          }
+        }
+        """
+
+    static let audioLengthsQuery = """
+        query AudioLengths($ids: [Int!]!) {
+          editions(where: {book_id: {_in: $ids}, audio_seconds: {_is_null: false}}) {
+            book_id
+            audio_seconds
+          }
+        }
+        """
+
     static let insertUserBookMutation = """
         mutation InsertUserBook($book_id: Int!, $status_id: Int!) {
           insert_user_book(object: {book_id: $book_id, status_id: $status_id}) {

@@ -23,6 +23,13 @@ extension HardcoverAPI {
             case authorNames = "author_names"
         }
 
+        init(id: Int, title: String, authorNames: [String], image: Artwork?) {
+            self.id = id
+            self.title = title
+            self.authorNames = authorNames
+            self.image = image
+        }
+
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             // Typesense returns the id as a string on some indexes and a number on others.

@@ -3,15 +3,15 @@ import XCTest
 /// Selection mode: tapping a row's mark toggles it, and an emptied shelf leaves the mode.
 @MainActor
 final class LibrarySelectionUITests: AudiobookUITestCase {
-    override var extraLaunchArguments: [String] { ["--reset-state"] }
+    override var extraLaunchArguments: [String] { ["--reset-state", "-library.viewMode", "list"] }
 
     func testMarkTapSelectsAndEmptyShelfEndsSelecting() throws {
         let row = audiobookRows.firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "UITestBootstrap should have seeded an audiobook")
 
         app.buttons["Select"].tap()
-        // The mark sits at the trailing edge, where the chevron was.
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        // By its symbol: iPhone Duo's row runs on under the side bar, so its edge is not the mark's.
+        row.images["circle"].firstMatch.tap()
         XCTAssertTrue(
             app.buttons["1 selected"].waitForExistence(timeout: 3),
             "Tapping the mark should select the row. On screen instead:\n\(app.debugDescription)"
