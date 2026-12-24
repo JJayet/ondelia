@@ -10,8 +10,9 @@ enum HardcoverAuth {
     static let clientID = "1fbf586d-8c96-48f6-9186-eea32435ddbb"
     static let redirectURI = "ondelia://oauth/hardcover/callback"
     static let callbackScheme = "ondelia"
-    /// Search and catalogue reads, the reader's own shelves, and writing progress to them.
-    static let scopes = "read:catalog read:library write:library"
+    /// Search and catalogue reads, the reader's own shelves (`read:me`: they are asked through `me`),
+    /// and writing progress to them.
+    static let scopes = "read:catalog read:library read:me write:library"
 
     static let authorizeURL = URL(string: "https://hardcover.app/oauth2/authorize")!
     static let tokenURL = URL(string: "https://api.hardcover.app/oauth2/token")!
