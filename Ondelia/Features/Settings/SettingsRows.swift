@@ -50,6 +50,8 @@ struct SettingsRow<Trailing: View>: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 15)
+        // Without it a plain button only answers on what is drawn, not between title and value.
+        .contentShape(Rectangle())
     }
 }
 

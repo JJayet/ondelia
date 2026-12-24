@@ -114,6 +114,7 @@ extension SettingsView {
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 15)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
