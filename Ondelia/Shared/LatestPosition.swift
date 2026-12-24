@@ -17,6 +17,7 @@ extension AudiobookModel {
     /// `latestPosition` as a share of the audiobook, 0...1. Sorting wants `progressFraction`,
     /// which does not move while an audiobook plays.
     @MainActor var latestProgress: Double {
+        guard !isFinished else { return 1 }
         guard duration > 0 else { return 0 }
         return min(max(latestPosition / duration, 0), 1)
     }

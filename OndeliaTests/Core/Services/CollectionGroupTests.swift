@@ -204,6 +204,9 @@ struct CollectionGroupTests {
         #expect(group.progressFraction == 1)
         #expect(!group.isInProgress)
         #expect(group.remaining == 0)
+        // And so does its own bar, under the total.
+        #expect(group.books.map { $0.latestProgress } == [1, 1])
+        #expect(group.books.map(\.progressFraction) == [1, 1])
     }
 
     @Test("The catalogue fills in missing volumes only when asked")

@@ -70,7 +70,7 @@ struct SearchResultRow: View {
     }
 
     private func accessibilityProgress(_ audiobook: AudiobookModel) -> String {
-        let elapsed = audiobook.latestPosition
+        let elapsed = audiobook.latestProgress * audiobook.duration
         let total = audiobook.duration
         func fmt(_ t: TimeInterval) -> String {
             let h = Int(t) / 3600
