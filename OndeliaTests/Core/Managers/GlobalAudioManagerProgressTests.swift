@@ -59,22 +59,26 @@ struct GlobalAudioManagerProgressTests {
         let player = try #require(manager.player)
         let start = Date()
         manager.lastProgressSave = .distantPast
-        manager.lastCheckpoint = .distantPast
 
         player.seek(to: 1)
         manager.progressTick(now: start)
         #expect(book.currentPosition == 1)
         #expect(PlaybackCheckpoint.read() == nil)
+        #expect(book.latestPosition == 1)
 
         player.seek(to: 0.5)
-        manager.progressTick(now: start.addingTimeInterval(10))
+        manager.progressTick(now: start.addingTimeInterval(5))
         #expect(book.currentPosition == 1)
+        // What the library shows meanwhile, of this audiobook and no other.
+        #expect(book.latestPosition == 0.5)
+        #expect(AudiobookModel(title: "Another", duration: 3600).latestPosition == 0)
         #expect(PlaybackCheckpoint.read()?.audiobookID == book.id)
         #expect(PlaybackCheckpoint.read()?.position == 0.5)
 
         manager.progressTick(now: start.addingTimeInterval(599.99))
         #expect(book.currentPosition == 0.5)
         #expect(PlaybackCheckpoint.read() == nil)
+        #expect(manager.unsavedPosition == nil)
     }
 
     @Test("Playing into another chapter is saved, once a minute has passed")

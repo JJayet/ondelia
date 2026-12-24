@@ -2,10 +2,9 @@ import Foundation
 import LibraryModels
 
 extension GlobalAudioManager {
-    /// How often a playing book refreshes the widget data and the lock screen.
+    /// How often a playing book notes where it is on this device (see `PlaybackCheckpoint`), and
+    /// refreshes the widget data and the lock screen.
     private static let progressTickInterval: TimeInterval = 5
-    /// How often a playing book notes where it is on this device. See `PlaybackCheckpoint`.
-    private static let checkpointInterval: TimeInterval = 10
     /// How long a playing book nobody touches goes without writing its position to the library.
     /// Every write is also an iCloud upload, which wakes the radio, so they follow what the
     /// listener does: play, pause, seek, skip. This bounds how far behind other devices can be.
@@ -13,22 +12,19 @@ extension GlobalAudioManager {
     /// The same for what happens often, or by itself: a new chapter, the app left or opened.
     private static let eventSaveInterval: TimeInterval = 60
 
-    /// Pure: whether a playing book's position is due for another write.
+    /// Pure: whether a playing book's position is due for another write to the library. Half a
+    /// tick early counts: ticks land a few milliseconds off, and one just short of the interval
+    /// would put the write off by a whole tick.
     static func isProgressSaveDue(lastSave: Date, atEvent: Bool = false, now: Date = Date()) -> Bool {
-        isDue(after: atEvent ? eventSaveInterval : progressSaveInterval, since: lastSave, now: now)
-    }
-
-    /// Half a tick early counts: ticks land a few milliseconds off, and one just short of the
-    /// interval would put the write off by a whole tick.
-    private static func isDue(after interval: TimeInterval, since last: Date, now: Date) -> Bool {
-        now.timeIntervalSince(last) >= interval - progressTickInterval / 2
+        let interval = atEvent ? eventSaveInterval : progressSaveInterval
+        return now.timeIntervalSince(lastSave) >= interval - progressTickInterval / 2
     }
 
     /// Starts writing the playback position to the library while a book plays.
     ///
     /// Owned here rather than in `PlayerViewModel`, because playback outlives the player screen:
     /// the mini player, the lock screen and App Shortcuts all play with no view ticking.
-    /// Driven from the manager, a kill or a crash costs at most `checkpointInterval` seconds
+    /// Driven from the manager, a kill or a crash costs at most `progressTickInterval` seconds
     /// instead of everything since the app was last backgrounded.
     func startProgressPersistence() {
         guard progressTimer == nil else { return }
@@ -53,7 +49,7 @@ extension GlobalAudioManager {
             let finishes = hasPlayedToPosition && !book.isFinished && ListenerState.isAtEnd(position, of: book)
             if finishes || Self.isProgressSaveDue(lastSave: lastProgressSave, atEvent: entersChapter, now: now) {
                 persistProgress(now: now)
-            } else if Self.isDue(after: Self.checkpointInterval, since: lastCheckpoint, now: now) {
+            } else {
                 writeCheckpoint(of: book, at: position, now: now)
             }
             WatchSyncService.shared.phoneIsPlaying(book, at: position)
@@ -68,7 +64,7 @@ extension GlobalAudioManager {
     }
 
     private func writeCheckpoint(of book: AudiobookModel, at position: TimeInterval, now: Date) {
-        lastCheckpoint = now
+        unsavedPosition = position
         PlaybackCheckpoint(
             audiobookID: book.id,
             position: position,
@@ -149,6 +145,7 @@ extension GlobalAudioManager {
         savedChapter = audiobook.sortedChapters.currentIndex(at: time)
         ListenerState.shared.apply(hasPlayedToPosition ? .position(time) : .seek(time), to: audiobook, from: .player)
         PlaybackCheckpoint.clear()
+        unsavedPosition = nil
     }
 
     /// The listener left the app, or came back to it. Paused, the pause wrote the position already.

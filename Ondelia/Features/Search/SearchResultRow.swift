@@ -65,17 +65,12 @@ struct SearchResultRow: View {
         }
     }
 
-    private func percent(_ audiobook: AudiobookModel) -> Double {
-        guard audiobook.duration > 0 else { return 0 }
-        return min(max(audiobook.currentPosition / audiobook.duration, 0), 1)
-    }
-
     private func percentageString(_ audiobook: AudiobookModel) -> String {
-        "\(Int(percent(audiobook) * 100))%"
+        "\(Int(audiobook.latestProgress * 100))%"
     }
 
     private func accessibilityProgress(_ audiobook: AudiobookModel) -> String {
-        let elapsed = audiobook.currentPosition
+        let elapsed = audiobook.latestPosition
         let total = audiobook.duration
         func fmt(_ t: TimeInterval) -> String {
             let h = Int(t) / 3600

@@ -136,7 +136,7 @@ private struct ContinueReadingCompactRow: View {
 
     private var remaining: TimeInterval {
         if let group = entry.playingGroup { return group.remaining }
-        return max(entry.book.duration - entry.book.currentPosition, 0)
+        return max(entry.book.duration - entry.book.latestPosition, 0)
     }
 
     var body: some View {

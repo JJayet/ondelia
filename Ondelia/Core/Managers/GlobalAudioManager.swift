@@ -34,8 +34,9 @@ final class GlobalAudioManager {
     /// When the position was last written to the library, and the chapter it was in.
     @ObservationIgnored var lastProgressSave = Date.distantPast
     @ObservationIgnored var savedChapter: Int?
-    /// When it was last written to this device only. See `PlaybackCheckpoint`.
-    @ObservationIgnored var lastCheckpoint = Date.distantPast
+    /// Where the playing book has got to since that write, as of the last tick. Nil when the
+    /// library is up to date. See `AudiobookModel.latestPosition`.
+    var unsavedPosition: TimeInterval?
     @ObservationIgnored var hasRestoredCheckpoint = false
     /// Whether playback reached the position by playing. False from a load, a seek or a skip until
     /// it plays on, however often the position is written meanwhile. See `persistProgress`.
@@ -128,6 +129,7 @@ final class GlobalAudioManager {
         if sleepChapterEnd != nil { cancelSleepTimer() }
 
         currentAudiobook = audiobook
+        unsavedPosition = nil
         isLoading = true
         isReady = false
         playbackState = .loading
@@ -331,6 +333,7 @@ final class GlobalAudioManager {
     func unload() {
         logListening()
         PlaybackCheckpoint.clear()
+        unsavedPosition = nil
         loadTask?.cancel()
         stopProgressPersistence()
         cancelSleepTimer()

@@ -22,7 +22,7 @@ struct BookDetailView: View {
     var chapters: [ChapterModel] { audiobook.sortedChapters }
 
     var remaining: TimeInterval {
-        max(audiobook.duration - audiobook.currentPosition, 0)
+        max(audiobook.duration - audiobook.latestPosition, 0)
     }
 
     var body: some View {
