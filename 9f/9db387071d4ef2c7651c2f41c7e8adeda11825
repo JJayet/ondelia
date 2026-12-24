@@ -1,0 +1,23 @@
+OndeliaUITests/SettingsRowUITests.swift
+  s_c68ef9fd3c1ea9::t_f78e95e876df06 1-18
+Ondelia/Features/Settings/SettingsView+Sections.swift
+  s_c68ef9fd3c1ea9::t_52c2e56634e1c2 117
+Ondelia/Features/Settings/SettingsRows.swift
+  s_c68ef9fd3c1ea9::t_52c2e56634e1c2 53-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f9db387071d4ef2c7651c2f41c7e8adeda11825",
+  "prompts": {},
+  "sessions": {
+    "s_c68ef9fd3c1ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25aa74f8-c46d-435a-8110-222dd8782ecb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
