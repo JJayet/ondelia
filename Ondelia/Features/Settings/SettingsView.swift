@@ -8,7 +8,6 @@ struct SettingsView: View {
     let statistics = ReadingStatistics.shared
     @Environment(\.dismiss) private var dismiss
     @AppStorage(ChapterScrubber.showChapterTimesKey) var showChapterTimes = true
-    @AppStorage("playback.bookOpeningDelayMS") var bookOpeningDelayMS = 200
     @AppStorage(GlobalAudioManager.autoSleepTimerKey) var autoSleepTimer = false
     @AppStorage(TrackButtons.key) var trackButtons = TrackButtons.fallback
     @AppStorage(PauseSkip.key) var shortensPauses = false
@@ -47,7 +46,7 @@ struct SettingsView: View {
                 }
             } secondary: {
                 settingsColumn {
-                    playbackSection
+                    playbackSections
                     integrationsSection
                     WatchSettingsSection()
                     aboutSection
@@ -60,7 +59,7 @@ struct SettingsView: View {
                 settingsColumn(maxWidth: 640) {
                     appearanceSection
                     librarySection
-                    playbackSection
+                    playbackSections
                     goalsSection
                     integrationsSection
                     WatchSettingsSection()

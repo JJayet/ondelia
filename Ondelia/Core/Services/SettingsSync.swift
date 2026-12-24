@@ -17,7 +17,7 @@ enum SettingsSync {
         "selectedTheme", "accentColor",
         "skipBackInterval", "skipForwardInterval", TrackButtons.key,
         "globalSpeedEnabled", "globalSpeed", PauseSkip.key, "smartRewindEnabled",
-        "playback.autoSleepTimer", SleepShakeMonitor.enabledKey, "playback.deleteOnCompletion", "playback.bookOpeningDelayMS",
+        "playback.autoSleepTimer", SleepShakeMonitor.enabledKey, "playback.deleteOnCompletion",
         "library.autoSeriesCollections", "library.showMissingSeriesBooks",
         "library.viewMode", "library.sortOption", "library.filterOption",
         "player.showChapterTimes", "player.scrubsBook", CreditsSkipMode.key, CreditsDetector.enabledKey,

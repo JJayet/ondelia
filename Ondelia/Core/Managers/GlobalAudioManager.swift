@@ -43,7 +43,6 @@ final class GlobalAudioManager {
     /// Where a transport request wants the book, when it arrived before the player existed.
     /// Cleared by the load that honours it. See `loadAudiobook` and `seek`.
     var pendingSeek: TimeInterval?
-    var delayedStartTask: Task<Void, Never>?
     var loadTask: Task<Void, Never>?
     /// Where the last sizeable seek started, while the player still offers to go back. See `+UndoSeek`.
     var undoSeekOrigin: TimeInterval?
@@ -106,7 +105,6 @@ final class GlobalAudioManager {
         logListening()
 
         // A newer request supersedes whatever is still loading.
-        cancelDelayedStart()
         loadTask?.cancel()
         // Else the old book's save timer ticks on over this one, loaded but paused.
         stopProgressPersistence()
@@ -319,7 +317,6 @@ final class GlobalAudioManager {
     /// Drops everything pointing at the book — used when it is deleted from the library.
     func unload() {
         logListening()
-        cancelDelayedStart()
         loadTask?.cancel()
         stopProgressPersistence()
         cancelSleepTimer()

@@ -28,8 +28,6 @@ struct SettingsRow<Trailing: View>: View {
     var icon: String?
     var iconTint: Color = .accentColor
     var titleColor: Color = .primary
-    /// The control on the right says the title itself, so VoiceOver does not read it twice.
-    var isNamedByControl = false
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
@@ -45,7 +43,6 @@ struct SettingsRow<Trailing: View>: View {
             Text(title)
                 .scaledFont(15)
                 .foregroundStyle(titleColor)
-                .accessibilityHidden(isNamedByControl)
 
             Spacer(minLength: 8)
 
@@ -85,17 +82,57 @@ struct SettingsToggle: View {
 }
 
 /// A row that is a choice, made in a menu.
-struct SettingsPicker<Value: Hashable, Options: View>: View {
+///
+/// The value is drawn here and not by `.pickerStyle(.menu)`: that one wrapped a long value onto
+/// more lines than the row had room for, over the row below.
+struct SettingsPicker<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
-    @ViewBuilder let options: Options
+    let choices: [Value]
+    let name: @MainActor (Value) -> String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Large text gets the value under the title: side by side, both would break mid-word.
+    private var isStacked: Bool { dynamicTypeSize >= .xxLarge }
 
     var body: some View {
-        SettingsRow(title: title, isNamedByControl: true) {
-            Picker(title, selection: $selection) { options }
-                .labelsHidden()
-                .pickerStyle(.menu)
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            Text(title)
+                .scaledFont(15)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, isStacked ? 15 : 0)
+                // The menu says the title itself.
+                .accessibilityHidden(true)
+
+            Menu {
+                Picker(title, selection: $selection) {
+                    ForEach(choices, id: \.self) { Text(name($0)).tag($0) }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(name(selection))
+                        .scaledFont(15)
+                        .foregroundStyle(Color.primary)
+                        .multilineTextAlignment(isStacked ? .leading : .trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                // As tall as a switch, and the whole height of the row to touch.
+                .frame(minHeight: 28)
+                .padding(.vertical, 15)
+                .contentShape(Rectangle())
+            }
+            // The value keeps to one line where it can; the title wraps first.
+            .layoutPriority(1)
+            .accessibilityLabel(title)
+            .accessibilityValue(name(selection))
         }
+        .padding(.horizontal, 18)
     }
 }
 

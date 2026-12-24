@@ -9,12 +9,10 @@ extension SettingsView {
         SettingsSection(title: NSLocalizedString("Appearance", comment: "Settings section: Appearance")) {
             SettingsPicker(
                 title: NSLocalizedString("Theme", comment: "Theme setting label"),
-                selection: $themeManager.currentTheme
-            ) {
-                ForEach(AppTheme.allCases, id: \.rawValue) { theme in
-                    Text(theme.displayName).tag(theme)
-                }
-            }
+                selection: $themeManager.currentTheme,
+                choices: AppTheme.allCases,
+                name: { $0.displayName }
+            )
             .onChange(of: themeManager.currentTheme) { _, newTheme in
                 themeManager.setTheme(newTheme)
             }
@@ -32,11 +30,14 @@ extension SettingsView {
 
                 SettingsPicker(
                     title: NSLocalizedString("App Icon", comment: "App icon setting label"),
-                    selection: $appIcon
-                ) {
-                    Text(NSLocalizedString("Day", comment: "Light app icon")).tag("Day")
-                    Text(NSLocalizedString("Night", comment: "Dark app icon")).tag("Night")
-                }
+                    selection: $appIcon,
+                    choices: ["Day", "Night"],
+                    name: {
+                        $0 == "Night"
+                            ? NSLocalizedString("Night", comment: "Dark app icon")
+                            : NSLocalizedString("Day", comment: "Light app icon")
+                    }
+                )
                 .onChange(of: appIcon) { _, icon in
                     UIApplication.shared.setAlternateIconName(icon == "Day" ? nil : icon)
                 }
@@ -46,12 +47,10 @@ extension SettingsView {
 
             SettingsPicker(
                 title: NSLocalizedString("Grid density", comment: "Grid density menu title"),
-                selection: $gridColumns
-            ) {
-                ForEach(LibraryView.gridDensityChoices, id: \.self) { count in
-                    Text(LibraryView.gridDensityName(count)).tag(count)
-                }
-            }
+                selection: $gridColumns,
+                choices: Array(LibraryView.gridDensityChoices),
+                name: { LibraryView.gridDensityName($0) }
+            )
         }
     }
 
@@ -71,199 +70,6 @@ extension SettingsView {
                 title: NSLocalizedString("Show series books you don't own", comment: "Toggle for catalogue volumes in series cards"),
                 isOn: $showMissingSeriesBooks
             )
-        }
-    }
-
-    var playbackSection: some View {
-        SettingsSection(title: NSLocalizedString("Playback", comment: "Settings section: Playback")) {
-            skipIntervalRow(
-                title: NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label"),
-                selection: Binding(
-                    get: { themeManager.skipBackInterval },
-                    set: { themeManager.setSkipBackInterval($0) }
-                )
-            )
-
-            SettingsDivider()
-
-            skipIntervalRow(
-                title: NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label"),
-                selection: Binding(
-                    get: { themeManager.skipForwardInterval },
-                    set: { themeManager.setSkipForwardInterval($0) }
-                )
-            )
-
-            SettingsDivider()
-
-            SettingsPicker(
-                title: NSLocalizedString("Car and headphone buttons", comment: "Setting: what the next and previous buttons of a car or headphones do"),
-                selection: $trackButtons
-            ) {
-                Text(NSLocalizedString("Seconds", comment: "Car and headphone buttons: they skip by the chosen number of seconds")).tag(TrackButtons.seconds)
-                Text(NSLocalizedString("Chapter", comment: "Car and headphone buttons: they change chapter")).tag(TrackButtons.chapter)
-            }
-
-            SettingsDivider()
-
-            SettingsPicker(
-                title: NSLocalizedString("Book opening delay", comment: "Full player playback delay setting"),
-                selection: $bookOpeningDelayMS
-            ) {
-                Text("Off").tag(0)
-                Text(verbatim: "100 ms").tag(100)
-                Text(verbatim: "200 ms").tag(200)
-                Text(verbatim: "500 ms").tag(500)
-            }
-            .accessibilityHint(Text("Delay playback when opening the full player. Miniplayer controls start immediately."))
-
-            SettingsDivider()
-
-            // On by default: resuming mid-word is the thing everyone notices, and the rewind
-            // after a short pause is small enough to go unremarked.
-            SettingsToggle(
-                title: NSLocalizedString("Smart Rewind", comment: "Smart rewind toggle"),
-                isOn: Binding(
-                    get: { themeManager.smartRewindEnabled },
-                    set: { themeManager.setSmartRewindEnabled($0) }
-                )
-            )
-
-            SettingsDivider()
-
-            // Off by default. On, every play starts the last timer the listener chose.
-            SettingsToggle(
-                title: NSLocalizedString("Auto Sleep Timer", comment: "Start the last used sleep timer on every play"),
-                isOn: $autoSleepTimer
-            )
-
-            if !ProcessInfo.processInfo.isiOSAppOnMac {
-                SettingsDivider()
-
-                // On by default. Listens for the last half minute of a timer and just after.
-                SettingsToggle(
-                    title: NSLocalizedString("Shake to Restart Sleep Timer", comment: "Setting: a shake as the timer runs out starts it again"),
-                    isOn: $shakeRestartsSleepTimer
-                )
-            }
-
-            SettingsDivider()
-
-            // Off by default: the file, its progress and its bookmarks go the moment the book ends.
-            SettingsToggle(
-                title: NSLocalizedString("Delete book when finished", comment: "Delete on completion toggle"),
-                isOn: $deleteOnCompletion
-            )
-
-            SettingsDivider()
-
-            SettingsToggle(
-                title: NSLocalizedString("Chapter Times", comment: "Player chapter time line toggle"),
-                isOn: $showChapterTimes
-            )
-
-            progressBarRows
-            creditsRows
-            globalSpeedRows
-        }
-    }
-
-    @ViewBuilder private var progressBarRows: some View {
-        SettingsDivider()
-
-        // The same choice as tapping the times in the player; the lock screen bar follows it.
-        SettingsPicker(
-            title: NSLocalizedString("Progress bar spans", comment: "Player: what the scrubber covers"),
-            selection: $scrubsBook
-        ) {
-            Text(NSLocalizedString("The chapter", comment: "Player: scrubber spans the chapter")).tag(false)
-            Text(NSLocalizedString("The book", comment: "Player: scrubber spans the book")).tag(true)
-        }
-        .onChange(of: scrubsBook) { GlobalAudioManager.shared.updateNowPlayingInfo() }
-
-        SettingsDivider()
-
-        // On by default. Off keeps a brushed lock screen bar from moving the book.
-        SettingsToggle(
-            title: NSLocalizedString("Seek From Lock Screen", comment: "Lock screen progress bar seek toggle"),
-            isOn: $remoteScrubbing
-        )
-        .onChange(of: remoteScrubbing) { GlobalAudioManager.shared.applyRemoteScrubbing() }
-    }
-
-    @ViewBuilder private var creditsRows: some View {
-        SettingsDivider()
-
-        // What playback does with opening and closing credits. The button by default: a
-        // skip the listener did not ask for can cost them a piece of the story.
-        SettingsPicker(
-            title: NSLocalizedString("Credits", comment: "Settings: what playback does with opening and closing credits"),
-            selection: $creditsMode
-        ) {
-            Text(NSLocalizedString("Play them", comment: "Credits setting: play credits like the rest")).tag(CreditsSkipMode.off)
-            Text(NSLocalizedString("Show Skip button", comment: "Credits setting: offer a Skip button while credits play"))
-                .tag(CreditsSkipMode.button)
-            Text(NSLocalizedString("Skip automatically", comment: "Credits setting: skip credits without asking"))
-                .tag(CreditsSkipMode.automatic)
-        }
-
-        if creditsMode != .off {
-            SettingsDivider()
-
-            // On: an audiobook is listened through for its credits when it is imported or
-            // first played, on this device. Off: only the chapters the listener marks.
-            SettingsToggle(
-                title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
-                isOn: $detectsCredits
-            )
-        }
-    }
-
-    @ViewBuilder private var globalSpeedRows: some View {
-        SettingsDivider()
-
-        // Off by default: a speed picked for one narrator rarely suits the next one.
-        SettingsToggle(
-            title: NSLocalizedString("Same Speed For All Books", comment: "Global playback speed toggle"),
-            isOn: Binding(
-                get: { themeManager.globalSpeedEnabled },
-                set: { themeManager.setGlobalSpeedEnabled($0) }
-            )
-        )
-
-        SettingsDivider()
-
-        SettingsToggle(
-            title: NSLocalizedString("Shorten Silences", comment: "Plays the pauses in a narration faster"),
-            subtitle: NSLocalizedString(
-                "Long pauses in the narration play faster. Works with audiobooks on this device.",
-                comment: "Settings: explains Shorten Silences"
-            ),
-            isOn: $shortensPauses
-        )
-
-        if themeManager.globalSpeedEnabled {
-            SettingsDivider()
-
-            SettingsPicker(
-                title: NSLocalizedString("Speed", comment: "Playback speed picker label"),
-                selection: Binding(
-                    get: { themeManager.globalSpeed },
-                    set: { themeManager.setGlobalSpeed($0) }
-                )
-            ) {
-                ForEach(PlaybackSpeed.choices(including: themeManager.globalSpeed), id: \.self) { speed in
-                    Text(PlaybackSpeed.displayName(speed)).tag(speed)
-                }
-            }
-        }
-    }
-
-    private func skipIntervalRow(title: String, selection: Binding<SkipInterval>) -> some View {
-        SettingsPicker(title: title, selection: selection) {
-            ForEach(SkipInterval.allCases, id: \.rawValue) { interval in
-                Text(interval.displayName).tag(interval)
-            }
         }
     }
 

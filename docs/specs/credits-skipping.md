@@ -70,7 +70,7 @@ playback tick (`AudiobookPlayer.onTick`).
    the playhead; when the audiobook is imported (added in the last ten minutes) or first
    played. Spans are saved stretch by stretch; a span found under the playhead in its first 30
    seconds is skipped at once. A finished scan is recorded and synced; an interrupted one is
-   simply run again. Settings → Playback → "Detect credits" (on by default), and "Detect
+   simply run again. Settings → Speed and Credits → "Detect credits" (on by default), and "Detect
    credits" in an audiobook's menu to run it again. Detections below 0.8 are saved but neither
    shown nor skipped until the review sheet exists. Not built yet: repetition as evidence,
    more languages in the phrase list.

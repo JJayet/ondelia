@@ -2054,17 +2054,6 @@
         }
       }
     },
-    "Book opening delay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Délai à l’ouverture du livre"
-          }
-        }
-      }
-    },
     "Bookmark" : {
       "comment" : "Default bookmark title",
       "localizations" : {
@@ -2241,17 +2230,6 @@
         }
       }
     },
-    "Car and headphone buttons" : {
-      "comment" : "Setting: what the next and previous buttons of a car or headphones do",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boutons de la voiture et des écouteurs"
-          }
-        }
-      }
-    },
     "Century Reader" : {
       "localizations" : {
         "fr" : {
@@ -2291,17 +2269,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change ce qu’affiche la bibliothèque, pas les fichiers audio."
-          }
-        }
-      }
-    },
-    "Chapter" : {
-      "comment" : "Car and headphone buttons: they change chapter",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chapitre"
           }
         }
       }
@@ -2352,17 +2319,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fichier du chapitre introuvable"
-          }
-        }
-      }
-    },
-    "Chapter Times" : {
-      "comment" : "Player chapter time line toggle",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temps du chapitre"
           }
         }
       }
@@ -2789,7 +2745,7 @@
       }
     },
     "Credits" : {
-      "comment" : "Settings: what playback does with opening and closing credits",
+      "comment" : "Table column: scanned for opening and closing credits",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -2872,17 +2828,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "jours"
-          }
-        }
-      }
-    },
-    "Delay playback when opening the full player. Miniplayer controls start immediately." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retarde la lecture à l’ouverture du lecteur complet. Les commandes du mini-lecteur restent immédiates."
           }
         }
       }
@@ -4283,17 +4228,6 @@
         }
       }
     },
-    "Long pauses in the narration play faster. Works with audiobooks on this device." : {
-      "comment" : "Settings: explains Shorten Silences",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les longues pauses de la narration passent plus vite. Fonctionne avec les livres audio présents sur cet appareil."
-          }
-        }
-      }
-    },
     "Longest %@" : {
       "comment" : "Snapshot: longest session",
       "localizations" : {
@@ -5419,7 +5353,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les lire"
+            "value" : "Écouter"
           }
         }
       }
@@ -6219,17 +6153,6 @@
         }
       }
     },
-    "Seconds" : {
-      "comment" : "Car and headphone buttons: they skip by the chosen number of seconds",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Secondes"
-          }
-        }
-      }
-    },
     "See All" : {
       "comment" : "Library: open the Collections screen",
       "localizations" : {
@@ -6237,17 +6160,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout afficher"
-          }
-        }
-      }
-    },
-    "Seek From Lock Screen" : {
-      "comment" : "Lock screen progress bar seek toggle",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naviguer depuis l’écran verrouillé"
           }
         }
       }
@@ -6473,17 +6385,6 @@
         }
       }
     },
-    "Shake to Restart Sleep Timer" : {
-      "comment" : "Setting: a shake as the timer runs out starts it again",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Secouer pour relancer le minuteur de sommeil"
-          }
-        }
-      }
-    },
     "Share a file to the app, or AirDrop it from a Mac." : {
       "comment" : "Onboarding: share sheet detail",
       "localizations" : {
@@ -6597,17 +6498,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher les livres du serveur dans la bibliothèque"
-          }
-        }
-      }
-    },
-    "Show Skip button" : {
-      "comment" : "Credits setting: offer a Skip button while credits play",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher le bouton Passer"
           }
         }
       }
@@ -6745,23 +6635,12 @@
       }
     },
     "Skip" : {
-      "comment" : "Onboarding: skip button",
+      "comment" : "Credits setting: skip credits without asking\nOnboarding: skip button",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passer"
-          }
-        }
-      }
-    },
-    "Skip automatically" : {
-      "comment" : "Credits setting: skip credits without asking",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passer automatiquement"
           }
         }
       }
@@ -6906,17 +6785,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moins vite"
-          }
-        }
-      }
-    },
-    "Smart Rewind" : {
-      "comment" : "Smart rewind toggle",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retour intelligent"
           }
         }
       }
@@ -8115,6 +7983,248 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les livres de votre serveur sont dans Bibliothèque, sous AudiobookShelf. Touchez-en un pour le télécharger ; les livres téléchargés s’écoutent hors ligne."
+          }
+        }
+      }
+    },
+    "Navigation" : {
+      "comment" : "Settings section: moving around in an audiobook",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigation"
+          }
+        }
+      }
+    },
+    "Skip Back Button" : {
+      "comment" : "Setting: how far the player's back button jumps",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton reculer"
+          }
+        }
+      }
+    },
+    "Skip Forward Button" : {
+      "comment" : "Setting: how far the player's forward button jumps",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton avancer"
+          }
+        }
+      }
+    },
+    "Bluetooth Behavior" : {
+      "comment" : "Setting: what the next and previous buttons of a car or headphones do",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comportement en Bluetooth"
+          }
+        }
+      }
+    },
+    "Skip back or forward" : {
+      "comment" : "Bluetooth Behavior: the buttons skip by the chosen number of seconds",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avancer ou reculer"
+          }
+        }
+      }
+    },
+    "Change chapter" : {
+      "comment" : "Bluetooth Behavior: the buttons change chapter",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer de chapitre"
+          }
+        }
+      }
+    },
+    "Step Back a Little on Play" : {
+      "comment" : "Smart rewind toggle",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir un peu en arrière à la lecture"
+          }
+        }
+      }
+    },
+    "Up to 30 seconds, depending on how long you paused." : {
+      "comment" : "Settings: explains Step Back a Little on Play",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu’à 30 secondes, selon la durée de la pause."
+          }
+        }
+      }
+    },
+    "Progress Bar" : {
+      "comment" : "Settings section: Progress Bar",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre de progression"
+          }
+        }
+      }
+    },
+    "The Bar Shows" : {
+      "comment" : "Setting: what the progress bar covers, the chapter or the book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La barre représente"
+          }
+        }
+      }
+    },
+    "Show Chapter Times" : {
+      "comment" : "Player chapter time line toggle",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les temps du chapitre"
+          }
+        }
+      }
+    },
+    "Time elapsed and left, under the book’s." : {
+      "comment" : "Settings: explains Show Chapter Times",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps écoulé et restant, sous ceux du livre."
+          }
+        }
+      }
+    },
+    "Move the Bar on the Lock Screen" : {
+      "comment" : "Lock screen progress bar seek toggle",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer la barre sur l’écran verrouillé"
+          }
+        }
+      }
+    },
+    "Turn off to avoid accidental jumps." : {
+      "comment" : "Settings: explains Move the Bar on the Lock Screen",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivez pour éviter les sauts accidentels."
+          }
+        }
+      }
+    },
+    "Start on Every Play" : {
+      "comment" : "Setting: every play starts the sleep timer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer à chaque lecture"
+          }
+        }
+      }
+    },
+    "Uses the last length you chose." : {
+      "comment" : "Settings: explains Start on Every Play",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprend la dernière durée choisie."
+          }
+        }
+      }
+    },
+    "Shake to Restart" : {
+      "comment" : "Setting: a shake as the sleep timer runs out starts it again",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secouer pour relancer"
+          }
+        }
+      }
+    },
+    "In the last 30 seconds, or just after playback stops." : {
+      "comment" : "Settings: explains Shake to Restart",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans les 30 dernières secondes, ou juste après l’arrêt."
+          }
+        }
+      }
+    },
+    "Speed and Credits" : {
+      "comment" : "Settings section: Speed and Credits",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse et génériques"
+          }
+        }
+      }
+    },
+    "Opening and Closing Credits" : {
+      "comment" : "Settings: what playback does with opening and closing credits",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Génériques de début et de fin"
+          }
+        }
+      }
+    },
+    "Skip button" : {
+      "comment" : "Credits setting: offer a Skip button while credits play",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton Passer"
+          }
+        }
+      }
+    },
+    "End of Book" : {
+      "comment" : "Settings section: End of Book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin du livre"
           }
         }
       }

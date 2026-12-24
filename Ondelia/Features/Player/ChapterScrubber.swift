@@ -12,7 +12,7 @@ struct ChapterScrubber: View {
     let onSeek: (TimeInterval) -> Void
 
     static let showChapterTimesKey = "player.showChapterTimes"
-    /// Settings > Playback: whether the chapter line shows at all.
+    /// Settings > Progress Bar: whether the chapter line shows at all.
     @AppStorage(ChapterScrubber.showChapterTimesKey) private var showsChapterTimes = true
     /// Whether the bar spans the book. Off — the chapter — by default: a twelve-hour bar never
     /// visibly moves.

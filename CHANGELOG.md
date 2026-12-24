@@ -30,19 +30,20 @@ AudiobookShelf
 
 Player
 
-- Shorten Silences plays long pauses in the narration faster, for audiobooks on your device. It is in the speed menu and in Settings › Playback.
+- Shorten Silences plays long pauses in the narration faster, for audiobooks on your device. It is in the speed menu and in Settings › Speed and Credits.
 - Speeds from 0.5× to 3×, in steps of 0.05.
 - Sleep Timer: choose any length with Other Length…, add minutes or One More Chapter while it runs, or shake your iPhone to start it again.
-- The next and previous buttons of a car or headphones now skip by the seconds you chose. To change chapter instead, choose Chapter for Car and headphone buttons in Settings › Playback.
+- The next and previous buttons of a car or headphones now skip by the seconds you chose. To change chapter instead, set Bluetooth Behavior to Change chapter in Settings › Navigation.
 - An AirPlay button in the player.
 - History, next to Bookmarks, shows where each time you listened started and stopped, to find your place after falling asleep.
 - Edit your bookmarks, and share them all as text.
+- Playback settings are in smaller groups, with clearer names.
 
 Credits
 
 - Ondelia hears which language a book is in, so detecting credits and transcribing no longer ask for it.
 - An icon marks the books whose credits detection is done.
-- Skip automatically no longer lets a moment of the credits through.
+- Skipping credits on its own no longer lets a moment of them through.
 
 Library
 
@@ -84,19 +85,20 @@ AudiobookShelf
 
 Lecteur
 
-- Raccourcir les silences passe plus vite les longues pauses de la narration, pour les livres audio présents sur votre appareil. L'option est dans le menu de vitesse et dans Réglages › Lecture.
+- Raccourcir les silences passe plus vite les longues pauses de la narration, pour les livres audio présents sur votre appareil. L'option est dans le menu de vitesse et dans Réglages › Vitesse et génériques.
 - Des vitesses de 0,5× à 3×, par pas de 0,05.
 - Minuteur de sommeil : choisissez n'importe quelle durée avec Autre durée…, ajoutez des minutes ou Un chapitre de plus pendant qu'il tourne, ou secouez votre iPhone pour le relancer.
-- Les boutons suivant et précédent d'une voiture ou d'écouteurs avancent et reculent maintenant du nombre de secondes choisi. Pour changer plutôt de chapitre, choisissez Chapitre pour Boutons de la voiture et des écouteurs, dans Réglages › Lecture.
+- Les boutons suivant et précédent d'une voiture ou d'écouteurs avancent et reculent maintenant du nombre de secondes choisi. Pour changer plutôt de chapitre, réglez Comportement en Bluetooth sur Changer de chapitre, dans Réglages › Navigation.
 - Un bouton AirPlay dans le lecteur.
 - Historique, à côté de Signets, montre où chaque écoute a commencé et s'est arrêtée, pour retrouver votre place après vous être endormi.
 - Modifiez vos signets, et partagez-les tous sous forme de texte.
+- Les réglages de lecture sont en petits groupes, avec des noms plus clairs.
 
 Génériques
 
 - Ondelia reconnaît à l'écoute la langue d'un livre : détecter les génériques et transcrire ne la demandent plus.
 - Une icône signale les livres dont la détection des génériques est effectuée.
-- Passer automatiquement ne laisse plus entendre un instant du générique.
+- Un générique passé automatiquement ne laisse plus rien entendre.
 
 Bibliothèque
 

@@ -6,7 +6,6 @@ import SwiftUI
 // MARK: - Playback controls and helpers
 extension GlobalAudioManager {
     func pausePlayback() {
-        cancelDelayedStart()
         // A pause during a load is the listener's latest word: the queued autoplay is off.
         pendingAutoplay = false
         player?.pause()
@@ -15,7 +14,6 @@ extension GlobalAudioManager {
     }
 
     func resumePlayback() {
-        cancelDelayedStart()
         guard playbackState != .failed else {
             retryPlayback()
             return
@@ -57,36 +55,13 @@ extension GlobalAudioManager {
         }
     }
 
-    /// Only used when entering the full player from a book or library play action.
+    /// Plays the book just opened from a book or library play action, as soon as it has loaded.
     func startPlaybackAfterOpeningBook() {
-        cancelDelayedStart()
         guard !isPlaying() else { return }
-        let stored = UserDefaults.standard.object(forKey: "playback.bookOpeningDelayMS") as? Int ?? 200
-        let milliseconds = [0, 100, 200, 500].contains(stored) ? stored : 200
-        guard milliseconds > 0 else {
-            resumePlayback()
-            return
-        }
-        let bookID = currentAudiobook?.id
-        delayedStartTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .milliseconds(milliseconds))
-            } catch {
-                return
-            }
-            guard let self, self.currentAudiobook?.id == bookID else { return }
-            self.delayedStartTask = nil
-            self.resumePlayback()
-        }
-    }
-
-    func cancelDelayedStart() {
-        delayedStartTask?.cancel()
-        delayedStartTask = nil
+        resumePlayback()
     }
 
     func stopPlayback() {
-        cancelDelayedStart()
         pendingAutoplay = false
         player?.pause()
         playbackState = .stopped

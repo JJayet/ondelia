@@ -152,11 +152,11 @@ struct OnboardingPlaybackPage: View {
 
                 OnboardingOptionRow(
                     systemImage: "arrow.uturn.backward.circle",
-                    title: NSLocalizedString("Smart Rewind", comment: "Smart rewind toggle"),
+                    title: NSLocalizedString("Step Back a Little on Play", comment: "Smart rewind toggle"),
                     detail: NSLocalizedString("Resuming steps back a little, more after a long pause, so you never land mid-sentence.", comment: "Onboarding: smart rewind detail")
                 ) {
                     Toggle(
-                        NSLocalizedString("Smart Rewind", comment: "Smart rewind toggle"),
+                        NSLocalizedString("Step Back a Little on Play", comment: "Smart rewind toggle"),
                         isOn: Binding(get: { themeManager.smartRewindEnabled }, set: { themeManager.setSmartRewindEnabled($0) })
                     )
                         .labelsHidden()
