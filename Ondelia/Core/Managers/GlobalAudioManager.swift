@@ -31,6 +31,16 @@ final class GlobalAudioManager {
     @ObservationIgnored let sleepShake = SleepShakeMonitor()
     /// Writes the playback position to the library while a book plays. See `+Progress`.
     var progressTimer: Timer?
+    /// When the position was last written to the library, and the chapter it was in.
+    @ObservationIgnored var lastProgressSave = Date.distantPast
+    @ObservationIgnored var savedChapter: Int?
+    /// Where the playing book has got to since that write, as of the last tick. Nil when the
+    /// library is up to date. See `AudiobookModel.latestPosition`.
+    var unsavedPosition: TimeInterval?
+    @ObservationIgnored var hasRestoredCheckpoint = false
+    /// Whether playback reached the position by playing. False from a load, a seek or a skip until
+    /// it plays on, however often the position is written meanwhile. See `persistProgress`.
+    @ObservationIgnored var hasPlayedToPosition = false
     /// Seconds heard that the listening log has not been told about. See `+Progress`.
     @ObservationIgnored var unloggedListening: TimeInterval = 0
     /// Where in the audiobook that was heard, from its first second to its last.
@@ -51,6 +61,9 @@ final class GlobalAudioManager {
     var skippedCredits: SkippedCredits?
     /// Credits to play through: the listener seeked into them, or came back after a skip.
     var heldCredits: Set<CreditsSpan.ID> = []
+    /// Whether the open book has yet to be played, which is when its credits are looked for:
+    /// the one opened at launch may never be. See `resumePlayback`.
+    @ObservationIgnored var awaitsCreditsScan = false
     /// The jump over credits about to start, from the tick that saw them coming.
     var creditsJump: Task<Void, Never>?
     let pauseSkipper = PauseSkipper()
@@ -103,6 +116,8 @@ final class GlobalAudioManager {
             persistProgress()
         }
         logListening()
+        // Before the position is read: after a crash, Siri can open a book ahead of the app's screen.
+        restoreCheckpoint()
 
         // A newer request supersedes whatever is still loading.
         loadTask?.cancel()
@@ -114,6 +129,7 @@ final class GlobalAudioManager {
         if sleepChapterEnd != nil { cancelSleepTimer() }
 
         currentAudiobook = audiobook
+        unsavedPosition = nil
         isLoading = true
         isReady = false
         playbackState = .loading
@@ -209,10 +225,9 @@ final class GlobalAudioManager {
             self?.shortenPauses()
         }
         heldCredits = []
+        hasPlayedToPosition = false
         player = newPlayer
-        // An audiobook played for the first time: its opening credits are found within a second
-        // or two, the rest while it plays.
-        CreditsDetector.shared.detect(audiobook, near: audiobook.currentPosition)
+        awaitsCreditsScan = true
 
         // A chapter or bookmark chosen while this book was still loading wins over the saved
         // position: it is the newer request of the two.
@@ -317,6 +332,8 @@ final class GlobalAudioManager {
     /// Drops everything pointing at the book — used when it is deleted from the library.
     func unload() {
         logListening()
+        PlaybackCheckpoint.clear()
+        unsavedPosition = nil
         loadTask?.cancel()
         stopProgressPersistence()
         cancelSleepTimer()

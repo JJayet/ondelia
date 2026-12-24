@@ -9,7 +9,7 @@ extension BookDetailView {
                 Text(
                     String(
                         format: NSLocalizedString("%d%% listened", comment: "Percent of the book heard"),
-                        Int(audiobook.progressFraction * 100)
+                        Int(audiobook.latestProgress * 100)
                     )
                 )
                 .scaledFont(13.5, weight: .semibold)
@@ -27,7 +27,7 @@ extension BookDetailView {
             }
             .padding(.bottom, 10)
 
-            ProgressLine(value: audiobook.progressFraction, height: 6)
+            ProgressLine(value: audiobook.latestProgress, height: 6)
 
             if AudiobookManager.shared.hasFile(audiobook) {
                 resumeButton
@@ -72,7 +72,7 @@ extension BookDetailView {
                     audiobook.currentPosition > 0
                         ? String(
                             format: NSLocalizedString("Resume at %@", comment: "Resume playback at a timestamp"),
-                            audiobook.currentPosition.clockFormatted
+                            audiobook.latestPosition.clockFormatted
                         )
                         : NSLocalizedString("Play", comment: "Play playback accessibility label")
                 )

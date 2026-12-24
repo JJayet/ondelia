@@ -51,6 +51,7 @@ struct IsoraApp: App {
                     .onAppear {
                         // Initialize widgets on app startup
                         WidgetCenter.shared.reloadAllTimelines()
+                        globalAudioManager.restoreCheckpoint()
                         playbackCommandCoordinator.consumePendingCommand()
                         PlaybackCommands.preloadBookInProgress()
                         // One activation for the process; the service resumes any transfer the
@@ -91,10 +92,7 @@ struct IsoraApp: App {
     }
 
     private func handleAppWillResignActive() {
-        // Save current playback position when app goes to background. The manager owns the same
-        // write on a timer, so this only shortens the window, and it shares the guard that keeps
-        // a still-loading book from saving a position of zero.
-        globalAudioManager.persistProgress()
+        globalAudioManager.persistProgressIfPlaying()
         swiftDataController.save()
     }
     
@@ -121,6 +119,8 @@ struct IsoraApp: App {
         // Refresh Now Playing info when app becomes active. Not `resumePlayback`: that applies
         // the smart rewind, which turned every unlock into a two-second stutter.
         if globalAudioManager.isPlaying() {
+            // The Library and the statistics show what was saved last.
+            globalAudioManager.persistProgressIfPlaying()
             globalAudioManager.playbackStateDidChange()
         }
     }

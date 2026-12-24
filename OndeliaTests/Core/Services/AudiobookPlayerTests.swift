@@ -184,12 +184,13 @@ struct AudiobookPlayerTests {
     func jumpIsSilentUntilItLands() async throws {
         let player = AudiobookPlayer()
         #expect(await player.load(try singleFileBook()))
-        #expect(await waitUntil { player.player.currentItem?.status == .readyToPlay })
+        // The first test to open audio on the CI simulator also waits for its audio server to start.
+        try #require(await waitUntil(timeout: 30) { player.player.currentItem?.status == .readyToPlay })
 
         player.jump(to: 1.5)
         #expect(player.player.isMuted)
         #expect(player.currentTime == 1.5)
-        #expect(await waitUntil { !player.player.isMuted })
+        #expect(await waitUntil(timeout: 30) { !player.player.isMuted })
         #expect(abs(player.livePosition - 1.5) < 0.1)
     }
 

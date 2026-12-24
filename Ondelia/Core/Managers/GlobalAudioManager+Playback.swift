@@ -49,8 +49,14 @@ extension GlobalAudioManager {
         playbackState = .playing
         playbackStateDidChange()
         startAutomaticSleepTimerIfEnabled()
-        // Feeds the system's media suggestions — the row of covers in Control Center.
         if let currentAudiobook {
+            // An audiobook played for the first time: its opening credits are found within a second
+            // or two, the rest while it plays. Does nothing for one that was scanned before.
+            if awaitsCreditsScan {
+                awaitsCreditsScan = false
+                CreditsDetector.shared.detect(currentAudiobook, near: getCurrentTime())
+            }
+            // Feeds the system's media suggestions — the row of covers in Control Center.
             MediaIntentDonations.donatePlayback(of: currentAudiobook)
         }
     }
@@ -98,11 +104,19 @@ extension GlobalAudioManager {
     /// its own — mini player, widget, App Intents — follows the setting instead of a literal.
     func skipForward(_ interval: TimeInterval = ThemeManager.shared.skipForwardInterval.seconds) {
         player?.skipForward(interval)
-        playbackStateDidChange()
+        didSkip()
     }
 
     func skipBackward(_ interval: TimeInterval = ThemeManager.shared.skipBackInterval.seconds) {
         player?.skipBackward(interval)
+        didSkip()
+    }
+
+    /// Playing, a skip is written on the next tick rather than at once: the button is often
+    /// tapped several times in a row, and every write is an upload.
+    private func didSkip() {
+        hasPlayedToPosition = false
+        lastProgressSave = .distantPast
         playbackStateDidChange()
     }
 
@@ -155,8 +169,10 @@ extension GlobalAudioManager {
     func performSeek(to time: TimeInterval, silently: Bool = false) {
         guard let player else { return }
         if silently { player.jump(to: time) } else { player.seek(to: time) }
+        hasPlayedToPosition = false
         // A deliberate jump is worth writing straight away rather than waiting for the save timer.
-        persistProgress(seek: true)
+        // Not playing, `playbackStateDidChange` does it.
+        if playbackState == .playing { persistProgress() }
         playbackStateDidChange()
     }
 

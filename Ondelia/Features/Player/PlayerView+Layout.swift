@@ -126,6 +126,8 @@ struct PlayerBackdrop: View {
                         .blur(radius: 70, opaque: false)
                         .opacity(0.85)
                         .clipped()
+                        // Drawn once: a live blur is redone on every playback tick under the glass.
+                        .drawingGroup()
                 }
                 .ignoresSafeArea()
 

@@ -4,9 +4,10 @@ import WatchSync
 
 // MARK: - Incoming events, incoming commands, outgoing progress
 extension WatchSyncService {
-    /// A playing book writes its position every five seconds; the watch does not need to hear
-    /// about all of them. Pause and stop flush regardless.
-    private static let progressInterval: TimeInterval = 30
+    /// The watch hears where a playing book is every half minute, and not about every seek. Pause
+    /// and stop flush regardless. Short of the half minute, or a tick that came a moment early
+    /// would wait for the next.
+    private static let progressInterval: TimeInterval = 25
 
     func handle(_ event: SyncEvent) {
         if let bookID = event.bookID, joinBuffers[bookID] != nil {
@@ -113,11 +114,20 @@ extension WatchSyncService {
 
     // MARK: - Hooks the managers call
 
-    /// The player's tick just wrote a position; see `ListenerState.Outbound.watch`.
+    /// The player just wrote a position; see `ListenerState.Outbound.watch`.
     func phoneDidPersistProgress(for book: AudiobookModel) {
+        pushSnapshot()
         guard Date().timeIntervalSince(lastProgressSentAt) >= Self.progressInterval else { return }
         flushProgress(for: book)
-        pushSnapshot()
+    }
+
+    /// The player's tick, between two writes to the library. The watch goes on from the last
+    /// position it heard when the listener presses play there, so it cannot wait for the next one.
+    func phoneIsPlaying(_ book: AudiobookModel, at position: TimeInterval) {
+        let now = Date()
+        guard now.timeIntervalSince(lastProgressSentAt) >= Self.progressInterval else { return }
+        lastProgressSentAt = now
+        send(.progress(bookID: book.id, position: position, at: now))
     }
 
     /// `GlobalAudioManager.playbackStateDidChange`: the phone started, paused or stopped.

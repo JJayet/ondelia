@@ -30,12 +30,12 @@ final class HardcoverService {
     /// instead of racing Hardcover with two refresh-token uses.
     private var refreshing: Task<String?, Never>?
 
-    /// Books with a status push in flight. Progress ticks every five seconds, so without this
+    /// Books with a status push in flight. Progress is written on every seek, so without this
     /// the tick that crosses the threshold and the next one both insert a shelf row.
     var syncing: Set<UUID> = []
 
     /// How much book time must pass before the position is pushed again. Progress is written
-    /// locally every five seconds, which is not a rate any server should be told about.
+    /// locally on every seek, more than any server should be told about.
     static let progressPushInterval = 60
 
     /// Position at the last push *attempt* per book, so a paused book is not re-sent on every
@@ -56,8 +56,8 @@ final class HardcoverService {
         set { setSecret(newValue, for: Self.tokenKey) }
     }
 
-    /// The three keychain items, read once. Every progress write asks for the token, five
-    /// seconds apart while a book plays, and each keychain read is a round trip to another
+    /// The three keychain items, read once. Every progress write asks for the token,
+    /// every seek among them, and each keychain read is a round trip to another
     /// process. Nothing else writes these items, and they do not sync.
     private var secrets: [String: String?] = [:]
 

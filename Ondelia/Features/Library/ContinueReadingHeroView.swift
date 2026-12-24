@@ -24,7 +24,7 @@ struct ContinueReadingHeroView: View {
     private var context: String {
         let remaining = String(
             format: NSLocalizedString("%@ left", comment: "Remaining listening time"),
-            (entry.playingGroup?.remaining ?? max(book.duration - book.currentPosition, 0)).hoursMinutesFormatted
+            (entry.playingGroup?.remaining ?? max(book.duration - book.latestPosition, 0)).hoursMinutesFormatted
         )
         let lead = group == nil ? book.author : book.title
         guard let lead else { return remaining }
@@ -33,7 +33,7 @@ struct ContinueReadingHeroView: View {
 
     private var progress: Double {
         if let group = entry.playingGroup { return group.progressFraction }
-        return book.progressFraction
+        return book.latestProgress
     }
 
     var body: some View {
