@@ -4,9 +4,10 @@ import WatchSync
 
 // MARK: - Incoming events, incoming commands, outgoing progress
 extension WatchSyncService {
-    /// A playing book writes its position every half minute and on every seek; the watch does not need to hear
-    /// about all of them. Pause and stop flush regardless.
-    private static let progressInterval: TimeInterval = 30
+    /// A playing book writes its position every half minute and on every seek; the watch does not
+    /// need to hear about all of them. Pause and stop flush regardless. Short of the half minute,
+    /// or a write that came a moment early would wait for the next.
+    private static let progressInterval: TimeInterval = 25
 
     func handle(_ event: SyncEvent) {
         if let bookID = event.bookID, joinBuffers[bookID] != nil {

@@ -7,9 +7,11 @@ extension GlobalAudioManager {
     /// upload, which keeps the radio awake: every five seconds drained the battery.
     private static let progressSaveInterval: TimeInterval = 30
 
-    /// Pure: whether a playing book's position is due for another write.
+    /// Pure: whether a playing book's position is due for another write. Half a tick early counts:
+    /// ticks land a few milliseconds off, and one just short of the interval would put the write
+    /// off by a whole tick.
     static func isProgressSaveDue(lastSave: Date, now: Date = Date()) -> Bool {
-        now.timeIntervalSince(lastSave) >= progressSaveInterval
+        now.timeIntervalSince(lastSave) >= progressSaveInterval - progressTickInterval / 2
     }
 
     /// Starts writing the playback position to the library while a book plays.
@@ -25,23 +27,26 @@ extension GlobalAudioManager {
             withTimeInterval: Self.progressTickInterval,
             repeats: true
         ) { [weak self] _ in
-            Task { @MainActor in
-                guard let self else { return }
-                if Self.isProgressSaveDue(lastSave: self.lastProgressSave) {
-                    self.lastProgressSave = Date()
-                    // The log first, so one save carries both: left dirty, the store saves itself again.
-                    self.logListening()
-                    self.persistProgress()
-                    if let book = self.currentAudiobook { AudiobookShelfService.shared.downloadNextIfDue(after: book) }
-                }
-                // Refreshes the widget data even with the player screen closed.
-                // No timeline reload: the widget interpolates from `updatedAt` and the rate, and
-                // reloading every few seconds burns the widget's refresh budget for nothing.
-                self.publishPlaybackSnapshot()
-                // The lock screen only extrapolates within one chapter; this moves it to the next.
-                self.updateNowPlayingInfo()
-            }
+            Task { @MainActor in self?.progressTick() }
         }
+    }
+
+    /// One tick of the timer: writes the position when that is due, and refreshes the widget data
+    /// and the lock screen every time.
+    func progressTick(now: Date = Date()) {
+        if Self.isProgressSaveDue(lastSave: lastProgressSave, now: now) {
+            lastProgressSave = now
+            // The log first, so one save carries both: left dirty, the store saves itself again.
+            logListening()
+            persistProgress()
+            if let book = currentAudiobook { AudiobookShelfService.shared.downloadNextIfDue(after: book) }
+        }
+        // Refreshes the widget data even with the player screen closed.
+        // No timeline reload: the widget interpolates from `updatedAt` and the rate, and
+        // reloading every few seconds burns the widget's refresh budget for nothing.
+        publishPlaybackSnapshot()
+        // The lock screen only extrapolates within one chapter; this moves it to the next.
+        updateNowPlayingInfo()
     }
 
     /// Counts what was heard between two ticks. Measured by how far playback got, not by the

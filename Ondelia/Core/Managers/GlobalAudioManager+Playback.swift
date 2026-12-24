@@ -98,11 +98,18 @@ extension GlobalAudioManager {
     /// its own — mini player, widget, App Intents — follows the setting instead of a literal.
     func skipForward(_ interval: TimeInterval = ThemeManager.shared.skipForwardInterval.seconds) {
         player?.skipForward(interval)
-        playbackStateDidChange()
+        didSkip()
     }
 
     func skipBackward(_ interval: TimeInterval = ThemeManager.shared.skipBackInterval.seconds) {
         player?.skipBackward(interval)
+        didSkip()
+    }
+
+    /// Playing, a skip is written on the next tick rather than at once: the button is often
+    /// tapped several times in a row, and every write is an upload.
+    private func didSkip() {
+        lastProgressSave = .distantPast
         playbackStateDidChange()
     }
 

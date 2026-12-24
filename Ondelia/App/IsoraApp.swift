@@ -93,7 +93,9 @@ struct IsoraApp: App {
     private func handleAppWillResignActive() {
         // Save current playback position when app goes to background. The manager owns the same
         // write on a timer, so this only shortens the window, and it shares the guard that keeps
-        // a still-loading book from saving a position of zero.
+        // a still-loading book from saving a position of zero. The listening log goes first, so one
+        // save carries both.
+        globalAudioManager.logListening()
         globalAudioManager.persistProgress()
         swiftDataController.save()
     }

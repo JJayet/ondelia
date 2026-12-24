@@ -34,7 +34,8 @@ final class HardcoverService {
 
     /// How much book time must pass before the position is pushed again. Progress is written
     /// locally every half minute and on every seek, more than any server should be told about.
-    static let progressPushInterval = 60
+    /// Short of a minute, so every second write is pushed even when it comes a moment early.
+    static let progressPushInterval = 55
 
     /// Position at the last push *attempt* per book, so a paused book is not re-sent on every
     /// tick and a failing one is not retried on every tick either. In memory only: the cost of
@@ -54,8 +55,8 @@ final class HardcoverService {
         set { setSecret(newValue, for: Self.tokenKey) }
     }
 
-    /// The three keychain items, read once. Every progress write asks for the token, five
-    /// seconds apart while a book plays, and each keychain read is a round trip to another
+    /// The three keychain items, read once. Every progress write asks for the token, half a
+    /// minute apart while a book plays, and each keychain read is a round trip to another
     /// process. Nothing else writes these items, and they do not sync.
     private var secrets: [String: String?] = [:]
 

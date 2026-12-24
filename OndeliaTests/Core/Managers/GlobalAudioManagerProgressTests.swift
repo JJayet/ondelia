@@ -43,7 +43,46 @@ struct GlobalAudioManagerProgressTests {
         let now = Date()
         #expect(GlobalAudioManager.isProgressSaveDue(lastSave: .distantPast, now: now))
         #expect(!GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-5), now: now))
+        #expect(!GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-25), now: now))
+        // The sixth tick, a moment early.
+        #expect(GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-29.99), now: now))
         #expect(GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-30), now: now))
+    }
+
+    @Test("Ticks between two saves leave the stored position alone")
+    func ticksBetweenSavesDoNotWrite() async throws {
+        let book = try await playingBook()
+        defer { manager.unload() }
+        let player = try #require(manager.player)
+        let start = Date()
+        manager.lastProgressSave = .distantPast
+
+        player.seek(to: 1)
+        manager.progressTick(now: start)
+        #expect(book.currentPosition == 1)
+
+        player.seek(to: 0.5)
+        manager.progressTick(now: start.addingTimeInterval(5))
+        #expect(book.currentPosition == 1)
+
+        manager.progressTick(now: start.addingTimeInterval(29.99))
+        #expect(book.currentPosition == 0.5)
+    }
+
+    @Test("A skip while playing is written on the next tick")
+    func skipIsWrittenOnTheNextTick() async throws {
+        let book = try await playingBook()
+        defer { manager.unload() }
+        let start = Date()
+        manager.lastProgressSave = .distantPast
+        manager.progressTick(now: start)
+
+        manager.skipBackward(0.5)
+        let target = manager.getCurrentTime()
+        #expect(book.currentPosition != target)
+
+        manager.progressTick(now: start.addingTimeInterval(5))
+        #expect(book.currentPosition == target)
     }
 
     @Test("The save timer runs only while playing")
