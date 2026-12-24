@@ -51,6 +51,8 @@ Hardcover
 Fixes
 
 - Settings rows respond wherever you tap them.
+- A finished book shows as fully listened, wherever you stopped.
+- Moving a paused book close to its end no longer marks it as finished.
 
 ### Français
 
@@ -96,6 +98,8 @@ Hardcover
 Corrections
 
 - Les lignes des Réglages répondent où que vous les touchiez.
+- Un livre terminé s'affiche comme entièrement écouté, où que vous vous soyez arrêté.
+- Avancer un livre en pause jusque près de sa fin ne le marque plus comme terminé.
 
 
 ## 1.51.0 (1) — 2026-12-22
