@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import Testing
 @testable import Isora
 
@@ -32,13 +33,13 @@ struct ImportMergePromptTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let manager = AudiobookManager(swiftDataController: .inMemory())
         manager.handleImportRequest(urls: ["01.m4a", "02.m4a"].map { folder.appendingPathComponent($0) })
-        #expect(await wait(for: manager), "no prompt; batch=\(manager.importBatch.count) title=\(String(describing: manager.pendingMergeTitle))")
+        #expect(await wait(for: manager), "no prompt; batch=\(manager.importRun.books.count) title=\(String(describing: manager.importRun.mergeTitle))")
     }
 
     @Test("A second import waits instead of wiping the first one's batch")
     func concurrentImportsAreSerialized() async throws {
-        // Two imports in flight at once share `importBatch` and `pendingMergeTitle`, and the
-        // second run resetting them under the first is what silently swallowed the merge offer.
+        // Two imports in flight at once would share `importRun`, and the second resetting it
+        // under the first is what silently swallowed the merge offer.
         let first = try makeBook(files: ["01.m4a", "02.m4a"])
         let second = try makeBook(files: ["03.m4a", "04.m4a"])
         defer { for url in [first, second] { try? FileManager.default.removeItem(at: url) } }
@@ -47,8 +48,8 @@ struct ImportMergePromptTests {
         manager.handleImportRequest(urls: ["01.m4a", "02.m4a"].map { first.appendingPathComponent($0) })
         manager.handleImportRequest(urls: ["03.m4a", "04.m4a"].map { second.appendingPathComponent($0) })
 
-        #expect(manager.pendingImports.count == 1, "the second import should have queued")
         #expect(await wait(for: manager))
+        #expect(manager.audiobooks.count == 2, "the second import should wait for the answer")
         #expect(manager.mergePrompt?.suggestedTitle == first.lastPathComponent)
         #expect(manager.mergePrompt?.bookCount == 2)
 
@@ -90,7 +91,7 @@ struct ImportMergePromptTests {
 
         manager.handleImportRequest(urls: folders.map { $0.appendingPathComponent("chapter.m4a") })
 
-        #expect(await wait(for: manager), "no prompt; batch=\(manager.importBatch.count) title=\(String(describing: manager.pendingMergeTitle))")
+        #expect(await wait(for: manager), "no prompt; batch=\(manager.importRun.books.count) title=\(String(describing: manager.importRun.mergeTitle))")
         #expect(manager.mergePrompt?.bookCount == 3)
         // No shared folder and no album tag on these stubs, so it falls back to the first title.
         #expect(manager.mergePrompt?.suggestedTitle.isEmpty == false)
@@ -102,7 +103,7 @@ struct ImportMergePromptTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let manager = AudiobookManager(swiftDataController: .inMemory())
         manager.handleImportRequest(urls: [folder])
-        #expect(await wait(for: manager), "no prompt; batch=\(manager.importBatch.count) title=\(String(describing: manager.pendingMergeTitle))")
+        #expect(await wait(for: manager), "no prompt; batch=\(manager.importRun.books.count) title=\(String(describing: manager.importRun.mergeTitle))")
     }
 
     @Test("The merge answer hands the merged book, not its parts, to onImported")
@@ -123,7 +124,7 @@ struct ImportMergePromptTests {
         manager.mergePrompt?.respond(true)
         for _ in 0..<80 where received == nil { try? await Task.sleep(nanoseconds: 100_000_000) }
         #expect(received?.count == 1)
-        #expect(manager.onImported == nil)
+        #expect(!manager.isImporting)
     }
 
     @Test("An import known to be one book merges without the prompt")

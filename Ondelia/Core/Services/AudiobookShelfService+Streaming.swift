@@ -1,4 +1,7 @@
+import AudiobookShelfClient
 import Foundation
+import LibraryModels
+import Playback
 import SwiftData
 
 /// Playing a server book without downloading it.
@@ -10,7 +13,7 @@ extension AudiobookShelfService {
     /// The server item a library book came from, if any.
     ///
     /// Memoised per `linksVersion`, like `libraryBooks`: this is asked on every progress write
-    /// and by every row that offers streaming, and each ask used to be a fetch.
+    /// and by every row that offers streaming, and would otherwise fetch each time.
     func itemID(for book: AudiobookModel) -> String? {
         guard SwiftDataController.shared.isLoaded else { return nil }
         let version = linksVersion
@@ -31,10 +34,10 @@ extension AudiobookShelfService {
     }
 
     /// Downloads a streamed book, sized from the catalogue when it lists the item.
-    func download(_ book: AudiobookModel) {
+    func download(_ book: AudiobookModel, byListener: Bool = true) {
         guard let item = itemID(for: book) else { return }
         let size = AudiobookShelfCatalog.shared.items.first { $0.id == item }?.size
-        download(id: item, title: book.title ?? "", author: book.author, size: size)
+        download(id: item, title: book.title ?? "", author: book.author, size: size, byListener: byListener)
     }
 
     /// The book's timeline on the server, or nil when it is not a book to stream. A failed
@@ -42,16 +45,7 @@ extension AudiobookShelfService {
     func streamTracks(for book: AudiobookModel) async -> [AudiobookTrack]? {
         guard canStream(book), let item = itemID(for: book), let (server, token) = session(forItem: item) else { return nil }
         do {
-            let playback = try await AudiobookShelfAPI.playbackItem(server: server, token: token, item: item)
-            let headers = ["Authorization": "Bearer \(token)"]
-            return (playback.media.tracks ?? []).map { track in
-                AudiobookTrack(
-                    url: AudiobookShelfAPI.streamURL(server: server, contentPath: track.contentUrl),
-                    start: track.startOffset,
-                    duration: track.duration,
-                    httpHeaders: headers
-                )
-            }
+            return try await AudiobookShelfAPI.streamTracks(server: server, token: token, item: item).map(AudiobookTrack.init)
         } catch {
             Log.audio.error("AudiobookShelf: stream unavailable: \(error.localizedDescription)")
             problem = Problem(
@@ -97,7 +91,7 @@ extension AudiobookShelfService {
         guard let (server, token) = session(forItem: itemID) else { throw AudiobookShelfAPI.Failure.http(401) }
 
         let playback = try await AudiobookShelfAPI.playbackItem(server: server, token: token, item: itemID)
-        let cover = try? await URLSession.shared.data(
+        let cover = try? await AudiobookShelfAPI.data(
             for: AudiobookShelfAPI.coverRequest(server: server, token: token, item: itemID, width: 800)
         )
         // The requests took a while; a tap on the same book in the meantime may have made it.
@@ -171,7 +165,7 @@ extension AudiobookShelfService {
         guard itemID(for: book) != nil, let file = book.resolvedFileURL else { return }
         let audio = GlobalAudioManager.shared
         if audio.currentAudiobook?.id == book.id { audio.unload() }
-        try? FileManager.default.removeItem(at: file)
-        AudiobookManager.shared.fetchAudiobooks()
+        AudiobookManager.shared.removeAudio(at: file, of: [book])
+        AudiobookManager.shared.refreshAudiobooks()
     }
 }

@@ -16,12 +16,12 @@ struct CollectionTileView: View {
                 CollectionCovers(sources: group.coverSources, size: 62, overlap: 38 / 62)
 
                 Text(group.name)
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                     .lineLimit(1)
                     .padding(.top, 11)
 
                 Text("\(group.countLabel) · \(group.totalDuration.hoursMinutesFormatted)")
-                    .font(.system(size: 12.5))
+                    .scaledFont(12.5)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .padding(.top, 3)

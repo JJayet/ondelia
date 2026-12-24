@@ -1,4 +1,6 @@
 import Foundation
+import LibraryModels
+import Playback
 import SwiftUI
 import MediaPlayer
 
@@ -19,17 +21,28 @@ final class GlobalAudioManager {
     /// but the tab accessory keyed off `currentAudiobook`, so the mini player stayed up.
     var showMiniPlayer: Bool { currentAudiobook != nil && playbackState != .stopped }
 
+    /// Playing, but waiting for data, as a streamed book does on a slow network.
+    var isBuffering: Bool { player?.isBuffering ?? false }
+
     var sleepTimer: Timer?
     /// Position in the book an "end of chapter" timer is counting towards. Nil for a plain
     /// timed sleep, which counts wall-clock seconds instead.
     var sleepChapterEnd: TimeInterval?
+    @ObservationIgnored let sleepShake = SleepShakeMonitor()
     /// Writes the playback position to the library while a book plays. See `+Progress`.
     var progressTimer: Timer?
+    /// Seconds heard that the listening log has not been told about. See `+Progress`.
+    @ObservationIgnored var unloggedListening: TimeInterval = 0
+    /// Where in the audiobook that was heard, from its first second to its last.
+    @ObservationIgnored var unloggedStretch: (start: TimeInterval, end: TimeInterval)?
+    /// Where the book stood when it opened ahead of its server's answer, until that comes.
+    @ObservationIgnored var openedBeforePull: TimeInterval?
+    /// When a streamed book last recovered by itself, so one that keeps failing stops trying.
+    @ObservationIgnored var lastRecovery: Date?
     var pendingAutoplay = false
     /// Where a transport request wants the book, when it arrived before the player existed.
     /// Cleared by the load that honours it. See `loadAudiobook` and `seek`.
     var pendingSeek: TimeInterval?
-    var delayedStartTask: Task<Void, Never>?
     var loadTask: Task<Void, Never>?
     /// Where the last sizeable seek started, while the player still offers to go back. See `+UndoSeek`.
     var undoSeekOrigin: TimeInterval?
@@ -38,6 +51,9 @@ final class GlobalAudioManager {
     var skippedCredits: SkippedCredits?
     /// Credits to play through: the listener seeked into them, or came back after a skip.
     var heldCredits: Set<CreditsSpan.ID> = []
+    /// The jump over credits about to start, from the tick that saw them coming.
+    var creditsJump: Task<Void, Never>?
+    let pauseSkipper = PauseSkipper()
 
     // Session and remote controls are process-wide; see `+AudioSession` and `+RemoteCommands`.
     var hasActivatedAudioSession = false
@@ -86,10 +102,9 @@ final class GlobalAudioManager {
         if currentAudiobook != nil, player != nil {
             persistProgress()
         }
+        logListening()
 
-        // A newer request supersedes whatever is still loading, which is what used to need a
-        // request-ID comparison inside the completion.
-        cancelDelayedStart()
+        // A newer request supersedes whatever is still loading.
         loadTask?.cancel()
         // Else the old book's save timer ticks on over this one, loaded but paused.
         stopProgressPersistence()
@@ -104,14 +119,25 @@ final class GlobalAudioManager {
         playbackState = .loading
         pendingAutoplay = false
         pendingSeek = nil
+        openedBeforePull = nil
         audioSessionDeferred = !activatesSession && !hasActivatedAudioSession
 
         loadTask = Task { [weak self] in
             guard let self else { return }
+            let interval = Log.signposter.beginInterval("Open audiobook")
+            var isOpening = true
+            // Superseded, it ends here.
+            defer { if isOpening { Log.signposter.endInterval("Open audiobook", interval) } }
             if activatesSession { await self.activateAudioSession() }
             guard !Task.isCancelled else { return }
             // The server's position first, when it is newer: `finishLoad` seeks to the stored one.
-            await AudiobookShelfService.shared.pullProgress(for: audiobook)
+            let pull = Task { await AudiobookShelfService.shared.pullProgress(for: audiobook) }
+            if AudiobookManager.shared.hasFile(audiobook) {
+                // Nothing else is needed from a server that is slow or out of reach.
+                await Self.wait(for: pull, atMost: .milliseconds(500))
+            } else {
+                await pull.value
+            }
             guard !Task.isCancelled else { return }
             let newPlayer = AudiobookPlayer()
             // A linked book with no file here plays from the server.
@@ -124,8 +150,39 @@ final class GlobalAudioManager {
                 newPlayer.tearDown()
                 return
             }
+            let opened = audiobook.currentPosition
             self.finishLoad(newPlayer, loaded: loaded, for: audiobook)
+            Log.signposter.endInterval("Open audiobook", interval)
+            isOpening = false
+            // An answer that is still to come moves the player: see `ListenerState.Outbound.player`.
+            guard loaded else { return }
+            self.openedBeforePull = opened
+            await pull.value
+            guard !Task.isCancelled else { return }
+            self.openedBeforePull = nil
         }
+    }
+
+    /// Waits until `task` is done, but no longer than `limit`. The task itself runs on.
+    private static func wait(for task: Task<Void, Never>, atMost limit: Duration) async {
+        let (waiting, done) = AsyncStream.makeStream(of: Void.self)
+        Task {
+            await task.value
+            done.finish()
+        }
+        Task {
+            try? await Task.sleep(for: limit)
+            done.finish()
+        }
+        for await _ in waiting {}
+    }
+
+    /// Whether the player still stands where the book opened, give or take a few seconds of
+    /// playing, with the server's answer yet to come. That answer then moves it even while it
+    /// plays; once the listener has gone elsewhere, it does not.
+    var awaitsServerPosition: Bool {
+        guard let openedBeforePull, let player else { return false }
+        return abs(player.currentTime - openedBeforePull) < AudiobookShelfService.pullGrace
     }
 
     private func finishLoad(_ newPlayer: AudiobookPlayer, loaded: Bool, for audiobook: AudiobookModel) {
@@ -143,8 +200,13 @@ final class GlobalAudioManager {
         newPlayer.onPlaybackFailed = { [weak self] in
             self?.handlePlaybackFailed()
         }
+        newPlayer.onBufferingChanged = { [weak self] in
+            self?.updateNowPlayingInfo()
+        }
         newPlayer.onTick = { [weak self] previous, current in
+            self?.countListening(from: previous, to: current)
             self?.skipCreditsIfEntered(from: previous, to: current)
+            self?.shortenPauses()
         }
         heldCredits = []
         player = newPlayer
@@ -180,6 +242,8 @@ final class GlobalAudioManager {
     private func handlePlaybackEnded() {
         Log.audio.debug("✅ GlobalAudioManager: Reached the end of the book")
         playbackState = .paused
+        // Before the book can be deleted below.
+        logListening()
         let library = AudiobookManager.shared
         // A collection that chains its books names the next one; the play queue is the fallback.
         // Decided before the book can be deleted below, which would take it out of its collections.
@@ -213,24 +277,46 @@ final class GlobalAudioManager {
             loadAudiobook(next)
             startPlaybackAfterOpeningBook()
         case nil:
-            if let next = PlayQueue.shared.popNext(from: library.audiobooks) {
+            if let next = PlayQueue.shared.popNext(from: library.audiobooks, where: { library.isPlayable($0) }) {
                 loadAudiobook(next)
                 startPlaybackAfterOpeningBook()
             }
         }
     }
 
-    /// The file turned out to be unplayable once AVFoundation actually read it. Stop claiming
-    /// it is playing: the statistics timer and the lock screen both key off the state.
+    /// The file turned out to be unplayable once AVFoundation actually read it, or a stream
+    /// broke off. Stop claiming it is playing: the lock screen keys off the state.
+    ///
+    /// A streamed book first tries once by itself. Its server forgets a playback session when
+    /// it restarts or after a day and a half, and a new one is all that takes.
     private func handlePlaybackFailed() {
         Log.audio.error("❌ GlobalAudioManager: Playback failed")
         playbackState = .failed
         playbackStateDidChange()
+        guard let audiobook = currentAudiobook, AudiobookShelfService.shared.canStream(audiobook),
+              Self.mayRecover(lastRecovery: lastRecovery) else { return }
+        lastRecovery = Date()
+        retryPlayback()
+    }
+
+    /// Pure: whether a streamed book that just failed may try again without being asked.
+    static func mayRecover(lastRecovery: Date?, now: Date = Date()) -> Bool {
+        guard let lastRecovery else { return true }
+        return now.timeIntervalSince(lastRecovery) > 60
+    }
+
+    /// Opens the book that failed again, from its files or a new session on its server, and
+    /// plays on where it stopped. The item that failed never plays again by itself.
+    func retryPlayback() {
+        guard let audiobook = currentAudiobook, !isLoading else { return }
+        teardownPlayer()
+        loadAudiobook(audiobook)
+        pendingAutoplay = true
     }
 
     /// Drops everything pointing at the book — used when it is deleted from the library.
     func unload() {
-        cancelDelayedStart()
+        logListening()
         loadTask?.cancel()
         stopProgressPersistence()
         cancelSleepTimer()
@@ -253,7 +339,8 @@ final class GlobalAudioManager {
         let wasPlaying = isPlaying()
         persistProgress()
         teardownPlayer()
-        loadAudiobook(audiobook)
+        // Paused, it leaves other apps' audio alone until the listener plays it.
+        loadAudiobook(audiobook, activatesSession: wasPlaying)
         if wasPlaying { startPlaybackAfterOpeningBook() }
     }
 

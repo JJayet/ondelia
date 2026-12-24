@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 struct AudiobookGridItemView: View {
@@ -28,7 +29,7 @@ struct AudiobookGridItemView: View {
             VStack(alignment: .leading, spacing: 8) {
                 CoverArtView(audiobook: audiobook, size: nil)
                     .overlay(alignment: .topLeading) {
-                        if !AudiobookManager.shared.hasFile(audiobook) {
+                        if !AudiobookManager.shared.isOnDevice(audiobook) {
                             Image(systemName: "icloud.and.arrow.down")
                                 .font(.system(size: 12, weight: .semibold))
                                 .padding(6)
@@ -50,19 +51,21 @@ struct AudiobookGridItemView: View {
                     }
 
                 Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                    .font(.system(size: titleFontSize, weight: .semibold))
-                    .lineLimit(columns >= 4 ? 1 : 2)
+                    .scaledFont(titleFontSize, weight: .semibold)
+                    // Always room for both lines: rows of one height, their covers level.
+                    .lineLimit(columns >= 4 ? 1 : 2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
 
                 if columns < 4 {
                     HStack(spacing: 4) {
                         Text(meta)
-                            .font(.system(size: metaFontSize))
+                            .scaledFont(metaFontSize)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                         if audiobook.hardcover != nil {
                             HardcoverLinkMark(size: metaFontSize - 1)
                         }
+                        CreditsScanMark(audiobook: audiobook, size: metaFontSize - 1)
                     }
                 }
             }

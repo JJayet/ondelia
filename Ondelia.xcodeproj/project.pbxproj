@@ -15,6 +15,21 @@
 		F1A887002E66445100718F1B /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1A886FF2E66445100718F1B /* WidgetKit.framework */; };
 		F1A887022E66445100718F1B /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1A887012E66445100718F1B /* SwiftUI.framework */; };
 		F1A887132E66445200718F1B /* OndeliaWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F1A886FD2E66445100718F1B /* OndeliaWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F1A9500000000000000000B1 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A1 /* NowPlayingShared */; };
+		F1A9500000000000000000B2 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A2 /* NowPlayingShared */; };
+		F1A9500000000000000000B3 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A3 /* NowPlayingShared */; };
+		F1A9500000000000000000B4 /* NowPlayingShared in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9500000000000000000A4 /* NowPlayingShared */; };
+		F1A9600000000000000000B1 /* AudiobookShelfClient in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A1 /* AudiobookShelfClient */; };
+		F1A9600000000000000000B2 /* NetworkSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A2 /* NetworkSupport */; };
+		F1A9600000000000000000B3 /* AudiobookShelfClient in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A3 /* AudiobookShelfClient */; };
+		F1A9600000000000000000B4 /* NetworkSupport in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9600000000000000000A4 /* NetworkSupport */; };
+		F1A9900000000000000000B1 /* LibraryModels in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9900000000000000000A1 /* LibraryModels */; };
+		F1A9900000000000000000B2 /* LibraryModels in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9900000000000000000A2 /* LibraryModels */; };
+		F1A9800000000000000000B1 /* Playback in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9800000000000000000A1 /* Playback */; };
+		F1A9800000000000000000B2 /* Playback in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9800000000000000000A2 /* Playback */; };
+		F1A9700000000000000000B1 /* WatchSync in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9700000000000000000A1 /* WatchSync */; };
+		F1A9700000000000000000B2 /* WatchSync in Frameworks */ = {isa = PBXBuildFile; productRef = F1A9700000000000000000A2 /* WatchSync */; };
+		F1A9600000000000000000C2 /* StubServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A9600000000000000000C1 /* StubServer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -118,6 +133,7 @@
 		F1A887012E66445100718F1B /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		F1A8871A2E6644BA00718F1B /* OndeliaWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OndeliaWidgetExtension.entitlements; sourceTree = "<group>"; };
 		F1F056362E65D0B300C6E809 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		F1A9600000000000000000C1 /* StubServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StubServer.swift; path = Packages/AudiobookShelfClient/Tests/AudiobookShelfClientTests/StubServer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -138,53 +154,22 @@
 		F140E7A0304DEA0000000001 /* Exceptions for "Ondelia" folder in "OndeliaWatch Watch App" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Core/Models/AudiobookShelfAccount.swift,
-				Core/Models/CreditsSpan.swift,
-				Core/Models/HardcoverLink.swift,
-				Core/Models/SwiftData/AudiobookModel.swift,
 				"Core/Models/SwiftData/AudiobookModel+Display.swift",
-				"Core/Models/SwiftData/AudiobookModel+Paths.swift",
-				Core/Models/SwiftData/AudiobookShelfItemServerModel.swift,
-				Core/Models/SwiftData/AudiobookShelfLinkModel.swift,
-				Core/Models/SwiftData/BookmarkModel.swift,
-				Core/Models/SwiftData/ChapterModel.swift,
-				Core/Models/SwiftData/ChapterTranscriptionModel.swift,
-				Core/Models/SwiftData/CollectionModel.swift,
-				Core/Models/SwiftData/CreditsScanModel.swift,
-				Core/Models/SwiftData/CreditsSpanModel.swift,
-				Core/Models/SwiftData/HardcoverClosedReadModel.swift,
-				Core/Models/SwiftData/HiddenServerEntryModel.swift,
-				Core/Models/SwiftData/IsoraSchema.swift,
-				Core/Models/SwiftData/ListeningSessionModel.swift,
-				Core/Models/SwiftData/TranscriptWindowModel.swift,
-				Core/Services/AudiobookPlayer.swift,
-				"Core/Services/AudiobookPlayer+Tracks.swift",
-				Core/Services/AudiobookShelfAPI.swift,
-				"Core/Services/AudiobookShelfAPI+Browse.swift",
-				"Core/Services/AudiobookShelfAPI+Models.swift",
-				"Core/Services/AudiobookShelfAPI+Playback.swift",
-				Core/Services/Keychain.swift,
+				"Core/Models/SwiftData/ChapterModel+Display.swift",
+				"Core/Services/AudiobookPlayer+Model.swift",
+				"Core/Services/AudiobookShelfAPI+App.swift",
 				Core/Services/Log.swift,
-				Core/Services/SafeImportPath.swift,
 				Resources/Day.icon,
 				Resources/Localizable.xcstrings,
-				Shared/NowPlayingSharedStore.swift,
+				Shared/PlaybackSpeed.swift,
 				Shared/TimeFormatting.swift,
-				Shared/WatchSync/SyncModels.swift,
 			);
 			target = F140E5D2304DE9B7004492CC /* OndeliaWatch Watch App */;
 		};
 		F140E7A0304DEA0000000002 /* Exceptions for "Ondelia" folder in "OndeliaWatchWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Core/Models/HardcoverLink.swift,
-				Core/Models/SwiftData/AudiobookModel.swift,
-				Core/Models/SwiftData/BookmarkModel.swift,
-				Core/Models/SwiftData/ChapterModel.swift,
-				Core/Models/SwiftData/ChapterTranscriptionModel.swift,
-				Core/Models/SwiftData/CollectionModel.swift,
 				Resources/Localizable.xcstrings,
-				Shared/NowPlayingSharedStore.swift,
 				Shared/TimeFormatting.swift,
 			);
 			target = F140E5FD304DE9D0004492CC /* OndeliaWatchWidgetExtension */;
@@ -206,14 +191,7 @@
 		F1A887202E66496A00718F1B /* Exceptions for "Ondelia" folder in "OndeliaWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Core/Models/HardcoverLink.swift,
-				Core/Models/SwiftData/AudiobookModel.swift,
-				Core/Models/SwiftData/BookmarkModel.swift,
-				Core/Models/SwiftData/ChapterModel.swift,
-				Core/Models/SwiftData/ChapterTranscriptionModel.swift,
-				Core/Models/SwiftData/CollectionModel.swift,
 				Shared/AppIntents/AudiobookPlaybackIntents.swift,
-				Shared/NowPlayingSharedStore.swift,
 				Shared/TimeFormatting.swift,
 			);
 			target = F1A886FC2E66445100718F1B /* OndeliaWidgetExtension */;
@@ -283,6 +261,12 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9500000000000000000B1 /* NowPlayingShared in Frameworks */,
+				F1A9600000000000000000B1 /* AudiobookShelfClient in Frameworks */,
+				F1A9600000000000000000B2 /* NetworkSupport in Frameworks */,
+				F1A9900000000000000000B1 /* LibraryModels in Frameworks */,
+				F1A9800000000000000000B1 /* Playback in Frameworks */,
+				F1A9700000000000000000B1 /* WatchSync in Frameworks */,
 				F10305092E62B31B0085F8D4 /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -305,6 +289,12 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9500000000000000000B2 /* NowPlayingShared in Frameworks */,
+				F1A9600000000000000000B3 /* AudiobookShelfClient in Frameworks */,
+				F1A9600000000000000000B4 /* NetworkSupport in Frameworks */,
+				F1A9900000000000000000B2 /* LibraryModels in Frameworks */,
+				F1A9800000000000000000B2 /* Playback in Frameworks */,
+				F1A9700000000000000000B2 /* WatchSync in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -326,6 +316,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9500000000000000000B3 /* NowPlayingShared in Frameworks */,
 				F140E600304DE9D0004492CC /* SwiftUI.framework in Frameworks */,
 				F140E5FF304DE9D0004492CC /* WidgetKit.framework in Frameworks */,
 			);
@@ -335,6 +326,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9500000000000000000B4 /* NowPlayingShared in Frameworks */,
 				F1A887022E66445100718F1B /* SwiftUI.framework in Frameworks */,
 				F1A887002E66445100718F1B /* WidgetKit.framework in Frameworks */,
 			);
@@ -349,6 +341,7 @@
 				F1A8871A2E6644BA00718F1B /* OndeliaWidgetExtension.entitlements */,
 				F13289A22E4DBA6B004EC064 /* Ondelia */,
 				F13289B42E4DBA6D004EC064 /* OndeliaTests */,
+				F1A9600000000000000000C1 /* StubServer.swift */,
 				F13289BE2E4DBA6D004EC064 /* OndeliaUITests */,
 				F1C0NF1G0000000000000003 /* Config */,
 				F1A887032E66445100718F1B /* OndeliaWidget */,
@@ -418,6 +411,12 @@
 			name = Ondelia;
 			packageProductDependencies = (
 				F11938C42E60A52D003F868D /* ZIPFoundation */,
+				F1A9500000000000000000A1 /* NowPlayingShared */,
+				F1A9600000000000000000A1 /* AudiobookShelfClient */,
+				F1A9600000000000000000A2 /* NetworkSupport */,
+				F1A9900000000000000000A1 /* LibraryModels */,
+				F1A9800000000000000000A1 /* Playback */,
+				F1A9700000000000000000A1 /* WatchSync */,
 			);
 			productName = Ondelia;
 			productReference = F13289A02E4DBA6B004EC064 /* Ondelia.app */;
@@ -488,6 +487,12 @@
 			);
 			name = "OndeliaWatch Watch App";
 			packageProductDependencies = (
+				F1A9500000000000000000A2 /* NowPlayingShared */,
+				F1A9600000000000000000A3 /* AudiobookShelfClient */,
+				F1A9600000000000000000A4 /* NetworkSupport */,
+				F1A9900000000000000000A2 /* LibraryModels */,
+				F1A9800000000000000000A2 /* Playback */,
+				F1A9700000000000000000A2 /* WatchSync */,
 			);
 			productName = "OndeliaWatch Watch App";
 			productReference = F140E5D3304DE9B7004492CC /* OndeliaWatch Watch App.app */;
@@ -556,6 +561,7 @@
 			);
 			name = OndeliaWatchWidgetExtension;
 			packageProductDependencies = (
+				F1A9500000000000000000A3 /* NowPlayingShared */,
 			);
 			productName = OndeliaWatchWidgetExtension;
 			productReference = F140E5FE304DE9D0004492CC /* OndeliaWatchWidgetExtension.appex */;
@@ -578,6 +584,7 @@
 			);
 			name = OndeliaWidgetExtension;
 			packageProductDependencies = (
+				F1A9500000000000000000A4 /* NowPlayingShared */,
 			);
 			productName = OndeliaWidgetExtension;
 			productReference = F1A886FD2E66445100718F1B /* OndeliaWidgetExtension.appex */;
@@ -634,6 +641,11 @@
 			mainGroup = F13289972E4DBA6B004EC064;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				F1A9600000000000000000A0 /* XCLocalSwiftPackageReference "Packages/AudiobookShelfClient" */,
+				F1A9500000000000000000A0 /* XCLocalSwiftPackageReference "Packages/NowPlayingShared" */,
+				F1A9900000000000000000A0 /* XCLocalSwiftPackageReference "Packages/LibraryModels" */,
+				F1A9800000000000000000A0 /* XCLocalSwiftPackageReference "Packages/Playback" */,
+				F1A9700000000000000000A0 /* XCLocalSwiftPackageReference "Packages/WatchSync" */,
 				F11938C32E60A52D003F868D /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -724,6 +736,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1A9600000000000000000C2 /* StubServer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -819,7 +832,6 @@
 				CODE_SIGN_ENTITLEMENTS = Ondelia/Resources/Isora.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_PREVIEWS = YES;
@@ -840,7 +852,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.Isora;
 				PRODUCT_MODULE_NAME = Isora;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -860,7 +871,6 @@
 				CODE_SIGN_ENTITLEMENTS = Ondelia/Resources/Isora.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_PREVIEWS = YES;
@@ -881,7 +891,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.Isora;
 				PRODUCT_MODULE_NAME = Isora;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1024,10 +1033,8 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.IsoraTests;
 				PRODUCT_MODULE_NAME = IsoraTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1043,10 +1050,8 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.IsoraTests;
 				PRODUCT_MODULE_NAME = IsoraTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1061,9 +1066,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.IsoraUITests;
 				PRODUCT_MODULE_NAME = IsoraUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1078,9 +1081,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.IsoraUITests;
 				PRODUCT_MODULE_NAME = IsoraUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1098,7 +1099,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "OndeliaWatch Watch App/IsoraWatch.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1110,7 +1110,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.Isora.watchkitapp;
 				PRODUCT_MODULE_NAME = IsoraWatch_Watch_App;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1132,7 +1131,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "OndeliaWatch Watch App/IsoraWatch.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1144,7 +1142,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.Isora.watchkitapp;
 				PRODUCT_MODULE_NAME = IsoraWatch_Watch_App;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1164,10 +1161,8 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "io.jayet.IsoraWatch-Watch-AppTests";
 				PRODUCT_MODULE_NAME = IsoraWatch_Watch_AppTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1188,10 +1183,8 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "io.jayet.IsoraWatch-Watch-AppTests";
 				PRODUCT_MODULE_NAME = IsoraWatch_Watch_AppTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1211,10 +1204,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "io.jayet.IsoraWatch-Watch-AppUITests";
 				PRODUCT_MODULE_NAME = IsoraWatch_Watch_AppUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1234,10 +1225,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "io.jayet.IsoraWatch-Watch-AppUITests";
 				PRODUCT_MODULE_NAME = IsoraWatch_Watch_AppUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1260,7 +1249,6 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = OndeliaWatchWidget/IsoraWatchWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OndeliaWatchWidget/Info.plist;
@@ -1272,7 +1260,6 @@
 					"@executable_path/../../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.Isora.watchkitapp.IsoraWatchWidget;
 				PRODUCT_MODULE_NAME = IsoraWatchWidgetExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1295,7 +1282,6 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = OndeliaWatchWidget/IsoraWatchWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OndeliaWatchWidget/Info.plist;
@@ -1307,7 +1293,6 @@
 					"@executable_path/../../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.Isora.watchkitapp.IsoraWatchWidget;
 				PRODUCT_MODULE_NAME = IsoraWatchWidgetExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1331,7 +1316,6 @@
 				CODE_SIGN_ENTITLEMENTS = OndeliaWidgetExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OndeliaWidget/Info.plist;
@@ -1342,7 +1326,6 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.Isora.IsoraWidget;
 				PRODUCT_MODULE_NAME = IsoraWidgetExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1367,7 +1350,6 @@
 				CODE_SIGN_ENTITLEMENTS = OndeliaWidgetExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 9A2R42N433;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OndeliaWidget/Info.plist;
@@ -1378,7 +1360,6 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.50.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.jayet.Isora.IsoraWidget;
 				PRODUCT_MODULE_NAME = IsoraWidgetExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1481,6 +1462,29 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		F1A9600000000000000000A0 /* XCLocalSwiftPackageReference "Packages/AudiobookShelfClient" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/AudiobookShelfClient;
+		};
+		F1A9500000000000000000A0 /* XCLocalSwiftPackageReference "Packages/NowPlayingShared" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/NowPlayingShared;
+		};
+		F1A9900000000000000000A0 /* XCLocalSwiftPackageReference "Packages/LibraryModels" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LibraryModels;
+		};
+		F1A9800000000000000000A0 /* XCLocalSwiftPackageReference "Packages/Playback" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Playback;
+		};
+		F1A9700000000000000000A0 /* XCLocalSwiftPackageReference "Packages/WatchSync" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/WatchSync;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		F11938C32E60A52D003F868D /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -1497,6 +1501,62 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F11938C32E60A52D003F868D /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
 			productName = ZIPFoundation;
+		};
+		F1A9500000000000000000A1 /* NowPlayingShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NowPlayingShared;
+		};
+		F1A9500000000000000000A2 /* NowPlayingShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NowPlayingShared;
+		};
+		F1A9500000000000000000A3 /* NowPlayingShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NowPlayingShared;
+		};
+		F1A9500000000000000000A4 /* NowPlayingShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NowPlayingShared;
+		};
+		F1A9600000000000000000A1 /* AudiobookShelfClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AudiobookShelfClient;
+		};
+		F1A9600000000000000000A2 /* NetworkSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NetworkSupport;
+		};
+		F1A9600000000000000000A3 /* AudiobookShelfClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AudiobookShelfClient;
+		};
+		F1A9600000000000000000A4 /* NetworkSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NetworkSupport;
+		};
+		F1A9700000000000000000A1 /* WatchSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WatchSync;
+		};
+		F1A9700000000000000000A2 /* WatchSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WatchSync;
+		};
+		F1A9800000000000000000A1 /* Playback */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Playback;
+		};
+		F1A9800000000000000000A2 /* Playback */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Playback;
+		};
+		F1A9900000000000000000A1 /* LibraryModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LibraryModels;
+		};
+		F1A9900000000000000000A2 /* LibraryModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LibraryModels;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

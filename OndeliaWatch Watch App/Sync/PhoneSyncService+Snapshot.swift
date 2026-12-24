@@ -1,5 +1,7 @@
 import Foundation
+import LibraryModels
 import SwiftData
+import WatchSync
 
 /// Applying a `LibrarySnapshot` into the watch's own store.
 extension PhoneSyncService {
@@ -18,7 +20,9 @@ extension PhoneSyncService {
         for book in existing { byID[book.id] = book }
 
         for summary in snapshot.books {
-            upsert(summary, existing: byID[summary.id] ?? adoptTwin(of: summary), context: context)
+            upsert(
+                summary, existing: byID[summary.id] ?? adoptTwin(of: summary), sentAt: snapshot.sentAt, context: context
+            )
             WatchServerAccount.shared.setLink(itemID: summary.serverItemID, for: summary.id)
             if let item = summary.serverItemID { WatchServerAccount.shared.recordServer(summary.serverID, of: item) }
         }
@@ -57,7 +61,12 @@ extension PhoneSyncService {
         return twin
     }
 
-    private func upsert(_ summary: BookSummary, existing: AudiobookModel?, context: ModelContext) {
+    private func upsert(
+        _ summary: BookSummary,
+        existing: AudiobookModel?,
+        sentAt: Date,
+        context: ModelContext
+    ) {
         let book: AudiobookModel
         if let existing {
             book = existing
@@ -69,7 +78,7 @@ extension PhoneSyncService {
         book.author = summary.author
         book.duration = summary.duration
         book.isFinished = summary.isFinished
-        book.playbackSpeed = summary.playbackSpeed
+        applySpeed(summary.playbackSpeed, to: book, sentAt: sentAt)
         // The folder name is the book id, so `resolvedFileURL` points at the chapter folder.
         book.fileURL = summary.id.uuidString
         // A cover that landed before this row existed is waiting on disk for it.
@@ -81,6 +90,20 @@ extension PhoneSyncService {
         alignPausedPlayer(with: book)
         replaceChapters(summary.chapters, on: book, context: context)
         upsertBookmarks(summary.bookmarks, on: book, context: context)
+    }
+
+    /// The phone's speed, unless one chosen here is still on its way there. The book the player
+    /// holds follows: its own rate is what the listener hears.
+    private func applySpeed(_ speed: Double?, to book: AudiobookModel, sentAt: Date) {
+        if let pending = pendingSpeeds[book.id] {
+            guard !pending.holds(against: speed, sentAt: sentAt) else { return }
+            pendingSpeeds[book.id] = nil
+        }
+        book.playbackSpeed = speed
+        let audio = WatchAudioManager.shared
+        guard audio.currentBook?.id == book.id, audio.player.playbackRate != book.speed else { return }
+        audio.player.setPlaybackRate(book.speed)
+        audio.updateNowPlaying()
     }
 
     /// Chapters are replaced wholesale, but only when they actually differ: the application

@@ -5,6 +5,7 @@
 //  Created by Jonathan Jayet on 06/09/2026.
 //
 
+import LibraryModels
 import SwiftData
 import SwiftUI
 
@@ -45,6 +46,8 @@ struct IsoraWatchApp: App {
         )
         descriptor.fetchLimit = 20
         let books = (try? WatchLibraryStore.shared.context.fetch(descriptor)) ?? []
-        return books.first { !WatchLibraryDisk.chaptersOnDisk(bookID: $0.id).isEmpty }
+        return books.first {
+            !WatchLibraryDisk.chaptersOnDisk(bookID: $0.id).isEmpty || WatchServerAccount.shared.canStream($0)
+        }
     }
 }

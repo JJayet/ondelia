@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 // MARK: - Collections on the shelf
@@ -5,13 +6,14 @@ extension LibraryView {
     /// The strip holds this many: the rest wait behind See All.
     static let stripLimit = 8
 
-    /// One row of Collection tiles, in progress first, then recently played, and See All to the
+    /// One row of Collection tiles, from `LibraryShelf.Content.recentGroups`, and See All to the
     /// Collections screen. Server collections and series with no Collection yet fill what room
     /// is left: they have never been played.
     func collectionsStrip(_ collectionGroups: [CollectionGroup]) -> some View {
-        let groups = collectionGroups.sorted(by: CollectionGroup.byRecent).prefix(Self.stripLimit)
-        let server = displayOnlyServerCollections.prefix(Self.stripLimit - groups.count)
-        let total = collectionGroups.count + displayOnlyServerCollections.count
+        let groups = collectionGroups.prefix(Self.stripLimit)
+        let serverCollections = displayOnlyServerCollections
+        let server = serverCollections.prefix(Self.stripLimit - groups.count)
+        let total = collectionGroups.count + serverCollections.count
         let tileWidth: CGFloat = isWide ? 200 : 150
         let padding: CGFloat = isWide ? 24 : 16
         return VStack(alignment: .leading, spacing: 12) {
@@ -33,16 +35,19 @@ extension LibraryView {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, padding)
             }
+            // The glass casts a shadow past the tiles; cut off, it drew a grey band across a light screen.
+            .scrollClipDisabled()
         }
     }
 
     /// iPhone Duo's left half: the strip's first four in a 2 × 2 grid, since a row scrolling
     /// sideways would run into the fold. See All, as on the strip, opens the rest.
     func collectionsGrid(_ collectionGroups: [CollectionGroup]) -> some View {
-        let groups = collectionGroups.sorted(by: CollectionGroup.byRecent).prefix(4)
-        let server = displayOnlyServerCollections.prefix(4 - groups.count)
+        let groups = collectionGroups.prefix(4)
+        let serverCollections = displayOnlyServerCollections
+        let server = serverCollections.prefix(4 - groups.count)
         return VStack(alignment: .leading, spacing: 12) {
-            collectionsHeader(total: collectionGroups.count + displayOnlyServerCollections.count)
+            collectionsHeader(total: collectionGroups.count + serverCollections.count)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                 ForEach(groups) { group in
                     CollectionTileView(group: group, onOpen: { collectionForDetail = group.collection }, width: nil)
@@ -58,15 +63,15 @@ extension LibraryView {
     private func collectionsHeader(total: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 9) {
             Text(NSLocalizedString("Collections", comment: "Section title for collections"))
-                .font(.system(size: 19, weight: .bold))
+                .scaledFont(19, weight: .bold)
             Text(verbatim: "\(total)")
-                .font(.system(size: 13))
+                .scaledFont(13)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
             Button(NSLocalizedString("See All", comment: "Library: open the Collections screen")) {
                 withHapticFeedback { showsAllCollections = true }
             }
-            .font(.system(size: 14, weight: .medium))
+            .scaledFont(14, weight: .medium)
             .foregroundStyle(.tint)
             .buttonStyle(.plain)
             .accessibilityIdentifier(AccessibilityIdentifiers.Library.seeAllCollections)
@@ -82,9 +87,9 @@ extension LibraryView {
                 Image(systemName: "square.grid.2x2")
                     .font(.system(size: 22, weight: .semibold))
                 Text(NSLocalizedString("See All", comment: "Library: open the Collections screen"))
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                 Text(verbatim: "\(total)")
-                    .font(.system(size: 12.5))
+                    .scaledFont(12.5)
                     .foregroundStyle(.secondary)
             }
             .foregroundStyle(.tint)
@@ -132,7 +137,7 @@ extension LibraryView {
         } else if !streamed.isEmpty {
             Button {
                 withHapticFeedback(.medium) {}
-                streamed.forEach(service.download)
+                streamed.forEach { service.download($0) }
             } label: {
                 Label(NSLocalizedString("Download All", comment: "AudiobookShelf: download every book of a series or author"), systemImage: "arrow.down.circle")
             }

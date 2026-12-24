@@ -1,3 +1,4 @@
+import LibraryModels
 import Testing
 import Foundation
 @testable import Isora
@@ -23,5 +24,15 @@ struct CarPlayLibraryTests {
             AudiobookModel(title: "Abc", author: "A")
         ])
         #expect(books.map(\.title) == ["Abc", "book 2", "Book 10"])
+    }
+
+    @Test("A car that takes fewer rows than there are chapters gets those around the current one")
+    func chapterWindow() {
+        let window = CarPlayNowPlaying.window
+        #expect(window(10, 3, 12) == 0..<10)
+        #expect(window(100, 0, 12) == 0..<12)
+        #expect(window(100, 50, 12) == 47..<59)
+        #expect(window(100, 99, 12) == 88..<100)
+        #expect(window(0, 0, 12) == 0..<0)
     }
 }

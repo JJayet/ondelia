@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import Testing
 @testable import Isora
 
@@ -10,12 +11,15 @@ import Testing
 struct GlobalAudioManagerProgressTests {
     private let manager = GlobalAudioManager.shared
 
-    /// The fixture, playing, past its first half second.
+    /// The fixture, playing, half way through. Put there, not waited for: the CI simulator has no
+    /// audio output and playback on it stalls at random, and these tests are about what is written.
     private func playingBook() async throws -> AudiobookModel {
         await AudiobookManager.shared.swiftDataController.whenLoaded()
         let book = try await loadFixtureBook(into: manager)
         manager.resumePlayback()
-        try #require(await waitUntil(timeout: 5) { manager.getCurrentTime() > 0.5 })
+        try #require(await waitUntil { manager.isPlaying() })
+        // On the player itself: the manager would write the position as it seeks.
+        try #require(manager.player).seek(to: 1.3)
         return book
     }
 
@@ -115,5 +119,84 @@ struct GlobalAudioManagerProgressTests {
         #expect(manager.sleepChapterEnd == nil)
         #expect(manager.currentAudiobook?.id == book.id)
         #expect(PlayQueue.shared.contains(next))
+    }
+
+    @Test("Listening is measured by how far playback got, at the listener's speed")
+    func listeningFollowsPlayback() {
+        #expect(GlobalAudioManager.listened(from: 10, to: 10.5, rate: 1) == 0.5)
+        #expect(GlobalAudioManager.listened(from: 10, to: 10.5, rate: 2) == 0.25)
+        // A stalled stream, a seek either way, and a rate that makes no sense.
+        #expect(GlobalAudioManager.listened(from: 10, to: 10, rate: 1) == 0)
+        #expect(GlobalAudioManager.listened(from: 10, to: 300, rate: 1) == 0)
+        #expect(GlobalAudioManager.listened(from: 300, to: 10, rate: 1) == 0)
+        #expect(GlobalAudioManager.listened(from: 10, to: 11, rate: 0) == 0)
+    }
+
+    @Test("What was heard reaches the log once")
+    func listeningIsLoggedOnce() async throws {
+        let store = SwiftDataController.inMemory()
+        let statistics = ReadingStatistics(store: store)
+        let book = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        manager.unloggedListening = 0
+        manager.unloggedStretch = nil
+
+        manager.countListening(from: 1, to: 1.5)
+        manager.countListening(from: 1.5, to: 2)
+        manager.logListening(into: statistics)
+        manager.logListening(into: statistics)
+
+        #expect(statistics.sessions.map(\.seconds) == [1])
+        #expect(statistics.sessions.first?.bookID == book.id)
+        #expect(statistics.sessions.first?.startPosition == 1)
+        #expect(statistics.sessions.first?.endPosition == 2)
+
+        // Still the same sitting: it began where it began, and ends where playback now is.
+        manager.countListening(from: 40, to: 40.5)
+        manager.logListening(into: statistics)
+
+        #expect(statistics.sessions.count == 1)
+        #expect(statistics.sessions.first?.startPosition == 1)
+        #expect(statistics.sessions.first?.endPosition == 40.5)
+    }
+
+    @Test("Play after a failure opens the book again")
+    func playRetriesAfterFailure() async throws {
+        let book = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        let failed = try #require(manager.player)
+        manager.playbackState = .failed
+
+        manager.resumePlayback()
+
+        #expect(manager.currentAudiobook === book)
+        #expect(await waitUntil(timeout: 5) { manager.playbackState == .playing })
+        #expect(manager.player !== failed)
+    }
+
+    @Test("A stream that keeps failing stops trying by itself")
+    func recoveryIsLimited() {
+        let now = Date()
+        #expect(GlobalAudioManager.mayRecover(lastRecovery: nil, now: now))
+        #expect(!GlobalAudioManager.mayRecover(lastRecovery: now.addingTimeInterval(-10), now: now))
+        #expect(GlobalAudioManager.mayRecover(lastRecovery: now.addingTimeInterval(-600), now: now))
+    }
+
+    @Test("A server position that comes just after opening moves the player, even while it plays")
+    func lateServerPosition() async throws {
+        let book = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        manager.resumePlayback()
+        let accepted = ListenerState.Accepted(
+            change: .position(1.8), audiobook: book, source: .server, finishedChanged: false
+        )
+        book.currentPosition = 1.8
+
+        ListenerState.Outbound.player.notify(accepted)
+        #expect(manager.getCurrentTime() < 1.5)
+
+        manager.openedBeforePull = 0
+        ListenerState.Outbound.player.notify(accepted)
+        #expect(manager.getCurrentTime() >= 1.7)
     }
 }

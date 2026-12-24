@@ -52,6 +52,50 @@
         }
       }
     },
+    "\"%1$@\" could not be copied: %2$@" : {
+      "comment" : "Import failure: the file's name, then the system's reason",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » n’a pas pu être copié : %2$@"
+          }
+        }
+      }
+    },
+    "\"%1$@\" was not imported. %2$@" : {
+      "comment" : "ZIP import refused: the archive's name, then a sentence saying why",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » n’a pas été importé. %2$@"
+          }
+        }
+      }
+    },
+    "%1$d of %2$d done" : {
+      "comment" : "Downloads Live Activity: finished audiobooks out of all",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d sur %2$d terminés"
+          }
+        }
+      }
+    },
+    "%@ elapsed, %@ left" : {
+      "comment" : "Player: spoken position, two durations such as 5 minutes, 12 seconds",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ écoulées, %2$@ restantes"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "comment" : "Author and duration",
       "localizations" : {
@@ -69,7 +113,29 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · %d terminés"
+            "value" : "%1$@ · %#@finished@"
+          },
+          "substitutions" : {
+            "finished" : {
+              "argNum" : 2,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg terminé"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg terminés"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -299,10 +365,40 @@
     "%d active" : {
       "comment" : "Heatmap: active days count",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d active"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d active"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d actifs"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d actif"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d actifs"
+                }
+              }
+            }
           }
         }
       }
@@ -310,10 +406,100 @@
     "%d active days in the last %d weeks" : {
       "comment" : "Heatmap accessibility",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@days@ in the last %#@weeks@"
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 1,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg active day"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg active days"
+                    }
+                  }
+                }
+              }
+            },
+            "weeks" : {
+              "argNum" : 2,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg week"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg weeks"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d jours actifs sur les %d dernières semaines"
+            "value" : "%#@days@ sur %#@weeks@"
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 1,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jour actif"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jours actifs"
+                    }
+                  }
+                }
+              }
+            },
+            "weeks" : {
+              "argNum" : 2,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "la dernière semaine"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "les %arg dernières semaines"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -321,10 +507,40 @@
     "%d audiobooks, their progress and their bookmarks will be removed. This cannot be undone." : {
       "comment" : "Bulk delete confirmation alert message",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d audiobook, its progress and its bookmarks will be removed. This cannot be undone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d audiobooks, their progress and their bookmarks will be removed. This cannot be undone."
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d livres audio, leur progression et leurs signets seront supprimés. Cette action est irréversible."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d livre audio, sa progression et ses signets seront supprimés. Cette action est irréversible."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d livres audio, leur progression et leurs signets seront supprimés. Cette action est irréversible."
+                }
+              }
+            }
           }
         }
       }
@@ -373,10 +589,60 @@
     "%d books · %d on this device" : {
       "comment" : "Wide library subtitle",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@books@ · %2$d on this device"
+          },
+          "substitutions" : {
+            "books" : {
+              "argNum" : 1,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg book"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg books"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d livres · %d sur cet appareil"
+            "value" : "%#@books@ · %2$d sur cet appareil"
+          },
+          "substitutions" : {
+            "books" : {
+              "argNum" : 1,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg livre"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg livres"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -384,10 +650,100 @@
     "%d books · %d results" : {
       "comment" : "Search: books searched and how many matched",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@books@ · %#@results@"
+          },
+          "substitutions" : {
+            "books" : {
+              "argNum" : 1,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg book"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg books"
+                    }
+                  }
+                }
+              }
+            },
+            "results" : {
+              "argNum" : 2,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg result"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg results"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d livres · %d résultats"
+            "value" : "%#@books@ · %#@results@"
+          },
+          "substitutions" : {
+            "books" : {
+              "argNum" : 1,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg livre"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg livres"
+                    }
+                  }
+                }
+              }
+            },
+            "results" : {
+              "argNum" : 2,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg résultat"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg résultats"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -395,10 +751,40 @@
     "%d books · none here" : {
       "comment" : "Collections screen: server books, none of them in the Library",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d book · none here"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d books · none here"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d livres · aucun ici"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d livre · aucun ici"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d livres · aucun ici"
+                }
+              }
+            }
           }
         }
       }
@@ -406,10 +792,40 @@
     "%d books in your library belong to this series on Hardcover. Group them into a collection?" : {
       "comment" : "Series collection offer message",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d book in your library belongs to this series on Hardcover. Create a collection for it?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d books in your library belong to this series on Hardcover. Group them into a collection?"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d livres de votre bibliothèque appartiennent à cette série sur Hardcover. Les regrouper dans une collection ?"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d livre de votre bibliothèque appartient à cette série sur Hardcover. Créer une collection ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d livres de votre bibliothèque appartiennent à cette série sur Hardcover. Les regrouper dans une collection ?"
+                }
+              }
+            }
           }
         }
       }
@@ -417,10 +833,40 @@
     "%d chapters" : {
       "comment" : "Chapter count chip",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d chapter"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d chapters"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d chapitres"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d chapitre"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d chapitres"
+                }
+              }
+            }
           }
         }
       }
@@ -428,10 +874,40 @@
     "%d files in the library folder that no book uses will be removed." : {
       "comment" : "Orphan cleanup confirmation",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d file in the library folder that no book uses will be removed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d files in the library folder that no book uses will be removed."
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d fichiers du dossier de la bibliothèque qu'aucun livre n'utilise seront supprimés."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d fichier du dossier de la bibliothèque qu'aucun livre n'utilise sera supprimé."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d fichiers du dossier de la bibliothèque qu'aucun livre n'utilise seront supprimés."
+                }
+              }
+            }
           }
         }
       }
@@ -480,10 +956,40 @@
     "%d imported · Add more" : {
       "comment" : "Onboarding: import button after a pick",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d imported · Add more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d imported · Add more"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d importé(s) · Ajouter"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d importé · Ajouter"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d importés · Ajouter"
+                }
+              }
+            }
           }
         }
       }
@@ -491,10 +997,58 @@
     "%d listened · %d left" : {
       "comment" : "Player: chapters heard and remaining",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d listened · %2$d left"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d écoutés · %d restants"
+            "value" : "%#@heard@ · %#@left@"
+          },
+          "substitutions" : {
+            "heard" : {
+              "argNum" : 1,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg écouté"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg écoutés"
+                    }
+                  }
+                }
+              }
+            },
+            "left" : {
+              "argNum" : 2,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg restant"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg restants"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -519,10 +1073,40 @@
     "%d selected" : {
       "comment" : "Selection count in the library toolbar",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d selected"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d sélectionnés"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d sélectionné"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d sélectionnés"
+                }
+              }
+            }
           }
         }
       }
@@ -541,10 +1125,40 @@
     "%d transcripts will be removed. They are made again the next time they are opened." : {
       "comment" : "Transcript cleanup confirmation",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d transcript will be removed. It is made again the next time it is opened."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d transcripts will be removed. They are made again the next time they are opened."
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d transcriptions seront supprimées. Elles seront refaites à leur prochaine ouverture."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d transcription sera supprimée. Elle sera refaite à sa prochaine ouverture."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d transcriptions seront supprimées. Elles seront refaites à leur prochaine ouverture."
+                }
+              }
+            }
           }
         }
       }
@@ -552,10 +1166,40 @@
     "%d volumes" : {
       "comment" : "Number of books in a series",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d volume"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d volumes"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d tomes"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d tome"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d tomes"
+                }
+              }
+            }
           }
         }
       }
@@ -618,10 +1262,40 @@
     "%lld chapters" : {
       "comment" : "Settings: number of chapters held on the watch for a book",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chapter"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chapters"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld chapitres"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chapitre"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chapitres"
+                }
+              }
+            }
           }
         }
       }
@@ -629,10 +1303,40 @@
     "%lld chapters on the watch" : {
       "comment" : "Watch send row: chapters already on the watch",
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chapter on the watch"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chapters on the watch"
+                }
+              }
+            }
+          }
+        },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld chapitres sur la montre"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chapitre sur la montre"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld chapitres sur la montre"
+                }
+              }
+            }
           }
         }
       }
@@ -755,6 +1459,28 @@
         }
       }
     },
+    "A file in it is too large: %@" : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fichier de l’archive est trop volumineux : %@"
+          }
+        }
+      }
+    },
+    "A file in it looks unsafe: %@" : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fichier de l’archive semble dangereux : %@"
+          }
+        }
+      }
+    },
     "A hidden entry stays on the server. It no longer appears in Library, Search or Collections." : {
       "comment" : "Hidden & Shown footer beside the kinds",
       "localizations" : {
@@ -810,6 +1536,17 @@
         }
       }
     },
+    "Add %d minutes" : {
+      "comment" : "Sleep timer: stop later",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter %d minutes"
+          }
+        }
+      }
+    },
     "Add Bookmark" : {
       "comment" : "Add bookmark button\nAdd bookmark button title\nAdd bookmark view title",
       "localizations" : {
@@ -817,6 +1554,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter un signet"
+          }
+        }
+      }
+    },
+    "Add Header" : {
+      "comment" : "AudiobookShelf custom header: adds a row",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un en-tête"
           }
         }
       }
@@ -861,6 +1609,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter à « À lire »"
+          }
+        }
+      }
+    },
+    "Adding to Library" : {
+      "comment" : "Downloads Live Activity: the audiobook is being imported",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajout à la bibliothèque"
           }
         }
       }
@@ -1013,6 +1772,17 @@
       "comment" : "The title of the settings screen.",
       "isCommentAutoGenerated" : true
     },
+    "AudiobookShelf 3 replaced the old sign-in. Enter your password once on each device; your books and progress stay as they are." : {
+      "comment" : "AudiobookShelf server settings footer: why the server asks for the password again",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AudiobookShelf 3 a remplacé l’ancienne connexion. Saisissez votre mot de passe une fois sur chaque appareil ; vos livres et votre progression restent inchangés."
+          }
+        }
+      }
+    },
     "AudiobookShelf rejected the sign-in. Check your username and password." : {
       "comment" : "AudiobookShelf authentication failure",
       "localizations" : {
@@ -1046,6 +1816,17 @@
         }
       }
     },
+    "Author or Narrator…" : {
+      "comment" : "Library filter: pick a person",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auteur ou narrateur…"
+          }
+        }
+      }
+    },
     "Authors" : {
       "comment" : "AudiobookShelf shelf tab: authors\nSearch: authors section",
       "localizations" : {
@@ -1053,6 +1834,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auteurs"
+          }
+        }
+      }
+    },
+    "Authors and Narrators" : {
+      "comment" : "Browse the Library by person: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auteurs et narrateurs"
           }
         }
       }
@@ -1172,10 +1964,60 @@
     "Best streak: %d days. %@ of this month's goal." : {
       "comment" : "Streak card footnote",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best streak: %#@days@. %2$@ of this month's goal."
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 1,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg day"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg days"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meilleure série : %d jours. %@ de l'objectif du mois."
+            "value" : "Meilleure série : %#@days@. %2$@ de l'objectif du mois."
+          },
+          "substitutions" : {
+            "days" : {
+              "argNum" : 1,
+              "formatSpecifier" : "d",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jour"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg jours"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1208,17 +2050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tome %@"
-          }
-        }
-      }
-    },
-    "Book opening delay" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Délai à l’ouverture du livre"
           }
         }
       }
@@ -1431,6 +2262,17 @@
         }
       }
     },
+    "Changes what the Library shows, not the audio files." : {
+      "comment" : "Edit audiobook: footer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change ce qu’affiche la bibliothèque, pas les fichiers audio."
+          }
+        }
+      }
+    },
     "Chapter %d" : {
       "comment" : "Default chapter title with number",
       "localizations" : {
@@ -1481,17 +2323,6 @@
         }
       }
     },
-    "Chapter Times" : {
-      "comment" : "Player chapter time line toggle",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temps du chapitre"
-          }
-        }
-      }
-    },
     "Chapters" : {
       "comment" : "Chapter list sheet title",
       "localizations" : {
@@ -1510,6 +2341,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les chapitres sont ici"
+          }
+        }
+      }
+    },
+    "Choose Cover" : {
+      "comment" : "Edit audiobook: pick a cover from the photos",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir une couverture"
           }
         }
       }
@@ -1903,12 +2745,34 @@
       }
     },
     "Credits" : {
-      "comment" : "Settings: what playback does with opening and closing credits",
+      "comment" : "Table column: scanned for opening and closing credits",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Génériques"
+          }
+        }
+      }
+    },
+    "Credits detection done" : {
+      "comment" : "Icon on a book that was scanned for its opening and closing credits",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détection des génériques effectuée"
+          }
+        }
+      }
+    },
+    "Custom Headers" : {
+      "comment" : "AudiobookShelf: extra HTTP headers for a server",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En-têtes personnalisés"
           }
         }
       }
@@ -1964,17 +2828,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "jours"
-          }
-        }
-      }
-    },
-    "Delay playback when opening the full player. Miniplayer controls start immediately." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retarde la lecture à l’ouverture du lecteur complet. Les commandes du mini-lecteur restent immédiates."
           }
         }
       }
@@ -2078,6 +2931,17 @@
         }
       }
     },
+    "Detect automatically" : {
+      "comment" : "Transcription language: default option",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détecter automatiquement"
+          }
+        }
+      }
+    },
     "Detect credits" : {
       "comment" : "Find an audiobook's opening and closing credits",
       "localizations" : {
@@ -2144,6 +3008,28 @@
         }
       }
     },
+    "Download Next Audiobook" : {
+      "comment" : "AudiobookShelf setting: download what plays next ahead of time",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger le livre audio suivant"
+          }
+        }
+      }
+    },
+    "Download over Wi-Fi Only" : {
+      "comment" : "AudiobookShelf setting: keep downloads off mobile data",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger en Wi-Fi uniquement"
+          }
+        }
+      }
+    },
     "Download this book to transcribe it." : {
       "comment" : "Transcription: the book is streamed",
       "localizations" : {
@@ -2190,6 +3076,47 @@
         }
       }
     },
+    "Downloading %d audiobooks" : {
+      "comment" : "Downloads Live Activity title, %d is how many",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %d audiobook"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %d audiobooks"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Téléchargement de %d livre audio"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Téléchargement de %d livres audio"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Downloading language model…" : {
       "comment" : "Transcription loader: the speech model is being fetched",
       "localizations" : {
@@ -2212,6 +3139,28 @@
         }
       }
     },
+    "Downloads" : {
+      "comment" : "AudiobookShelf settings section: downloads",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargements"
+          }
+        }
+      }
+    },
+    "Drop to Import" : {
+      "comment" : "Library: files are held over it",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déposer pour importer"
+          }
+        }
+      }
+    },
     "Duration" : {
       "comment" : "Sort option: by duration\nTable column: duration",
       "localizations" : {
@@ -2223,12 +3172,67 @@
         }
       }
     },
+    "During the last hour of an audiobook, the next one in Up Next or its collection is downloaded over Wi-Fi. Wi-Fi Only applies to downloads started from now on." : {
+      "comment" : "AudiobookShelf settings footer: downloads",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant la dernière heure d’un livre audio, le suivant dans À suivre ou dans sa collection est téléchargé en Wi-Fi. Wi-Fi uniquement s’applique aux téléchargements lancés à partir de maintenant."
+          }
+        }
+      }
+    },
+    "Each time you listen, where you started and stopped appears here." : {
+      "comment" : "Listening history: empty state explanation",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À chaque écoute, l’endroit où vous avez commencé et arrêté s’affiche ici."
+          }
+        }
+      }
+    },
     "Early Bird" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lève-tôt"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "comment" : "Edit bookmark button",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
+          }
+        }
+      }
+    },
+    "Edit Audiobook" : {
+      "comment" : "Edit audiobook: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le livre audio"
+          }
+        }
+      }
+    },
+    "Edit Bookmark" : {
+      "comment" : "Edit bookmark view title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le signet"
           }
         }
       }
@@ -2251,17 +3255,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profitez bien de votre livre"
-          }
-        }
-      }
-    },
-    "Enter a new title for '%@'" : {
-      "comment" : "Alert message for renaming",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrez un nouveau titre pour « %@ »"
           }
         }
       }
@@ -2427,17 +3420,6 @@
         }
       }
     },
-    "From file or device" : {
-      "comment" : "Transcription language: default option",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selon le fichier ou l’appareil"
-          }
-        }
-      }
-    },
     "From Files or iCloud Drive" : {
       "comment" : "Onboarding: import source",
       "localizations" : {
@@ -2489,6 +3471,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Premiers pas · %1$d sur %2$d"
+          }
+        }
+      }
+    },
+    "Goes back to this place" : {
+      "comment" : "Listening history: what tapping a place does",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revient à cet endroit"
           }
         }
       }
@@ -2548,6 +3541,17 @@
         }
       }
     },
+    "Hardcover is receiving too many requests. Try again in a minute." : {
+      "comment" : "Hardcover rate limit",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hardcover reçoit trop de requêtes. Réessayez dans une minute."
+          }
+        }
+      }
+    },
     "Hardcover rejected the sign-in. Sign in again in Settings." : {
       "comment" : "Hardcover authentication failure",
       "localizations" : {
@@ -2588,6 +3592,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La recherche Hardcover est indisponible pour le moment. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "Header Name" : {
+      "comment" : "AudiobookShelf custom header: name field",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom de l’en-tête"
           }
         }
       }
@@ -2687,6 +3702,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquer un auteur masque aussi tous ses livres."
+          }
+        }
+      }
+    },
+    "History" : {
+      "comment" : "Beside Bookmarks: where the listener has been",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historique"
           }
         }
       }
@@ -2945,6 +3971,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intégrations"
+          }
+        }
+      }
+    },
+    "It contains too many files." : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’archive contient trop de fichiers."
+          }
+        }
+      }
+    },
+    "It is damaged, or not a ZIP file." : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’archive est endommagée ou n’est pas un fichier ZIP."
+          }
+        }
+      }
+    },
+    "It is too large once unpacked." : {
+      "comment" : "Why a ZIP was refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’archive est trop volumineuse une fois décompressée."
           }
         }
       }
@@ -3345,6 +4404,17 @@
         }
       }
     },
+    "Minutes" : {
+      "comment" : "Sleep timer length: minutes wheel",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutes"
+          }
+        }
+      }
+    },
     "Minutes or end of chapter, with a fade-out." : {
       "comment" : "Onboarding: sleep timer detail",
       "localizations" : {
@@ -3454,6 +4524,28 @@
         }
       }
     },
+    "Narrator" : {
+      "comment" : "Edit audiobook: narrator field",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narrateur"
+          }
+        }
+      }
+    },
+    "Narrators" : {
+      "comment" : "Browse the Library by person: narrators",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narrateurs"
+          }
+        }
+      }
+    },
     "New Collection" : {
       "comment" : "New collection section",
       "localizations" : {
@@ -3461,17 +4553,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouvelle collection"
-          }
-        }
-      }
-    },
-    "New title" : {
-      "comment" : "Placeholder for new title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveau titre"
           }
         }
       }
@@ -3536,6 +4617,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun livre audio dans votre bibliothèque"
+          }
+        }
+      }
+    },
+    "No Authors" : {
+      "comment" : "Browse by person: no audiobook names an author",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun auteur"
           }
         }
       }
@@ -3607,6 +4699,17 @@
         }
       }
     },
+    "No listening history yet" : {
+      "comment" : "Listening history: empty state title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore d’historique d’écoute"
+          }
+        }
+      }
+    },
     "No listening yet" : {
       "comment" : "Snapshot: empty",
       "localizations" : {
@@ -3625,6 +4728,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune correspondance"
+          }
+        }
+      }
+    },
+    "No Narrators" : {
+      "comment" : "Browse by person: no audiobook names a narrator",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun narrateur"
           }
         }
       }
@@ -3936,6 +5050,17 @@
         }
       }
     },
+    "One More Chapter" : {
+      "comment" : "Sleep timer: stop one chapter later",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un chapitre de plus"
+          }
+        }
+      }
+    },
     "Open a book and choose \"Send to Apple Watch\". Chapters arrive a few at a time and progress syncs both ways." : {
       "comment" : "Tip message: Apple Watch",
       "localizations" : {
@@ -4013,6 +5138,17 @@
         }
       }
     },
+    "Other Length…" : {
+      "comment" : "Sleep timer option: choose hours and minutes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre durée…"
+          }
+        }
+      }
+    },
     "Password" : {
       "comment" : "AudiobookShelf password field",
       "localizations" : {
@@ -4035,6 +5171,17 @@
         }
       }
     },
+    "Pause Download" : {
+      "comment" : "AudiobookShelf: pause a download",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspendre le téléchargement"
+          }
+        }
+      }
+    },
     "Pause Playback" : {
       "localizations" : {
         "fr" : {
@@ -4051,6 +5198,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Met en pause le livre audio en cours"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "comment" : "AudiobookShelf download status: paused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause"
           }
         }
       }
@@ -4195,7 +5353,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les lire"
+            "value" : "Écouter"
           }
         }
       }
@@ -4239,6 +5397,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vitesse de lecture"
+          }
+        }
+      }
+    },
+    "Playback stopped unexpectedly" : {
+      "comment" : "Player: the audio could not be read any further",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture s’est arrêtée de façon inattendue"
+          }
+        }
+      }
+    },
+    "Playing" : {
+      "comment" : "Control Center toggle: the value it sets",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En lecture"
           }
         }
       }
@@ -4557,6 +5737,17 @@
         }
       }
     },
+    "Remove Cover" : {
+      "comment" : "Edit audiobook: go back to no cover",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer la couverture"
+          }
+        }
+      }
+    },
     "Remove Download" : {
       "comment" : "AudiobookShelf: delete a downloaded book's audio, keep it streamable",
       "localizations" : {
@@ -4597,17 +5788,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer"
-          }
-        }
-      }
-    },
-    "Rename Audiobook" : {
-      "comment" : "Alert title for renaming",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renommer le livre audio"
           }
         }
       }
@@ -4799,6 +5979,17 @@
         }
       }
     },
+    "Resume Download" : {
+      "comment" : "AudiobookShelf: go on with a paused download",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre le téléchargement"
+          }
+        }
+      }
+    },
     "resume here · %@" : {
       "comment" : "Book detail: the chapter playback resumes in, and where",
       "localizations" : {
@@ -4973,17 +6164,6 @@
         }
       }
     },
-    "Seek From Lock Screen" : {
-      "comment" : "Lock screen progress bar seek toggle",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naviguer depuis l’écran verrouillé"
-          }
-        }
-      }
-    },
     "Select" : {
       "comment" : "Enter library selection mode",
       "localizations" : {
@@ -5046,6 +6226,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "envoi depuis l'iPhone"
+          }
+        }
+      }
+    },
+    "Sent with every request to this server, for a reverse proxy that asks for them. Kept in your keychain." : {
+      "comment" : "AudiobookShelf custom headers footer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyés avec chaque requête à ce serveur, pour un proxy inverse qui les demande. Conservés dans votre trousseau."
           }
         }
       }
@@ -5205,6 +6396,28 @@
         }
       }
     },
+    "Share All Bookmarks" : {
+      "comment" : "Bookmarks: share the whole list as text",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager tous les signets"
+          }
+        }
+      }
+    },
+    "Share Diagnostics" : {
+      "comment" : "Settings: share the crash and performance reports kept on this device",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager les diagnostics"
+          }
+        }
+      }
+    },
     "shelf.tab.series" : {
       "comment" : "AudiobookShelf shelf tab: series",
       "extractionState" : "manual",
@@ -5219,6 +6432,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séries"
+          }
+        }
+      }
+    },
+    "Shorten Silences" : {
+      "comment" : "Plays the pauses in a narration faster",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourcir les silences"
           }
         }
       }
@@ -5278,17 +6502,6 @@
         }
       }
     },
-    "Show Skip button" : {
-      "comment" : "Credits setting: offer a Skip button while credits play",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher le bouton Passer"
-          }
-        }
-      }
-    },
     "Show Welcome Screen" : {
       "comment" : "Settings: replay the onboarding",
       "localizations" : {
@@ -5300,6 +6513,17 @@
         }
       }
     },
+    "Shows everyone’s audiobooks again" : {
+      "comment" : "Library: removes the author or narrator filter",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche à nouveau les livres audio de tout le monde"
+          }
+        }
+      }
+    },
     "Sign In" : {
       "comment" : "AudiobookShelf sign-in button",
       "localizations" : {
@@ -5307,6 +6531,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se connecter"
+          }
+        }
+      }
+    },
+    "Sign in again" : {
+      "comment" : "AudiobookShelf: the server asks for a new sign-in",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter"
+          }
+        }
+      }
+    },
+    "Sign in again to %@" : {
+      "comment" : "AudiobookShelf server that asks for a new sign-in, %@ is its address",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter à %@"
           }
         }
       }
@@ -5377,24 +6623,24 @@
         }
       }
     },
+    "Single Sign-On" : {
+      "comment" : "AudiobookShelf: sign in through the server's identity provider",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authentification unique"
+          }
+        }
+      }
+    },
     "Skip" : {
-      "comment" : "Onboarding: skip button",
+      "comment" : "Credits setting: skip credits without asking\nOnboarding: skip button",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passer"
-          }
-        }
-      }
-    },
-    "Skip automatically" : {
-      "comment" : "Credits setting: skip credits without asking",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passer automatiquement"
           }
         }
       }
@@ -5543,17 +6789,6 @@
         }
       }
     },
-    "Smart Rewind" : {
-      "comment" : "Smart rewind toggle",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retour intelligent"
-          }
-        }
-      }
-    },
     "Sort by" : {
       "comment" : "Search sort picker label",
       "localizations" : {
@@ -5620,6 +6855,17 @@
         }
       }
     },
+    "Started" : {
+      "comment" : "Listening history: where a session began",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Début"
+          }
+        }
+      }
+    },
     "Started At" : {
       "comment" : "Hardcover reading threshold label",
       "localizations" : {
@@ -5670,6 +6916,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrête la lecture à la fin du chapitre en cours"
+          }
+        }
+      }
+    },
+    "Stopped" : {
+      "comment" : "Listening history: where a session ended",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêt"
           }
         }
       }
@@ -5973,13 +7230,13 @@
         }
       }
     },
-    "The server no longer accepts this sign-in. Sign out and sign in again in Settings." : {
+    "The server no longer accepts this sign-in. Sign in again in Settings, under AudiobookShelf." : {
       "comment" : "AudiobookShelf: saved token refused",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le serveur n’accepte plus cette connexion. Déconnectez-vous puis reconnectez-vous dans Réglages."
+            "value" : "Le serveur n’accepte plus cette connexion. Reconnectez-vous dans Réglages, sous AudiobookShelf."
           }
         }
       }
@@ -5991,6 +7248,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La réponse de connexion ne correspond pas à cette demande. Réessayez."
+          }
+        }
+      }
+    },
+    "The sign-in was refused. Ask the server's administrator whether your account can use it." : {
+      "comment" : "AudiobookShelf single sign-on failure",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion a été refusée. Demandez à l’administrateur du serveur si votre compte peut l’utiliser."
           }
         }
       }
@@ -6013,6 +7281,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thème, accent, icône"
+          }
+        }
+      }
+    },
+    "There is not enough space on this device: %1$@ needed, %2$@ available." : {
+      "comment" : "Import failure: sizes needed and available",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n’y a pas assez d’espace sur cet appareil : %1$@ nécessaires, %2$@ disponibles."
+          }
+        }
+      }
+    },
+    "This header cannot be set." : {
+      "comment" : "AudiobookShelf custom header: reserved or invalid name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet en-tête ne peut pas être défini."
+          }
+        }
+      }
+    },
+    "This image could not be read." : {
+      "comment" : "Edit audiobook: the picked cover is unusable",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire cette image."
+          }
+        }
+      }
+    },
+    "This server does not allow single sign-on from Ondelia yet. Its administrator has to add %@ to the allowed mobile redirect URIs, in the server's authentication settings." : {
+      "comment" : "AudiobookShelf single sign-on: the server refuses the app's address, %@ is that address",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce serveur n’autorise pas encore l’authentification unique depuis Ondelia. Son administrateur doit ajouter %@ aux URI de redirection mobiles autorisées, dans les réglages d’authentification du serveur."
           }
         }
       }
@@ -6401,6 +7713,17 @@
         }
       }
     },
+    "Value" : {
+      "comment" : "AudiobookShelf custom header: value field",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeur"
+          }
+        }
+      }
+    },
     "Version" : {
       "comment" : "App version label",
       "localizations" : {
@@ -6423,13 +7746,13 @@
         }
       }
     },
-    "Volume %d" : {
-      "comment" : "Position in a series",
+    "Volume %@" : {
+      "comment" : "Position in a series: 1, or 1.5",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tome %d"
+            "value" : "Tome %@"
           }
         }
       }
@@ -6474,6 +7797,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente du ch."
+          }
+        }
+      }
+    },
+    "Waiting for Wi-Fi" : {
+      "comment" : "AudiobookShelf download status: kept off mobile data",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente du Wi-Fi"
           }
         }
       }
@@ -6649,6 +7983,248 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les livres de votre serveur sont dans Bibliothèque, sous AudiobookShelf. Touchez-en un pour le télécharger ; les livres téléchargés s’écoutent hors ligne."
+          }
+        }
+      }
+    },
+    "Navigation" : {
+      "comment" : "Settings section: moving around in an audiobook",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigation"
+          }
+        }
+      }
+    },
+    "Skip Back Button" : {
+      "comment" : "Setting: how far the player's back button jumps",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton reculer"
+          }
+        }
+      }
+    },
+    "Skip Forward Button" : {
+      "comment" : "Setting: how far the player's forward button jumps",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton avancer"
+          }
+        }
+      }
+    },
+    "Bluetooth Behavior" : {
+      "comment" : "Setting: what the next and previous buttons of a car or headphones do",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comportement en Bluetooth"
+          }
+        }
+      }
+    },
+    "Skip back or forward" : {
+      "comment" : "Bluetooth Behavior: the buttons skip by the chosen number of seconds",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avancer ou reculer"
+          }
+        }
+      }
+    },
+    "Change chapter" : {
+      "comment" : "Bluetooth Behavior: the buttons change chapter",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer de chapitre"
+          }
+        }
+      }
+    },
+    "Step Back a Little on Play" : {
+      "comment" : "Smart rewind toggle",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir un peu en arrière à la lecture"
+          }
+        }
+      }
+    },
+    "Up to 30 seconds, depending on how long you paused." : {
+      "comment" : "Settings: explains Step Back a Little on Play",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu’à 30 secondes, selon la durée de la pause."
+          }
+        }
+      }
+    },
+    "Progress Bar" : {
+      "comment" : "Settings section: Progress Bar",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre de progression"
+          }
+        }
+      }
+    },
+    "The Bar Shows" : {
+      "comment" : "Setting: what the progress bar covers, the chapter or the book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La barre représente"
+          }
+        }
+      }
+    },
+    "Show Chapter Times" : {
+      "comment" : "Player chapter time line toggle",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les temps du chapitre"
+          }
+        }
+      }
+    },
+    "Time elapsed and left, under the book’s." : {
+      "comment" : "Settings: explains Show Chapter Times",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps écoulé et restant, sous ceux du livre."
+          }
+        }
+      }
+    },
+    "Move the Bar on the Lock Screen" : {
+      "comment" : "Lock screen progress bar seek toggle",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer la barre sur l’écran verrouillé"
+          }
+        }
+      }
+    },
+    "Turn off to avoid accidental jumps." : {
+      "comment" : "Settings: explains Move the Bar on the Lock Screen",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivez pour éviter les sauts accidentels."
+          }
+        }
+      }
+    },
+    "Start on Every Play" : {
+      "comment" : "Setting: every play starts the sleep timer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer à chaque lecture"
+          }
+        }
+      }
+    },
+    "Uses the last length you chose." : {
+      "comment" : "Settings: explains Start on Every Play",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprend la dernière durée choisie."
+          }
+        }
+      }
+    },
+    "Shake to Restart" : {
+      "comment" : "Setting: a shake as the sleep timer runs out starts it again",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secouer pour relancer"
+          }
+        }
+      }
+    },
+    "In the last 30 seconds, or just after playback stops." : {
+      "comment" : "Settings: explains Shake to Restart",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans les 30 dernières secondes, ou juste après l’arrêt."
+          }
+        }
+      }
+    },
+    "Speed and Credits" : {
+      "comment" : "Settings section: Speed and Credits",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse et génériques"
+          }
+        }
+      }
+    },
+    "Opening and Closing Credits" : {
+      "comment" : "Settings: what playback does with opening and closing credits",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Génériques de début et de fin"
+          }
+        }
+      }
+    },
+    "Skip button" : {
+      "comment" : "Credits setting: offer a Skip button while credits play",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton Passer"
+          }
+        }
+      }
+    },
+    "End of Book" : {
+      "comment" : "Settings section: End of Book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin du livre"
           }
         }
       }

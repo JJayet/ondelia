@@ -1,13 +1,11 @@
 import Foundation
+import LibraryModels
+import NowPlayingShared
 import SwiftUI
 
 // MARK: - Playback controls and helpers
-//
-// One player means these are all plain forwarding now. Each of them used to branch on
-// `useMultiFileEngine` and address one of two engines.
 extension GlobalAudioManager {
     func pausePlayback() {
-        cancelDelayedStart()
         // A pause during a load is the listener's latest word: the queued autoplay is off.
         pendingAutoplay = false
         player?.pause()
@@ -16,7 +14,10 @@ extension GlobalAudioManager {
     }
 
     func resumePlayback() {
-        cancelDelayedStart()
+        guard playbackState != .failed else {
+            retryPlayback()
+            return
+        }
         guard let player else {
             // Nothing to resume yet: remember the intent so the load can honour it.
             if isLoading { pendingAutoplay = true }
@@ -54,36 +55,13 @@ extension GlobalAudioManager {
         }
     }
 
-    /// Only used when entering the full player from a book or library play action.
+    /// Plays the book just opened from a book or library play action, as soon as it has loaded.
     func startPlaybackAfterOpeningBook() {
-        cancelDelayedStart()
         guard !isPlaying() else { return }
-        let stored = UserDefaults.standard.object(forKey: "playback.bookOpeningDelayMS") as? Int ?? 200
-        let milliseconds = [0, 100, 200, 500].contains(stored) ? stored : 200
-        guard milliseconds > 0 else {
-            resumePlayback()
-            return
-        }
-        let bookID = currentAudiobook?.id
-        delayedStartTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .milliseconds(milliseconds))
-            } catch {
-                return
-            }
-            guard let self, self.currentAudiobook?.id == bookID else { return }
-            self.delayedStartTask = nil
-            self.resumePlayback()
-        }
-    }
-
-    func cancelDelayedStart() {
-        delayedStartTask?.cancel()
-        delayedStartTask = nil
+        resumePlayback()
     }
 
     func stopPlayback() {
-        cancelDelayedStart()
         pendingAutoplay = false
         player?.pause()
         playbackState = .stopped
@@ -101,6 +79,13 @@ extension GlobalAudioManager {
     func isPlaying() -> Bool { player?.isPlaying ?? false }
     func getCurrentTime() -> TimeInterval { player?.currentTime ?? 0 }
     func getDuration() -> TimeInterval { player?.duration ?? 0 }
+
+    /// Where the listener is in `audiobook`: the player's clock while it holds it, the saved
+    /// position otherwise.
+    func position(in audiobook: AudiobookModel) -> TimeInterval {
+        currentAudiobook?.id == audiobook.id && player != nil ? getCurrentTime() : audiobook.currentPosition
+    }
+
     func getPlaybackRate() -> Float { player?.playbackRate ?? 1 }
 
     func setPlaybackRate(_ rate: Float) {
@@ -135,15 +120,15 @@ extension GlobalAudioManager {
     func skipToPreviousChapter() {
         let chapters = currentAudiobook?.sortedChapters ?? []
         let now = getCurrentTime()
-        guard let current = chapters.last(where: { $0.startTime <= now }) else {
+        guard let index = chapters.currentIndex(at: now) else {
             seek(to: 0)
             return
         }
+        let current = chapters[index]
         guard now - current.startTime <= 3 else {
             seek(to: current.startTime)
             return
         }
-        let index = chapters.firstIndex { $0.id == current.id } ?? 0
         // Past any chapter that is nothing but credits, as playback itself would go.
         let previous = chapters[..<index].last { !isSkippedCredits($0) }
         seek(to: previous?.startTime ?? current.startTime)
@@ -166,9 +151,10 @@ extension GlobalAudioManager {
         performSeek(to: time)
     }
 
-    func performSeek(to time: TimeInterval) {
+    /// `silently` when nothing should be heard until playback is there: see `AudiobookPlayer.jump`.
+    func performSeek(to time: TimeInterval, silently: Bool = false) {
         guard let player else { return }
-        player.seek(to: time)
+        if silently { player.jump(to: time) } else { player.seek(to: time) }
         // A deliberate jump is worth writing straight away rather than waiting for the save timer.
         persistProgress(seek: true)
         playbackStateDidChange()
@@ -177,13 +163,13 @@ extension GlobalAudioManager {
     // MARK: - Now Playing Snapshot
     func publishPlaybackSnapshot(reloadTimeline: Bool = false) {
         NowPlayingSharedStore.write(
-            audiobook: currentAudiobook,
+            book: currentAudiobook.map { NowPlayingBook(id: $0.id, title: $0.title, author: $0.author) },
             isPlaying: playbackState == .playing,
             currentTime: getCurrentTime(),
             duration: getDuration(),
-            coverImageData: currentAudiobook?.coverImageData,
+            cover: currentAudiobook?.coverImageData,
             playbackRate: getPlaybackRate(),
-            reloadTimeline: reloadTimeline
+            reloadsTimeline: reloadTimeline
         )
     }
 

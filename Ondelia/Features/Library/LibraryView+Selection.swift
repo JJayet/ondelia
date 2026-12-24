@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 // MARK: - Multi-selection and bulk actions
@@ -70,7 +71,7 @@ extension LibraryView {
                         format: NSLocalizedString("%d selected", comment: "Selection count in the library toolbar"),
                         selectedIDs.count
                     ))
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(15, weight: .semibold)
                 }
             }
         } else {
@@ -83,7 +84,7 @@ extension LibraryView {
                     .disabled(shelfBooks.isEmpty)
                 }
             }
-            if catalog.isUnreachable {
+            if catalog.isMissingServer || !catalog.accountsToSignIn.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) { serverUnreachableButton }
             }
             importToolbarItem

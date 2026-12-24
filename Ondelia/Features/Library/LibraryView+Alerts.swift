@@ -1,10 +1,10 @@
+import LibraryModels
 import SwiftUI
 
 extension LibraryView {
     /// Every alert the library raises, funnelled through one `.alert` modifier. Stacking several
     /// on the same view lets SwiftUI drop whichever one it is not currently tracking.
     enum ActiveAlert: Identifiable {
-        case rename
         case merge(MergePrompt)
         case importFailed(String)
         case confirmDelete(AudiobookModel)
@@ -14,7 +14,6 @@ extension LibraryView {
 
         var id: String {
             switch self {
-            case .rename: return "rename"
             case .merge(let prompt): return prompt.id.uuidString
             case .importFailed: return "importFailed"
             case .confirmDelete(let book): return "delete-\(book.id)"
@@ -26,8 +25,6 @@ extension LibraryView {
 
         var title: String {
             switch self {
-            case .rename:
-                return NSLocalizedString("Rename Audiobook", comment: "Alert title for renaming")
             case .merge:
                 return NSLocalizedString("Merge Audiobooks", comment: "Merge offer alert title")
             case .importFailed:
@@ -56,11 +53,9 @@ extension LibraryView {
             audiobookManager.importErrorMessage = nil
         case .createCollection(let prompt):
             audiobookManager.respondToCollectionPrompt(prompt, create: false)
-        case .rename, .confirmDelete, .confirmDeleteMany, .renameCollection, .none:
+        case .confirmDelete, .confirmDeleteMany, .renameCollection, .none:
             break
         }
-        audiobookToRename = nil
-        newAudiobookTitle = ""
         collectionToRename = nil
         newCollectionName = ""
         activeAlert = nil
@@ -70,15 +65,6 @@ extension LibraryView {
     @ViewBuilder
     func alertActions(for alert: ActiveAlert) -> some View {
         switch alert {
-        case .rename:
-            TextField(NSLocalizedString("New title", comment: "Placeholder for new title"), text: $newAudiobookTitle)
-                .onSubmit { commitRename() }
-
-            Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
-
-            Button(NSLocalizedString("Save", comment: "Save button")) { commitRename() }
-                .disabled(newAudiobookTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-
         case .merge(let prompt):
             Button(NSLocalizedString("Merge", comment: "Merge the imported books into one")) {
                 prompt.respond(true)
@@ -132,11 +118,6 @@ extension LibraryView {
     @ViewBuilder
     func alertMessage(for alert: ActiveAlert) -> some View {
         switch alert {
-        case .rename:
-            Text(String(
-                format: NSLocalizedString("Enter a new title for '%@'", comment: "Alert message for renaming"),
-                audiobookToRename?.title ?? ""
-            ))
         case .merge(let prompt):
             Text(String(
                 format: NSLocalizedString(
@@ -174,13 +155,6 @@ extension LibraryView {
                 ),
                 prompt.bookIDs.count
             ))
-        }
-    }
-
-    private func commitRename() {
-        let trimmed = newAudiobookTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let audiobook = audiobookToRename, !trimmed.isEmpty {
-            audiobookManager.renameAudiobook(audiobook, newTitle: trimmed)
         }
     }
 }

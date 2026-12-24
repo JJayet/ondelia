@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// The listener's Position and Finishes for every audiobook, and the one way to change them.
 ///

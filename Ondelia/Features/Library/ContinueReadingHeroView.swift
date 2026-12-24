@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// The one book in evidence on the wide shelf (design 7a): big cover, "Resume" eyebrow, the
@@ -38,12 +39,11 @@ struct ContinueReadingHeroView: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 18) {
-                CoverArtView(audiobook: book, size: 112, cornerRadius: 13)
-                    .shadow(color: .black.opacity(0.45), radius: 13, y: 12)
+                CoverArtView(audiobook: book, size: 112, cornerRadius: 13, shadowOpacity: 0.7)
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text(NSLocalizedString("Resume", comment: "Wide shelf: eyebrow over the book to pick up").uppercased())
-                        .font(.system(size: 11, weight: .semibold))
+                        .scaledFont(11, weight: .semibold)
                         .tracking(1.6)
                         .foregroundStyle(.tint)
 
@@ -54,13 +54,13 @@ struct ContinueReadingHeroView: View {
                                 .foregroundStyle(.tint)
                         }
                         Text(title)
-                            .font(.system(size: 23, weight: .bold))
+                            .scaledFont(23, weight: .bold)
                             .lineLimit(1)
                     }
                     .padding(.top, 6)
 
                     Text(context)
-                        .font(.system(size: 14))
+                        .scaledFont(14)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .padding(.top, 5)
@@ -80,7 +80,7 @@ struct ContinueReadingHeroView: View {
                     .shadow(color: .black.opacity(0.3), radius: 12, y: 8)
             }
             .padding(16)
-            .frame(height: 144)
+            .frame(minHeight: 144)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
             .glassCard(cornerRadius: 22)

@@ -1,4 +1,5 @@
 import AppIntents
+import LibraryModels
 import SwiftData
 
 // Spotlight / Siri App Shortcuts. Run in the app process; the system launches the app in the

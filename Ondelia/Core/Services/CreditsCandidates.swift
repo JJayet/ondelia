@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// Which stretches of an audiobook are worth recognising to look for credits.
 ///

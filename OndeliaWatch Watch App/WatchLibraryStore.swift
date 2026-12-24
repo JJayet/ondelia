@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 
 /// The watch's own SwiftData store. Nothing is shared with the iPhone store — the watch only
@@ -14,8 +15,8 @@ final class WatchLibraryStore {
 
     var context: ModelContext { container.mainContext }
 
-    /// Every write on this side goes through here. A failed save used to be a `try?`, which is
-    /// how a watch quietly stops remembering where the listener is.
+    /// Every write on this side goes through here. A failed save is logged, never a `try?`,
+    /// which is how a watch quietly stops remembering where the listener is.
     static func save() {
         do {
             try shared.context.save()

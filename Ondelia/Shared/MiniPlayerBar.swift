@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 import UIKit
 
@@ -16,9 +17,13 @@ struct MiniPlayerBar: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var book: AudiobookModel? { audio.currentAudiobook }
-    var isPlaying: Bool { audio.playbackState == .playing }
 
     var body: some View {
+        // The accessory's height is the system's and does not grow with the text.
+        placedBar.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    @ViewBuilder private var placedBar: some View {
         // The accessory exists twice — expanded above the tab bar and inline inside it — and
         // a source on both sends the zoom to whichever the system resolves first, which was
         // the hidden inline copy: the player shrank into the bottom-left corner.
@@ -46,7 +51,7 @@ struct MiniPlayerBar: View {
                 .lineLimit(1)
                 if !isInline {
                     Text(
-                        book?.author
+                        audio.playbackNotice ?? book?.author
                             ?? NSLocalizedString("Unknown Author", comment: "Default author for audiobooks without author")
                     )
                     .font(.footnote)
@@ -62,17 +67,12 @@ struct MiniPlayerBar: View {
                     withHapticFeedback(.medium) { audio.togglePlayback() }
                 }
             } label: {
-                Group {
-                    if audio.playbackState == .loading {
-                        ProgressView().scaleEffect(0.8)
-                    } else {
-                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                    }
-                }
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                PlayPauseIcon()
+                    .controlSize(.small)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .accessibilityLabel(isPlaying ? NSLocalizedString("Pause", comment: "Pause playback") : NSLocalizedString("Play", comment: "Play playback"))
+            .accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
             .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
 
             if !isInline {

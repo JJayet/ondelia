@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 
 /// Offered when a book turns out to belong to a Hardcover series and series are not grouped
@@ -171,9 +172,10 @@ extension AudiobookManager {
 
     /// What plays after `book` ends: the next unfinished, playable book of the first collection
     /// that holds it and chains its books — in a server series, possibly one that has not
-    /// joined yet. Nil when nothing does.
-    func nextEntry(after book: AudiobookModel) -> LibraryEntry? {
-        for collection in collections where collection.autoContinue && collection.bookIDs.contains(book.id) {
+    /// joined yet. Nil when nothing does. Without `chainedOnly`, any collection that holds it
+    /// counts: what the listener is likely to want next.
+    func nextEntry(after book: AudiobookModel, chainedOnly: Bool = true) -> LibraryEntry? {
+        for collection in collections where (collection.autoContinue || !chainedOnly) && collection.bookIDs.contains(book.id) {
             if AudiobookShelfCatalog.shared.seriesByCollection[collection.id] != nil {
                 if let next = nextServerSeriesEntry(after: book, in: collection) { return next }
                 continue

@@ -11,9 +11,7 @@ struct LargeNowPlayingView: View {
             // Cover art and info
             HStack(spacing: 16) {
                 if let coverImage = entry.coverImage {
-                    Image(uiImage: coverImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
+                    WidgetCover(image: coverImage)
                         .frame(width: 80, height: 80)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 } else {
@@ -56,6 +54,7 @@ struct LargeNowPlayingView: View {
                         Image(systemName: entry.isPlaying ? "pause.fill" : "play.fill")
                             .font(.title2)
                             .foregroundStyle(.tint)
+                            .widgetAccentable()
                     }
                     Text(entry.isPlaying ? "Playing" : "Paused")
                         .font(.caption2)
@@ -68,7 +67,8 @@ struct LargeNowPlayingView: View {
                 VStack(spacing: 8) {
                     ProgressView(value: audiobook.progress)
                         .progressViewStyle(.linear)
-                    
+                        .widgetAccentable()
+
                     HStack {
                         Text(entry.currentTime.clockFormatted)
                             .font(.caption)
@@ -84,7 +84,7 @@ struct LargeNowPlayingView: View {
             }
         }
         .padding()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .widgetCard()
     }
 }
 
@@ -95,21 +95,7 @@ struct ExtraLargeNowPlayingView: View {
     var body: some View {
         ZStack {
             // Background with cover art
-            if let coverImage = entry.coverImage {
-                Image(uiImage: coverImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .overlay {
-                        LinearGradient(
-                            colors: [Color.clear, Color.black.opacity(0.7)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    }
-            } else {
-                RoundedRectangle(cornerRadius: 24)
-                    .fill(.quaternary)
-            }
+            WidgetBackdrop(cover: entry.coverImage, cornerRadius: 24, darkness: 0.7)
             
             VStack(spacing: 20) {
                 Spacer()
@@ -144,6 +130,7 @@ struct ExtraLargeNowPlayingView: View {
                             ProgressView(value: audiobook.progress)
                                 .progressViewStyle(.linear)
                                 .tint(.white)
+                                .widgetAccentable()
                             
                             HStack {
                                 Text(entry.currentTime.clockFormatted)

@@ -1,10 +1,11 @@
 import Foundation
+import LibraryModels
 
 /// Small read-only helpers the watch screens need. Watch target only.
 extension AudiobookModel {
     func chapter(at time: TimeInterval) -> ChapterModel? {
         let chapters = sortedChapters
-        return chapters.first { time >= $0.startTime && time < $0.endTime } ?? chapters.last
+        return chapters.current(at: time) ?? chapters.first
     }
 
     /// The chapter the saved position sits in — what "play" and "download" act on.

@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 // MARK: - Regular width (iPad landscape, Mac)
@@ -13,16 +14,16 @@ extension LibraryView {
         HStack(alignment: .center, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(screenTitle)
-                    .font(.system(size: 34, weight: .bold))
+                    .scaledFont(34, weight: .bold)
                     .lineLimit(1)
                 // Half a screen beside the fold: the count would push the title onto two lines.
                 if !isFoldSplit {
                     Text(String(
                         format: NSLocalizedString("%d books · %d on this device", comment: "Wide library subtitle"),
                         shelfBooks.count,
-                        shelfBooks.filter { audiobookManager.hasFile($0) }.count
+                        shelfBooks.count { audiobookManager.isOnDevice($0) }
                     ))
-                    .font(.system(size: 15))
+                    .scaledFont(15)
                     .foregroundStyle(.secondary)
                 }
             }
@@ -80,14 +81,9 @@ extension LibraryView {
     }
 
     @ViewBuilder
-    func tableModeContent(_ shelf: Shelf) -> some View {
+    func tableModeContent(_ shelf: LibraryShelf.Content) -> some View {
         VStack(spacing: 12) {
-            LibraryHeaderView(
-                viewMode: $viewMode,
-                sortOption: $sortOption,
-                filterOption: $filterOption,
-                gridColumns: $gridColumns
-            )
+            shelfHeader
             .padding(.horizontal)
             .padding(.top, 8)
 
@@ -98,18 +94,7 @@ extension LibraryView {
                 Spacer()
             } else {
                 // The list and grid show these rows too; the table has no row slot for them.
-                if !AudiobookShelfService.shared.downloads.isEmpty {
-                    DownloadingIndicatorView()
-                        .padding(.horizontal)
-                }
-                if CreditsDetector.shared.progress != nil {
-                    DetectingCreditsIndicatorView()
-                        .padding(.horizontal)
-                }
-                if audiobookManager.isImporting {
-                    ImportingIndicatorView(manager: audiobookManager)
-                        .padding(.horizontal)
-                }
+                LibraryActivityView(manager: audiobookManager, padding: 16)
 
                 LibraryTableView(
                     groups: shelf.groups,
@@ -125,7 +110,7 @@ extension LibraryView {
     }
 
     /// The shelf minus every book a collection already lists.
-    func uncollectedBooks(_ shelf: Shelf) -> [AudiobookModel] {
+    func uncollectedBooks(_ shelf: LibraryShelf.Content) -> [AudiobookModel] {
         let inCollections = Set(shelf.groups.flatMap { $0.books.map(\.id) })
         return shelf.books.filter { !inCollections.contains($0.id) }
     }

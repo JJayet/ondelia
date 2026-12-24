@@ -36,6 +36,7 @@ extension ListenerState.Outbound {
     /// Moves the player to a position that arrived from elsewhere, but only when it is showing
     /// this audiobook and silent: seeking under a playing listener is worse than a few seconds
     /// of drift. Otherwise the next tick would write the player's stale time back over it.
+    /// The exception is a book that opened a moment ago, ahead of its server's answer.
     static let player = Self(source: .player) { accepted in
         switch accepted.change {
         case .position, .seek, .reset: break
@@ -44,7 +45,8 @@ extension ListenerState.Outbound {
         case .finish, .unfinish: return
         }
         let audio = GlobalAudioManager.shared
-        guard audio.currentAudiobook?.id == accepted.audiobook.id, !audio.isPlaying(),
+        guard audio.currentAudiobook?.id == accepted.audiobook.id,
+              !audio.isPlaying() || (accepted.source == .server && audio.awaitsServerPosition),
               let player = audio.player else { return }
         // The player itself, not `audio.seek`: that persists, which would stamp this position
         // as a fresh local write and echo it back out.
@@ -56,6 +58,6 @@ extension ListenerState.Outbound {
     /// Finished audiobooks sort and filter differently; a position alone does not reorder.
     static let library = Self(source: nil) { accepted in
         guard accepted.finishedChanged else { return }
-        AudiobookManager.shared.fetchAudiobooks()
+        AudiobookManager.shared.refreshAudiobooks()
     }
 }

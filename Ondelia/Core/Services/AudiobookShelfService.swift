@@ -1,4 +1,6 @@
+import AudiobookShelfClient
 import Foundation
+import LibraryModels
 import Observation
 import SwiftData
 
@@ -18,6 +20,10 @@ final class AudiobookShelfService {
         static let tapAction = "audiobookshelf.tapAction"
         /// Server books the server has as finished are left out of the shelves. On by default.
         static let hidesFinished = "audiobookshelf.hidesFinished"
+        /// Downloads wait for Wi-Fi. Off by default, and per device: the other may have no other network.
+        static let wifiOnly = "audiobookshelf.wifiOnly"
+        /// What plays after the current audiobook is downloaded ahead of time. Off by default.
+        static let downloadsNext = "audiobookshelf.downloadsNext"
     }
 
     /// What tapping a server book not on this device does; a long press offers the other.
@@ -36,6 +42,9 @@ final class AudiobookShelfService {
         var received: Int64 = 0
         /// Nil when the server did not say, which is the usual case for a zipped folder.
         var expected: Int64?
+        var isPaused = false
+        /// Kept off mobile data.
+        var isWiFiOnly = false
 
         var fraction: Double? {
             guard let expected, expected > 0 else { return nil }
@@ -44,10 +53,10 @@ final class AudiobookShelfService {
     }
 
     /// Items being downloaded, by AudiobookShelf id.
-    private(set) var downloads: [String: DownloadProgress] = [:]
+    var downloads: [String: DownloadProgress] = [:]
     /// Items downloaded and waiting for, or going through, their import; after that,
     /// `libraryBooks` knows them.
-    private(set) var importing: Set<String> = []
+    var importing: Set<String> = []
     struct Problem: Equatable {
         let title: String
         let message: String
@@ -59,31 +68,48 @@ final class AudiobookShelfService {
     /// Mirrors of the keychain and defaults, so views observing `isSignedIn` update. Another
     /// device's sign-in arrives through iCloud Keychain and `SettingsSync`; `reload` picks it up.
     var accounts: [AudiobookShelfAccount] = []
-    /// Tokens by account id.
+    /// The token to send, by account id: `AudiobookShelfAuthenticator` keeps it current.
     var tokens: [String: String] = [:]
+    /// The permanent tokens servers before 3.0 hand out, by account id: the ones iCloud Keychain
+    /// shares with the listener's other devices.
+    var legacyTokens: [String: String] = [:]
+    /// Accounts whose server takes nothing this device holds.
+    var refusedAccounts: Set<String> = []
 
     /// What was last pushed per book, and the pushes in flight. In memory only: forgetting them
     /// costs one redundant request after a launch.
     var pushedProgress: [UUID: PushedProgress] = [:]
     var pushingProgress: Set<UUID> = []
-    /// Books whose pull is in flight or failed; their pushes wait for a successful one.
-    var awaitingPull: Set<UUID> = []
+    /// Books whose position on the server has been read since the launch. The others' pushes
+    /// wait for that: the server may hold a newer position.
+    var pulledProgress: Set<UUID> = []
     /// Pulls in flight, and when each book's last one started, so a failed pull is retried
     /// without piling up requests.
     var pullingProgress: Set<UUID> = []
     var pullAttempts: [UUID: Date] = [:]
     /// Items each server has as finished, by account id. Refreshed when the app becomes active.
     var finishedItems: [String: Set<String>] = [:]
+    /// The last exchange of finished books and bookmarks with each account's server, and the
+    /// ones about to start for a bookmark that changed.
+    @ObservationIgnored var listeningRefreshes: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored var bookmarkSyncs: [String: Task<Void, Never>] = [:]
     /// Items whose library entry is being made for streaming.
     var preparingStreams: Set<String> = []
 
     /// Created at launch, not on first use: a relaunch for finished background downloads only
     /// delivers them once a session with the same identifier exists again.
-    private let session = AudiobookShelfDownloader.makeSession()
+    let session = AudiobookShelfDownloader.makeSession()
+    /// Downloads started again because their token had run out, so it happens once each.
+    @ObservationIgnored var restartedDownloads: Set<String> = []
+    /// Audiobooks whose next one was already looked for. See `downloadNextIfDue`.
+    @ObservationIgnored var preparedNext: Set<UUID> = []
     /// Handed over by the system when it relaunches the app for this session's events.
     var backgroundCompletion: (() -> Void)?
 
     private init() {
+        AudiobookShelfAuthenticator.shared.observe { accountID, change in
+            AudiobookShelfService.shared.tokenChanged(for: accountID, change)
+        }
         reload()
         // Downloads that finished but whose import a previous launch did not get to finish.
         // The import skips a file the library already holds, so a book imported just before
@@ -103,7 +129,9 @@ final class AudiobookShelfService {
                 return (id, DownloadProgress(
                     title: title,
                     received: task.countOfBytesReceived,
-                    expected: expected > 0 ? expected : nil
+                    expected: expected > 0 ? expected : nil,
+                    isPaused: task.state == .suspended,
+                    isWiFiOnly: task.originalRequest?.allowsCellularAccess == false
                 ))
             }
             Task { @MainActor in
@@ -117,108 +145,6 @@ final class AudiobookShelfService {
     /// Whether the account is shared with the user's other devices: the same switch as the
     /// library and settings.
     var syncsAccount: Bool { SwiftDataController.isICloudSyncEnabled }
-
-    func download(_ item: AudiobookShelfAPI.Item) {
-        download(id: item.id, title: item.title, author: item.author, size: item.size)
-    }
-
-    /// `size` stands in for the length a zipped download is sent without.
-    func download(id: String, title: String, author: String?, size: Int64? = nil) {
-        let owner = account(forItem: id)
-        guard let (server, token) = session(for: owner), downloads[id] == nil, !importing.contains(id) else { return }
-        let task = session.downloadTask(
-            with: AudiobookShelfAPI.downloadRequest(server: server, token: token, item: id)
-        )
-        task.taskDescription = AudiobookShelfDownloader.describe(id: id, account: owner?.id, title: title)
-        downloads[id] = DownloadProgress(title: title, author: author, expected: size)
-        task.resume()
-    }
-
-    func cancelDownload(id: String) {
-        session.getAllTasks { tasks in
-            tasks.first { AudiobookShelfDownloader.parse($0.taskDescription)?.id == id }?.cancel()
-        }
-        downloads[id] = nil
-    }
-
-    func downloadProgressed(id: String, received: Int64, expected: Int64?) {
-        // Dropped once finished or cancelled: a late progress event must not bring the row back.
-        guard let current = downloads[id] else { return }
-        var next = current
-        next.received = received
-        next.expected = expected ?? current.expected
-        // Progress fires for every chunk; redraw at most once per percent (or MB when unsized).
-        let step: Int64 = next.expected.map { max($0 / 100, 1) } ?? 1_000_000
-        guard next.received / step != current.received / step || next.expected != current.expected else { return }
-        downloads[id] = next
-    }
-
-    func downloadFinished(id: String, account: String? = nil, result: Result<URL, any Error>) {
-        let finished = downloads.removeValue(forKey: id)
-        switch result {
-        case .success(let file):
-            importDownload(file, item: id, account: account, title: finished?.title, author: finished?.author)
-        case .failure(let error as URLError) where error.code == .cancelled:
-            break
-        case .failure(let error):
-            Log.library.error("AudiobookShelf download failed: \(error.localizedDescription)")
-            problem = Problem(
-                title: NSLocalizedString("Download Failed", comment: "AudiobookShelf download error title"),
-                message: error.localizedDescription
-            )
-        }
-    }
-
-    /// Queues the import and deletes the download's folder once it has run, whatever the
-    /// outcome: a file the importer rejected would be rejected again at every launch.
-    ///
-    /// The server's title and author replace what the files say: AudiobookShelf is where the
-    /// reader curates them, and a file without tags is otherwise named after its folder.
-    /// `account` is the one the download was asked of; nil for a download a previous launch
-    /// kept but did not import, which falls back to the item's owner as known now.
-    private func importDownload(
-        _ file: URL, item: String, account: String? = nil, title: String? = nil, author: String? = nil
-    ) {
-        let folder = file.deletingLastPathComponent()
-        importing.insert(item)
-        // One server item is one book: a folder of chapters merges without asking.
-        AudiobookManager.shared.handleImportRequest(urls: [file], mergesWithoutAsking: true) { _ in
-            try? FileManager.default.removeItem(at: folder)
-        } onImported: { imported in
-            let context = SwiftDataController.shared.context
-            var books = imported
-            // A book already streamed keeps its entry, and with it the listener's position.
-            if books.count == 1, let book = books.first,
-               let streamed = self.libraryBooks[item], streamed.id != book.id,
-               !AudiobookManager.shared.hasFile(streamed) {
-                Self.adopt(book, into: streamed, context: context)
-                books = [streamed]
-                // The import matches the entry it made, which is gone: a book streamed before
-                // joining was matched is matched now.
-                Task { await HardcoverService.shared.autoMatch([streamed]) }
-            }
-            // Remembered on the book, so the browser can say it is in the library on every
-            // device and after a relaunch.
-            let linked = Set(Self.links().filter { $0.itemID == item }.map(\.audiobookID))
-            for book in books where !linked.contains(book.id) {
-                Self.insertLink(audiobookID: book.id, itemID: item, serverID: account ?? self.account(forItem: item)?.id, context: context)
-            }
-            // One book per item is the normal case. An item the importer split into several
-            // books keeps their own titles rather than all taking the item's.
-            if books.count == 1, let book = books.first {
-                if let title, !title.isEmpty { book.title = title }
-                if let author, !author.isEmpty { book.author = author }
-            }
-            SwiftDataController.shared.save()
-            self.linksDidChange()
-            self.importing.remove(item)
-            AudiobookManager.shared.fetchAudiobooks()
-            // The book playing from the server switches to its file, which the transcript needs.
-            if let playing = GlobalAudioManager.shared.currentAudiobook, books.contains(where: { $0.id == playing.id }) {
-                GlobalAudioManager.shared.reloadCurrentBook()
-            }
-        }
-    }
 
     /// Also called by every library fetch: `libraryBooks` is memoised on this version, and a
     /// fetch can drop a linked book (merged away, deleted on another device).
@@ -237,7 +163,7 @@ final class AudiobookShelfService {
     /// was merged away or deleted on another device is ignored rather than trusted.
     ///
     /// Memoised per `linksVersion`: the Library screen reads it several times per redraw, and
-    /// each read used to fetch every link.
+    /// each read would otherwise fetch every link.
     var libraryBooks: [String: AudiobookModel] {
         let version = linksVersion
         if let cached = libraryBooksCache, cached.version == version { return cached.books }

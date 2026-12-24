@@ -1,5 +1,6 @@
 import Foundation
 import Intents
+import LibraryModels
 
 /// Serves the `INPlayMediaIntent` the system sends back when someone taps the app in the media
 /// suggestions, or asks Siri to play a book.

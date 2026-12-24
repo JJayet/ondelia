@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 extension PlayerView {
@@ -11,26 +12,25 @@ extension PlayerView {
             wideTopBar.padding(.horizontal, 24)
 
             HStack(alignment: .top, spacing: 32) {
-                CoverArtView(audiobook: audiobook, size: 222, cornerRadius: 22)
-                    .shadow(color: .black.opacity(0.45), radius: 24, y: 14)
+                CoverArtView(audiobook: audiobook, size: 222, cornerRadius: 22, shadowOpacity: 0.7)
                     .id(audiobook.id)
 
                 VStack(alignment: .leading, spacing: 0) {
                     if let eyebrow {
                         Text(eyebrow.uppercased())
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .scaledFont(11.5, weight: .semibold)
                             .tracking(1.8)
                             .foregroundStyle(.tint)
                             .padding(.bottom, 8)
                     }
 
                     Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                        .font(.system(size: 34, weight: .bold))
+                        .scaledFont(34, weight: .bold)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
 
                     Text(credits)
-                        .font(.system(size: 17))
+                        .scaledFont(17)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .padding(.top, 6)
@@ -78,16 +78,17 @@ extension PlayerView {
 
     // MARK: Top bar
 
-    /// The breadcrumb only: "Series · Mistborn". Closing lives in the transport bar.
+    /// The breadcrumb, "Series · Mistborn", and AirPlay. Closing lives in the transport bar.
     @ViewBuilder
     var wideTopBar: some View {
         HStack {
             if let collection = owningCollection {
                 Text("\(collection.isSeries ? NSLocalizedString("Series", comment: "Collection kind: Hardcover series") : NSLocalizedString("Collections", comment: "Section title for collections")) · \(collection.name)")
-                    .font(.system(size: 13.5))
+                    .scaledFont(13.5)
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
+            RoutePickerButton()
         }
         .frame(height: 38)
         .padding(.top, 12)
@@ -102,11 +103,12 @@ extension PlayerView {
     /// collection, where Hardcover's number is from some other series.
     var eyebrow: String? {
         guard let collection = owningCollection else { return nil }
-        let number: Int? = collection.isSeries
-            ? audiobook.hardcover?.seriesPosition.map { Int($0.rounded()) }
-            : audiobookManager.orderedBooks(in: collection).firstIndex { $0.id == audiobook.id }.map { $0 + 1 }
+        let number: String? = collection.isSeries
+            ? audiobook.hardcover?.volumeNumber
+            : audiobookManager.orderedBooks(in: collection).firstIndex { $0.id == audiobook.id }.map { "\($0 + 1)" }
         guard let number else { return collection.name }
-        return "\(collection.name) · " + String(format: NSLocalizedString("Volume %d", comment: "Position in a series"), number)
+        return "\(collection.name) · "
+            + String(format: NSLocalizedString("Volume %@", comment: "Position in a series: 1, or 1.5"), number)
     }
 
     // MARK: Identity
@@ -140,10 +142,11 @@ extension PlayerView {
             }
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                PlayPauseIcon(tint: .white)
+                    .controlSize(.small)
                     .font(.system(size: 14, weight: .bold))
                 Text(positionLabel)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(15, weight: .semibold)
                     .monospacedDigit()
                     .lineLimit(1)
             }
@@ -154,7 +157,7 @@ extension PlayerView {
             .shadow(color: themeManager.accentColor.color.opacity(0.35), radius: 14, y: 8)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isPlaying ? NSLocalizedString("Pause", comment: "Pause playback") : NSLocalizedString("Play", comment: "Play playback"))
+        .accessibilityLabel(PlayPauseIcon.label(for: audioManager.playbackState))
         .accessibilityValue(positionLabel)
     }
 
@@ -166,78 +169,9 @@ extension PlayerView {
 
     // MARK: Chapters
 
-    private var currentChapterIndex: Int? {
-        currentChapter.flatMap { current in chapters.firstIndex { $0.id == current.id } }
-    }
-
-    @ViewBuilder
     var chapterTable: some View {
-        // Once per pass, not once per row: each lookup scans the chapters, and with a row per
-        // chapter that made every playback tick quadratic in the length of the book.
-        let chapters = self.chapters
-        let current = currentChapterIndex
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
-                    .font(.system(size: 20, weight: .bold))
-                Text(chapterTally(heard: current ?? 0, of: chapters.count))
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 8)
-
-            ScrollViewReader { proxy in
-                ScrollView {
-                    // Not lazy: `scrollTo` needs the target row to exist, and a book has at
-                    // most a few hundred chapters.
-                    VStack(spacing: 0) {
-                        ForEach(Array(chapters.enumerated()), id: \.element.id) { index, chapter in
-                            WideChapterRow(
-                                chapter: chapter,
-                                title: chapterTitle(chapter),
-                                state: rowState(index: index, chapter: chapter, current: current),
-                                isPlaying: isPlaying
-                            ) {
-                                audioManager.seek(to: chapter.startTime)
-                                audioManager.resumePlayback()
-                            }
-                            .id(chapter.id)
-                        }
-                    }
-                }
-                // On change, not on appear: the position is still 0 when the screen opens,
-                // so "current" is chapter 1 until the engine has loaded the book. This also
-                // keeps the playing chapter in view as the book moves on.
-                .onChange(of: currentChapter?.id, initial: true) { _, id in
-                    guard let id else { return }
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(80))
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
-                            proxy.scrollTo(id, anchor: .center)
-                        }
-                    }
-                }
-            }
-            .glassCard(cornerRadius: 20)
-        }
-        .frame(maxHeight: .infinity)
-    }
-
-    private func rowState(index: Int, chapter: ChapterModel, current: Int?) -> WideChapterRow.State {
-        guard let current else { return .upcoming }
-        if index < current { return .heard }
-        if index > current { return .upcoming }
-        let span = max(chapter.endTime - chapter.startTime, 1)
-        return .current(remaining: max(chapter.endTime - currentTime, 0), fraction: (currentTime - chapter.startTime) / span)
-    }
-
-    /// "13 listened · 29 left".
-    private func chapterTally(heard: Int, of count: Int) -> String {
-        String(
-            format: NSLocalizedString("%d listened · %d left", comment: "Player: chapters heard and remaining"),
-            heard,
-            count - heard
-        )
+        // Equatable: this body runs on every playback tick, the table must not.
+        WideChapterListView(audiobook: audiobook).equatable()
     }
 
     // MARK: Transport
@@ -259,10 +193,10 @@ extension PlayerView {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(currentChapter.map(chapterTitle) ?? (audiobook.title ?? AudiobookModel.unknownTitle))
-                        .font(.system(size: 15.5, weight: .semibold))
+                        .scaledFont(15.5, weight: .semibold)
                         .lineLimit(1)
                     Text(chapterTimes)
-                        .font(.system(size: 13))
+                        .scaledFont(13)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
@@ -298,94 +232,5 @@ extension PlayerView {
         guard let chapter = currentChapter else { return currentTime.clockFormatted }
         let left = String(format: NSLocalizedString("-%@", comment: "Player: time remaining, negative clock format"), max(chapter.endTime - currentTime, 0).clockFormatted)
         return "\((currentTime - chapter.startTime).clockFormatted) · \(left)"
-    }
-}
-
-/// One line of the wide chapter table: number or playing bars, title, "listened" or the
-/// time left, the chapter's length; the playing row carries a hairline of its own progress.
-struct WideChapterRow: View {
-    enum State {
-        case heard
-        case current(remaining: TimeInterval, fraction: Double)
-        case upcoming
-    }
-
-    let chapter: ChapterModel
-    let title: String
-    let state: State
-    /// The current row says "paused" and its bars rest while playback is paused.
-    let isPlaying: Bool
-    /// Replaces the current row's "in progress" line, for a book that is not the one playing.
-    var currentLabel: String?
-    let onTap: () -> Void
-
-    private var isCurrent: Bool { if case .current = state { return true }; return false }
-    private var isHeard: Bool { if case .heard = state { return true }; return false }
-
-    var body: some View {
-        Button(action: { withHapticFeedback { onTap() } }) {
-            HStack(spacing: 18) {
-                Group {
-                    if isCurrent {
-                        PlayingBars(animated: isPlaying)
-                    } else {
-                        Text(verbatim: "\(chapter.chapterNumber)")
-                            .font(.system(size: 14.5))
-                            .monospacedDigit()
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                .frame(width: 26)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(size: 16, weight: isCurrent ? .semibold : .regular))
-                        .foregroundStyle(isHeard ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
-                        .lineLimit(1)
-                    if let currentLabel, isCurrent {
-                        Text(currentLabel)
-                            .font(.system(size: 13))
-                            .monospacedDigit()
-                            .foregroundStyle(.tint)
-                    } else if case .current(let remaining, _) = state {
-                        Text(String(
-                            format: isPlaying
-                                ? NSLocalizedString("in progress · -%@", comment: "Chapter table: playing row, time left in the chapter")
-                                : NSLocalizedString("paused · -%@", comment: "Chapter table: current row while paused, time left in the chapter"),
-                            remaining.clockFormatted
-                        ))
-                        .font(.system(size: 13))
-                        .monospacedDigit()
-                        .foregroundStyle(.tint)
-                    }
-                }
-
-                Spacer(minLength: 8)
-
-                if isHeard {
-                    Text(NSLocalizedString("Listened", comment: "Chapter already heard"))
-                        .font(.system(size: 14))
-                        .foregroundStyle(.tertiary)
-                }
-
-                Text(max(chapter.endTime - chapter.startTime, 0).hoursMinutesFormatted)
-                    .font(.system(size: 14.5, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .frame(width: 64, alignment: .trailing)
-            }
-            .padding(.horizontal, 20)
-            .frame(height: isCurrent ? 64 : 58)
-            .background { if isCurrent { Color.accentColor.opacity(0.1) } }
-            .overlay(alignment: .bottom) {
-                if case .current(_, let fraction) = state {
-                    ProgressLine(value: fraction, height: 2)
-                } else {
-                    Rectangle().fill(.quaternary).frame(height: 0.5)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }

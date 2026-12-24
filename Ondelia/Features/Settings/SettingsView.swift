@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 struct SettingsView: View {
@@ -7,8 +8,10 @@ struct SettingsView: View {
     let statistics = ReadingStatistics.shared
     @Environment(\.dismiss) private var dismiss
     @AppStorage(ChapterScrubber.showChapterTimesKey) var showChapterTimes = true
-    @AppStorage("playback.bookOpeningDelayMS") var bookOpeningDelayMS = 200
     @AppStorage(GlobalAudioManager.autoSleepTimerKey) var autoSleepTimer = false
+    @AppStorage(TrackButtons.key) var trackButtons = TrackButtons.fallback
+    @AppStorage(PauseSkip.key) var shortensPauses = false
+    @AppStorage(SleepShakeMonitor.enabledKey) var shakeRestartsSleepTimer = true
     @AppStorage("library.gridColumns") var gridColumns = 2
     @State var appIcon = UIApplication.shared.alternateIconName ?? "Day"
     @AppStorage(AudiobookManager.autoSeriesCollectionsKey) var autoSeriesCollections = true
@@ -26,6 +29,7 @@ struct SettingsView: View {
     @AppStorage(SwiftDataController.iCloudSyncKey) var iCloudSync = true
     /// Whole library folder, shown beside the Storage row. Recomputed each time Settings opens.
     @State var storageBytes: Int64?
+    @State var diagnosticReports: [URL] = []
     @AppStorage(OnboardingView.completedKey) var onboardingCompleted = false
     @AppStorage(AppTips.resetPendingKey) var tipsResetPending = false
 
@@ -42,7 +46,7 @@ struct SettingsView: View {
                 }
             } secondary: {
                 settingsColumn {
-                    playbackSection
+                    playbackSections
                     integrationsSection
                     WatchSettingsSection()
                     aboutSection
@@ -55,7 +59,7 @@ struct SettingsView: View {
                 settingsColumn(maxWidth: 640) {
                     appearanceSection
                     librarySection
-                    playbackSection
+                    playbackSections
                     goalsSection
                     integrationsSection
                     WatchSettingsSection()
@@ -84,6 +88,7 @@ struct SettingsView: View {
             .sheet(isPresented: $showingStorage) { StorageView() }
             .task {
                 let url = AudiobookModel.libraryFolderURL
+                diagnosticReports = Diagnostics.reports()
                 storageBytes = await Task.detached { StorageUsage.bytes(at: url) }.value
             }
             .scrollContentBackground(.hidden)

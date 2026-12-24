@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import Playback
 import UIKit
 
 enum FolderImporter {
@@ -86,7 +87,7 @@ enum FolderImporter {
             var narrator: String?
             if let first = chapters.first,
                let firstURL = try? SafeImportPath.containedFileURL(for: first.fileName, inside: folderURL) {
-                narrator = await MetadataExtractor.extractMetadata(from: firstURL)?.narrator
+                narrator = await MetadataExtractor.extractMetadata(from: firstURL).narrator
             }
             
             let folderAudiobook = FolderAudiobook(
@@ -224,12 +225,12 @@ enum FolderImporter {
         
         // Prefer the folder artwork, then the artwork embedded in the first file.
         let embedded = await MetadataExtractor.extractMetadata(from: audioFiles[0])
-        let coverImage = await findCoverImage(in: folderURL) ?? embedded?.coverImage
+        let coverImage = await findCoverImage(in: folderURL) ?? embedded.coverImage
         
         let folderAudiobook = FolderAudiobook(
             title: title,
             author: author,
-            narrator: embedded?.narrator,
+            narrator: embedded.narrator,
             totalDuration: cumulativeTime,
             chapters: chapters,
             folderPath: folderURL.path,

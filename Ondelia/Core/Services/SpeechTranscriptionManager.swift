@@ -41,27 +41,47 @@ final class SpeechTranscriptionManager {
 
     // MARK: - Locales
 
-    /// Resolves the default independently of any saved override or active transcription job.
-    static func defaultLocale(for url: URL) async -> Locale? {
-        let hasAccess = url.startAccessingSecurityScopedResource()
-        defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
-        return await resolvedLocale(for: url, preferred: nil)
-    }
-
-    /// The locale to recognise a file in: the reader's choice for the book, else the language
-    /// the file itself declares, else the device language. Nil when none is supported.
-    static func resolvedLocale(for url: URL, preferred: String?) async -> Locale? {
-        let chosen = preferred.map { Locale(identifier: $0) }
-        for candidate in [chosen, await declaredLocale(for: url), Locale.current].compactMap({ $0 }) {
-            if let supported = await SpeechTranscriber.supportedLocale(equivalentTo: candidate) {
+    /// The locale to recognise an audiobook in: the listener's choice for it, else the language
+    /// it is read in (`SpokenLanguage`), found once and remembered. When listening settles
+    /// nothing, the language the file declares, else the device's.
+    /// - Parameters:
+    ///   - url: one of its audio files.
+    ///   - downloads: whether a language may be fetched to tell; see `SpokenLanguage.detect`.
+    /// - Returns: nil when no language fits: not supported, or not on this device without `downloads`.
+    static func resolvedLocale(
+        for url: URL, audiobookID: UUID, preferred: String?, downloads: Bool
+    ) async -> Locale? {
+        for known in [preferred, TranscriptionRequest.detectedLanguage(for: audiobookID)].compactMap({ $0 }) {
+            if let supported = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: known)) {
                 return supported
             }
+        }
+        let hasAccess = url.startAccessingSecurityScopedResource()
+        defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+
+        let declared = await declaredLocale(for: url)
+        if url.isFileURL {
+            let audiobook = AudiobookManager.shared.audiobooks.first { $0.id == audiobookID }
+            let titles = [audiobook?.title].compactMap { $0 } + (audiobook?.sortedChapters.compactMap(\.title) ?? [])
+            switch await SpokenLanguage.detect(in: url, declared: declared, titles: titles, downloads: downloads) {
+            case .language(let locale):
+                TranscriptionRequest.storeDetectedLanguage(locale.identifier, for: audiobookID)
+                return locale
+            case .another where !downloads:
+                // Recognising it in a language it is not in would only find nonsense.
+                return nil
+            case .another, .unclear:
+                break
+            }
+        }
+        for candidate in [declared, Locale.current].compactMap({ $0 }) {
+            if let supported = await SpeechTranscriber.supportedLocale(equivalentTo: candidate) { return supported }
         }
         return nil
     }
 
     /// The language tag carried by the audio track, as ISO 639-2 ("fra"). Missing or "und" on
-    /// plenty of files, which is why `resolvedLocale` keeps a fallback.
+    /// plenty of files and wrong on others, which is why it is only a hint.
     private static func declaredLocale(for url: URL) async -> Locale? {
         let asset = AVURLAsset(url: url)
         guard let track = try? await asset.loadTracks(withMediaType: .audio).first,
@@ -117,8 +137,8 @@ final class SpeechTranscriptionManager {
 
     private func run(_ request: TranscriptionRequest, bypassCache: Bool) async throws -> TranscriptionResult {
         isTranscribing = true
-        // Every exit, thrown ones included: a throw used to leave the loader up for good, with
-        // refresh disabled behind it.
+        // Every exit, thrown ones included: else the loader stays up for good, with refresh
+        // disabled behind it.
         defer {
             isTranscribing = false
             transcriptionProgress = 0
@@ -132,9 +152,12 @@ final class SpeechTranscriptionManager {
         // The language is part of the cache key, so it is settled before the cache is read:
         // a transcript in one language must never answer for another.
         guard SpeechTranscriber.isAvailable,
-              let locale = await Self.resolvedLocale(for: audioURL, preferred: request.language) else {
+              let locale = await Self.resolvedLocale(
+                  for: audioURL, audiobookID: request.audiobookID, preferred: request.language, downloads: true
+              ) else {
             throw TranscriptionError.recognizerUnavailable
         }
+        try Task.checkCancellation()
         resolvedLocale = locale
         Log.transcription.debug("🌍 SpeechTranscriptionManager: Recognising in \(locale.identifier)")
 

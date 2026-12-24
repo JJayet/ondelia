@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 import UIKit
 
@@ -8,29 +9,23 @@ extension AudiobookManager {
         Log.library.debug("📚 AudiobookManager: Importing \(audioFiles.count) files as separate audiobooks")
         let folderCover = await FolderImporter.findCoverImage(in: folderURL)
 
-        await MainActor.run {
-            // The folder counted as a single queue entry; it is really one entry per file.
-            importQueueTotal += audioFiles.count - 1
-            pendingMergeTitle = folderURL.lastPathComponent
-        }
+        await MainActor.run { importRun.mergeTitle = folderURL.lastPathComponent }
+        // The folder counted as a single file; it is really one entry per file.
+        await updateProgress { $0.total += audioFiles.count - 1 }
 
         for (index, audioFile) in audioFiles.enumerated() {
-            await MainActor.run { currentImportFileName = audioFile.lastPathComponent }
+            await updateProgress { $0.fileName = audioFile.lastPathComponent }
             // One refetch for the whole folder: each one reindexes Spotlight and pushes to the watch.
             await importAudiobook(from: audioFile, fallbackCover: folderCover, refetchesLibrary: false)
             // The caller credits the folder itself as one completed entry, so the last file is left to it.
             if index < audioFiles.count - 1 {
-                await MainActor.run { importQueueCompleted += 1 }
+                await updateProgress { $0.completed += 1 }
             }
         }
         await MainActor.run { fetchAudiobooks() }
     }
 
     nonisolated func importAudiobookFolder(from folderURL: URL) async {
-        await MainActor.run {
-            isImporting = true
-        }
-
         Log.library.debug("📁 AudiobookManager: Starting folder import from: \(folderURL.lastPathComponent)")
 
         // A folder of loose audio files is ambiguous: it can be one book split into chapters,
@@ -55,7 +50,7 @@ extension AudiobookManager {
                 return
             }
 
-            // Early exit: mark progress handled by outer defer
+            await reportImportFailure(.noAudio(folderURL.lastPathComponent))
             return
         }
 
@@ -64,11 +59,11 @@ extension AudiobookManager {
 
     /// Copies a folder audiobook into the library and stores it with its chapters.
     private nonisolated func copyAndPersist(_ folderAudiobook: FolderAudiobook, sourceFolderURL: URL) async {
-        guard let localFolderURL = await copyFolderToDocuments(
-            from: sourceFolderURL,
-            folderAudiobook: folderAudiobook
-        ) else {
-            // Early exit: mark progress handled by outer defer
+        let localFolderURL: URL
+        do {
+            localFolderURL = try await copyFolderToDocuments(from: sourceFolderURL, folderAudiobook: folderAudiobook)
+        } catch {
+            await reportImportFailure(error)
             return
         }
 
@@ -77,14 +72,14 @@ extension AudiobookManager {
             try await MainActor.run {
                 if let existing = entryAwaitingFolder(at: localFolderURL, duration: folderAudiobook.totalDuration) {
                     Log.library.debug("🔗 AudiobookManager: Folder fills the missing audio of an existing book")
-                    importBatch.append(existing)
+                    addToRun(existing)
                     fetchAudiobooks()
                     return
                 }
                 let context = swiftDataController.context
                 let audiobook = AudiobookModel(
                     title: folderAudiobook.title,
-                    author: folderAudiobook.author ?? "Unknown Author",
+                    author: folderAudiobook.author,
                     narrator: folderAudiobook.narrator,
                     fileURL: AudiobookModel.storedPath(for: localFolderURL),
                     duration: folderAudiobook.totalDuration,
@@ -106,12 +101,12 @@ extension AudiobookManager {
                     context.insert(chapter)
                 }
                 try context.save()
-                importBatch.append(audiobook)
+                addToRun(audiobook, isNew: true)
                 fetchAudiobooks()
             }
         } catch {
             try? FileManager.default.removeItem(at: localFolderURL)
-            await reportImportFailure(error)
+            await reportImportFailure(ImportError.notSaved(error))
         }
     }
 }

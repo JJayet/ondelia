@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 import TipKit
 
@@ -8,11 +9,23 @@ extension LibraryView {
         PlayQueue.shared.books(in: visibleAudiobooks)
     }
 
+    /// The filter, sort and view mode above the shelf, in every mode.
+    var shelfHeader: some View {
+        LibraryHeaderView(
+            viewMode: $viewMode,
+            sortOption: $sortOption,
+            filterOption: $filterOption,
+            gridColumns: $gridColumns,
+            person: $person,
+            onBrowsePeople: { showingPeople = true }
+        )
+    }
+
     var gridSpacing: CGFloat { gridColumns >= 4 ? 10 : 16 }
 
     /// The shelf everywhere but either side of the Duo's fold.
     /// The shelf lists every book, whether or not a collection card also shows it.
-    func fullShelf(_ shelf: Shelf) -> some View {
+    func fullShelf(_ shelf: LibraryShelf.Content) -> some View {
         VStack(spacing: 0) {
             // Wide: the title row carries the count and the buttons, and the navigation bar
             // goes, so nothing hovers as a band above the shelf on the Mac.
@@ -40,7 +53,7 @@ extension LibraryView {
     /// `shelfOnly`: the right half on iPhone Duo, where the sections above the shelf sit on the
     /// left (LibraryView+Fold.swift).
     @ViewBuilder
-    func listModeContent(_ shelf: Shelf, shelfOnly: Bool = false) -> some View {
+    func listModeContent(_ shelf: LibraryShelf.Content, shelfOnly: Bool = false) -> some View {
         List {
             // Continue Reading Section
             if !shelfOnly, !continueReading.isEmpty {
@@ -60,7 +73,7 @@ extension LibraryView {
 
             // Collections: one strip; See All pushes the rest.
             if !shelfOnly, hasCollections(shelf.groups) {
-                collectionsStrip(shelf.groups)
+                collectionsStrip(shelf.recentGroups)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
@@ -79,12 +92,7 @@ extension LibraryView {
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
 
             // Header with filters
-            LibraryHeaderView(
-                viewMode: $viewMode,
-                sortOption: $sortOption,
-                filterOption: $filterOption,
-                gridColumns: $gridColumns
-            )
+            shelfHeader
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -97,25 +105,7 @@ extension LibraryView {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 40, leading: 0, bottom: 40, trailing: 0))
             } else {
-                if !AudiobookShelfService.shared.downloads.isEmpty {
-                    DownloadingIndicatorView()
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
-                if CreditsDetector.shared.progress != nil {
-                    DetectingCreditsIndicatorView()
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
-
-                if audiobookManager.isImporting {
-                    ImportingIndicatorView(manager: audiobookManager)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
+                LibraryActivityView(manager: audiobookManager)
 
                 ForEach(shelfEntries(shelf.books), content: listRow)
             }
@@ -126,9 +116,12 @@ extension LibraryView {
 
     // Grid mode - use ScrollView
     @ViewBuilder
-    func gridModeContent(_ shelf: Shelf, shelfOnly: Bool = false) -> some View {
+    func gridModeContent(_ shelf: LibraryShelf.Content, shelfOnly: Bool = false) -> some View {
         ScrollView {
-            LazyVStack(spacing: 24) {
+            // The grid is the only lazy container. Inside a lazy stack, a row of another height
+            // than expected had the whole stack laid out again mid-scroll, and the sections above
+            // were built anew on the way back up.
+            VStack(spacing: 24) {
                 // Continue Reading Section
                 if !shelfOnly, !continueReading.isEmpty {
                     ContinueReadingSection(entries: continueReading, headerPadding: nil, rowPadding: nil, wide: isWide) { playAndPresent($0) }
@@ -140,7 +133,7 @@ extension LibraryView {
                 }
 
                 // Collections: one strip; See All pushes the rest.
-                if !shelfOnly, hasCollections(shelf.groups) { collectionsStrip(shelf.groups) }
+                if !shelfOnly, hasCollections(shelf.groups) { collectionsStrip(shelf.recentGroups) }
 
                 // Main Library Section
                 VStack(alignment: .leading, spacing: 16) {
@@ -153,12 +146,7 @@ extension LibraryView {
                         .padding(.horizontal)
 
                     // Header with filters
-                    LibraryHeaderView(
-                        viewMode: $viewMode,
-                        sortOption: $sortOption,
-                        filterOption: $filterOption,
-                        gridColumns: $gridColumns
-                    )
+                    shelfHeader
                     .padding(.horizontal)
 
                     // Content
@@ -168,25 +156,17 @@ extension LibraryView {
                         .padding(.horizontal)
                     } else {
                         VStack(spacing: 16) {
-                            if !AudiobookShelfService.shared.downloads.isEmpty {
-                                DownloadingIndicatorView()
-                                    .padding(.horizontal)
-                            }
-                            if CreditsDetector.shared.progress != nil {
-                                DetectingCreditsIndicatorView()
-                                    .padding(.horizontal)
-                            }
-
-                            if audiobookManager.isImporting {
-                                ImportingIndicatorView(manager: audiobookManager)
-                                    .padding(.horizontal)
-                            }
+                            LibraryActivityView(manager: audiobookManager, padding: 16)
 
                             // The preference sets the density at phone width; a wider window
                             // (iPad, Split View, iPhone Duo open) keeps that cover size and fits
                             // more columns, so the grid follows the space rather than the idiom.
                             LazyVGrid(
-                                columns: [GridItem(.adaptive(minimum: 300 / CGFloat(gridColumns)), spacing: gridSpacing)],
+                                columns: [
+                                    GridItem(
+                                        .adaptive(minimum: 300 / CGFloat(gridColumns)), spacing: gridSpacing, alignment: .top
+                                    )
+                                ],
                                 spacing: gridSpacing
                             ) {
                                 ForEach(shelfEntries(shelf.books), content: gridCell)
@@ -213,7 +193,7 @@ extension LibraryView {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-            // No full swipe: the gesture used to delete the book, its progress and its
+            // No full swipe: the gesture would delete the book, its progress and its
             // bookmarks with nothing to confirm and nothing to undo.
             // No swipes on the Mac at all: a trackpad swipe left the row pushed aside under
             // two tall blocks, and the right-click menu already holds every action.
@@ -239,12 +219,8 @@ extension LibraryView {
                 }
                 .tint(audiobook.isFinished ? .orange : .green)
 
-                Button(NSLocalizedString("Rename", comment: "Rename button")) {
-                    withHapticFeedback {
-                        audiobookToRename = audiobook
-                        newAudiobookTitle = audiobook.title ?? ""
-                        activeAlert = .rename
-                    }
+                Button(NSLocalizedString("Edit", comment: "Edit bookmark button")) {
+                    withHapticFeedback { audiobookToEdit = audiobook }
                 }
                 .tint(.blue)
                 }

@@ -1,3 +1,5 @@
+import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 /// The long-press menu of a server book's tile and row: download it, or cancel the download.
@@ -33,7 +35,8 @@ struct AudiobookShelfItemMenu: View {
             }
             Divider()
         }
-        if service.downloads[item.id] != nil {
+        if let download = service.downloads[item.id] {
+            AudiobookShelfPauseButton(item: item.id, isPaused: download.isPaused, showsTitle: true)
             Button(role: .destructive) {
                 service.cancelDownload(id: item.id)
             } label: {

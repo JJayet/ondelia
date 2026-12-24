@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// What the listener wants done with opening and closing credits.
 enum CreditsSkipMode: String, CaseIterable, Sendable {
@@ -37,16 +38,38 @@ enum CreditsSkip {
     /// reaches its end the ordinary way and records the Finish itself.
     static let endMargin: TimeInterval = 0.3
 
+    /// A span found while playback is already this far into it is still skipped: the scan of an
+    /// audiobook played for the first time can land a moment after its opening credits start.
+    static let lateEntry: TimeInterval = 30
+
+    /// How far ahead of playback, in seconds of listening, a tick looks for credits: a little
+    /// more than the time to the next tick, so none slips through between two.
+    static let lookahead: TimeInterval = 0.4
+    /// How long before credits start the jump over them is made. Noticing them once they play
+    /// let up to a tick of them be heard.
+    static let lead: TimeInterval = 0.03
+
+    /// The credits playback runs into before the next tick, and what to do as it does.
+    static func upcoming(
+        at current: TimeInterval,
+        rate: Double,
+        spans: [CreditsSpan],
+        held: Set<CreditsSpan.ID>,
+        duration: TimeInterval
+    ) -> (start: TimeInterval, decision: Decision)? {
+        guard current.isFinite, rate > 0, let next = spans.first(where: { $0.start > current }),
+              next.start - current <= lookahead * rate,
+              let decision = Self.decision(from: next.start, to: next.start, spans: spans, held: held, duration: duration)
+        else { return nil }
+        return (next.start, decision)
+    }
+
     /// What to do after playback moved from `previous` to `current`.
     ///
     /// Only playback running into credits skips them. A seek into credits, or a position
     /// already well inside them, is the listener choosing to hear them. `held` are the spans
     /// to leave alone: ones the listener seeked into, or went back to after a skip.
     /// - Parameter spans: the audiobook's spans, dismissed ones excluded, in start order.
-    /// A span found while playback is already this far into it is still skipped: the scan of an
-    /// audiobook played for the first time can land a moment after its opening credits start.
-    static let lateEntry: TimeInterval = 30
-
     static func decision(
         from previous: TimeInterval,
         to current: TimeInterval,

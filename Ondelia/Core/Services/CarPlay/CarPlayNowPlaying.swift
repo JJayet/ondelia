@@ -1,4 +1,5 @@
 import CarPlay
+import LibraryModels
 import UIKit
 
 /// Dresses the system Now Playing screen. Transport, artwork and title come from
@@ -42,9 +43,9 @@ final class CarPlayNowPlaying: NSObject, @preconcurrency CPNowPlayingTemplateObs
     private func showSpeeds() {
         let audio = GlobalAudioManager.shared
         let current = audio.getPlaybackRate()
-        let items = PlaybackSpeed.choices.map { speed in
+        let items = PlaybackSpeed.choices(including: current).map { speed in
             let item = CPListItem(text: PlaybackSpeed.displayName(speed), detailText: nil)
-            item.isPlaying = abs(speed - current) < 0.01
+            item.isPlaying = PlaybackSpeed.isSame(speed, current)
             item.playingIndicatorLocation = .trailing
             item.handler = { [weak self] _, completion in
                 GlobalAudioManager.shared.setPlaybackRate(speed)
@@ -102,13 +103,16 @@ final class CarPlayNowPlaying: NSObject, @preconcurrency CPNowPlayingTemplateObs
         // Chapters are matched by time, not index: the player's chapter index counts files,
         // and a single-file book has one.
         let now = audio.getCurrentTime()
-        let items = book.sortedChapters.prefix(CPListTemplate.maximumItemCount).enumerated().map { index, chapter in
+        let chapters = book.sortedChapters
+        let current = chapters.currentIndex(at: now)
+        let shown = Self.window(of: chapters.count, around: current ?? 0, limit: CPListTemplate.maximumItemCount)
+        let items = shown.map { index in
+            let chapter = chapters[index]
             let item = CPListItem(
-                text: chapter.title
-                    ?? String(format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"), index + 1),
+                text: ChapterModel.displayTitle(chapter.title, number: index + 1),
                 detailText: (chapter.endTime - chapter.startTime).clockFormatted
             )
-            item.isPlaying = now >= chapter.startTime && now < chapter.endTime
+            item.isPlaying = index == current
             item.playingIndicatorLocation = .trailing
             item.handler = { [weak self] _, completion in
                 GlobalAudioManager.shared.seek(to: chapter.startTime)
@@ -118,8 +122,16 @@ final class CarPlayNowPlaying: NSObject, @preconcurrency CPNowPlayingTemplateObs
         }
         let template = CPListTemplate(
             title: NSLocalizedString("Chapters", comment: "Chapter list sheet title"),
-            sections: [CPListSection(items: Array(items))]
+            sections: [CPListSection(items: items)]
         )
         interfaceController?.pushTemplate(template, animated: true, completion: nil)
+    }
+
+    /// The rows to list when a car takes fewer than there are: those around the current one,
+    /// most of them after it, since that is where a listener goes.
+    static func window(of count: Int, around current: Int, limit: Int) -> Range<Int> {
+        guard limit > 0, count > limit else { return 0..<max(count, 0) }
+        let start = min(max(current - limit / 4, 0), count - limit)
+        return start..<(start + limit)
     }
 }

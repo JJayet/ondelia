@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 import UIKit
 
@@ -29,7 +30,10 @@ enum CoverTintCache {
     static func tint(for audiobook: AudiobookModel?) -> CoverTint {
         guard let audiobook else { return .fallback }
         if let cached = tints[audiobook.id] { return cached }
-        guard let image = CoverImageCache.image(for: audiobook) else { return .fallback }
+        // Whatever is in memory, else a small one: two colours are all that is kept of it.
+        guard let image = CoverImageCache.cached(audiobook.id, tier: CoverImageCache.tiers[0])
+            ?? audiobook.coverImageData.flatMap({ UIImage.coverThumbnail(from: $0, maxPixels: CoverImageCache.tiers[0]) })
+        else { return .fallback }
         let tint = Self.sample(image)
         // ponytail: flushes the whole dictionary at the cap. Swap in an LRU if a huge library
         // makes the re-sampling visible.
@@ -100,16 +104,10 @@ struct TintedBackground: View {
             ground
             GeometryReader { geometry in
                 let side = geometry.size.width * 1.1
-                Circle()
-                    .fill(tint.primary)
-                    .frame(width: side, height: side)
-                    .blur(radius: 90)
+                BlurredDisc(color: tint.primary, diameter: side, blur: 90)
                     .opacity(0.5 * intensity)
                     .offset(x: -side * 0.32, y: -side * 0.34)
-                Circle()
-                    .fill(tint.secondary)
-                    .frame(width: side, height: side)
-                    .blur(radius: 96)
+                BlurredDisc(color: tint.secondary, diameter: side, blur: 96)
                     .opacity(0.38 * intensity)
                     .offset(x: geometry.size.width - side * 0.62, y: geometry.size.height - side * 0.72)
             }
@@ -154,9 +152,9 @@ extension View {
     /// Small glass pill: filter chips, speed, sleep timer, transcript.
     func glassPill(height: CGFloat = 38, tinted: Bool = false) -> some View {
         let shape = Capsule(style: .continuous)
-        return font(.system(size: 13, weight: .semibold))
+        return scaledFont(13, weight: .semibold)
             .padding(.horizontal, 16)
-            .frame(height: height)
+            .frame(minHeight: height)
             .glassEffect(.regular, in: shape)
             .overlay { shape.strokeBorder(tinted ? AnyShapeStyle(.tint.opacity(0.35)) : AnyShapeStyle(GlassRim()), lineWidth: 0.5) }
     }
@@ -172,7 +170,7 @@ struct SectionLabel: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 12, weight: .semibold))
+            .scaledFont(12, weight: .semibold)
             .tracking(1.1)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

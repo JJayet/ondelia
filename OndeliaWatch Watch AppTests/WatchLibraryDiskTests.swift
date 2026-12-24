@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import WatchSync
 @testable import IsoraWatch_Watch_App
 
 /// The two rules the watch cannot get wrong: the manifest must describe the *whole* book even

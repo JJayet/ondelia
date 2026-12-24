@@ -1,6 +1,8 @@
 import AVFoundation
 import Foundation
+import LibraryModels
 import MediaPlayer
+import NowPlayingShared
 
 /// Audio session, the system Now Playing screen and the shared store the complication reads.
 extension WatchAudioManager {
@@ -16,6 +18,7 @@ extension WatchAudioManager {
             try await session.activate()
             setNeedsHeadphones(false)
             installRemoteCommands()
+            observeAudioSession()
             return true
         } catch {
             Log.audio.error("❌ WatchAudioManager: audio session refused: \(error.localizedDescription)")
@@ -24,37 +27,78 @@ extension WatchAudioManager {
         }
     }
 
+    /// Calls, alarms and headphones taken off. AVFoundation stops the sound by itself; without
+    /// this the watch would go on counting it as playing.
+    private func observeAudioSession() {
+        guard sessionObservers.isEmpty else { return }
+        let center = NotificationCenter.default
+        sessionObservers = [
+            center.addObserver(
+                forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+            ) { notification in
+                let info = notification.userInfo
+                let type = (info?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                    .flatMap(AVAudioSession.InterruptionType.init(rawValue:))
+                let shouldResume = (info?[AVAudioSessionInterruptionOptionKey] as? UInt)
+                    .map { AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) } ?? false
+                Task { @MainActor in
+                    WatchAudioManager.shared.handleInterruption(type, shouldResume: shouldResume)
+                }
+            },
+            center.addObserver(
+                forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+            ) { notification in
+                let reason = (notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
+                    .flatMap(AVAudioSession.RouteChangeReason.init(rawValue:))
+                guard reason == .oldDeviceUnavailable else { return }
+                Task { @MainActor in WatchAudioManager.shared.pause() }
+            }
+        ]
+    }
+
+    func handleInterruption(_ type: AVAudioSession.InterruptionType?, shouldResume: Bool) {
+        switch type {
+        case .began:
+            guard player.isPlaying else { return }
+            pause()
+            wasInterrupted = true
+        case .ended:
+            guard wasInterrupted else { return }
+            wasInterrupted = false
+            if shouldResume { play() }
+        default:
+            break
+        }
+    }
+
     // MARK: - Now Playing
 
     func updateNowPlaying() {
         guard let book = currentBook else {
-            NowPlayingSharedStore.write(
-                audiobook: nil,
-                isPlaying: false,
-                currentTime: 0,
-                duration: 0,
-                coverImageData: nil
-            )
+            NowPlayingSharedStore.write(book: nil, isPlaying: false, currentTime: 0, duration: 0, cover: nil)
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             return
         }
         let chapter = currentChapter
+        let duration = isReady ? player.duration : book.duration
         NowPlayingSharedStore.write(
-            audiobook: book,
+            book: NowPlayingBook(id: book.id, title: book.title, author: book.author),
             isPlaying: player.isPlaying,
-            currentTime: player.currentTime,
-            duration: player.duration,
-            coverImageData: book.coverImageData,
+            currentTime: position,
+            duration: duration,
+            cover: book.coverImageData,
             playbackRate: player.playbackRate,
             chapter: chapter.map {
-                (title: $0.title, number: Int($0.chapterNumber), start: $0.startTime, end: $0.endTime)
+                NowPlayingChapter(
+                    title: $0.title, number: Int($0.chapterNumber), start: $0.startTime, end: $0.endTime
+                )
             }
         )
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: book.title ?? AudiobookModel.unknownTitle,
             MPMediaItemPropertyArtist: book.author ?? AudiobookModel.unknownAuthor,
-            MPMediaItemPropertyPlaybackDuration: player.duration,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: player.currentTime,
+            MPMediaItemPropertyPlaybackDuration: duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
             MPNowPlayingInfoPropertyPlaybackRate: player.isPlaying ? Double(player.playbackRate) : 0
         ]
     }

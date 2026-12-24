@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// "Download" under a streamed book's play button, then its progress while it downloads.
@@ -10,7 +11,9 @@ struct AudiobookShelfDownloadButton: View {
         Group {
             if let item, let progress = service.downloads[item] {
                 HStack(spacing: 10) {
-                    if let fraction = progress.fraction {
+                    if progress.isWaiting {
+                        Text(progress.status)
+                    } else if let fraction = progress.fraction {
                         ProgressLine(value: fraction, height: 4)
                         Text(fraction, format: .percent.precision(.fractionLength(0)))
                             .monospacedDigit()
@@ -19,15 +22,17 @@ struct AudiobookShelfDownloadButton: View {
                         Text(progress.received.formatted(.byteCount(style: .file)))
                             .monospacedDigit()
                     }
+                    AudiobookShelfPauseButton(item: item, isPaused: progress.isPaused)
+                        .font(.system(size: 22))
                 }
-                .font(.system(size: 13.5, weight: .semibold))
+                .scaledFont(13.5, weight: .semibold)
                 .padding(.horizontal, 18)
             } else if let item, service.importing.contains(item) {
                 HStack(spacing: 8) {
                     ProgressView()
                     Text(NSLocalizedString("Importing...", comment: "Importing audiobook status"))
                 }
-                .font(.system(size: 13.5, weight: .semibold))
+                .scaledFont(13.5, weight: .semibold)
             } else {
                 Button {
                     withHapticFeedback { service.download(book) }
@@ -36,14 +41,14 @@ struct AudiobookShelfDownloadButton: View {
                         NSLocalizedString("Download", comment: "AudiobookShelf: download item button"),
                         systemImage: "arrow.down.circle"
                     )
-                    .font(.system(size: 15.5, weight: .semibold))
+                    .scaledFont(15.5, weight: .semibold)
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 52)
+        .frame(minHeight: 52)
         .glassEffect(.regular, in: Capsule())
     }
 }

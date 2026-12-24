@@ -59,7 +59,7 @@ struct OnboardingImportPage: View {
                         : NSLocalizedString("Import Audiobook", comment: "Import button title"),
                     systemImage: importedCount > 0 ? "checkmark.circle.fill" : "plus.circle"
                 )
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(15, weight: .semibold)
                 .padding(.horizontal, 6)
             }
             .buttonStyle(.glass)
@@ -90,7 +90,7 @@ struct OnboardingConnectPage: View {
                         title: NSLocalizedString("iCloud Sync", comment: "iCloud sync toggle"),
                         detail: NSLocalizedString("Progress and bookmarks on every device. Audio stays local.", comment: "Onboarding: iCloud detail")
                     )
-                    Toggle("", isOn: $iCloudSync).labelsHidden()
+                    Toggle(NSLocalizedString("iCloud Sync", comment: "iCloud sync toggle"), isOn: $iCloudSync).labelsHidden()
                 }
                 .padding(16)
 
@@ -107,7 +107,7 @@ struct OnboardingConnectPage: View {
                             NSLocalizedString("Connected", comment: "AudiobookShelf status: signed in"),
                             systemImage: "checkmark.circle.fill"
                         )
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(15, weight: .semibold)
                         .foregroundStyle(.green)
                         // Under the row's text, past its 30 pt symbol and 14 pt spacing.
                         .padding(.leading, 44)
@@ -120,7 +120,7 @@ struct OnboardingConnectPage: View {
                                 systemImage: "server.rack"
                             )
                         }
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(15, weight: .semibold)
                         .buttonStyle(.glass)
                         .padding(.leading, 44)
                     }
@@ -140,7 +140,7 @@ struct OnboardingConnectPage: View {
                             NSLocalizedString("Connected to Hardcover", comment: "Hardcover account row when signed in"),
                             systemImage: "checkmark.circle.fill"
                         )
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(15, weight: .semibold)
                         .foregroundStyle(.green)
                         // Under the row's text, past its 30 pt symbol and 14 pt spacing.
                         .padding(.leading, 44)
@@ -151,7 +151,7 @@ struct OnboardingConnectPage: View {
                         ) {
                             hardcoverLinked = hardcover.isLinked
                         }
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(15, weight: .semibold)
                         .buttonStyle(.glass)
                         .padding(.leading, 44)
                     }

@@ -6,25 +6,26 @@
 //
 
 import WidgetKit
+import NowPlayingShared
 import SwiftUI
 
 struct WatchNowPlayingEntry: TimelineEntry {
     let date: Date
-    let snapshot: WatchNowPlayingSnapshot
+    let snapshot: NowPlayingSnapshot
 }
 
 struct WatchNowPlayingProvider: TimelineProvider {
     func placeholder(in context: Context) -> WatchNowPlayingEntry {
-        WatchNowPlayingEntry(date: Date(), snapshot: WatchNowPlayingSnapshot.read())
+        WatchNowPlayingEntry(date: Date(), snapshot: NowPlayingSharedStore.read())
     }
 
     func getSnapshot(in context: Context, completion: @escaping (WatchNowPlayingEntry) -> Void) {
-        completion(WatchNowPlayingEntry(date: Date(), snapshot: WatchNowPlayingSnapshot.read()))
+        completion(WatchNowPlayingEntry(date: Date(), snapshot: NowPlayingSharedStore.read()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WatchNowPlayingEntry>) -> Void) {
         let now = Date()
-        let snapshot = WatchNowPlayingSnapshot.read()
+        let snapshot = NowPlayingSharedStore.read()
         let nowEntry = WatchNowPlayingEntry(date: now, snapshot: snapshot)
 
         guard snapshot.isPlaying else {
@@ -34,9 +35,10 @@ struct WatchNowPlayingProvider: TimelineProvider {
 
         // Second entry lands when the current chapter (or, lacking chapter bounds, the book)
         // finishes — the point the gauge/percent actually needs to change.
-        let horizon = snapshot.chapterEnd.map { max($0 - snapshot.current, 0) } ?? snapshot.remainingInBook
+        let horizon = snapshot.chapter.map { max($0.end - snapshot.current, 0) } ?? snapshot.remainingInBook
         let endEntry = WatchNowPlayingEntry(
-            date: now.addingTimeInterval(horizon),
+            // Sooner than it is long, at a faster speed.
+            date: now.addingTimeInterval(horizon / Double(snapshot.playbackRate)),
             snapshot: snapshot.advanced(by: horizon)
         )
 
@@ -63,5 +65,5 @@ struct IsoraWatchWidget: Widget {
 #Preview(as: .accessoryRectangular) {
     IsoraWatchWidget()
 } timeline: {
-    WatchNowPlayingEntry(date: .now, snapshot: WatchNowPlayingSnapshot.read())
+    WatchNowPlayingEntry(date: .now, snapshot: NowPlayingSharedStore.read())
 }

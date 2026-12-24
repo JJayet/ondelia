@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 import UniformTypeIdentifiers
 import SwiftData
@@ -6,6 +7,7 @@ struct LibraryView: View {
     // State is internal (not private) so the content extensions in
     // LibraryView+Content.swift can drive it.
     let audiobookManager: AudiobookManager
+    @State private var libraryShelf: LibraryShelf
     @Environment(\.playerRouter) private var playerRouter
     private let themeManager = ThemeManager.shared
     /// The book and the collection whose screens are pushed, if any, and a book opened from a collection.
@@ -14,8 +16,7 @@ struct LibraryView: View {
     @State var bookFromCollection: AudiobookModel?
     @State var audiobookForHardcover: AudiobookModel?
     @State var audiobookForServerLink: AudiobookModel?
-    @State var audiobookToRename: AudiobookModel?
-    @State var newAudiobookTitle = ""
+    @State var audiobookToEdit: AudiobookModel?
     @State var collectionToRename: CollectionModel?
     @State var newCollectionName = ""
     /// Books waiting for the collection picker sheet; empty when it is closed.
@@ -27,6 +28,9 @@ struct LibraryView: View {
     @AppStorage("library.viewMode") var viewMode: ViewMode = .list
     @AppStorage("library.sortOption") var sortOption: SortOption = .lastPlayed
     @AppStorage("library.filterOption") var filterOption: FilterOption = .all
+    /// The author or narrator the shelf is narrowed to. Not kept: it answers one question.
+    @State var person: LibraryPerson?
+    @State var showingPeople = false
     @AppStorage(CollectionGroup.showMissingKey) var showMissingSeriesBooks = true
     /// Grid density, kept as the cover size it stood for at phone width: 2, 3 or 4 covers per
     /// 300 pt. Wider windows fit more, so the user picks a density, not a count.
@@ -64,6 +68,7 @@ struct LibraryView: View {
     // Dependency injection initializer to enable previews/tests to control state
     init(audiobookManager: AudiobookManager, collection: CollectionModel? = nil) {
         self.audiobookManager = audiobookManager
+        _libraryShelf = State(initialValue: LibraryShelf(of: audiobookManager))
         // A sidebar collection entry lands on the collection, with the shelf behind it.
         _collectionForDetail = State(initialValue: collection)
     }
@@ -73,44 +78,12 @@ struct LibraryView: View {
         self.init(audiobookManager: AudiobookManager.shared, collection: collection)
     }
 
-    var filteredAudiobooks: [AudiobookModel] {
-        let source = visibleAudiobooks
-        // Filter in pure Swift to avoid KVC/NSPredicate on SwiftData models
-        let filtered: [AudiobookModel] = {
-            switch filterOption {
-            case .all:
-                return source
-            case .inProgress:
-                return source.filter(SearchFilter.inProgress.includes)
-            case .completed:
-                return source.filter(SearchFilter.completed.includes)
-            case .notStarted:
-                return source.filter(SearchFilter.notStarted.includes)
-            case .downloaded:
-                return source.filter(audiobookManager.hasFile)
-            }
-        }()
-        return filtered.sorted { sortOption.isOrderedBefore($0, $1) }
-    }
-
-    /// The filtered shelf and its collections, worked out once per render and handed down: the
-    /// body redraws every few seconds during playback, and each read used to filter and sort again.
-    struct Shelf {
-        let books: [AudiobookModel]
-        /// The collections, resolved against the filtered library.
-        let groups: [CollectionGroup]
-    }
-
-    var shelf: Shelf {
-        let books = filteredAudiobooks
-        return Shelf(
-            books: books,
-            groups: CollectionGroup.build(
-                collections: audiobookManager.collections,
-                audiobooks: books,
-                keepEmpty: filterOption == .all
-            )
-        )
+    /// The filtered shelf and its collections. Cheap to read: see `LibraryShelf`.
+    var shelf: LibraryShelf.Content {
+        libraryShelf.content(for: LibraryShelf.Key(
+            filter: filterOption, person: person, sort: sortOption,
+            library: audiobookManager.libraryVersion, showsServerBooks: blendsServer
+        ))
     }
 
     var screenTitle: String { NSLocalizedString("Library", comment: "Library navigation title") }
@@ -128,11 +101,7 @@ struct LibraryView: View {
     /// menu can be shown from the grid, the list rows and the detail screen alike.
     var bookActions: BookActions {
         BookActions(
-            rename: { audiobook in
-                audiobookToRename = audiobook
-                newAudiobookTitle = audiobook.title ?? ""
-                activeAlert = .rename
-            },
+            edit: { audiobookToEdit = $0 },
             linkHardcover: { audiobookForHardcover = $0 },
             addToCollection: { openCollectionPicker(for: [$0]) },
             linkServer: { audiobookForServerLink = $0 },
@@ -146,13 +115,7 @@ struct LibraryView: View {
         playAndPresent(audiobook)
     }
 
-    var continueReading: [ContinueReadingEntry] {
-        ContinueReadingEntry.build(
-            books: visibleAudiobooks,
-            collections: audiobookManager.collections,
-            orderedBooks: audiobookManager.orderedBooks(in:)
-        )
-    }
+    var continueReading: [ContinueReadingEntry] { shelf.continueReading }
 
     // MARK: - Import Handler (delegates to manager's queue w/ progress)
     private func handleImport(urls: [URL]) {
@@ -226,10 +189,26 @@ struct LibraryView: View {
         .task { await HardcoverService.shared.refreshSeries(for: audiobookManager.audiobooks) }
     }
 
-    var body: some View {
+    /// The Library's audiobooks and the server's beside them, whatever the filter.
+    private var everyEntry: [LibraryEntry] {
+        let server = catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks)
+        return visibleAudiobooks.map(LibraryEntry.book) + server.map(LibraryEntry.server)
+    }
+
+    /// Apart from `body`, whose modifiers are already as many as the type checker takes.
+    private var stack: some View {
         NavigationStack {
             libraryContent
         }
+        .modifier(AudiobookDropTarget(manager: audiobookManager))
+        .sheet(item: $audiobookToEdit) { AudiobookEditView(audiobook: $0) }
+        .sheet(isPresented: $showingPeople) {
+            LibraryPeopleView(entries: everyEntry) { person = $0 }
+        }
+    }
+
+    var body: some View {
+        stack
         // On the stack, not the shelf: screens it pushes (a series, an author) read the
         // environment of the stack, and tapping a downloaded book there must still play it.
         .environment(\.audiobookShelfPlay, AudiobookShelfAction { playAndPresent($0) })

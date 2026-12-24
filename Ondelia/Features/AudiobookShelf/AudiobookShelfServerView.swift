@@ -1,3 +1,5 @@
+import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 /// One signed-in server: its account, whether its audiobooks are shown, which server library,
@@ -11,6 +13,10 @@ struct AudiobookShelfServerView: View {
     private let service = AudiobookShelfService.shared
     @Environment(\.dismiss) private var dismiss
     @State private var libraries: [AudiobookShelfAPI.Library] = []
+    @State private var password = ""
+    @State private var isSigningIn = false
+    @State private var signInError: String?
+    @State private var signInOptions = AudiobookShelfAPI.SignInOptions()
 
     private var account: AudiobookShelfAccount? { service.account(id: accountID) }
 
@@ -42,14 +48,24 @@ struct AudiobookShelfServerView: View {
                 sections(for: account)
             }
         }
-        .task { await loadLibraries() }
+        // Again once signed in: the first try had no token to ask with.
+        .task(id: account.map(service.needsSignIn)) {
+            if let account, service.needsSignIn(account),
+               let options = try? await AudiobookShelfAPI.signInOptions(server: account.server) { signInOptions = options }
+            await loadLibraries()
+        }
         .scrollContentBackground(.hidden)
     }
 
     @ViewBuilder
     private func sections(for account: AudiobookShelfAccount) -> some View {
+        if service.needsSignIn(account) { signInAgainSection(account) }
+
         Section {
-            Label(account.server.absoluteString, systemImage: "checkmark.circle.fill")
+            Label(
+                account.server.absoluteString,
+                systemImage: service.needsSignIn(account) ? "exclamationmark.circle" : "checkmark.circle.fill"
+            )
                 .foregroundStyle(Color.primaryText)
             Label(account.username, systemImage: "person")
                 .foregroundStyle(Color.primaryText)
@@ -100,6 +116,9 @@ struct AudiobookShelfServerView: View {
                     value: hiddenCount(on: account)
                 )
             }
+            NavigationLink(NSLocalizedString("Custom Headers", comment: "AudiobookShelf: extra HTTP headers for a server")) {
+                AudiobookShelfHeadersView(account: account)
+            }
         } footer: {
             Text(NSLocalizedString(
                 "Hidden books, series and authors stay on the server and appear nowhere in Ondelia.",
@@ -109,6 +128,70 @@ struct AudiobookShelfServerView: View {
 
         if !besideList {
             Section { signOutButton(account) }
+        }
+    }
+
+    /// The password again, for a server that no longer takes what this device holds. Not a sign
+    /// out and in: that would forget the server on every device.
+    private func signInAgainSection(_ account: AudiobookShelfAccount) -> some View {
+        Section {
+            if signInOptions.takesPassword {
+                SecureField(NSLocalizedString("Password", comment: "AudiobookShelf password field"), text: $password)
+                    .textContentType(.password)
+                    .onSubmit { signInAgain(account) }
+                Button { signInAgain(account) } label: {
+                    HStack {
+                        Text(NSLocalizedString("Sign In", comment: "AudiobookShelf sign-in button"))
+                        if isSigningIn {
+                            Spacer()
+                            ProgressView()
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .disabled(isSigningIn || password.isEmpty)
+            }
+            if signInOptions.takesSSO {
+                AudiobookShelfSSOButton(
+                    server: account.server,
+                    title: signInOptions.ssoTitle,
+                    headers: AudiobookShelfHeaders.headers(for: account.server),
+                    error: $signInError
+                ) {
+                    await AudiobookShelfCatalog.shared.refresh(force: true)
+                }
+            }
+        } header: {
+            Text(NSLocalizedString("Sign in again", comment: "AudiobookShelf: the server asks for a new sign-in"))
+        } footer: {
+            if let signInError {
+                Text(signInError).foregroundStyle(.red)
+            } else {
+                Text(NSLocalizedString(
+                    "AudiobookShelf 3 replaced the old sign-in. Enter your password once on each device; your books and progress stay as they are.",
+                    comment: "AudiobookShelf server settings footer: why the server asks for the password again"
+                ))
+            }
+        }
+    }
+
+    private func signInAgain(_ account: AudiobookShelfAccount) {
+        guard !isSigningIn, !password.isEmpty else { return }
+        withHapticFeedback {}
+        Task {
+            isSigningIn = true
+            defer { isSigningIn = false }
+            do {
+                try await service.signIn(
+                    to: account.server, username: account.username, password: password,
+                    headers: AudiobookShelfHeaders.headers(for: account.server)
+                )
+                password = ""
+                signInError = nil
+                await AudiobookShelfCatalog.shared.refresh(force: true)
+            } catch {
+                signInError = error.localizedDescription
+            }
         }
     }
 

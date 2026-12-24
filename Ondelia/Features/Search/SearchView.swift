@@ -1,3 +1,5 @@
+import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 import UIKit
 
@@ -40,7 +42,7 @@ struct SearchView: View {
         // Query match, narrowed to the picked author's books when there is one, each entry
         // normalized once rather than on every comparison.
         var items: [(entry: LibraryEntry, weight: Int)] = entries(for: filter).compactMap { entry in
-            if let pickedAuthor, !Self.authorNames(entry.author).contains(pickedAuthor) { return nil }
+            if let pickedAuthor, !LibraryPerson.names(in: entry.author).contains(pickedAuthor) { return nil }
             let t = normalize(entry.title)
             let a = normalize(entry.author)
             let n = normalize(entry.narrator)
@@ -134,7 +136,9 @@ struct SearchView: View {
             .onChange(of: query) { _, newValue in
                 searchTask?.cancel()
                 searchTask = Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    try? await Task.sleep(for: .milliseconds(250))
+                    // The next keystroke came first.
+                    guard !Task.isCancelled else { return }
                     self.debouncedQuery = newValue
                     self.pickedAuthor = nil
                 }

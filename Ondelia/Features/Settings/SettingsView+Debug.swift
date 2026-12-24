@@ -15,7 +15,7 @@ extension SettingsView {
                 SettingsDivider()
 
                 Text(verbatim: spike.report)
-                    .font(.system(size: 12, design: .monospaced))
+                    .scaledFont(12, design: .monospaced)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)

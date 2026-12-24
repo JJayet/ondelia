@@ -1,7 +1,9 @@
 import CryptoKit
 import Foundation
+import LibraryModels
 import UIKit
 import WatchConnectivity
+import WatchSync
 
 // MARK: - The library snapshot, and the covers that go with it
 extension WatchSyncService {
@@ -81,7 +83,8 @@ extension WatchSyncService {
             duration: book.duration,
             currentPosition: book.currentPosition,
             positionUpdatedAt: book.positionUpdatedAt,
-            playbackSpeed: book.playbackSpeed,
+            // The one it would play at here, so the watch follows "one speed for everything".
+            playbackSpeed: Double(GlobalAudioManager.shared.storedSpeed(for: book)),
             isFinished: book.isFinished,
             chapters: book.sortedChapters.map {
                 ChapterSummary(

@@ -23,4 +23,8 @@ enum Log {
     static let hardcover = Logger(subsystem: subsystem, category: "hardcover")
     /// Apple Watch connectivity: snapshots, events, chapter export and transfers.
     static let sync = Logger(subsystem: subsystem, category: "sync")
+
+    /// The waits a listener notices — opening the library, an audiobook, an import — as
+    /// intervals in Instruments, under Points of Interest.
+    static let signposter = OSSignposter(subsystem: subsystem, category: .pointsOfInterest)
 }

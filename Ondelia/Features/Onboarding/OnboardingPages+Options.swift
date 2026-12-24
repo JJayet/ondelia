@@ -76,7 +76,7 @@ struct OnboardingLookPage: View {
                     title: NSLocalizedString("Theme", comment: "Theme setting label"),
                     detail: NSLocalizedString("Light, dark, or whatever the system is using.", comment: "Onboarding: theme detail")
                 ) {
-                    Picker("", selection: $themeManager.currentTheme) {
+                    Picker(NSLocalizedString("Theme", comment: "Theme setting label"), selection: $themeManager.currentTheme) {
                         ForEach(AppTheme.allCases, id: \.rawValue) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden()
@@ -101,7 +101,7 @@ struct OnboardingLookPage: View {
                     title: NSLocalizedString("App Icon", comment: "App icon setting label"),
                     detail: NSLocalizedString("A light or a dark icon on the Home Screen.", comment: "Onboarding: app icon detail")
                 ) {
-                    Picker("", selection: $appIcon) {
+                    Picker(NSLocalizedString("App Icon", comment: "App icon setting label"), selection: $appIcon) {
                         Text(NSLocalizedString("Day", comment: "Light app icon")).tag("Day")
                         Text(NSLocalizedString("Night", comment: "Dark app icon")).tag("Night")
                     }
@@ -152,10 +152,13 @@ struct OnboardingPlaybackPage: View {
 
                 OnboardingOptionRow(
                     systemImage: "arrow.uturn.backward.circle",
-                    title: NSLocalizedString("Smart Rewind", comment: "Smart rewind toggle"),
+                    title: NSLocalizedString("Step Back a Little on Play", comment: "Smart rewind toggle"),
                     detail: NSLocalizedString("Resuming steps back a little, more after a long pause, so you never land mid-sentence.", comment: "Onboarding: smart rewind detail")
                 ) {
-                    Toggle("", isOn: Binding(get: { themeManager.smartRewindEnabled }, set: { themeManager.setSmartRewindEnabled($0) }))
+                    Toggle(
+                        NSLocalizedString("Step Back a Little on Play", comment: "Smart rewind toggle"),
+                        isOn: Binding(get: { themeManager.smartRewindEnabled }, set: { themeManager.setSmartRewindEnabled($0) })
+                    )
                         .labelsHidden()
                 }
 
@@ -166,7 +169,7 @@ struct OnboardingPlaybackPage: View {
                     title: NSLocalizedString("Auto Sleep Timer", comment: "Start the last used sleep timer on every play"),
                     detail: NSLocalizedString("Every play starts the last sleep timer you chose.", comment: "Onboarding: auto sleep detail")
                 ) {
-                    Toggle("", isOn: $autoSleepTimer).labelsHidden()
+                    Toggle(NSLocalizedString("Auto Sleep Timer", comment: "Start the last used sleep timer on every play"), isOn: $autoSleepTimer).labelsHidden()
                 }
 
                 Divider().padding(.horizontal, 16)
@@ -176,7 +179,7 @@ struct OnboardingPlaybackPage: View {
                     title: NSLocalizedString("Delete book when finished", comment: "Delete on completion toggle"),
                     detail: NSLocalizedString("Frees the storage the moment the last chapter ends. Progress and bookmarks go with it.", comment: "Onboarding: delete on completion detail")
                 ) {
-                    Toggle("", isOn: $deleteOnCompletion).labelsHidden()
+                    Toggle(NSLocalizedString("Delete book when finished", comment: "Delete on completion toggle"), isOn: $deleteOnCompletion).labelsHidden()
                 }
             }
             .glassCard(cornerRadius: 22)
@@ -186,7 +189,7 @@ struct OnboardingPlaybackPage: View {
 
     private func skipRow(systemImage: String, title: String, detail: String, selection: Binding<SkipInterval>) -> some View {
         OnboardingOptionRow(systemImage: systemImage, title: title, detail: detail) {
-            Picker("", selection: selection) {
+            Picker(title, selection: selection) {
                 ForEach(SkipInterval.allCases, id: \.rawValue) { Text($0.displayName).tag($0) }
             }
             .labelsHidden()

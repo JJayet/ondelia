@@ -1,5 +1,7 @@
 import Foundation
 import AVFoundation
+import LibraryModels
+import Playback
 import Testing
 @testable import Isora
 
@@ -178,6 +180,33 @@ struct AudiobookPlayerTests {
         #expect(player.currentTime == before)
     }
 
+    @Test("A jump is silent until it lands, and leaves the player audible")
+    func jumpIsSilentUntilItLands() async throws {
+        let player = AudiobookPlayer()
+        #expect(await player.load(try singleFileBook()))
+        #expect(await waitUntil { player.player.currentItem?.status == .readyToPlay })
+
+        player.jump(to: 1.5)
+        #expect(player.player.isMuted)
+        #expect(player.currentTime == 1.5)
+        #expect(await waitUntil { !player.player.isMuted })
+        #expect(abs(player.livePosition - 1.5) < 0.1)
+    }
+
+    @Test("Playing on right after a jump into another file is audible again", .needsRealTimePlayback)
+    func jumpAcrossFilesWhilePlaying() async throws {
+        let player = AudiobookPlayer()
+        #expect(await player.load(try multiChapterBook(count: 3)))
+        player.play()
+        #expect(await waitUntil(timeout: 5) { player.currentTime > 0.2 })
+
+        let target = player.tracks[2].start
+        player.jump(to: target)
+        #expect(await waitUntil(timeout: 5) { !player.player.isMuted && player.currentTime > target })
+        #expect(player.currentChapterIndex == 2)
+        player.pause()
+    }
+
     // MARK: - Chapters
 
     @Test("Seeking past a chapter boundary switches chapter and keeps book time")
@@ -302,5 +331,41 @@ struct AudiobookPlayerTests {
         player = nil
 
         #expect(await waitUntil { weakPlayer == nil })
+    }
+
+    // MARK: - Pauses in the narration
+
+    @Test("A pause plays faster without changing the listener's speed")
+    func hurry() async throws {
+        let player = AudiobookPlayer()
+        #expect(await player.load(try multiChapterBook(count: 3)))
+        #expect(!player.hurry(at: 3))
+
+        player.setPlaybackRate(1.5)
+        player.play()
+        #expect(player.hurry(at: 4.5))
+        #expect(player.playbackRate == 1.5)
+        #expect(player.endHurry())
+        #expect(player.player.rate == 1.5)
+        #expect(!player.endHurry())
+        player.tearDown()
+    }
+
+    @Test("A pause, a seek or another speed ends the hurry by itself")
+    func hurryEnds() async throws {
+        let player = AudiobookPlayer()
+        #expect(await player.load(try multiChapterBook(count: 3)))
+        player.play()
+
+        #expect(player.hurry(at: 3))
+        player.setPlaybackRate(2)
+        #expect(!player.endHurry())
+        #expect(player.player.rate == 2)
+
+        #expect(player.hurry(at: 5))
+        player.pause()
+        #expect(!player.endHurry())
+        #expect(player.player.rate == 0)
+        player.tearDown()
     }
 }

@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 extension MiniPlayerBar {
@@ -14,10 +15,10 @@ extension MiniPlayerBar {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(chapterOrTitle(chapter))
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                     .lineLimit(1)
                 Text(chapterTimes(chapter))
-                    .font(.system(size: 12.5))
+                    .scaledFont(12.5)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -36,19 +37,13 @@ extension MiniPlayerBar {
                     withHapticFeedback(.medium) { audio.togglePlayback() }
                 }
             } label: {
-                Group {
-                    if audio.playbackState == .loading {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 18, weight: .heavy))
-                            .foregroundStyle(.white)
-                    }
-                }
-                .frame(width: 46, height: 46)
-                .background(.tint, in: Circle())
+                PlayPauseIcon(tint: .white)
+                    .font(.system(size: 18, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 46, height: 46)
+                    .background(.tint, in: Circle())
             }
-            .accessibilityLabel(isPlaying ? NSLocalizedString("Pause", comment: "Pause playback") : NSLocalizedString("Play", comment: "Play playback"))
+            .accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
             .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
 
             transportButton("goforward.\(ThemeManager.shared.skipForwardInterval.rawValue)", label: NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label")) {
@@ -59,9 +54,7 @@ extension MiniPlayerBar {
                 Spacer(minLength: 8)
 
                 Menu {
-                    ForEach(PlaybackSpeed.choices, id: \.self) { speed in
-                        Button(PlaybackSpeed.displayName(speed)) { audio.setPlaybackRate(speed) }
-                    }
+                    SpeedMenuItems()
                 } label: {
                     Text(PlaybackSpeed.displayName(audio.getPlaybackRate()))
                         .monospacedDigit()
@@ -69,9 +62,7 @@ extension MiniPlayerBar {
                 }
                 .accessibilityLabel(NSLocalizedString("Playback speed", comment: "Playback speed accessibility label"))
 
-                Menu {
-                    SleepTimerMenuItems()
-                } label: {
+                SleepTimerMenu {
                     HStack(spacing: 6) {
                         Image(systemName: audio.sleepTimeRemaining > 0 ? "moon.fill" : "moon")
                             .font(.system(size: 14, weight: .medium))
@@ -103,16 +94,12 @@ extension MiniPlayerBar {
 
     private var currentChapter: ChapterModel? {
         guard let book else { return nil }
-        let now = audio.getCurrentTime()
-        return book.sortedChapters.first { now >= $0.startTime && now < $0.endTime }
+        return book.sortedChapters.current(at: audio.getCurrentTime())
     }
 
     private func chapterOrTitle(_ chapter: ChapterModel?) -> String {
         if let chapter {
-            return chapter.title ?? String(
-                format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"),
-                chapter.chapterNumber
-            )
+            return chapter.displayTitle
         }
         return book?.title ?? NSLocalizedString("Unknown Title", comment: "Default title for audiobooks without title")
     }

@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import LibraryModels
 import SwiftData
 
 extension AudiobookManager {
@@ -63,7 +64,7 @@ extension AudiobookManager {
                 at: destination.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
-            try streamCopyFile(from: url, to: destination)
+            try copyAudio(from: url, to: destination)
             destination.disableFileProtection()
             Log.library.debug("🔗 AudiobookManager: Restored missing file for \(destination.lastPathComponent)")
             return true
@@ -86,7 +87,7 @@ extension AudiobookManager {
         switch match {
         case .alreadyImported(let book):
             Log.library.debug("↩️ AudiobookManager: \(url.lastPathComponent) is already in the library, skipping")
-            importBatch.append(book)
+            addToRun(book)
             return true
         case .restores(let book):
             // The library copy is gone, so size cannot be compared and the name is the only
@@ -97,7 +98,7 @@ extension AudiobookManager {
                   await duration(of: url, matches: book.duration),
                   await restore(url, to: destination)
             else { return false }
-            importBatch.append(book)
+            addToRun(book)
             fetchAudiobooks()
             return true
         }

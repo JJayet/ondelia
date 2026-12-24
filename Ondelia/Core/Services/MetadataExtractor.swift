@@ -3,11 +3,11 @@ import AVFoundation
 import UIKit
 
 struct AudiobookMetadata {
-    let title: String
-    let author: String
+    var title: String
+    var author: String?
     let narrator: String?
     let duration: TimeInterval
-    let coverImage: UIImage?
+    var coverImage: UIImage?
     /// The album the file belongs to. For a book split into per-chapter files this is the book
     /// title, which is the only place that name survives when the files come from a file provider.
     let album: String?
@@ -36,111 +36,58 @@ enum MetadataExtractor {
         return nil
     }
 
-    static func extractMetadata(from url: URL) async -> AudiobookMetadata? {
-        Log.library.debug("🎵 MetadataExtractor: Starting metadata extraction for: \(url.lastPathComponent)")
-        
-        // Ensure we have access to the security-scoped resource if needed
+    /// What the file's tags say. A file that cannot be read has no duration.
+    static func extractMetadata(from url: URL) async -> AudiobookMetadata {
         let hasAccess = url.startAccessingSecurityScopedResource()
-        defer { 
-            if hasAccess { 
-                url.stopAccessingSecurityScopedResource() 
-                Log.library.debug("🔓 MetadataExtractor: Released security-scoped resource access")
-            }
-        }
-        
+        defer { if hasAccess { url.stopAccessingSecurityScopedResource() } }
+
         let asset = AVURLAsset(url: url)
-        
-        // Load duration with individual error handling
-        Log.library.debug("   Loading duration...")
-        let duration: TimeInterval
-        do {
-            let durationCMTime = try await asset.load(.duration)
-            duration = durationCMTime.seconds.isFinite ? durationCMTime.seconds : 0
-            Log.library.debug("   Duration loaded: \(duration)s")
-        } catch {
-            Log.library.debug("   ⚠️ Could not get duration: \(error.localizedDescription)")
-            duration = 0
-        }
-        
-        // Load metadata with individual error handling
-        Log.library.debug("   Loading metadata...")
-        let metadata: [AVMetadataItem]
-        do {
-            metadata = try await asset.load(.metadata)
-            Log.library.debug("   Found \(metadata.count) metadata items")
-        } catch {
-            Log.library.debug("   ⚠️ Could not load metadata: \(error.localizedDescription)")
-            metadata = []
-        }
-            
-            var title = url.deletingPathExtension().lastPathComponent
-            var author = "Unknown Author"
-            var narrator: String?
-            var coverImage: UIImage?
-            var album: String?
-            
-            // Process metadata items with individual error handling
-            for item in metadata {
-                guard let key = item.commonKey else { continue }
-                
-                switch key {
-                case .commonKeyTitle:
-                    do {
-                        if let titleValue = try await item.load(.stringValue) {
-                            title = titleValue
-                        }
-                    } catch {
-                        Log.library.debug("   ⚠️ Could not load title: \(error.localizedDescription)")
-                    }
-                case .commonKeyArtist:
-                    do {
-                        if let artistValue = try await item.load(.stringValue) {
-                            author = artistValue
-                        }
-                    } catch {
-                        Log.library.debug("   ⚠️ Could not load artist: \(error.localizedDescription)")
-                    }
-                case .commonKeyAlbumName:
-                    do {
-                        if let albumValue = try await item.load(.stringValue) {
-                            album = albumValue
-                            if title == url.deletingPathExtension().lastPathComponent {
-                                title = albumValue
-                            }
-                        }
-                    } catch {
-                        Log.library.debug("   ⚠️ Could not load album name: \(error.localizedDescription)")
-                    }
-                case .commonKeyArtwork:
-                    do {
-                        if let artworkData = try await item.load(.dataValue) {
-                            coverImage = UIImage(data: artworkData)
-                        }
-                    } catch {
-                        Log.library.debug("   ⚠️ Could not load artwork: \(error.localizedDescription)")
-                    }
-                default:
-                    break
-                }
+        let duration = await loaded("duration") { try await asset.load(.duration).seconds } ?? 0
+        let metadata = await loaded("tags") { try await asset.load(.metadata) } ?? []
+
+        var title: String?
+        var author: String?
+        var album: String?
+        var cover: UIImage?
+        for item in metadata {
+            guard let key = item.commonKey else { continue }
+            switch key {
+            case .commonKeyTitle: title = await text(of: item) ?? title
+            case .commonKeyArtist: author = await text(of: item) ?? author
+            case .commonKeyAlbumName: album = await text(of: item) ?? album
+            case .commonKeyArtwork:
+                let data: Data? = await loaded("cover") { try await item.load(.dataValue) } ?? nil
+                cover = data.flatMap(UIImage.init(data:)) ?? cover
+            default: break
             }
-            narrator = await narratorTag(in: metadata)
-            
-        Log.library.debug("✅ MetadataExtractor: Metadata extraction completed:")
-        Log.library.debug("   Title: \(title)")
-        Log.library.debug("   Author: \(author)")
-        Log.library.debug("   Duration: \(duration)s")
-        Log.library.debug("   Has cover: \(coverImage != nil)")
-        
+        }
         return AudiobookMetadata(
-            title: title,
+            title: title ?? album ?? url.deletingPathExtension().lastPathComponent,
             author: author,
-            narrator: narrator,
-            duration: duration,
-            coverImage: coverImage,
+            narrator: await narratorTag(in: metadata),
+            duration: duration.isFinite ? duration : 0,
+            coverImage: cover,
             album: album
         )
     }
-    
+
+    /// The tag's text; nil when it is blank.
+    private static func text(of item: AVMetadataItem) async -> String? {
+        let value: String? = await loaded("tag") { try await item.load(.stringValue) } ?? nil
+        guard let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return value
+    }
+
+    /// One unreadable part leaves the others.
+    private static func loaded<Value>(_ part: String, _ load: () async throws -> Value) async -> Value? {
+        do {
+            return try await load()
+        } catch {
+            Log.library.debug("⚠️ MetadataExtractor: No \(part, privacy: .public): \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     static func extractChapters(from url: URL) async -> [ChapterInfo] {
         // Ensure we have access to the security-scoped resource if needed
         let hasAccess = url.startAccessingSecurityScopedResource()
@@ -164,7 +111,7 @@ enum MetadataExtractor {
                 let startTime = timeRange.start.seconds
                 let endTime = timeRange.end.seconds
                 
-                var chapterTitle = "Chapter \(index + 1)"
+                var chapterTitle: String?
                 
                 for item in chapterGroup.items {
                     if let key = item.commonKey, key == .commonKeyTitle {
@@ -193,7 +140,7 @@ enum MetadataExtractor {
 }
 
 struct ChapterInfo {
-    let title: String
+    let title: String?
     let startTime: TimeInterval
     let endTime: TimeInterval
     let chapterNumber: Int

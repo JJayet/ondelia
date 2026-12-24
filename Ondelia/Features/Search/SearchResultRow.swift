@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 import UIKit
 
@@ -11,7 +12,7 @@ struct SearchResultRow: View {
             cover
             VStack(alignment: .leading, spacing: 6) {
                 if !entry.title.isEmpty {
-                    Text(highlighted(entry.title, query: query))
+                    Text(Self.highlighted(entry.title, query: query))
                         .font(.headline)
                         .foregroundStyle(Color.primaryText)
                         .lineLimit(2)
@@ -23,7 +24,7 @@ struct SearchResultRow: View {
                 }
 
                 if !entry.author.isEmpty {
-                    Text(highlighted(entry.author, query: query))
+                    Text(Self.highlighted(entry.author, query: query))
                         .font(.subheadline)
                         .foregroundStyle(Color.secondaryText)
                         .lineLimit(1)
@@ -60,26 +61,8 @@ struct SearchResultRow: View {
         case .server(let item):
             AudiobookShelfCover(item: item.id, title: item.title, size: 60, cornerRadius: 8)
         case .book(let audiobook):
-            bookCover(audiobook)
+            CoverArtView(audiobook: audiobook, size: 60, cornerRadius: 8)
         }
-    }
-
-    private func bookCover(_ audiobook: AudiobookModel) -> some View {
-        Group {
-            if let image = CoverImageCache.image(for: audiobook) {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(1, contentMode: .fill)
-            } else {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 8).fill(Color.secondaryBackground)
-                    Image(systemName: "book.closed")
-                        .foregroundStyle(Color.secondaryText)
-                }
-            }
-        }
-        .frame(width: 60, height: 60)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
     private func percent(_ audiobook: AudiobookModel) -> Double {
@@ -105,24 +88,16 @@ struct SearchResultRow: View {
         )
     }
 
-    private func highlighted(_ text: String, query: String) -> AttributedString {
+    static func highlighted(_ text: String, query: String) -> AttributedString {
         var attr = AttributedString(text)
-        let normText = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        let normQuery = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        guard !normQuery.isEmpty,
-              let r = normText.range(of: normQuery) else { return attr }
-
-        // Map normalized range back to original string by character offsets
-        let lowerOffset = normText.distance(from: normText.startIndex, to: r.lowerBound)
-        let upperOffset = normText.distance(from: normText.startIndex, to: r.upperBound)
-        let origLower = text.index(text.startIndex, offsetBy: lowerOffset)
-        let origUpper = text.index(text.startIndex, offsetBy: upperOffset)
-
-        if let lower = AttributedString.Index(origLower, within: attr),
-           let upper = AttributedString.Index(origUpper, within: attr) {
-            attr[lower..<upper].foregroundColor = .accentColor
-            attr[lower..<upper].font = .headline.bold()
-        }
+        // Looked for in the text itself. A folded copy can be longer than its original, "ß"
+        // being "ss" there, and its positions then point past the end.
+        guard !query.isEmpty,
+              let found = text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive], locale: .current),
+              let lower = AttributedString.Index(found.lowerBound, within: attr),
+              let upper = AttributedString.Index(found.upperBound, within: attr) else { return attr }
+        attr[lower..<upper].foregroundColor = .accentColor
+        attr[lower..<upper].font = .headline.bold()
         return attr
     }
 }

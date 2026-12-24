@@ -1,12 +1,13 @@
+import LibraryModels
 import SwiftUI
 
 // MARK: - Kind label and menu
-extension CollectionDetailView {
+extension CollectionDetailContent {
     var kindLabel: some View {
         Text((group.isSeries
             ? NSLocalizedString("Series", comment: "Collection detail header: a Hardcover series")
             : NSLocalizedString("Collection", comment: "Collection detail header: hand-made")).uppercased())
-            .font(.system(size: 11, weight: .semibold))
+            .scaledFont(11, weight: .semibold)
             .tracking(1.5)
             .foregroundStyle(.secondary)
     }

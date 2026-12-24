@@ -4,11 +4,16 @@
 
 - App entry: `Ondelia/App` (`IsoraApp.swift`, `MainTabView.swift`).
 - Core logic: `Ondelia/Core`
-  - Managers, Services, Models, SwiftData models. Shared singletons (`GlobalAudioManager`,
+  - Managers, Services, the store. Shared singletons (`GlobalAudioManager`,
     `AudiobookManager`, `ThemeManager`) are read directly by the views that need them.
 - Features: `Ondelia/Features/*` (e.g., `Player`, `Library`, `Settings`). Views end with `View`.
 - Shared UI/utilities: `Ondelia/Shared` (e.g., `AccessibilityIdentifiers.swift`).
 - Assets & config: `Ondelia/Resources` (colors, `Info.plist`, entitlements, `Localizable.xcstrings` String Catalog).
+- Local packages: `Packages/*`. `NowPlayingShared` is what the apps and their widgets share.
+  `AudiobookShelfClient` talks to AudiobookShelf servers; its `NetworkSupport` product (URL
+  session, PKCE, keychain) also serves Hardcover. `LibraryModels` holds the SwiftData models and
+  schema versions. `Playback` plays an audiobook's files. `WatchSync` is what the iPhone and the
+  Apple Watch say to each other. The app's tests import these without linking them.
 - Tests: `OndeliaTests` (unit/integration) and `OndeliaUITests` (UI).
 
 - The Xcode project, schemes, targets, and products use Ondelia. Internal Swift module names
@@ -20,6 +25,7 @@
 - Build for testing: `xcodebuild build-for-testing -project Ondelia.xcodeproj -scheme Ondelia -destination 'platform=iOS Simulator,name=iPhone 17'`
 - Unit tests only: `xcodebuild test-without-building -project Ondelia.xcodeproj -scheme Ondelia -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:OndeliaTests`
 - All tests (when UI tests compile): `xcodebuild test -project Ondelia.xcodeproj -scheme Ondelia -destination 'platform=iOS Simulator,name=iPhone 17'`
+- Package tests, without a simulator: `swift test --package-path Packages/<package>`
 - Open in Xcode: `open Ondelia.xcodeproj` and run the `Ondelia` scheme.
 
 ## Coding Style & Naming Conventions
@@ -45,6 +51,7 @@
 
 ## Versioning & Changelog
 
+- The version is set once, in `Config/Base.xcconfig`.
 - Every change to `MARKETING_VERSION` (App Store version) adds a section to `CHANGELOG.md` in the
   same commit, in English and French, ready for App Store Connect:
   - Promotional text (max 170 chars) highlighting the version's headline change.

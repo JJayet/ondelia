@@ -1,4 +1,5 @@
 #if DEBUG
+import LibraryModels
 import SwiftData
 import SwiftUI
 

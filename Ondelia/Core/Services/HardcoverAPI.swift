@@ -1,4 +1,6 @@
 import Foundation
+import LibraryModels
+import NetworkSupport
 
 /// The slice of Hardcover's GraphQL API this app speaks: search for a book, put one on the
 /// reader's shelf, take it off again.
@@ -22,6 +24,11 @@ enum HardcoverAPI {
                 return NSLocalizedString(
                     "Hardcover rejected the sign-in. Sign in again in Settings.",
                     comment: "Hardcover authentication failure"
+                )
+            case .http(429):
+                return NSLocalizedString(
+                    "Hardcover is receiving too many requests. Try again in a minute.",
+                    comment: "Hardcover rate limit"
                 )
             case .http(let code):
                 return String(
@@ -66,9 +73,10 @@ enum HardcoverAPI {
             withJSONObject: ["query": query, "variables": variables]
         )
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await send(request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            Log.hardcover.error("GraphQL returned \(http.statusCode, privacy: .public): \(String(decoding: data.prefix(500), as: UTF8.self), privacy: .public)")
+            Log.hardcover.error("GraphQL returned \(http.statusCode, privacy: .public): \(String(decoding: data.prefix(500), as: UTF8.self))")
+            guard http.statusCode != 429 else { throw Failure.http(429) }
             // A 401/403 body says why — an expired token, or the scope the query is missing —
             // which is worth more on screen than the bare status code.
             if let rejection = try? JSONDecoder().decode(Rejection.self, from: data),
@@ -83,9 +91,9 @@ enum HardcoverAPI {
         do {
             envelope = try JSONDecoder().decode(Envelope<T>.self, from: data)
         } catch {
-            // Catalogue data, not the reader's: the body is safe to log, and it is the only way
-            // to see which key Hardcover renamed.
-            Log.hardcover.error("Could not decode \(String(describing: T.self), privacy: .public): \(String(describing: error), privacy: .public)\nBody: \(String(decoding: data.prefix(1500), as: UTF8.self), privacy: .public)")
+            // The error names the key Hardcover renamed. The body can hold the reader's shelves,
+            // so it stays out of logs others can read.
+            Log.hardcover.error("Could not decode \(String(describing: T.self), privacy: .public): \(String(describing: error), privacy: .public)\nBody: \(String(decoding: data.prefix(1500), as: UTF8.self))")
             throw error
         }
         if let message = envelope.errors?.first?.message {
@@ -93,6 +101,27 @@ enum HardcoverAPI {
         }
         guard let payload = envelope.data else { throw Failure.noData }
         return payload
+    }
+
+    /// Sends `request`, waiting when Hardcover asks for it: it takes 60 requests a minute, which
+    /// walking a whole library reaches.
+    private static func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        var attempt = 1
+        while true {
+            let (data, response) = try await HTTPSession.current.data(for: request)
+            guard let http = response as? HTTPURLResponse, http.statusCode == 429, attempt < 3 else {
+                return (data, response)
+            }
+            let delay = retryDelay(header: http.value(forHTTPHeaderField: "Retry-After"), attempt: attempt)
+            Log.hardcover.info("Rate limited, waiting \(Int(delay), privacy: .public) s")
+            try await Task.sleep(for: .seconds(delay))
+            attempt += 1
+        }
+    }
+
+    /// Pure: how long to wait after a 429, as told or else longer each time, within a minute.
+    static func retryDelay(header: String?, attempt: Int) -> TimeInterval {
+        min(max(header.flatMap(TimeInterval.init) ?? 10 * TimeInterval(attempt), 0), 60)
     }
 
     /// `{ error, error_description, scope }` — what Hardcover sends with a 401 or 403.
@@ -133,6 +162,17 @@ extension HardcoverAPI {
             throw Failure.searchUnavailable
         }
         return results.hits.map(\.document)
+    }
+
+    /// Where the book already sits on the reader's shelves; nil when it is on none.
+    static func shelvedBook(bookID: Int, token: String) async throws -> ShelvedBook? {
+        let response = try await execute(
+            query: shelvedBookQuery,
+            variables: ["id": bookID],
+            token: token,
+            as: ShelvedBookResponse.self
+        )
+        return response.me.first?.userBooks.first
     }
 
     /// Adds the book to the reader's shelf at `status`, returning the shelf row's id.

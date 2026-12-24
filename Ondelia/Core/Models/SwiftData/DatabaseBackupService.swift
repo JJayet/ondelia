@@ -53,6 +53,45 @@ enum DatabaseBackupService {
         }
     }
 
+    /// The folder `setAside` keeps a store that would not open in.
+    static func setAsideFolder(for storeURL: URL) -> URL {
+        URL(fileURLWithPath: storeURL.path + ".unrepaired", isDirectory: true)
+    }
+
+    /// Copies a store that will not open, as it is, before anything tries to repair it.
+    ///
+    /// Not `backUp`: that one is for a sound store, and discards what does not check out. The
+    /// journals go along, since what they hold may not be in the main file yet. Nothing has the
+    /// store open at this point, so the three files agree. Throws when it cannot copy, on a full
+    /// device for one: the library then stays shut rather than be rewritten with no way back.
+    ///
+    /// A copy made in the last month is kept over a new one: when repairs keep failing, the
+    /// first is the one nothing has touched.
+    static func setAside(storeURL: URL, now: Date = Date()) throws {
+        let fileManager = FileManager.default
+        guard fileManager.fileExists(atPath: storeURL.path) else { return }
+        let folder = setAsideFolder(for: storeURL)
+        if let made = try? fileManager.attributesOfItem(atPath: folder.path)[.creationDate] as? Date,
+           now.timeIntervalSince(made) < 30 * 24 * 60 * 60 { return }
+
+        // Under another name until it is whole.
+        let partial = URL(fileURLWithPath: folder.path + ".partial", isDirectory: true)
+        try? fileManager.removeItem(at: partial)
+        try fileManager.createDirectory(at: partial, withIntermediateDirectories: true)
+        do {
+            for suffix in ["", "-wal", "-shm"] {
+                let source = URL(fileURLWithPath: storeURL.path + suffix)
+                guard fileManager.fileExists(atPath: source.path) else { continue }
+                try fileManager.copyItem(at: source, to: partial.appendingPathComponent(source.lastPathComponent))
+            }
+            try? fileManager.removeItem(at: folder)
+            try fileManager.moveItem(at: partial, to: folder)
+        } catch {
+            try? fileManager.removeItem(at: partial)
+            throw error
+        }
+    }
+
     // MARK: - Restore
 
     /// What is on disk, newest first. The folder name is the timestamp it was written at.
@@ -112,6 +151,8 @@ enum DatabaseBackupService {
                 try fileManager.moveItem(at: from, to: to)
             }
             try fileManager.moveItem(at: staged, to: storeURL)
+            // Bookmarks made since the backup are taken from their server again.
+            UserDefaults.standard.removeObject(forKey: AudiobookShelfService.bookmarkMemoryKey)
             Log.store.debug("✅ DatabaseBackupService: Restored the staged backup")
         } catch {
             for (from, to) in zip(aside, live) where fileManager.fileExists(atPath: from.path) {

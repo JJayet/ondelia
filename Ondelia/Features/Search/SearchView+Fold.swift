@@ -24,7 +24,7 @@ extension SearchView {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(NSLocalizedString("Search", comment: "Search view title"))
-                    .font(.system(size: 34, weight: .bold))
+                    .scaledFont(34, weight: .bold)
                     .padding(.top, 18)
 
                 field.padding(.top, 16)
@@ -62,8 +62,8 @@ extension SearchView {
                                 Spacer()
                                 Image(systemName: "arrow.up.left").foregroundStyle(.tertiary)
                             }
-                            .font(.system(size: 15))
-                            .frame(height: 44)
+                            .scaledFont(15)
+                            .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -94,7 +94,7 @@ extension SearchView {
             }
         }
         .padding(.horizontal, 14)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .glassEffect(.regular, in: Capsule())
     }
 
@@ -116,9 +116,9 @@ extension SearchView {
                             .opacity(filter == choice ? 1 : 0)
                             .frame(width: 20)
                     }
-                    .font(.system(size: 16))
+                    .scaledFont(16)
                     .padding(.horizontal, 18)
-                    .frame(height: 50)
+                    .frame(minHeight: 50)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -147,7 +147,7 @@ extension SearchView {
                         entries(for: filter).count,
                         results.count
                     ))
-                    .font(.system(size: 13))
+                    .scaledFont(13)
                     .foregroundStyle(.secondary)
                     .listRowSeparator(.hidden)
 
@@ -177,17 +177,10 @@ extension SearchView {
         }
     }
 
-    /// "Peter Straub, Stephen King" is two authors, each with their own row.
-    static func authorNames(_ credit: String) -> [String] {
-        credit.split(whereSeparator: { ",;&".contains($0) })
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-    }
-
     /// Authors whose name holds the query, with how many results are theirs: they come first.
     private func matchedAuthors(in results: [LibraryEntry]) -> [(name: String, books: Int)] {
         let q = normalize(debouncedQuery)
-        let names = results.flatMap { Self.authorNames($0.author) }.filter { normalize($0).contains(q) }
+        let names = results.flatMap { LibraryPerson.names(in: $0.author) }.filter { normalize($0).contains(q) }
         return Dictionary(grouping: names, by: { $0 })
             .map { (name: $0.key, books: $0.value.count) }
             .sorted { $0.books > $1.books }
@@ -200,7 +193,7 @@ extension SearchView {
         } label: {
             HStack(spacing: 12) {
                 Text(name.split(separator: " ").compactMap(\.first).prefix(2).map(String.init).joined())
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(15, weight: .semibold)
                     .frame(width: 44, height: 44)
                     .background(.quaternary, in: Circle())
                 VStack(alignment: .leading, spacing: 3) {

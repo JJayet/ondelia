@@ -1,3 +1,4 @@
+import LibraryModels
 import Testing
 import Foundation
 @testable import Isora
@@ -42,8 +43,31 @@ struct PlayQueueTests {
     func moveReorders() {
         let books = [book("A"), book("B"), book("C")]
         for book in books { queue.append(book) }
-        queue.move(fromOffsets: [2], toOffset: 0)
+        queue.move(books, fromOffsets: [2], toOffset: 0)
         #expect(queue.bookIDs == [books[2].id, books[0].id, books[1].id])
+    }
+
+    @Test("Moving a row of a list that leaves some books out moves that book")
+    func moveInFilteredList() {
+        let hidden = book("Hidden")
+        let books = [book("A"), book("B"), book("C")]
+        for book in [hidden] + books { queue.append(book) }
+        // The first row shown is the second in the queue.
+        queue.move(books, fromOffsets: [0], toOffset: 2)
+        #expect(queue.bookIDs == [hidden.id, books[1].id, books[0].id, books[2].id])
+    }
+
+    @Test("popNext passes over a book that cannot play and keeps it queued")
+    func popNextSkipsUnplayable() {
+        let missing = book("Missing")
+        let next = book("Next")
+        queue.append(missing)
+        queue.append(next)
+
+        #expect(queue.popNext(from: [missing, next]) { $0.id != missing.id }?.id == next.id)
+        #expect(queue.bookIDs == [missing.id])
+        #expect(queue.popNext(from: [missing, next]) { $0.id != missing.id } == nil)
+        #expect(queue.bookIDs == [missing.id])
     }
 
     @Test("books(in:) skips ids missing from the library without touching the queue")
@@ -56,15 +80,15 @@ struct PlayQueueTests {
         #expect(queue.bookIDs == [gone.id, kept.id])
     }
 
-    @Test("popNext returns the head and skips stale ids")
-    func popNextSkipsStale() {
-        let gone = book("Gone")
+    @Test("popNext passes over an audiobook the library does not hold yet and keeps it queued")
+    func popNextSkipsUnknown() {
+        let onItsWay = book("On its way")
         let next = book("Next")
-        queue.append(gone)
+        queue.append(onItsWay)
         queue.append(next)
 
         #expect(queue.popNext(from: [next])?.id == next.id)
-        #expect(queue.bookIDs.isEmpty)
+        #expect(queue.bookIDs == [onItsWay.id])
         #expect(queue.popNext(from: [next]) == nil)
     }
 
@@ -77,5 +101,17 @@ struct PlayQueueTests {
 
         let reloaded = PlayQueue(defaults: try #require(UserDefaults(suiteName: suiteName)))
         #expect(reloaded.bookIDs == [first.id, second.id])
+    }
+
+    @Test("A change another device made replaces the queue")
+    func reload() throws {
+        let first = book("First")
+        let second = book("Second")
+        queue.append(first)
+        try #require(UserDefaults(suiteName: suiteName))
+            .set([second.id.uuidString, first.id.uuidString], forKey: PlayQueue.defaultsKey)
+
+        queue.reload()
+        #expect(queue.bookIDs == [second.id, first.id])
     }
 }

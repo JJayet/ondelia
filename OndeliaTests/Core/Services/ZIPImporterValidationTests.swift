@@ -80,7 +80,7 @@ struct ZIPImporterExtractionTests {
     func honestArchive() throws {
         let zip = try archive()
         defer { try? FileManager.default.removeItem(at: zip) }
-        let extracted = try #require(ZIPImporter.importZIPFile(from: zip))
+        let extracted = try ZIPImporter.importZIPFile(from: zip)
         defer { ZIPImporter.cleanupDirectory(at: extracted.root) }
         let book = extracted.folder.appending(path: "book.mp3")
         #expect(try FileManager.default.attributesOfItem(atPath: book.path)[.size] as? Int == 65_536)
@@ -90,6 +90,16 @@ struct ZIPImporterExtractionTests {
     func lyingArchive() throws {
         let zip = try archive(declaredSize: 1_024)
         defer { try? FileManager.default.removeItem(at: zip) }
-        #expect(ZIPImporter.importZIPFile(from: zip) == nil)
+        #expect(throws: ImportError.self) { try ZIPImporter.importZIPFile(from: zip) }
+    }
+
+    @Test("A file that is no archive says so, by name, and is not worth trying again")
+    func notAnArchive() throws {
+        let zip = URL.temporaryDirectory.appending(path: "Dune \(UUID().uuidString).zip")
+        try Data("not an archive".utf8).write(to: zip)
+        defer { try? FileManager.default.removeItem(at: zip) }
+        let error = #expect(throws: ImportError.self) { try ZIPImporter.importZIPFile(from: zip) }
+        #expect(error?.canRetry == false)
+        #expect(error?.localizedDescription.contains("Dune") == true)
     }
 }

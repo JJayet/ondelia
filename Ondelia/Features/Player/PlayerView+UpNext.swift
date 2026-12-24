@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 extension PlayerView {
@@ -45,12 +46,12 @@ extension PlayerView {
                 }
             }
 
-            // Opens the whole queue rather than starting the book: one tap used to abandon the
+            // Opens the whole queue rather than starting the book: one tap would abandon the
             // book playing, with no way to see or reorder what came after.
             NextBookRowView(audiobook: audiobook, showingQueue: $showingQueue).equatable()
 
             if sleepTimeRemaining > 0 {
-                Menu { sleepTimerMenuItems } label: { sleepTimerRow }
+                SleepTimerMenu { sleepTimerRow }
                     .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
                     .buttonStyle(.plain)
                     .padding(.top, 4)
@@ -75,7 +76,7 @@ extension PlayerView {
             trailing: max(chapter.endTime - chapter.startTime, 0).hoursMinutesFormatted
         ) {
             Text(verbatim: "\(chapter.chapterNumber)")
-                .font(.system(size: 12))
+                .scaledFont(12)
                 .monospacedDigit()
                 .foregroundStyle(.tertiary)
         }
@@ -98,13 +99,13 @@ extension PlayerView {
                 .foregroundStyle(.tint)
 
             Text(undoSeekTitle(origin))
-            .font(.system(size: 13, weight: .medium))
+            .scaledFont(13, weight: .medium)
             .monospacedDigit()
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .glassCard(cornerRadius: 18)
         .contentShape(Rectangle())
     }
@@ -135,12 +136,12 @@ extension PlayerView {
                     ? NSLocalizedString("Skip opening credits", comment: "Player: skip the opening credits playing now")
                     : NSLocalizedString("Skip closing credits", comment: "Player: skip the closing credits playing now")
             )
-            .font(.system(size: 13, weight: .medium))
+            .scaledFont(13, weight: .medium)
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .glassCard(cornerRadius: 18)
         .contentShape(Rectangle())
     }
@@ -158,16 +159,17 @@ extension PlayerView {
                         "Stops in %@",
                         comment: "Player: time left on the sleep timer"
                     ),
-                    sleepTimeRemaining.hoursMinutesFormatted
+                    // Whole minutes would read "0m" through the last one.
+                    sleepTimeRemaining < 60 ? sleepTimeRemaining.clockFormatted : sleepTimeRemaining.hoursMinutesFormatted
                 )
             )
-            .font(.system(size: 13, weight: .medium))
+            .scaledFont(13, weight: .medium)
             .monospacedDigit()
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .glassCard(cornerRadius: 18)
         .contentShape(Rectangle())
         .accessibilityIdentifier(AccessibilityIdentifiers.Player.sleepTimerRow)

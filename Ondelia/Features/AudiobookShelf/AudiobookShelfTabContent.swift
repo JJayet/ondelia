@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// One tab of the server shelf, paging as it scrolls.
@@ -89,7 +90,7 @@ struct AudiobookShelfAuthorRow: View {
                             Image(uiImage: image).resizable().scaledToFill()
                         } else {
                             Text(initials)
-                                .font(.system(size: 15, weight: .semibold))
+                                .scaledFont(15, weight: .semibold)
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -98,14 +99,14 @@ struct AudiobookShelfAuthorRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(author.name)
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(15, weight: .semibold)
                         .lineLimit(1)
                     if let count = author.numBooks {
                         Text(String(
                             format: NSLocalizedString("%d books", comment: "AudiobookShelf: number of books in a series or by an author"),
                             count
                         ))
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(.secondary)
                     }
                 }

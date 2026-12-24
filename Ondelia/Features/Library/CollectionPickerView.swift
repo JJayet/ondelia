@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// Puts one or several books into hand-made collections: tick the ones they belong in, or

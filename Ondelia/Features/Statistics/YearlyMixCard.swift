@@ -13,22 +13,22 @@ struct YearlyMixCard: View {
             Stepper("", value: $year, in: 2000...Calendar.current.component(.year, from: Date()))
                 .labelsHidden()
                 .controlSize(.mini)
-            Text(verbatim: "\(year)").font(.system(size: 13, weight: .semibold)).monospacedDigit()
+            Text(verbatim: "\(year)").scaledFont(13, weight: .semibold).monospacedDigit()
         } content: {
             if months.isEmpty {
                 Text(NSLocalizedString("Nothing yet", comment: "Statistics: empty list"))
-                    .font(.system(size: 13)).foregroundStyle(.secondary)
+                    .scaledFont(13).foregroundStyle(.secondary)
             }
             ForEach(months) { month in
                 HStack(spacing: 10) {
                     Text(month.month.formatted(.dateTime.month(.abbreviated)).uppercased())
-                        .font(.system(size: 11, weight: .semibold))
+                        .scaledFont(11, weight: .semibold)
                         .tracking(0.8)
                         .foregroundStyle(.secondary)
                         .frame(width: 34, alignment: .leading)
                     row(month, peak: peak)
                     Text(month.total.hoursMinutesFormatted)
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledFont(13, weight: .semibold)
                         .frame(width: 52, alignment: .trailing)
                 }
             }
@@ -44,7 +44,7 @@ struct YearlyMixCard: View {
             HStack(spacing: 3) {
                 ForEach(Array(shown.enumerated()), id: \.offset) { index, book in
                     Text(book.title)
-                        .font(.system(size: 11, weight: .medium))
+                        .scaledFont(11, weight: .medium)
                         .lineLimit(1)
                         .padding(.horizontal, 8)
                         .frame(width: max(width * book.seconds / max(month.total, 1) - (rest > 0 ? 10 : 0), 8), height: 26)
@@ -53,7 +53,7 @@ struct YearlyMixCard: View {
                 }
                 if rest > 0 {
                     Text(verbatim: "+\(rest)")
-                        .font(.system(size: 11, weight: .semibold))
+                        .scaledFont(11, weight: .semibold)
                         .frame(width: 30, height: 26)
                         .background(.quaternary, in: Capsule())
                 }

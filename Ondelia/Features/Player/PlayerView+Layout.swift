@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 import TipKit
 import UIKit
@@ -95,9 +96,12 @@ extension PlayerView {
                 withHapticFeedback { showingChapterList = true }
             } label: {
                 Text(chapterCounter)
-                    .font(.system(size: 11, weight: .semibold))
+                    .scaledFont(11, weight: .semibold)
                     .tracking(1.5)
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(chapters.isEmpty)
@@ -106,9 +110,8 @@ extension PlayerView {
 
             Spacer()
 
-            // Balances the close button so the counter stays centred; the sleep timer lives in
-            // the chip row alone now.
-            Color.clear.frame(width: 38, height: 38)
+            // As wide as the close button, so the counter stays centred.
+            RoutePickerButton()
         }
         .padding(.top, 12)
     }
@@ -140,12 +143,12 @@ extension PlayerView {
     var titleBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                .font(.system(size: 32, weight: .bold))
+                .scaledFont(32, weight: .bold)
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
 
-            Text(credits)
-                .font(.system(size: 14.5))
+            Text(audioManager.playbackNotice ?? credits)
+                .scaledFont(14.5)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
         }
@@ -171,7 +174,7 @@ extension PlayerView {
     var controlPanel: some View {
         VStack(spacing: 0) {
             Text(currentChapter.map(chapterTitle) ?? (audiobook.title ?? AudiobookModel.unknownTitle))
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(15, weight: .semibold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,13 +194,7 @@ extension PlayerView {
         .glassCard(cornerRadius: 34)
     }
 
-    func chapterTitle(_ chapter: ChapterModel) -> String {
-        chapter.title
-            ?? String(
-                format: NSLocalizedString("Chapter %d", comment: "Default chapter title with number"),
-                chapter.chapterNumber
-            )
-    }
+    func chapterTitle(_ chapter: ChapterModel) -> String { chapter.displayTitle }
 }
 
 // MARK: - Backdrop

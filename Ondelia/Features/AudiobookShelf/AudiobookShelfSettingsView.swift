@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// Sign in to AudiobookShelf servers, then browse them to stream or download books.
@@ -7,6 +8,8 @@ struct AudiobookShelfSettingsView: View {
     @AppStorage(AudiobookShelfCatalog.enabledKey) private var showsInLibrary = false
     @AppStorage(AudiobookShelfService.Defaults.tapAction) private var tapAction = AudiobookShelfService.TapAction.stream
     @AppStorage(AudiobookShelfService.Defaults.hidesFinished) private var hidesFinished = true
+    @AppStorage(AudiobookShelfService.Defaults.wifiOnly) private var downloadsOverWiFiOnly = false
+    @AppStorage(AudiobookShelfService.Defaults.downloadsNext) private var downloadsNext = false
     @Environment(\.isFoldSplit) private var isFoldSplit
 
     /// Around the fold, what the right half shows.
@@ -88,11 +91,14 @@ struct AudiobookShelfSettingsView: View {
 
     private func serverLabel(_ account: AudiobookShelfAccount) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(account.displayName, systemImage: service.token(for: account) == nil ? "exclamationmark.circle" : "checkmark.circle.fill")
+            let needsSignIn = service.needsSignIn(account)
+            Label(account.displayName, systemImage: needsSignIn ? "exclamationmark.circle" : "checkmark.circle.fill")
                 .foregroundStyle(Color.primaryText)
-            Text(account.username)
+            Text(needsSignIn
+                ? NSLocalizedString("Sign in again", comment: "AudiobookShelf: the server asks for a new sign-in")
+                : account.username)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(needsSignIn ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
         }
     }
 
@@ -145,6 +151,24 @@ struct AudiobookShelfSettingsView: View {
             Text(NSLocalizedString(
                 "What tapping a book that is not on this device does. A long press offers the other.",
                 comment: "AudiobookShelf settings footer: tap action"
+            ))
+        }
+
+        Section {
+            Toggle(
+                NSLocalizedString("Download over Wi-Fi Only", comment: "AudiobookShelf setting: keep downloads off mobile data"),
+                isOn: $downloadsOverWiFiOnly
+            )
+            Toggle(
+                NSLocalizedString("Download Next Audiobook", comment: "AudiobookShelf setting: download what plays next ahead of time"),
+                isOn: $downloadsNext
+            )
+        } header: {
+            Text(NSLocalizedString("Downloads", comment: "AudiobookShelf settings section: downloads"))
+        } footer: {
+            Text(NSLocalizedString(
+                "During the last hour of an audiobook, the next one in Up Next or its collection is downloaded over Wi-Fi. Wi-Fi Only applies to downloads started from now on.",
+                comment: "AudiobookShelf settings footer: downloads"
             ))
         }
     }

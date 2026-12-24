@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 // MARK: - Completed books
 extension ListeningStats {

@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 struct EnhancedAudiobookRowView: View {
@@ -35,6 +36,7 @@ struct EnhancedAudiobookRowView: View {
                         if audiobook.hardcover != nil {
                             HardcoverLinkMark()
                         }
+                        CreditsScanMark(audiobook: audiobook)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,10 +61,11 @@ struct EnhancedAudiobookRowView: View {
             .glassCard()
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selection == true ? .isSelected : [])
     }
 
     /// Synced from another device, or its file went missing: the row says so instead of the time left.
-    private var hasFile: Bool { AudiobookManager.shared.hasFile(audiobook) }
+    private var hasFile: Bool { AudiobookManager.shared.isOnDevice(audiobook) }
 
     /// One line under the title: what state the book is in, and how much of it is left.
     private var status: String {

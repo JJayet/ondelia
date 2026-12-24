@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 
 // MARK: - Progress sync
@@ -36,22 +37,40 @@ extension HardcoverService {
         } else {
             return
         }
-        guard target > link.status else { return }
+        guard target > link.status, Self.mayPushStatus(lastFailure: failedStatusPushes[audiobook.id]) else { return }
 
         do {
-            let userBookID = try await HardcoverAPI.setStatus(
-                bookID: link.id, status: target, token: token
-            )
+            // Never asked where the book sits, as when it was linked offline: the reader may have
+            // it further along than this app knows.
+            let shelved = link.userBookID == nil
+                ? try await HardcoverAPI.shelvedBook(bookID: link.id, token: token) : nil
+            let status = max(target, shelved?.status ?? .local)
+            let userBookID: Int
+            if let shelved, status == shelved.status {
+                userBookID = shelved.id
+            } else {
+                userBookID = try await HardcoverAPI.setStatus(bookID: link.id, status: status, token: token)
+                if link.userBookID == nil, shelved == nil { Self.addedShelfRows.append(userBookID) }
+            }
+            failedStatusPushes[audiobook.id] = nil
             // Re-read: an await let the book be unlinked or relinked while the request was out.
             guard var current = audiobook.hardcover, current.id == link.id else { return }
-            current.status = target
+            current.status = status
             current.userBookID = userBookID
             audiobook.hardcover = current
             save()
-            Log.hardcover.info("Pushed status \(target.rawValue, privacy: .public) to Hardcover")
+            Log.hardcover.info("Status on Hardcover is now \(status.rawValue, privacy: .public)")
         } catch {
+            failedStatusPushes[audiobook.id] = Date()
             Log.hardcover.error("Failed to push status: \(error.localizedDescription)")
         }
+    }
+
+    /// Pure: whether a status that failed to go through may be sent again. Without a pause, an
+    /// outage turns into a request every five seconds for as long as the book plays.
+    nonisolated static func mayPushStatus(lastFailure: Date?, now: Date = Date()) -> Bool {
+        guard let lastFailure else { return true }
+        return now.timeIntervalSince(lastFailure) > 60
     }
 
     /// Pushes the listening position, so Hardcover shows the percentage the app shows — an hour

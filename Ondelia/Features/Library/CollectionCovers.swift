@@ -1,3 +1,5 @@
+import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 /// Up to three covers of a collection, each overlapping the one before: the Library's books and,
@@ -50,11 +52,11 @@ struct CollectionCovers: View {
 
     private func cover(_ source: Source, size: CGFloat, cornerRadius: CGFloat) -> some View {
         CollectionCover(source: source, size: size, cornerRadius: cornerRadius)
-            .shadow(color: .black.opacity(0.4), radius: 6, x: -3, y: 4)
     }
 }
 
-/// One cover: a Library book's, or a server book's.
+/// One cover: a Library book's, or a server book's. Its shadow is a dark one, to tell it from the
+/// cover it lies on.
 struct CollectionCover: View {
     let source: CollectionCovers.Source
     let size: CGFloat
@@ -62,8 +64,8 @@ struct CollectionCover: View {
 
     var body: some View {
         switch source {
-        case .book(let book): CoverArtView(audiobook: book, size: size, cornerRadius: cornerRadius)
-        case .server(let item): AudiobookShelfCover(item: item, size: size, cornerRadius: cornerRadius)
+        case .book(let book): CoverArtView(audiobook: book, size: size, cornerRadius: cornerRadius, shadowOpacity: 0.7)
+        case .server(let item): AudiobookShelfCover(item: item, size: size, cornerRadius: cornerRadius, shadowOpacity: 0.7)
         }
     }
 }
@@ -157,12 +159,12 @@ private struct CollectionGridCell: View {
                     if progress > 0 { ProgressLine(value: progress, height: 3) }
                 }
             Text(name)
-                .font(.system(size: columns >= 3 ? 11.5 : 12.5, weight: .semibold))
-                .lineLimit(columns >= 4 ? 1 : 2)
+                .scaledFont(columns >= 3 ? 11.5 : 12.5, weight: .semibold)
+                .lineLimit(columns >= 4 ? 1 : 2, reservesSpace: true)
                 .multilineTextAlignment(.leading)
             if columns < 4 {
                 Text(meta)
-                    .font(.system(size: columns >= 3 ? 10 : 11))
+                    .scaledFont(columns >= 3 ? 10 : 11)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }

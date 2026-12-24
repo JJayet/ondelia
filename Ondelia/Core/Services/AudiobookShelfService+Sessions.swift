@@ -1,4 +1,6 @@
+import AudiobookShelfClient
 import Foundation
+import LibraryModels
 import SwiftData
 
 /// Sends the listening log of linked books to the server, so its statistics count the time
@@ -13,17 +15,20 @@ extension AudiobookShelfService {
         sessions.filter { $0.seconds - (sent[$0.id.uuidString.lowercased()] ?? 0) >= 1 }
     }
 
+    private static func unsentSessions(of id: UUID) -> [ListeningSessionModel] {
+        guard SwiftDataController.shared.isLoaded else { return [] }
+        let logged = (try? SwiftDataController.shared.context.fetch(
+            FetchDescriptor<ListeningSessionModel>(predicate: #Predicate { $0.bookID == id })
+        )) ?? []
+        return unsent(logged, sent: UserDefaults.standard.dictionary(forKey: sentSessionsKey) as? [String: Double] ?? [:])
+    }
+
     /// Sends the book's unsent sessions. True when the server took their position as the
     /// item's, which then needs the book's own word on whether it is finished.
     @discardableResult
     func sendSessions(for book: AudiobookModel, item: String, server: URL, token: String) async -> Bool {
-        guard SwiftDataController.shared.isLoaded else { return false }
-        let id = book.id
-        let logged = (try? SwiftDataController.shared.context.fetch(
-            FetchDescriptor<ListeningSessionModel>(predicate: #Predicate { $0.bookID == id })
-        )) ?? []
         let defaults = UserDefaults.standard
-        let pending = Self.unsent(logged, sent: defaults.dictionary(forKey: Self.sentSessionsKey) as? [String: Double] ?? [:])
+        let pending = Self.unsentSessions(of: book.id)
         guard !pending.isEmpty, book.duration > 0 else { return false }
         let position = min(max(book.currentPosition, 0), book.duration)
         let payload = pending.map {
@@ -58,11 +63,14 @@ extension AudiobookShelfService {
             descriptor.fetchLimit = 1
             guard let book = (try? context.fetch(descriptor))?.first,
                   let (server, token) = session(forItem: link.itemID) else { continue }
-            await retryPullIfDue(for: book)
-            guard !awaitingPull.contains(bookID) else { continue }
-            let moved = await sendSessions(for: book, item: link.itemID, server: server, token: token)
             // A finish or unfinish whose push failed earlier in this launch: nothing else sends it.
             let untold = pushedProgress[bookID].map { $0.isFinished != book.isFinished } ?? false
+            let missedPull = pullAttempts[bookID] != nil && !pulledProgress.contains(bookID)
+            // Most have nothing to say, and asking the server about each would take a request.
+            guard untold || missedPull || !Self.unsentSessions(of: bookID).isEmpty else { continue }
+            await retryPullIfDue(for: book)
+            guard pulledProgress.contains(bookID) else { continue }
+            let moved = await sendSessions(for: book, item: link.itemID, server: server, token: token)
             guard moved || untold else { continue }
             // Only a session newer than the server's position moves it, and the position alone
             // can unmark a finished book there: the book's own state follows.

@@ -1,10 +1,14 @@
+import AudiobookShelfClient
 import Foundation
+import LibraryModels
+import NetworkSupport
 import SwiftData
 
 // MARK: - Servers the listener signed in to
 extension AudiobookShelfService {
-    /// `[AudiobookShelfAccount]` as JSON. Synced by `SettingsSync`; tokens go through iCloud
-    /// Keychain instead.
+    /// `[AudiobookShelfAccount]` as JSON. Synced by `SettingsSync`. Permanent tokens go through
+    /// iCloud Keychain instead; sessions stay on the device that opened them, so on a server
+    /// that only has sessions each device signs in by itself.
     static let accountsKey = "audiobookshelf.accounts"
     /// The single account's token before several servers; still written for the first server, so
     /// a device on an older version keeps working.
@@ -14,6 +18,7 @@ extension AudiobookShelfService {
     /// servers arrived turns the single account's keys into the first account.
     func reload() {
         let defaults = UserDefaults.standard
+        let known = accounts
         if let data = defaults.data(forKey: Self.accountsKey),
            let decoded = try? JSONDecoder().decode([AudiobookShelfAccount].self, from: data) {
             accounts = decoded
@@ -27,12 +32,72 @@ extension AudiobookShelfService {
         // The accounts can arrive from another device (`SettingsSync`) before this one moved its
         // own single-account sign-in over: that account's token is still under the old key.
         let legacyID = Self.legacyAccount(defaults: defaults)?.id
-        tokens = Dictionary(uniqueKeysWithValues: accounts.compactMap { account in
+        legacyTokens = Dictionary(uniqueKeysWithValues: accounts.compactMap { account in
             if let token = Keychain.get(account.tokenKey) { return (account.id, token) }
             guard account.id == legacyID, let token = Keychain.get(Self.legacyTokenKey) else { return nil }
             Keychain.set(token, for: account.tokenKey, synchronizable: syncsAccount)
             return (account.id, token)
         })
+        for account in accounts {
+            AudiobookShelfHeaders.set(AudiobookShelfHeaders.stored(under: account.headersKey), for: account.server)
+        }
+        let authenticator = AudiobookShelfAuthenticator.shared
+        // Signed out on another device: this one's session ends too.
+        for gone in known where !accounts.contains(where: { $0.id == gone.id }) {
+            endSession(of: gone)
+            forgetHeaders(of: gone)
+        }
+        let previous = tokens
+        tokens = Dictionary(uniqueKeysWithValues: accounts.compactMap { account in
+            authenticator.register(account.id, server: account.server, legacyToken: legacyTokens[account.id])
+                .map { (account.id, $0) }
+        })
+        // A token another device just signed in for has not been refused yet.
+        refusedAccounts = refusedAccounts.filter { tokens[$0] == previous[$0] }
+    }
+
+    /// The authenticator renewed an account's token, or found that the server takes none.
+    func tokenChanged(for accountID: String, _ change: AudiobookShelfAuthenticator.Change) {
+        guard account(id: accountID) != nil else { return }
+        switch change {
+        case .renewed(let token):
+            tokens[accountID] = token
+            refusedAccounts.remove(accountID)
+            WatchSyncService.shared.sendServerAccount()
+        case .refused:
+            Log.library.info("AudiobookShelf: a server asks to sign in again")
+            refusedAccounts.insert(accountID)
+        }
+    }
+
+    /// Whether the listener has to give the password again: the server refused what this device
+    /// holds, or the account came from another device whose sign-in cannot be shared.
+    func needsSignIn(_ account: AudiobookShelfAccount) -> Bool {
+        tokens[account.id] == nil || refusedAccounts.contains(account.id)
+    }
+
+    /// Drops this device's session with a server and tells the server so.
+    private func endSession(of account: AudiobookShelfAccount) {
+        Keychain.set(nil, for: Self.watchSessionKey(account.id))
+        refusedAccounts.remove(account.id)
+        guard let session = AudiobookShelfAuthenticator.shared.forget(account.id) else { return }
+        // Taken now: they are forgotten before the request is built.
+        let headers = AudiobookShelfHeaders.headers(for: account.server)
+        Task {
+            try? await AudiobookShelfHeaders.$trial.withValue(headers) {
+                try await AudiobookShelfAPI.end(session, server: account.server)
+            }
+        }
+    }
+
+    /// Call once the account is out of `accounts`.
+    private func forgetHeaders(of account: AudiobookShelfAccount) {
+        AudiobookShelfHeaders.store([:], under: account.headersKey)
+        AudiobookShelfHeaders.set([:], for: account.server)
+        // Another account on the same server still needs its own.
+        for other in accounts {
+            AudiobookShelfHeaders.set(AudiobookShelfHeaders.stored(under: other.headersKey), for: other.server)
+        }
     }
 
     static func legacyAccount(defaults: UserDefaults) -> AudiobookShelfAccount? {
@@ -46,7 +111,7 @@ extension AudiobookShelfService {
 
     /// The first server, which the screens built for one server still read.
     var primary: AudiobookShelfAccount? { accounts.first }
-    var token: String? { primary.flatMap { tokens[$0.id] } }
+    private var legacyToken: String? { primary.flatMap { legacyTokens[$0.id] } }
     /// Signed in to some server.
     var isSignedIn: Bool { !tokens.isEmpty }
 
@@ -92,30 +157,105 @@ extension AudiobookShelfService {
         account.flatMap { account in token(for: account).map { (account.server, $0) } }
     }
 
-    /// Signs in, adding the server or refreshing its token when it is already known.
-    func signIn(server input: String, port: Int? = nil, username: String, password: String) async throws {
-        guard let server = AudiobookShelfAPI.serverURL(from: input, port: port) else {
-            throw AudiobookShelfAPI.Failure.invalidServer
+    /// The session a screen cannot do without. Throws what to tell the listener when it is gone,
+    /// rather than leaving the screen loading for ever.
+    func requiredSession(for account: AudiobookShelfAccount?) throws -> (server: URL, token: String) {
+        guard let session = session(for: account) else { throw AudiobookShelfAPI.Failure.http(401) }
+        return session
+    }
+
+    /// Signs in, adding the server or refreshing its token when it is already known. `headers`
+    /// are for a reverse proxy, and kept once the server accepted the sign-in.
+    func signIn(to server: URL, username: String, password: String, headers: [String: String]) async throws {
+        let signIn = try await AudiobookShelfHeaders.$trial.withValue(headers) {
+            try await AudiobookShelfAPI.signIn(server: server, username: username, password: password)
         }
-        let token = try await AudiobookShelfAPI.signIn(server: server, username: username, password: password)
-        let account = AudiobookShelfAccount(server: server, username: username)
-        Keychain.set(token, for: account.tokenKey, synchronizable: syncsAccount)
-        if !accounts.contains(where: { $0.id == account.id }) { accounts.append(account) }
-        tokens[account.id] = token
-        saveAccounts()
+        let account = keep(signIn, server: server, username: username, headers: headers)
+        if signIn.session != nil {
+            await openWatchSession(for: account, password: password)
+        }
         WatchSyncService.shared.sendServerAccount()
     }
 
-    /// Forgets a server, the first one by default — on every device when synced, since the
-    /// token lives in iCloud Keychain. The server keeps the token, which is the legacy per-user
-    /// API token and not one this app created, so there is nothing to revoke.
+    /// The same, with what the listener brought back from the identity provider. No session for
+    /// the watch: only going through the provider again would open a second one.
+    func signIn(
+        with sso: AudiobookShelfAPI.SSORequest,
+        callback: URL,
+        headers: [String: String]
+    ) async throws {
+        let signIn = try await AudiobookShelfHeaders.$trial.withValue(headers) {
+            try await AudiobookShelfAPI.finishSSO(sso, callback: callback)
+        }
+        guard let username = signIn.username else { throw AudiobookShelfAPI.Failure.unexpectedResponse }
+        keep(signIn, server: sso.server, username: username, headers: headers)
+        WatchSyncService.shared.sendServerAccount()
+    }
+
+    /// The extra headers of an account's requests, for a server the listener already signed in to.
+    func setHeaders(_ headers: [String: String], for account: AudiobookShelfAccount) {
+        AudiobookShelfHeaders.store(headers, under: account.headersKey, synchronizable: syncsAccount)
+        AudiobookShelfHeaders.set(headers, for: account.server)
+        WatchSyncService.shared.sendServerAccount()
+    }
+
+    @discardableResult
+    private func keep(
+        _ signIn: AudiobookShelfAPI.SignIn,
+        server: URL,
+        username: String,
+        headers: [String: String]
+    ) -> AudiobookShelfAccount {
+        let account = AudiobookShelfAccount(server: server, username: username)
+        AudiobookShelfHeaders.store(headers, under: account.headersKey, synchronizable: syncsAccount)
+        AudiobookShelfHeaders.set(headers, for: server)
+        // Nil from 3.0 on, and then also what the other devices hold is of no use any more.
+        Keychain.set(signIn.legacyToken, for: account.tokenKey, synchronizable: syncsAccount)
+        if !accounts.contains(where: { $0.id == account.id }) { accounts.append(account) }
+        if signIn.legacyToken == nil, account.id == primary?.id { Keychain.set(nil, for: Self.legacyTokenKey) }
+        endSession(of: account)
+        legacyTokens[account.id] = signIn.legacyToken
+        tokens[account.id] = AudiobookShelfAuthenticator.shared.adopt(
+            signIn.session, for: account.id, server: server, legacyToken: signIn.legacyToken
+        )
+        saveAccounts()
+        return account
+    }
+
+    static func watchSessionKey(_ accountID: String) -> String { "audiobookshelf.watchSession.\(accountID)" }
+
+    /// A session of its own for the watch, which streams without the phone: opened now, while
+    /// the password is at hand. Without one the watch makes do with the phone's token, good for
+    /// about an hour at a time.
+    private func openWatchSession(for account: AudiobookShelfAccount, password: String) async {
+        guard WatchSyncService.shared.isPaired,
+              let session = try? await AudiobookShelfAPI.signIn(
+                  server: account.server, username: account.username, password: password
+              ).session,
+              let encoded = try? JSONEncoder().encode(session) else { return }
+        Keychain.set(String(data: encoded, encoding: .utf8), for: Self.watchSessionKey(account.id))
+    }
+
+    /// The session opened for the watch. The watch renews it from then on, so this copy only
+    /// serves until it arrives there.
+    func watchSession(for account: AudiobookShelfAccount) -> AudiobookShelfSession? {
+        Keychain.get(Self.watchSessionKey(account.id))
+            .flatMap { try? JSONDecoder().decode(AudiobookShelfSession.self, from: Data($0.utf8)) }
+    }
+
+    /// Forgets a server, the first one by default, on every device when synced. Each device ends
+    /// its own session. A permanent token stays valid on the server: it is the user's, not one
+    /// this app created.
     func signOut(_ account: AudiobookShelfAccount? = nil) {
         guard let account = account ?? primary else { return }
         Keychain.set(nil, for: account.tokenKey)
         // A device on an older version reads the first server's token there.
         if account.id == primary?.id { Keychain.set(nil, for: Self.legacyTokenKey) }
+        endSession(of: account)
         accounts.removeAll { $0.id == account.id }
+        forgetHeaders(of: account)
         tokens[account.id] = nil
+        legacyTokens[account.id] = nil
         saveAccounts()
         if browsingAccountID == account.id { browsingAccountID = nil }
         WatchSyncService.shared.sendServerAccount()
@@ -138,8 +278,8 @@ extension AudiobookShelfService {
         }
         // Never cleared just because this device has no token for the first server yet: the
         // key may hold the only copy of it, and a delete reaches every device through iCloud.
-        if let token {
-            Keychain.set(token, for: Self.legacyTokenKey, synchronizable: syncsAccount)
+        if let legacyToken {
+            Keychain.set(legacyToken, for: Self.legacyTokenKey, synchronizable: syncsAccount)
         } else if accounts.isEmpty {
             Keychain.set(nil, for: Self.legacyTokenKey)
         }

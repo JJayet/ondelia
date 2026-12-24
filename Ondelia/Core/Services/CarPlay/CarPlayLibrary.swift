@@ -1,5 +1,5 @@
 import CarPlay
-import ImageIO
+import LibraryModels
 import UIKit
 
 /// The CarPlay library: three tabs, plus the book list a collection row pushes.
@@ -153,22 +153,8 @@ final class CarPlayLibrary {
         guard let data = book.coverImageData else { return nil }
         let scale = interfaceController?.carTraitCollection.displayScale ?? 2
         let pixels = CPListItem.maximumImageSize.height * scale
-        guard let image = Self.thumbnail(data, maxPixels: pixels, scale: scale) else { return nil }
+        guard let image = UIImage.coverThumbnail(from: data, maxPixels: Int(pixels), scale: scale) else { return nil }
         thumbnails[book.id] = image
         return image
-    }
-
-    /// Decodes straight to the target size; `UIImage(data:)` would decode the full cover first.
-    private nonisolated static func thumbnail(_ data: Data, maxPixels: CGFloat, scale: CGFloat) -> UIImage? {
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: Int(maxPixels)
-        ]
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-            return nil
-        }
-        return UIImage(cgImage: cgImage, scale: scale, orientation: .up)
     }
 }

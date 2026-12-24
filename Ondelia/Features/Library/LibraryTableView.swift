@@ -1,3 +1,5 @@
+import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 /// One line of the table: a collection (with its books as children) or a book.
@@ -66,6 +68,10 @@ struct LibraryTableView: View {
                 if row.book?.hardcover != nil { HardcoverLinkMark(size: 12) }
             }
             .width(80)
+            TableColumn(Text(NSLocalizedString("Credits", comment: "Table column: scanned for opening and closing credits"))) { row in
+                if let book = row.book { CreditsScanMark(audiobook: book, size: 12) }
+            }
+            .width(60)
         } rows: {
             ForEach(rows) { group in
                 DisclosureTableRow(group, isExpanded: expanded(group.id)) {
@@ -155,7 +161,7 @@ struct LibraryTableView: View {
             collectionName: collectionName,
             progress: book.progressFraction,
             duration: book.duration,
-            isLocal: AudiobookManager.shared.hasFile(book),
+            isLocal: AudiobookManager.shared.isOnDevice(book),
             book: book,
             group: nil
         )
@@ -189,7 +195,7 @@ struct LibraryTableView: View {
                 Text(row.title).fontWeight(.semibold).lineLimit(1)
                 if let group = row.group {
                     Text(group.countLabel)
-                        .font(.system(size: 12))
+                        .scaledFont(12)
                         .foregroundStyle(.secondary)
                 }
             }

@@ -1,4 +1,5 @@
 #if DEBUG
+import AudiobookShelfClient
 import Foundation
 import SwiftData
 
@@ -31,7 +32,8 @@ extension UITestBootstrap {
         await SwiftDataController.shared.whenLoaded()
         let service = AudiobookShelfService.shared
         do {
-            try await service.signIn(server: account.server, username: account.username, password: account.password)
+            guard let address = AudiobookShelfAPI.serverURL(from: account.server) else { return }
+            try await service.signIn(to: address, username: account.username, password: account.password, headers: [:])
             guard let primary = service.primary, let (server, token) = service.session(for: primary) else { return }
             // The UI tests keep servers off the shelf; streamed books are only shown with theirs.
             service.setShowsInLibrary(true, for: primary.id)

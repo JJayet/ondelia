@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 // MARK: - Facets & Sorts
 enum SearchFilter: CaseIterable { case all, inProgress, completed, notStarted

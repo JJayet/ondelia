@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// Everything the statistics screen shows, derived from the listening log. Pure: given the
 /// same sessions, clock and calendar, the same numbers — so it is what the tests exercise.

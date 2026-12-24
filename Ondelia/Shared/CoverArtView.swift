@@ -1,15 +1,17 @@
+import LibraryModels
 import SwiftUI
 
 /// Square cover art, used at every size from the mini player to the full player.
 ///
 /// A book with no artwork gets the design's typographic placeholder — a gradient taken from the
-/// same tint the screen is painted with, the title at the top, the author along the bottom —
-/// instead of the grey `book.closed` glyph the app used to show.
+/// same tint the screen is painted with, the title at the top, the author along the bottom.
 struct CoverArtView: View {
     let audiobook: AudiobookModel?
     /// Fixed side, or `nil` to fill the available width as a square (library grid).
     var size: CGFloat?
     var cornerRadius: CGFloat = 16
+    /// Darker where covers are fanned over one another. Never a `.shadow` on top: see `CoverShadow`.
+    var shadowOpacity = 0.5
 
     var body: some View {
         if let size {
@@ -25,8 +27,8 @@ struct CoverArtView: View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 
         return Group {
-            if let image = CoverImageCache.image(for: audiobook) {
-                Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            if let audiobook {
+                CoverThumbnail(audiobook: audiobook, side: side) { placeholder(side: side) }
             } else {
                 placeholder(side: side)
             }
@@ -45,7 +47,11 @@ struct CoverArtView: View {
                 )
                 .allowsHitTesting(false)
         }
-        .shadow(color: .black.opacity(0.5), radius: side * 0.12, y: side * 0.06)
+        .background {
+            CoverShadow(
+                side: side, cornerRadius: cornerRadius, radius: side * 0.12, y: side * 0.06, opacity: shadowOpacity
+            )
+        }
         .accessibilityLabel(
             String(
                 format: NSLocalizedString("Cover of %@", comment: "Audiobook cover accessibility label"),
@@ -76,5 +82,60 @@ struct CoverArtView: View {
                     .padding(side * 0.075)
                 }
             }
+    }
+}
+
+/// The cover at the size it is drawn. A plain square while it is being decoded, and `placeholder`
+/// for an audiobook that has none.
+private struct CoverThumbnail<Placeholder: View>: View {
+    let audiobook: AudiobookModel
+    let side: CGFloat
+    @ViewBuilder let placeholder: Placeholder
+    @Environment(\.displayScale) private var displayScale
+    /// Held here as well as in the cache, which may drop it while it is on screen.
+    @State private var loaded: (request: Request, image: UIImage)?
+    /// Data that is no image: the placeholder is drawn, not a wait that never ends.
+    @State private var unreadable: Request?
+
+    private struct Request: Equatable {
+        let bookID: UUID
+        let tier: Int
+        let revision: Int
+    }
+
+    private var request: Request {
+        Request(
+            bookID: audiobook.id,
+            tier: CoverImageCache.tier(for: side * displayScale),
+            revision: CoverRevision.shared.value
+        )
+    }
+
+    private func image(for request: Request) -> UIImage? {
+        if let loaded, loaded.request == request { return loaded.image }
+        return CoverImageCache.cached(request.bookID, tier: request.tier)
+    }
+
+    var body: some View {
+        let request = request
+        let image = image(for: request)
+        // Read only when there is nothing to draw: it brings the whole file in from the store.
+        let isWaiting = image == nil && unreadable != request && audiobook.coverImageData != nil
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            } else if isWaiting {
+                Rectangle().fill(.quaternary)
+            } else {
+                placeholder
+            }
+        }
+        .task(id: isWaiting ? request : nil) {
+            guard isWaiting else { return }
+            let image = await CoverImageCache.load(for: audiobook, tier: request.tier)
+            // Scrolled away or replaced meanwhile: that says nothing about the image.
+            guard !Task.isCancelled, request == self.request else { return }
+            if let image { loaded = (request, image) } else { unreadable = request }
+        }
     }
 }

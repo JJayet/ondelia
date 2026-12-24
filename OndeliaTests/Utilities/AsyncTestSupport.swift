@@ -1,14 +1,19 @@
 import Foundation
 import Testing
 
+/// Waits for `condition`, looking at it every `pollIntervalNanoseconds` for `timeout` in all.
+///
+/// Counted in looks rather than by the clock: the CI simulator has no audio output, and AVFoundation
+/// can hold the main thread there for some 20 s. By the clock, the wait was then over before the
+/// condition had been looked at again.
 @MainActor
 func waitUntil(
     timeout: TimeInterval = 3,
     pollIntervalNanoseconds: UInt64 = 20_000_000,
     _ condition: @MainActor () -> Bool
 ) async -> Bool {
-    let deadline = Date().addingTimeInterval(timeout)
-    while Date() < deadline {
+    let looks = Int(timeout * 1_000_000_000 / Double(pollIntervalNanoseconds))
+    for _ in 0..<looks {
         if condition() { return true }
         try? await Task.sleep(nanoseconds: pollIntervalNanoseconds)
     }

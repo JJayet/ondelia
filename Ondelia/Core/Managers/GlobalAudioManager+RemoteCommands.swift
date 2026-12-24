@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import MediaPlayer
 import UIKit
 
@@ -19,14 +20,26 @@ extension GlobalAudioManager {
         addSkipCommand(center.skipForwardCommand) { $0.skipForward($1) }
         addSkipCommand(center.skipBackwardCommand) { $0.skipBackward($1) }
 
-        addCommand(center.nextTrackCommand) { $0.skipToNextChapter() }
-        addCommand(center.previousTrackCommand) { $0.skipToPreviousChapter() }
+        addCommand(center.nextTrackCommand) { $0.trackButtonPressed(.next) }
+        addCommand(center.previousTrackCommand) { $0.trackButtonPressed(.previous) }
 
         // The bar may span the chapter, so its position is relative to where the span starts.
         addPositionCommand(center.changePlaybackPositionCommand) { $0.seek(to: $0.nowPlayingSpan().lowerBound + $1) }
 
         applyRemoteSkipInterval()
         applyRemoteScrubbing()
+    }
+
+    enum TrackButton { case next, previous }
+
+    /// A press on a car's or headphones' own button, which does what the listener chose.
+    func trackButtonPressed(_ button: TrackButton, does action: TrackButtons = .current) {
+        switch (action, button) {
+        case (.seconds, .next): skipForward()
+        case (.seconds, .previous): skipBackward()
+        case (.chapter, .next): skipToNextChapter()
+        case (.chapter, .previous): skipToPreviousChapter()
+        }
     }
 
     /// Settings key: off, dragging the lock screen and Control Center bar no longer seeks.
@@ -117,6 +130,14 @@ extension GlobalAudioManager {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
+    /// The title, author or cover of an audiobook was edited: the lock screen and widgets follow.
+    func detailsDidChange(of audiobook: AudiobookModel) {
+        guard currentAudiobook?.id == audiobook.id, player != nil else { return }
+        setupNowPlayingInfo(for: audiobook)
+        updateNowPlayingInfo()
+        publishPlaybackSnapshot(reloadTimeline: true)
+    }
+
     /// Builds the artwork outside any actor.
     ///
     /// `MPMediaItemArtwork` keeps the request handler and calls it later on MediaPlayer's own
@@ -151,7 +172,7 @@ extension GlobalAudioManager {
         let span = nowPlayingSpan()
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = getCurrentTime() - span.lowerBound
         info[MPMediaItemPropertyPlaybackDuration] = span.upperBound - span.lowerBound
-        info[MPNowPlayingInfoPropertyPlaybackRate] = playbackState == .playing ? getPlaybackRate() : 0
+        info[MPNowPlayingInfoPropertyPlaybackRate] = playbackState == .playing && !isBuffering ? getPlaybackRate() : 0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 

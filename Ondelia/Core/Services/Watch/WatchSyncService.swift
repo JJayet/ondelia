@@ -1,5 +1,7 @@
 import Foundation
+import LibraryModels
 import WatchConnectivity
+import WatchSync
 
 /// The iPhone half of the Apple Watch link: one `WCSession` delegate, the library snapshot the
 /// watch draws from, the events and transport commands it sends back, and the chapter transfers.
@@ -169,7 +171,12 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
         let state = watchState(of: session)
         Task { @MainActor in
             self.applyState(paired: state.paired, installed: state.installed, reachable: state.reachable)
-            guard state.installed else { return }
+            guard state.installed else {
+                // Installed again, it starts from nothing.
+                self.sentServerAccounts = nil
+                return
+            }
+            self.sendServerAccount()
             self.pushSnapshot()
         }
     }

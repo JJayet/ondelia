@@ -1,8 +1,9 @@
+import LibraryModels
 import SwiftUI
 
 /// Closures the library hosts for a book's actions: the alerts and sheets live on LibraryView.
 struct BookActions {
-    var rename: (AudiobookModel) -> Void
+    var edit: (AudiobookModel) -> Void
     var linkHardcover: (AudiobookModel) -> Void
     var addToCollection: (AudiobookModel) -> Void
     var linkServer: (AudiobookModel) -> Void
@@ -26,9 +27,9 @@ struct BookActionsMenu: View {
         }
 
         Button {
-            actions.rename(audiobook)
+            actions.edit(audiobook)
         } label: {
-            Label(NSLocalizedString("Rename", comment: "Rename button"), systemImage: "pencil")
+            Label(NSLocalizedString("Edit", comment: "Edit bookmark button"), systemImage: "pencil")
         }
 
         Button {
@@ -76,7 +77,8 @@ struct BookActionsMenu: View {
         // A streamed book: download it, or cancel its download.
         let server = AudiobookShelfService.shared
         if let item = server.itemID(for: audiobook) {
-            if server.downloads[item] != nil {
+            if let download = server.downloads[item] {
+                AudiobookShelfPauseButton(item: item, isPaused: download.isPaused, showsTitle: true)
                 Button(role: .destructive) {
                     server.cancelDownload(id: item)
                 } label: {

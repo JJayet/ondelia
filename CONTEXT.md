@@ -81,7 +81,7 @@ The state of an audiobook whose latest Finish has not been retracted.
 _Avoid_: Read, completed, done
 
 **Up Next**:
-The listener's ordered list of audiobooks to play after the current one, consumed from the front.
+The listener's ordered list of audiobooks to play after the current one, consumed from the front. One list, shared across the listener's devices.
 _Avoid_: Queue, play queue, playlist
 
 **Auto-continue**:
@@ -89,6 +89,10 @@ A Collection setting under which, when one of its audiobooks ends, the next unfi
 _Avoid_: Chaining, autoplay
 
 ### Timeline
+
+**Pause**:
+A stretch of a narration with no voice in it, long enough to be played faster when the listener asked to shorten silences. A pause belongs to the audio, never to playback.
+_Avoid_: Gap, silence (except in the setting's name)
 
 **Position**:
 How far into an audiobook the listener is, as a time on the audiobook's whole timeline. One position per audiobook, shared across the listener's devices and any linked server.

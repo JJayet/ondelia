@@ -33,7 +33,7 @@ extension OnboardingView {
                             .frame(width: 36, height: 36)
                             .background(.tint, in: RoundedRectangle(cornerRadius: 10))
                             .accessibilityHidden(true)
-                        Text(OnboardingWelcomePage.appName).font(.system(size: 17, weight: .bold))
+                        Text(OnboardingWelcomePage.appName).scaledFont(17, weight: .bold)
                     }
                 } else {
                     Button {
@@ -41,7 +41,7 @@ extension OnboardingView {
                     } label: {
                         Label(NSLocalizedString("Back", comment: "Onboarding: previous step button"),
                               systemImage: "chevron.left")
-                            .font(.system(size: 14, weight: .semibold))
+                            .scaledFont(14, weight: .semibold)
                     }
                     .buttonStyle(.glass)
                     .foregroundStyle(.primary)
@@ -51,7 +51,7 @@ extension OnboardingView {
                     Button(NSLocalizedString("Skip", comment: "Onboarding: skip button")) {
                         withHapticFeedback { onFinish() }
                     }
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(14, weight: .semibold)
                     .buttonStyle(.glass)
                     .foregroundStyle(.primary)
                 }
@@ -80,7 +80,7 @@ extension OnboardingView {
         VStack(alignment: .leading, spacing: 4) {
             Text(String(format: NSLocalizedString("Getting Started · %1$d of %2$d", comment: "Onboarding: steps header, current step and count"),
                         page + 1, pageCount))
-                .font(.system(size: 11.5, weight: .semibold))
+                .scaledFont(11.5, weight: .semibold)
                 .tracking(1.6)
                 .textCase(.uppercase)
                 .foregroundStyle(.secondary)
@@ -122,16 +122,16 @@ private struct OnboardingStepRow: View {
                     Text(number, format: .number).foregroundStyle(.secondary)
                 }
             }
-            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+            .scaledFont(13, weight: .semibold).monospacedDigit()
             .frame(width: 30, height: 30)
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(16, weight: .semibold)
                     .foregroundStyle(.primary.opacity(isCurrent ? 1 : isDone ? 0.75 : 0.6))
                 Text(detail)
-                    .font(.system(size: 13))
+                    .scaledFont(13)
                     .foregroundStyle(.primary.opacity(isCurrent ? 0.62 : 0.42))
             }
             Spacer(minLength: 0)

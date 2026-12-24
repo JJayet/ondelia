@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 import WatchKit
 
@@ -14,12 +15,14 @@ struct WatchPlayerChipsView: View {
             chip(speedLabel) { showSpeed = true }
             chip(sleepLabel, highlighted: audio.sleepTimer.isActive) { showSleep = true }
             chip(icon: "bookmark", action: addBookmark)
+                // The player may still hold another book, or nothing yet.
+                .disabled(audio.currentBook?.id != book.id || !audio.isReady)
         }
     }
 
     private var speedLabel: String {
         let rate = audio.currentBook?.id == book.id ? audio.player.playbackRate : book.speed
-        return "\(rate.formatted(.number.precision(.fractionLength(0...1))))×"
+        return PlaybackSpeed.displayName(rate)
     }
 
     private var sleepLabel: String {

@@ -1,17 +1,19 @@
+import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 // MARK: - Server audiobooks beside the Library (ADR 0002)
 extension LibraryView {
     /// The Library's books, minus streamed ones while the server is off.
-    var visibleAudiobooks: [AudiobookModel] {
-        catalog.visible(audiobookManager.audiobooks, linked: AudiobookShelfService.shared.libraryBooks)
-    }
+    var visibleAudiobooks: [AudiobookModel] { shelf.visible }
 
     /// Server audiobooks not in the Library, as the filter lets them through: they have never
     /// been played, so they count as not started. None while selecting, which acts on books.
     var shelfServerItems: [AudiobookShelfAPI.Item] {
         guard !selecting, filterOption == .all || filterOption == .notStarted else { return [] }
-        return catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks, sortedFor: sortOption)
+        let items = catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks, sortedFor: sortOption)
+        guard let person else { return items }
+        return items.filter { person.matches(author: $0.author, narrator: nil) }
     }
 
     /// The shelf: the Library's books with the server audiobooks woven in.
@@ -31,7 +33,7 @@ extension LibraryView {
     /// The same, as the Library's filter lets them through: only where server audiobooks
     /// themselves are listed.
     var displayOnlyServerCollections: [AudiobookShelfAPI.Series] {
-        guard !selecting, filterOption == .all || filterOption == .notStarted else { return [] }
+        guard !selecting, person == nil, filterOption == .all || filterOption == .notStarted else { return [] }
         return serverOnlyCollections
     }
 
@@ -55,7 +57,7 @@ extension LibraryView {
     /// (which the AudiobookShelf shelf can change) and whether it is shown.
     var catalogKey: String {
         let service = AudiobookShelfService.shared
-        let servers = service.accounts.map { "\($0.id):\($0.library ?? ""):\($0.showsInLibrary):\(service.token(for: $0) != nil)" }
+        let servers = service.accounts.map { "\($0.id):\($0.library ?? ""):\($0.showsInLibrary):\(service.needsSignIn($0))" }
         return "\(blendsServer) \(servers.joined(separator: ",")) \(source)"
     }
 
@@ -73,11 +75,23 @@ extension LibraryView {
         .onChange(of: source) { withHapticFeedback {} }
     }
 
-    /// Shown while the server's audiobooks are expected and it does not answer. Tapping asks
-    /// again.
+    /// Shown while a server's audiobooks are expected and missing. Tapping asks a server that
+    /// did not answer again, and opens the sign-in for one that wants the password.
     @ViewBuilder
     var serverUnreachableButton: some View {
-        if catalog.isUnreachable {
+        if let account = catalog.accountsToSignIn.first {
+            NavigationLink {
+                AudiobookShelfServerView(accountID: account.id)
+            } label: {
+                Image(systemName: "person.crop.circle.badge.exclamationmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.orange)
+            }
+            .accessibilityLabel(String(
+                format: NSLocalizedString("Sign in again to %@", comment: "AudiobookShelf server that asks for a new sign-in, %@ is its address"),
+                account.displayName
+            ))
+        } else if catalog.isMissingServer {
             Button {
                 Task { await catalog.refresh(force: true) }
             } label: {
@@ -109,6 +123,7 @@ extension LibraryView {
         case .book(let audiobook):
             AudiobookGridItemView(audiobook: audiobook, columns: gridColumns) { tapBook(audiobook) }
                 .overlay(alignment: .topTrailing) { selectionBadge(for: audiobook) }
+                .accessibilityAddTraits(selecting && selectedIDs.contains(audiobook.id) ? .isSelected : [])
                 .accessibilityIdentifier(AccessibilityIdentifiers.Library.audiobookCell)
                 .contextMenu {
                     BookActionsMenu(audiobook: audiobook, actions: bookActions)

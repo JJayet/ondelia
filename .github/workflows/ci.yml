@@ -18,7 +18,8 @@ jobs:
     name: Build and test
     # Same Xcode as development: CI on Xcode 26 rejected code Xcode 27 accepts.
     runs-on: xcode-27
-    timeout-minutes: 60
+    # All in one job: a second one waits for a second machine, which often never comes.
+    timeout-minutes: 90
     # The image defaults to 27.0; the fold layout needs the iOS 27.1 SDK.
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
@@ -29,6 +30,14 @@ jobs:
 
       - name: Show Xcode version
         run: xcodebuild -version
+
+      - name: Test packages
+        run: |
+          swift test --package-path Packages/NowPlayingShared
+          swift test --package-path Packages/AudiobookShelfClient
+          swift test --package-path Packages/LibraryModels
+          swift test --package-path Packages/Playback
+          swift test --package-path Packages/WatchSync
 
       - name: Cache build dependencies
         uses: actions/cache@v6
@@ -75,11 +84,65 @@ jobs:
             -only-testing:OndeliaTests \
             | tee test-output.txt
 
+      # The console can lose the end of its output, and with it the count and the last tests.
+      - name: Count unit tests
+        if: ${{ !cancelled() }}
+        run: |
+          test -d TestResults.xcresult || { echo 'The unit tests did not run.'; exit 1; }
+          xcrun xcresulttool get test-results summary --path TestResults.xcresult --compact > test-summary.json
+          jq -r '"\(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped",
+            (.testFailures[]? | "\(.testName): \(.failureText)")' test-summary.json | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -e '.passedTests > 0 and .failedTests == 0' test-summary.json > /dev/null
+
+      # Any watch simulator will do: which ones are there changes with every Xcode image.
+      - name: Pick a watch simulator
+        if: ${{ !cancelled() }}
+        run: |
+          id=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("watchOS")) | .value[]][-1].udid // empty')
+          test -n "$id" || { xcrun simctl list; exit 1; }
+          echo "WATCH_ID=$id" >> "$GITHUB_ENV"
+
+      - name: Run watch tests
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Ondelia.xcodeproj \
+            -scheme 'OndeliaWatch Watch App' \
+            -destination "platform=watchOS Simulator,id=$WATCH_ID" \
+            -derivedDataPath DerivedData \
+            -clonedSourcePackagesDirPath DerivedData/SourcePackages \
+            -collect-test-diagnostics never \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            | tee watch-output.txt
+
+      # What ships is built with optimisation and without DEBUG code: errors of its own.
+      - name: Build Release
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Ondelia.xcodeproj \
+            -scheme Ondelia \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            -clonedSourcePackagesDirPath DerivedData/SourcePackages \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            | tee release-output.txt
+
       - name: Publish verified status
         if: success()
         run: |
           echo '## Validation passed' >> "$GITHUB_STEP_SUMMARY"
-          echo 'The application, unit tests, and UI tests built and the unit tests passed.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The application, unit tests, and UI tests built in Debug, the application in Release, and the unit and watch tests passed.' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish failure status
         if: failure()
@@ -96,5 +159,8 @@ jobs:
             TestResults.xcresult
             build-output.txt
             test-output.txt
+            test-summary.json
+            watch-output.txt
+            release-output.txt
           if-no-files-found: ignore
           retention-days: 14

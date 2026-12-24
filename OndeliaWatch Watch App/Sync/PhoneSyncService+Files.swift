@@ -1,5 +1,7 @@
 import Foundation
+import LibraryModels
 import SwiftData
+import WatchSync
 
 /// Incoming files, the manifest that follows them, and the deletions that undo them.
 extension PhoneSyncService {

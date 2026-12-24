@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 
 /// Server books already finished stay off the shelves, Search and Collections, so what is left
@@ -14,17 +15,30 @@ extension AudiobookShelfService {
         return finishedItems[serverID]?.contains(item) == true
     }
 
-    /// Asks each server which books are finished. A server that does not answer keeps the last
-    /// answer it gave.
-    func refreshFinishedItems() async {
+    /// Asks each server which books are finished, and for the listener's bookmarks. A server
+    /// that does not answer keeps the last answer it gave.
+    func refreshListening() async {
         for account in accounts {
             guard let (server, token) = session(for: account) else { continue }
+            await refreshListening(on: account, server: server, token: token)
+        }
+    }
+
+    /// One at a time per account: two exchanges of the same bookmarks would send them twice.
+    func refreshListening(on account: AudiobookShelfAccount, server: URL, token: String) async {
+        let previous = listeningRefreshes[account.id]
+        let refresh = Task {
+            await previous?.value
             do {
-                let finished = try await AudiobookShelfAPI.finishedItems(server: server, token: token)
+                let me = try await AudiobookShelfAPI.me(server: server, token: token)
+                let finished = me.finishedItems
                 if finishedItems[account.id] != finished { finishedItems[account.id] = finished }
+                await syncBookmarks(me.bookmarks ?? [], on: account)
             } catch {
                 Log.library.error("AudiobookShelf: finished books unavailable: \(error.localizedDescription)")
             }
         }
+        listeningRefreshes[account.id] = refresh
+        await refresh.value
     }
 }

@@ -60,7 +60,7 @@ struct FileCopyTests {
         let manager = AudiobookManager(swiftDataController: .inMemory())
 
         let onMainActor = OSAllocatedUnfairLock(initialState: [Bool]())
-        let destination = await manager.copyFolderToDocuments(
+        let copied = try await manager.copyFolderToDocuments(
             from: source,
             folderAudiobook: folderAudiobook,
             onFileCopied: { _, _ in
@@ -69,7 +69,6 @@ struct FileCopyTests {
             }
         )
 
-        let copied = try #require(destination)
         defer { try? fileManager.removeItem(at: copied) }
         for (name, payload) in zip(names, payloads) {
             #expect(try Data(contentsOf: copied.appendingPathComponent(name)) == payload)

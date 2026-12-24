@@ -1,5 +1,7 @@
 import AVFoundation
 import Foundation
+import LibraryModels
+import Playback
 
 extension WatchAudioExporter {
 
@@ -57,7 +59,6 @@ extension WatchAudioExporter {
 
     /// No manifest: the audio files sorted by name, taken by position.
     private static func listingFile(in folder: URL, index: Int) -> URL? {
-        let audioExtensions: Set<String> = ["mp3", "m4a", "m4b", "aac", "wav", "flac", "aiff", "aif"]
         guard let contents = try? FileManager.default.contentsOfDirectory(
             at: folder,
             includingPropertiesForKeys: [.isRegularFileKey]
@@ -65,7 +66,7 @@ extension WatchAudioExporter {
             return nil
         }
         let files = contents
-            .filter { audioExtensions.contains($0.pathExtension.lowercased()) }
+            .filter(AudioFile.isAudio)
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         guard files.indices.contains(index) else { return nil }
         return files[index]

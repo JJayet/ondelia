@@ -29,3 +29,6 @@ Screenshots/
 
 # Instruments traces
 *.trace/
+
+# Personal settings
+.claude/settings.local.json

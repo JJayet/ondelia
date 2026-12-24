@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 
 /// Finds opening and closing credits in the recognised words of one stretch of an audiobook.
 ///

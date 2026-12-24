@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// One card in "Continue Reading": a lone book, or the collection a book in progress belongs
@@ -109,11 +110,18 @@ struct ContinueReadingSection: View {
                 }
                 // A horizontal scroll view spreads into the side safe areas by default; on
                 // iPhone Duo closed those hold the vertical toolbar, so the cards would slide
-                // under the "+" button. Clipped back to the safe width instead.
-                .clipped()
+                // under the "+" button. Clipped back to the safe width instead; above and below,
+                // the shadow of the glass has to fade out.
+                .scrollClipDisabled()
+                .clipShape(SidesClip())
             }
         }
     }
+}
+
+/// Cuts off what sticks out on the left and right, and leaves the top and bottom alone.
+private struct SidesClip: Shape {
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: -60)) }
 }
 
 /// The small row beside the hero card: cover, title, time left, a play mark.
@@ -137,10 +145,10 @@ private struct ContinueReadingCompactRow: View {
                 CoverArtView(audiobook: entry.book, size: 38, cornerRadius: 8)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 13.5, weight: .medium))
+                        .scaledFont(13.5, weight: .medium)
                         .lineLimit(1)
                     Text(String(format: NSLocalizedString("%@ left", comment: "Remaining listening time"), remaining.hoursMinutesFormatted))
-                        .font(.system(size: 11.5))
+                        .scaledFont(11.5)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -150,7 +158,7 @@ private struct ContinueReadingCompactRow: View {
                     .background(.quaternary, in: Circle())
             }
             .padding(.horizontal, 13)
-            .frame(height: 53)
+            .frame(minHeight: 53)
             .contentShape(Rectangle())
             .glassCard(cornerRadius: 14)
         }

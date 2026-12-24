@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import SwiftData
 import SwiftUI
 
@@ -29,7 +30,7 @@ final class SwiftDataController {
     static func inMemory() -> SwiftDataController {
         let controller = SwiftDataController(initiallyLoad: false)
         do {
-            let container = try controller.buildContainer(inMemory: true)
+            let container = try buildContainer(inMemory: true)
             controller._container = container
             controller.isLoaded = true
             controller.isLoading = false
@@ -52,7 +53,13 @@ final class SwiftDataController {
                 self.isLoading = true
                 self.isLoaded = false
                 self.loadErrorMessage = nil
-                let container = try self.buildContainer(inMemory: false)
+                // Off the main actor: a migration of a large library takes seconds, and the
+                // loading screen is on the main one.
+                let container = try await Task.detached(priority: .userInitiated) {
+                    try Log.signposter.withIntervalSignpost("Open store") {
+                        try Self.buildContainer(inMemory: false)
+                    }
+                }.value
                 #if DEBUG
                 try UITestBootstrap.prepareIfRequested(container: container)
                 #endif
@@ -105,19 +112,19 @@ final class SwiftDataController {
     }
 
     /// Settings toggle. Read once, when the container is built: switching needs a relaunch.
-    static let iCloudSyncKey = "sync.iCloud"
-    static let cloudKitContainerID = "iCloud.io.jayet.isora"
+    nonisolated static let iCloudSyncKey = "sync.iCloud"
+    nonisolated static let cloudKitContainerID = "iCloud.io.jayet.isora"
 
-    static var isICloudSyncEnabled: Bool {
+    nonisolated static var isICloudSyncEnabled: Bool {
         UserDefaults.standard.object(forKey: iCloudSyncKey) as? Bool ?? true
     }
 
-    private func buildContainer(inMemory: Bool) throws -> ModelContainer {
-        guard !inMemory, Self.isICloudSyncEnabled else {
+    private nonisolated static func buildContainer(inMemory: Bool) throws -> ModelContainer {
+        guard !inMemory, isICloudSyncEnabled else {
             return try buildContainer(inMemory: inMemory, cloudKit: .none)
         }
         do {
-            return try buildContainer(inMemory: false, cloudKit: .private(Self.cloudKitContainerID))
+            return try buildContainer(inMemory: false, cloudKit: .private(cloudKitContainerID))
         } catch {
             // The store is the library. A missing entitlement or an unsupported model must not
             // stop the app from opening it; it opens without sync instead.
@@ -126,7 +133,7 @@ final class SwiftDataController {
         }
     }
 
-    private func buildContainer(
+    private nonisolated static func buildContainer(
         inMemory: Bool,
         cloudKit: ModelConfiguration.CloudKitDatabase
     ) throws -> ModelContainer {
@@ -145,7 +152,10 @@ final class SwiftDataController {
             )
         } catch where !inMemory {
             Log.store.error("❌ SwiftData: store refused (\(error)), repairing")
-            try Self.repairUnversionedStore(at: modelConfiguration.url)
+            // The repair rewrites the file, and drops what the current entities have no place
+            // for. Whatever is wrong with it, the file as it was is worth more than nothing.
+            try DatabaseBackupService.setAside(storeURL: modelConfiguration.url)
+            try repairUnversionedStore(at: modelConfiguration.url)
             return try ModelContainer(
                 for: schema,
                 migrationPlan: IsoraMigrationPlan.self,
@@ -155,10 +165,10 @@ final class SwiftDataController {
     }
 
     /// Brings a store that was opened with an unversioned partial schema back to the current
-    /// entities, so the migration plan recognises it again. Backup validation used to do that to
-    /// every backup; restoring one then left a library that would not open. Entities the partial
+    /// entities, so the migration plan recognises it again. Older versions' backups are in that
+    /// state, and a library restored from one would not open. Entities the partial
     /// schema dropped come back empty.
-    static func repairUnversionedStore(at url: URL) throws {
+    nonisolated static func repairUnversionedStore(at url: URL) throws {
         let schema = Schema(IsoraCurrentSchema.models)
         _ = try ModelContainer(
             for: schema,

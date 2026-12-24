@@ -100,7 +100,7 @@ struct StatisticsView: View {
                     (statistics.monthlyGoalProgress).formatted(.percent.precision(.fractionLength(0)))
                 )
             )
-            .font(.system(size: 12.5))
+            .scaledFont(12.5)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: 250)
@@ -134,11 +134,11 @@ struct StatisticsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     SectionLabel(tile.0)
                     Text(tile.1)
-                        .font(.system(size: 26, weight: .bold))
+                        .scaledFont(26, weight: .bold)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     Text(tile.2)
-                        .font(.system(size: 11.5))
+                        .scaledFont(11.5)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }

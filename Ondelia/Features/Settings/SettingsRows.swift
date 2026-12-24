@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// One grouped card of settings rows. The design draws each section as a single glass panel
-/// with hairline-separated rows inside, rather than the inset-grouped `List` rows the screen
-/// used to be built from.
+/// with hairline-separated rows inside, which an inset-grouped `List` cannot.
 struct SettingsCard<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -42,7 +41,7 @@ struct SettingsRow<Trailing: View>: View {
             }
 
             Text(title)
-                .font(.system(size: 15))
+                .scaledFont(15)
                 .foregroundStyle(titleColor)
 
             Spacer(minLength: 8)
@@ -60,6 +59,83 @@ extension SettingsRow where Trailing == EmptyView {
     }
 }
 
+/// A row that is a switch. One element for VoiceOver, named by the row's title.
+struct SettingsToggle: View {
+    let title: String
+    var subtitle: String?
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).scaledFont(15)
+                if let subtitle {
+                    Text(subtitle)
+                        .scaledFont(12)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
+    }
+}
+
+/// A row that is a choice, made in a menu.
+///
+/// The value is drawn here and not by `.pickerStyle(.menu)`: that one wrapped a long value onto
+/// more lines than the row had room for, over the row below.
+struct SettingsPicker<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let choices: [Value]
+    let name: @MainActor (Value) -> String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Large text gets the value under the title: side by side, both would break mid-word.
+    private var isStacked: Bool { dynamicTypeSize >= .xxLarge }
+
+    var body: some View {
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            Text(title)
+                .scaledFont(15)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, isStacked ? 15 : 0)
+                // The menu says the title itself.
+                .accessibilityHidden(true)
+
+            Menu {
+                Picker(title, selection: $selection) {
+                    ForEach(choices, id: \.self) { Text(name($0)).tag($0) }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(name(selection))
+                        .scaledFont(15)
+                        .foregroundStyle(Color.primary)
+                        .multilineTextAlignment(isStacked ? .leading : .trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                // As tall as a switch, and the whole height of the row to touch.
+                .frame(minHeight: 28)
+                .padding(.vertical, 15)
+                .contentShape(Rectangle())
+            }
+            // The value keeps to one line where it can; the title wraps first.
+            .layoutPriority(1)
+            .accessibilityLabel(title)
+            .accessibilityValue(name(selection))
+        }
+        .padding(.horizontal, 18)
+    }
+}
+
 /// The right-hand value of a row that opens something rather than holding a control.
 struct SettingsValue: View {
     let text: String
@@ -68,7 +144,7 @@ struct SettingsValue: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(text)
-                .font(.system(size: 15))
+                .scaledFont(15)
                 .foregroundStyle(.secondary)
             if chevron {
                 Image(systemName: "chevron.right")
@@ -92,7 +168,7 @@ struct HardcoverStatusLine: View {
                     .foregroundStyle(.green)
             }
             Text(text)
-                .font(.system(size: 11.5))
+                .scaledFont(11.5)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }

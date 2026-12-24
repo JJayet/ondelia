@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// A Collection as a row of the Collections screen: a stack of covers, the name, what kind it
@@ -12,17 +13,17 @@ struct CollectionRowView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(group.name)
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                     .lineLimit(1)
                 Text(kind)
-                    .font(.system(size: 11.5))
+                    .scaledFont(11.5)
                     .foregroundStyle(.secondary)
                     .padding(.top, 2)
                 HStack(spacing: 5) {
                     if group.serverSeries != nil { Image(systemName: "icloud") }
                     Text(verbatim: "\(group.countLabel) · \(group.totalDuration.hoursMinutesFormatted)")
                 }
-                .font(.system(size: 11.5))
+                .scaledFont(11.5)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .padding(.top, 3)
@@ -30,7 +31,7 @@ struct CollectionRowView: View {
                     HStack(spacing: 8) {
                         ProgressLine(value: group.progressFraction, height: 3)
                         Text(group.progressFraction, format: .percent.precision(.fractionLength(0)))
-                            .font(.system(size: 11, weight: .medium).monospacedDigit())
+                            .scaledFont(11, weight: .medium).monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
                     .padding(.top, 7)
@@ -72,13 +73,13 @@ struct ServerOnlyCollectionRowView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(series.name)
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Text(series.isServerCollection
                     ? NSLocalizedString("Collection · server", comment: "Collections screen: a collection from an AudiobookShelf server")
                     : NSLocalizedString("Series · server", comment: "Collections screen: a series from an AudiobookShelf server"))
-                    .font(.system(size: 11.5))
+                    .scaledFont(11.5)
                     .foregroundStyle(.secondary)
                     .padding(.top, 2)
                 HStack(spacing: 5) {
@@ -88,7 +89,7 @@ struct ServerOnlyCollectionRowView: View {
                         series.books?.count ?? 0
                     ))
                 }
-                .font(.system(size: 11.5))
+                .scaledFont(11.5)
                 .foregroundStyle(.secondary)
                 .padding(.top, 3)
             }

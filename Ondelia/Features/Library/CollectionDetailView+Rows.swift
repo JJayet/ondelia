@@ -1,7 +1,8 @@
+import LibraryModels
 import SwiftUI
 
 // MARK: - The books
-extension CollectionDetailView {
+extension CollectionDetailContent {
     var booksSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(group.isSeries || group.serverSeries?.isServerCollection == false
@@ -34,11 +35,11 @@ extension CollectionDetailView {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(volumeLabel(book, index: index)) · \(book.title ?? AudiobookModel.unknownTitle)")
-                        .font(.system(size: 14.5, weight: .semibold))
+                        .scaledFont(14.5, weight: .semibold)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text(status(book))
-                        .font(.system(size: 11.5))
+                        .scaledFont(11.5)
                         .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                         .lineLimit(1)
                 }
@@ -102,11 +103,11 @@ extension CollectionDetailView {
             return String(format: NSLocalizedString("Completed · %@", comment: "Finished book with its duration"), book.duration.hoursMinutesFormatted)
         }
         if book.currentPosition > 0 {
-            if let chapter = currentChapterNumber(of: book) {
+            if let chapter = chapterPosition(in: book) {
                 return String(
                     format: NSLocalizedString("in progress · ch. %d of %d", comment: "Collection row: chapter position"),
-                    chapter,
-                    book.sortedChapters.count
+                    chapter.number,
+                    chapter.count
                 )
             }
             return String(
@@ -114,7 +115,7 @@ extension CollectionDetailView {
                 max(book.duration - book.currentPosition, 0).hoursMinutesFormatted
             )
         }
-        guard manager.hasFile(book) else {
+        guard manager.isOnDevice(book) else {
             return NSLocalizedString("Not on this device", comment: "Missing audio badge")
         }
         return String(format: NSLocalizedString("Downloaded · %@", comment: "Collection row: unplayed book on this device"), book.duration.hoursMinutesFormatted)
@@ -141,12 +142,12 @@ extension CollectionDetailView {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(volume.badge ?? "") · \(volume.title)")
-                    .font(.system(size: 14.5, weight: .semibold))
+                    .scaledFont(14.5, weight: .semibold)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Text(NSLocalizedString("Not in your library", comment: "Series volume the reader does not own"))
-                    .font(.system(size: 11.5))
+                    .scaledFont(11.5)
                     .foregroundStyle(.tertiary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

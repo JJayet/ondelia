@@ -1,4 +1,5 @@
 import Foundation
+import Playback
 import UIKit
 
 extension FolderImporter {
@@ -35,10 +36,8 @@ extension FolderImporter {
         return "Chapter \(index)"
     }
     
-    static let audioFileExtensions = ["mp3", "m4a", "m4b", "aac", "wav", "flac", "opus", "ogg", "aiff", "aif"]
-
     static func isAudioFile(_ url: URL) -> Bool {
-        audioFileExtensions.contains(url.pathExtension.lowercased())
+        AudioFile.isAudio(url)
     }
 
     /// Audio files anywhere under `folderURL`, sorted the way Finder would sort them.

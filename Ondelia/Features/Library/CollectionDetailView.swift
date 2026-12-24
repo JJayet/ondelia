@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 import TipKit
 
@@ -5,6 +6,33 @@ import TipKit
 /// resume button, the back-to-back toggle, then the books in the collection's order.
 struct CollectionDetailView: View {
     let collection: CollectionModel
+    let bookActions: BookActions
+    let onSelectBook: (AudiobookModel) -> Void
+    let onRename: (CollectionModel) -> Void
+    let onDelete: (CollectionModel) -> Void
+    var embedded = false
+
+    var body: some View {
+        // Here, and handed down: the screen reads it a dozen times, once per row among others,
+        // and working it out sorts the books.
+        let books = AudiobookShelfCatalog.shared.visible(
+            // Streamed books hide while the server is off, as on the shelf.
+            AudiobookManager.shared.orderedBooks(in: collection), linked: AudiobookShelfService.shared.libraryBooks
+        )
+        CollectionDetailContent(
+            group: CollectionGroup(collection: collection, books: books),
+            bookActions: bookActions,
+            onSelectBook: onSelectBook,
+            onRename: onRename,
+            onDelete: onDelete,
+            embedded: embedded
+        )
+    }
+}
+
+/// The screen itself, for the books `CollectionDetailView` found.
+struct CollectionDetailContent: View {
+    let group: CollectionGroup
     let bookActions: BookActions
     let onSelectBook: (AudiobookModel) -> Void
     let onRename: (CollectionModel) -> Void
@@ -19,13 +47,7 @@ struct CollectionDetailView: View {
     let manager = AudiobookManager.shared
     private let audioManager = GlobalAudioManager.shared
 
-    var group: CollectionGroup {
-        // Streamed books hide while the server is off, as on the shelf.
-        let books = AudiobookShelfCatalog.shared.visible(
-            manager.orderedBooks(in: collection), linked: AudiobookShelfService.shared.libraryBooks
-        )
-        return CollectionGroup(collection: collection, books: books)
-    }
+    var collection: CollectionModel { group.collection }
 
     var body: some View {
         if embedded {
@@ -109,7 +131,6 @@ struct CollectionDetailView: View {
                     CollectionCover(source: source, size: 118, cornerRadius: 18)
                         .rotationEffect(.degrees(spread * 12))
                         .offset(x: spread * 62, y: abs(spread) * 6)
-                        .shadow(color: .black.opacity(0.35), radius: 14, y: 8)
                         .zIndex(Double(-index))
                 }
             }
@@ -117,11 +138,11 @@ struct CollectionDetailView: View {
             .padding(.top, 8)
 
             Text(group.name)
-                .font(.system(size: 28, weight: .bold))
+                .scaledFont(28, weight: .bold)
                 .multilineTextAlignment(.center)
 
             Text(credits)
-                .font(.system(size: 14))
+                .scaledFont(14)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
@@ -130,10 +151,10 @@ struct CollectionDetailView: View {
                     NSLocalizedString("Series and volumes filled in by Hardcover", comment: "Collection detail: source badge"),
                     systemImage: "checkmark"
                 )
-                .font(.system(size: 12, weight: .semibold))
+                .scaledFont(12, weight: .semibold)
                 .foregroundStyle(.green)
                 .padding(.horizontal, 12)
-                .frame(height: 30)
+                .frame(minHeight: 30)
                 .background(.green.opacity(0.14), in: Capsule())
                 .padding(.top, 4)
             }
@@ -158,7 +179,7 @@ struct CollectionDetailView: View {
                         : NSLocalizedString("%d%% listened", comment: "Percent of the book heard"),
                     Int(group.progressFraction * 100)
                 ))
-                .font(.system(size: 13.5, weight: .semibold))
+                .scaledFont(13.5, weight: .semibold)
 
                 Spacer()
 
@@ -166,7 +187,7 @@ struct CollectionDetailView: View {
                     format: NSLocalizedString("%@ left", comment: "Remaining listening time"),
                     group.remaining.hoursMinutesFormatted
                 ))
-                .font(.system(size: 12.5))
+                .scaledFont(12.5)
                 .foregroundStyle(.secondary)
             }
             .padding(.bottom, 10)
@@ -178,13 +199,13 @@ struct CollectionDetailView: View {
                     HStack(spacing: 9) {
                         Image(systemName: "play.fill").font(.system(size: 14, weight: .bold))
                         Text(resumeTitle(for: current))
-                            .font(.system(size: 15.5, weight: .semibold))
+                            .scaledFont(15.5, weight: .semibold)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 52)
+                    .frame(minHeight: 52)
                     .background(.tint, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -194,13 +215,13 @@ struct CollectionDetailView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(NSLocalizedString("Play back to back", comment: "Collection toggle: chain the books"))
-                        .font(.system(size: 15))
+                        .scaledFont(15)
                     Text(NSLocalizedString("The next book starts when this one ends", comment: "Collection toggle explanation"))
-                        .font(.system(size: 11.5))
+                        .scaledFont(11.5)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                Toggle("", isOn: Binding(
+                Toggle(NSLocalizedString("Play back to back", comment: "Collection toggle: chain the books"), isOn: Binding(
                     get: { collection.autoContinue },
                     set: { manager.setAutoContinue($0, for: collection) }
                 ))
@@ -256,17 +277,18 @@ struct CollectionDetailView: View {
         guard book.currentPosition > 0 else {
             return String(format: NSLocalizedString("Play %@", comment: "Collection: start a volume"), label)
         }
-        if let chapter = currentChapterNumber(of: book) {
+        if let chapter = chapterPosition(in: book)?.number {
             return String(format: NSLocalizedString("Resume %@ · ch. %d", comment: "Collection: resume a volume at a chapter"), label, chapter)
         }
         return String(format: NSLocalizedString("Resume %@", comment: "Collection: resume a volume"), label)
     }
 
-    /// 1-based chapter the saved position sits in; nil without chapters.
-    func currentChapterNumber(of book: AudiobookModel) -> Int? {
+    /// 1-based chapter the saved position sits in, out of how many; nil without chapters. Both at
+    /// once: each look at the chapters reads and sorts them all.
+    func chapterPosition(in book: AudiobookModel) -> (number: Int, count: Int)? {
         let chapters = book.sortedChapters
         guard !chapters.isEmpty else { return nil }
-        return (chapters.lastIndex { $0.startTime <= book.currentPosition } ?? 0) + 1
+        return ((chapters.currentIndex(at: book.currentPosition) ?? 0) + 1, chapters.count)
     }
 
     func play(_ book: AudiobookModel) {

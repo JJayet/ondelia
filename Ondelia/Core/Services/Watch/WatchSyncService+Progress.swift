@@ -1,4 +1,6 @@
 import Foundation
+import LibraryModels
+import WatchSync
 
 // MARK: - Incoming events, incoming commands, outgoing progress
 extension WatchSyncService {
@@ -19,6 +21,10 @@ extension WatchSyncService {
             ReadingStatistics.shared.addListeningTime(seconds, for: book, at: at)
         case let .bookmarkAdded(bookID, bookmark):
             applyRemoteBookmark(bookID: bookID, bookmark: bookmark)
+        case let .speedChanged(bookID, speed):
+            guard let book = book(bookID), speed > 0 else { break }
+            GlobalAudioManager.shared.setPlaybackRate(Float(speed), for: book)
+            pushSnapshot()
         case let .chapterRequested(bookID, chapterNumber):
             requestedChapter(bookID: bookID, chapterNumber: chapterNumber)
         case let .chapterDeleted(bookID, chapterNumber):

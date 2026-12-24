@@ -5,7 +5,7 @@ import SwiftUI
 // iPhone Duo: what to pick up on the left — resume, the queue, four collections — and the
 // shelf on the right, each half a screen of its own.
 extension LibraryView {
-    func foldPicks(_ shelf: Shelf) -> some View {
+    func foldPicks(_ shelf: LibraryShelf.Content) -> some View {
         VStack(spacing: 0) {
             wideHeader(shelf.books)
             if AudiobookShelfService.shared.isSignedIn, !blendsServer { sourcePicker }
@@ -19,7 +19,7 @@ extension LibraryView {
                     if !queuedBooks.isEmpty {
                         QueueSectionView(books: queuedBooks, horizontalPadding: nil, onSelect: playQueued)
                     }
-                    if hasCollections(shelf.groups) { collectionsGrid(shelf.groups) }
+                    if hasCollections(shelf.groups) { collectionsGrid(shelf.recentGroups) }
                 }
                 .padding(.vertical)
             }
@@ -28,7 +28,7 @@ extension LibraryView {
 
     /// The table needs the whole width for its columns; half a screen reads it as the list.
     @ViewBuilder
-    func foldShelf(_ shelf: Shelf) -> some View {
+    func foldShelf(_ shelf: LibraryShelf.Content) -> some View {
         if showsServer {
             AudiobookShelfShelfView()
         } else {

@@ -1,3 +1,5 @@
+import AudiobookShelfClient
+import LibraryModels
 import SwiftUI
 
 extension EnvironmentValues {
@@ -98,13 +100,13 @@ struct AudiobookShelfBookTile: View {
                     .overlay { transferOverlay }
 
                 Text(item.title)
-                    .font(.system(size: columns >= 3 ? 11.5 : 12.5, weight: .semibold))
-                    .lineLimit(columns >= 4 ? 1 : 2)
+                    .scaledFont(columns >= 3 ? 11.5 : 12.5, weight: .semibold)
+                    .lineLimit(columns >= 4 ? 1 : 2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
 
                 if columns < 4, let meta {
                     Text(meta)
-                        .font(.system(size: columns >= 3 ? 10 : 11))
+                        .scaledFont(columns >= 3 ? 10 : 11)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -175,7 +177,7 @@ struct AudiobookShelfTransferOverlay: View {
                             .rotationEffect(.degrees(-90))
                             .animation(.linear, value: fraction)
                         Text(fraction, format: .percent.precision(.fractionLength(0)))
-                            .font(.system(size: 11, weight: .semibold))
+                            .scaledFont(11, weight: .semibold)
                             .monospacedDigit()
                             .foregroundStyle(.white)
                     }
@@ -194,6 +196,7 @@ struct AudiobookShelfCover: View {
     var title = ""
     var size: CGFloat?
     var cornerRadius: CGFloat = 16
+    var shadowOpacity = 0.35
 
     @State private var image: UIImage?
 
@@ -210,7 +213,13 @@ struct AudiobookShelfCover: View {
                 }
             }
             .clipShape(shape)
-            .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+            .background {
+                GeometryReader { geometry in
+                    CoverShadow(
+                        side: geometry.size.width, cornerRadius: cornerRadius, radius: 8, y: 4, opacity: shadowOpacity
+                    )
+                }
+            }
             .task(id: item) { await load() }
     }
 
@@ -224,7 +233,7 @@ struct AudiobookShelfCover: View {
         .overlay(alignment: .bottomLeading) {
             if (size ?? 100) >= 60 {
                 Text(title)
-                    .font(.system(size: 13, weight: .bold))
+                    .scaledFont(13, weight: .bold)
                     .foregroundStyle(.white)
                     .lineLimit(3)
                     .padding(10)
@@ -273,7 +282,7 @@ enum AudiobookShelfImages {
             return stored
         }
         guard let (server, token) = session,
-              let (data, response) = try? await URLSession.shared.data(for: request(server, token)),
+              let (data, response) = try? await AudiobookShelfAPI.data(for: request(server, token)),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let image = await Task.detached(operation: { UIImage(data: data)?.preparingForDisplay() }).value
         else { return nil }

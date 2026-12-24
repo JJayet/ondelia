@@ -1,4 +1,6 @@
+import AudiobookShelfClient
 import Foundation
+import LibraryModels
 
 /// Keeps a linked book's position in step with the server, so the web client and other apps
 /// resume where this one stopped, and the other way round. Streamed and downloaded books alike:
@@ -34,6 +36,10 @@ extension AudiobookShelfService {
         return moved >= progressPushInterval
     }
 
+    /// How far a book can play on from where it opened while its server is still answering, and
+    /// still count as standing there.
+    nonisolated static let pullGrace: TimeInterval = 30
+
     /// How long a book whose pull failed waits before a push asks the server again.
     nonisolated static let pullRetryInterval: TimeInterval = 30
 
@@ -56,8 +62,9 @@ extension AudiobookShelfService {
               book.duration > 0, !pushingProgress.contains(book.id) else { return }
         let position = min(max(book.currentPosition, 0), book.duration)
         let next = PushedProgress(position: position, isFinished: book.isFinished)
-        // Without a successful pull the server may hold a newer position: ask it again first.
-        guard !awaitingPull.contains(book.id) else {
+        // Without a successful pull the server may hold a newer position: ask it first. That
+        // includes a book not opened since the launch, which the watch or a Finish can reach.
+        guard pulledProgress.contains(book.id) else {
             Task { await retryPullIfDue(for: book) }
             return
         }
@@ -65,7 +72,7 @@ extension AudiobookShelfService {
             next,
             lastPushed: pushedProgress[book.id],
             isPlaying: GlobalAudioManager.shared.isPlaying(),
-            awaitingPull: awaitingPull.contains(book.id)
+            awaitingPull: false
         ) else { return }
 
         pushingProgress.insert(book.id)
@@ -106,7 +113,8 @@ extension AudiobookShelfService {
     /// Pushes wait until a pull succeeds, so a failed one keeps them waiting for the next.
     func pullProgress(for book: AudiobookModel) async {
         guard Self.syncsListening, let item = itemID(for: book), let (server, token) = session(forItem: item) else { return }
-        awaitingPull.insert(book.id)
+        pulledProgress.remove(book.id)
+        let asked = (position: book.currentPosition, updatedAt: book.positionUpdatedAt)
         pullingProgress.insert(book.id)
         pullAttempts[book.id] = Date()
         defer { pullingProgress.remove(book.id) }
@@ -117,7 +125,14 @@ extension AudiobookShelfService {
             Log.library.error("AudiobookShelf: progress pull failed: \(error.localizedDescription)")
             return
         }
-        awaitingPull.remove(book.id)
+        pulledProgress.insert(book.id)
+        // Playing on from the old position for the seconds this took does not make it the newer
+        // one, or opening a book here would undo what was heard elsewhere.
+        if let remote, book.positionUpdatedAt != asked.updatedAt,
+           abs(book.currentPosition - asked.position) < Self.pullGrace,
+           ListenerState.isNewer(remote.updatedAt, than: asked.updatedAt) {
+            book.positionUpdatedAt = asked.updatedAt
+        }
         guard let remote,
               ListenerState.shared.apply(.position(remote.currentTime), to: book, from: .server, at: remote.updatedAt)
         else {
@@ -133,10 +148,10 @@ extension AudiobookShelfService {
         }
     }
 
-    /// Pulls again for a book whose last pull failed, so an offline moment does not hold its
-    /// pushes back until the next launch. At most every `pullRetryInterval`, never two at once.
+    /// Pulls for a book whose last pull failed or that had none yet, so an offline moment does
+    /// not hold its pushes back until the next launch. At most every `pullRetryInterval`, never two at once.
     func retryPullIfDue(for book: AudiobookModel) async {
-        guard awaitingPull.contains(book.id), !pullingProgress.contains(book.id),
+        guard !pulledProgress.contains(book.id), !pullingProgress.contains(book.id),
               Self.isPullRetryDue(lastAttempt: pullAttempts[book.id], now: Date()) else { return }
         await pullProgress(for: book)
     }

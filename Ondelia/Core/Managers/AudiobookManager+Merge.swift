@@ -1,5 +1,7 @@
 import Foundation
 import AVFoundation
+import LibraryModels
+import Playback
 import SwiftData
 import UIKit
 
@@ -58,17 +60,22 @@ extension AudiobookManager {
         }
 
         let parts = sources.compactMap { MergePart($0) }
-        let author = sources.compactMap(\.author).first { $0 != "Unknown Author" }
+        let author = sources.compactMap(\.author).first { $0 != AudiobookModel.legacyUnknownAuthor }
         let narrator = sources.compactMap(\.narrator).first
 
-        isImporting = true
-        importQueueTotal = parts.count
-        importQueueCompleted = 0
-        currentImportFileName = title
+        importProgress = ImportProgress(fileName: title, total: parts.count)
+        defer { importProgress = nil }
+
+        let folderName = Self.folderName(for: title)
+        // A length that is not known yet matches no entry, and takes a name of its own.
+        let duration = parts.allSatisfy { $0.duration > 0 } ? parts.reduce(0) { $0 + $1.duration } : -1
+        let claimed = duration > 0 ? claimedNames(sparing: folderName, duration: duration) : claimedNames()
 
         let merged: MergedFolder
         do {
-            merged = try await assembleMergedFolder(named: title, from: parts, author: author, narrator: narrator)
+            merged = try await assembleMergedFolder(
+                named: title, folderName: folderName, claimed: claimed, from: parts, author: author, narrator: narrator
+            )
         } catch {
             failMerge(error)
             return nil
@@ -111,8 +118,6 @@ extension AudiobookManager {
 
     @MainActor
     private func failMerge(_ error: any Error) {
-        isImporting = false
-        currentImportFileName = nil
         importErrorMessage = String(
             format: NSLocalizedString("The audiobooks could not be merged: %@", comment: "Merge failure"),
             error.localizedDescription
@@ -132,7 +137,7 @@ extension AudiobookManager {
         let progress = Self.mergedProgress(of: sources, chapters: merged.chapters)
         let audiobook = AudiobookModel(
             title: title,
-            author: author ?? "Unknown Author",
+            author: author,
             narrator: narrator,
             fileURL: AudiobookModel.storedPath(for: merged.folderURL),
             duration: merged.totalDuration,
@@ -158,7 +163,8 @@ extension AudiobookManager {
         return audiobook
     }
 
-    /// Only once the merged book is on disk and saved are the sources safe to drop.
+    /// Only once the merged book is on disk and saved are the sources safe to drop, and their
+    /// files only once their own deletion is: failing that, they stay beside the merged book.
     @MainActor
     private func replaceSources(
         _ sources: [AudiobookModel],
@@ -173,37 +179,34 @@ extension AudiobookManager {
         if carryBookmarks { moveBookmarks(from: sources, chapters: chapters, onto: audiobook) }
         moveCredits(from: sources, chapters: chapters, onto: audiobook)
         replaceInCollectionsAndQueue(sources, with: audiobook)
+        let files = sources.compactMap(\.resolvedFileURL)
         for source in sources {
-            if let url = source.resolvedFileURL {
-                try? FileManager.default.removeItem(at: url)
-            }
             // Credits were moved above, so only the rows nothing carries over go. A source's ABS
             // link and Hardcover reads are its own edition's, not the merged book's.
             deleteRecordsKeyed(by: source.id)
             swiftDataController.context.delete(source)
         }
-        swiftDataController.save()
+        if swiftDataController.save() {
+            for file in files { removeAudio(at: file, of: sources) }
+        } else {
+            swiftDataController.context.rollback()
+        }
 
-        isImporting = false
-        currentImportFileName = nil
-        importQueueCompleted = importQueueTotal
         fetchAudiobooks()
     }
 
     /// Copies every part into a fresh folder under Audiobooks and writes the playback manifest.
     private nonisolated func assembleMergedFolder(
         named title: String,
+        folderName: String,
+        claimed: Set<String>,
         from parts: [MergePart],
         author: String?,
         narrator: String?
     ) async throws -> MergedFolder {
         let fileManager = FileManager.default
-        guard let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        let audiobooksDirectory = documents.appendingPathComponent("Audiobooks")
-        try fileManager.createDirectory(at: audiobooksDirectory, withIntermediateDirectories: true)
-        let folderURL = Self.unusedFolderURL(for: title, in: audiobooksDirectory)
+        let library = try Self.makeLibraryFolder()
+        let folderURL = Self.freeURL(for: folderName, in: library, claimed: claimed) { "\(folderName) (\($0))" }
         try fileManager.createDirectory(at: folderURL, withIntermediateDirectories: true)
 
         do {
@@ -217,7 +220,7 @@ extension AudiobookManager {
                 )
                 chapters.append(chapter)
                 cumulative += chapter.duration
-                await MainActor.run { self.importQueueCompleted = index + 1 }
+                await updateProgress { $0.completed = index + 1 }
             }
 
             let manifest = FolderAudiobook(
@@ -240,19 +243,13 @@ extension AudiobookManager {
         }
     }
 
-    /// A folder in `directory` named after `title`, numbered when that name is taken.
-    private nonisolated static func unusedFolderURL(for title: String, in directory: URL) -> URL {
-        let baseName = title
+    /// The name a merged book's folder is given: its title, without what a path cannot hold.
+    private nonisolated static func folderName(for title: String) -> String {
+        let name = title
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: ":", with: "-")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        var folderURL = directory.appendingPathComponent(baseName.isEmpty ? "Audiobook" : baseName)
-        var counter = 1
-        while FileManager.default.fileExists(atPath: folderURL.path) {
-            folderURL = directory.appendingPathComponent("\(baseName) (\(counter))")
-            counter += 1
-        }
-        return folderURL
+        return name.isEmpty ? "Audiobook" : name
     }
 
     /// Copies one part into `folderURL`, under a file name no earlier part took.

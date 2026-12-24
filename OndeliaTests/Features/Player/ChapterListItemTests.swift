@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import Testing
 @testable import Isora
 
@@ -30,6 +31,18 @@ struct ChapterListItemTests {
     func currentIsNilBeforeTheFirst() {
         #expect(items([(5, 10)]).current(at: 2) == nil)
         #expect(items([]).current(at: 2) == nil)
+    }
+
+    @Test("An English placeholder stored by an old import reads as no title, a real one stays")
+    func placeholderTitles() {
+        let numbered = ChapterModel.displayTitle(nil, number: 3)
+
+        #expect(ChapterModel(title: "Chapter 3", chapterNumber: 3).ownTitle == nil)
+        #expect(ChapterModel(title: "", chapterNumber: 3).displayTitle == numbered)
+        #expect(ChapterModel(title: "Chapter 3", chapterNumber: 3).displayTitle == numbered)
+        // The number in the title is the book's own, not the chapter's place in the file.
+        #expect(ChapterModel(title: "Chapter 1", chapterNumber: 3).displayTitle == "Chapter 1")
+        #expect(ChapterModel(title: "The Shire", chapterNumber: 3).displayTitle == "The Shire")
     }
 
     @Test("A chapter that is nothing but credits says which kind")

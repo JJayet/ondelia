@@ -1,3 +1,5 @@
+import LibraryModels
+import Playback
 import SwiftUI
 
 /// What a book looks like before it is playing: the cover as a lit header, what the book is,
@@ -95,8 +97,7 @@ struct BookDetailView: View {
     }
 
     var currentChapter: ChapterModel? {
-        let position = audiobook.currentPosition
-        return chapters.last { position >= $0.startTime }
+        chapters.current(at: audiobook.currentPosition)
     }
 
     // MARK: - Header
@@ -131,14 +132,14 @@ struct BookDetailView: View {
     private var titleBlock: some View {
         VStack(spacing: 6) {
             Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                .font(.system(size: 23, weight: .bold))
+                .scaledFont(23, weight: .bold)
                 .multilineTextAlignment(.center)
 
             Text(String(
                 format: NSLocalizedString("Written by %@", comment: "Book detail: author credit"),
                 audiobook.author ?? AudiobookModel.unknownAuthor
             ))
-            .font(.system(size: 14))
+            .scaledFont(14)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
 
@@ -147,7 +148,7 @@ struct BookDetailView: View {
                     format: NSLocalizedString("Narrated by %@", comment: "Book detail: narrator credit"),
                     narrator
                 ))
-                .font(.system(size: 14))
+                .scaledFont(14)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             }
@@ -156,7 +157,7 @@ struct BookDetailView: View {
                 HStack(spacing: 5) {
                     HardcoverLinkMark(size: 11)
                     Text(NSLocalizedString("Linked to Hardcover", comment: "Book is linked to a Hardcover entry"))
-                        .font(.system(size: 12, weight: .medium))
+                        .scaledFont(12, weight: .medium)
                         .foregroundStyle(.tertiary)
                 }
                 .padding(.top, 2)
@@ -171,7 +172,7 @@ struct BookDetailView: View {
         guard audiobook.narrator == nil, let url = audiobook.resolvedFileURL else { return }
         let tracks = await AudiobookPlayer.makeTracks(at: url, fallbackDuration: audiobook.duration)
         guard let first = tracks.first?.url,
-              let narrator = await MetadataExtractor.extractMetadata(from: first)?.narrator else { return }
+              let narrator = await MetadataExtractor.extractMetadata(from: first).narrator else { return }
         audiobook.narrator = narrator
         AudiobookManager.shared.swiftDataController.save()
     }
@@ -228,12 +229,18 @@ struct BookDetailView: View {
                 )
             }
         ].compactMap { $0 }
-        if !parts.isEmpty {
-            Text(parts.joined(separator: " · "))
-                .font(.system(size: 12.5))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
+        let isScanned = CreditsScanMark.isShown(for: audiobook)
+        if !parts.isEmpty || isScanned {
+            HStack(spacing: 6) {
+                if !parts.isEmpty {
+                    Text(parts.joined(separator: " · "))
+                        .scaledFont(12.5)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                CreditsScanMark(audiobook: audiobook, size: 11)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -243,7 +250,7 @@ struct BookDetailView: View {
     var summary: some View {
         if let text = audiobook.hardcover?.summary, !text.isEmpty {
             Text(text)
-                .font(.system(size: 13.5))
+                .scaledFont(13.5)
                 .lineSpacing(4)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,11 +280,11 @@ private struct DetailChip: View {
             }
             Text(text)
         }
-        .font(.system(size: 11.5, weight: .semibold))
+        .scaledFont(11.5, weight: .semibold)
         .foregroundStyle(tint ?? .secondary)
         .lineLimit(1)
         .padding(.horizontal, 12)
-        .frame(height: 28)
+        .frame(minHeight: 28)
         .glassEffect(.regular, in: Capsule())
     }
 }

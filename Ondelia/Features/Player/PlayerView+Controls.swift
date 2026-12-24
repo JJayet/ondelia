@@ -95,26 +95,17 @@ extension PlayerView {
                     .shadow(color: themeManager.accentColor.color.opacity(0.6), radius: 28)
                     .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
 
-                if audioManager.playbackState == .loading {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .tint(.white)
-                } else {
-                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 26, weight: .heavy))
-                        .foregroundStyle(.white)
-                        .offset(x: isPlaying ? 0 : 2)
-                }
+                PlayPauseIcon(tint: .white)
+                    .font(.system(size: 26, weight: .heavy))
+                    .foregroundStyle(.white)
+                    // A triangle looks off centre when it is centred.
+                    .offset(x: audioManager.playbackState == .paused ? 2 : 0)
             }
             .frame(width: 76, height: 76)
         }
         .buttonStyle(.plain)
         .disabled(audioManager.playbackState == .loading)
-        .accessibilityLabel(
-            isPlaying
-                ? NSLocalizedString("Pause", comment: "Pause playback accessibility label")
-                : NSLocalizedString("Play", comment: "Play playback accessibility label")
-        )
+        .accessibilityLabel(PlayPauseIcon.label(for: audioManager.playbackState))
         .accessibilityIdentifier(AccessibilityIdentifiers.Player.playPauseButton)
     }
 
@@ -125,9 +116,7 @@ extension PlayerView {
     var chipRow: some View {
         HStack(spacing: 9) {
             Menu {
-                ForEach(PlaybackSpeed.choices, id: \.self) { speed in
-                    speedButton(for: speed)
-                }
+                SpeedMenuItems()
             } label: {
                 chip(PlaybackSpeed.displayName(playbackRate))
             }
@@ -140,9 +129,7 @@ extension PlayerView {
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.speedControl)
 
             // A menu, like the speed chip, so it opens from the button.
-            Menu {
-                sleepTimerMenuItems
-            } label: {
+            SleepTimerMenu {
                 // A running timer keeps its countdown beside the moon; otherwise the icon alone.
                 iconChip(
                     sleepTimeRemaining > 0 ? "moon.fill" : "moon",
@@ -202,61 +189,8 @@ extension PlayerView {
         .glassPill(height: 44, tinted: tinted)
     }
 
-    /// Shared by the moon chip, the running-timer row under "Up next" and the wide accessory.
-    @ViewBuilder
-    var sleepTimerMenuItems: some View { SleepTimerMenuItems() }
-
-    // MARK: - Speed Button Helper
-    @ViewBuilder
-    func speedButton(for speed: Float) -> some View {
-        let isSelected = playbackRate == speed
-
-        Button(PlaybackSpeed.displayName(speed)) {
-            withHapticFeedback {
-                audioManager.setPlaybackRate(speed)
-            }
-        }
-        .fontWeight(isSelected ? .bold : .regular)
-    }
-
     // MARK: - Helper Methods
     func loadAudiobook() {
         audioManager.loadAudiobook(audiobook)
-    }
-}
-
-/// The sleep timer's choices, the same list wherever a moon is tapped.
-struct SleepTimerMenuItems: View {
-    private let audioManager = GlobalAudioManager.shared
-    private var sleepTimeRemaining: TimeInterval { audioManager.sleepTimeRemaining }
-
-    var body: some View {
-            Button(NSLocalizedString("5 minutes", comment: "Sleep timer duration option")) {
-                withHapticFeedback { audioManager.setSleepTimer(300) }
-            }
-            Button(NSLocalizedString("10 minutes", comment: "Sleep timer duration option")) {
-                withHapticFeedback { audioManager.setSleepTimer(600) }
-            }
-            Button(NSLocalizedString("15 minutes", comment: "Sleep timer duration option")) {
-                withHapticFeedback { audioManager.setSleepTimer(900) }
-            }
-            Button(NSLocalizedString("30 minutes", comment: "Sleep timer duration option")) {
-                withHapticFeedback { audioManager.setSleepTimer(1800) }
-            }
-            Button(NSLocalizedString("45 minutes", comment: "Sleep timer duration option")) {
-                withHapticFeedback { audioManager.setSleepTimer(2700) }
-            }
-            Button(NSLocalizedString("60 minutes", comment: "Sleep timer duration option")) {
-                withHapticFeedback { audioManager.setSleepTimer(3600) }
-            }
-            Button(NSLocalizedString("End of chapter", comment: "Sleep timer option: stop at end of current chapter")) {
-                withHapticFeedback { audioManager.setSleepTimerEndOfChapter() }
-            }
-            if sleepTimeRemaining > 0 {
-                Button(
-                    NSLocalizedString("Cancel timer", comment: "Sleep timer cancel action"),
-                    role: .destructive
-                ) { withHapticFeedback { audioManager.cancelSleepTimer() } }
-            }
     }
 }

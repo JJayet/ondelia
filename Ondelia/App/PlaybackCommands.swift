@@ -1,4 +1,6 @@
 import Foundation
+import LibraryModels
+import NowPlayingShared
 import SwiftData
 
 /// Transport commands that may arrive before anything is loaded — from a widget, Control Center
@@ -42,8 +44,9 @@ enum PlaybackCommands {
         audio.loadAudiobook(book, activatesSession: false)
     }
 
-    /// The book a media intent names: by donated identifier, else by title, else the one that
-    /// would resume anyway. Waits for the store, since Siri can cold-launch the app.
+    /// The book a media intent names: by donated identifier, else by title. Naming none means
+    /// the one that would resume anyway; naming one the Library does not hold finds nothing,
+    /// rather than starting another. Waits for the store, since Siri can cold-launch the app.
     static func book(identifier: String?, named name: String?) async -> AudiobookModel? {
         let store = SwiftDataController.shared
         await store.whenLoaded()
@@ -55,13 +58,42 @@ enum PlaybackCommands {
             )
             if let match = try? store.context.fetch(descriptor).first { return match }
         }
-        if let name, !name.isEmpty {
-            let descriptor = FetchDescriptor<AudiobookModel>(
-                predicate: #Predicate<AudiobookModel> { $0.title == name }
-            )
-            if let match = try? store.context.fetch(descriptor).first { return match }
+        if let name, !words(in: name).isEmpty {
+            // Most recently played first, which settles a tie.
+            let descriptor = FetchDescriptor<AudiobookModel>(sortBy: [SortDescriptor(\.lastPlayed, order: .reverse)])
+            return bestMatch(for: name, in: (try? store.context.fetch(descriptor)) ?? [])
         }
         return await loadedBook()
+    }
+
+    /// The audiobook whose title is closest to `name` as it was spoken, so without case, accents
+    /// or punctuation. Nil when no title resembles it. The first of equals wins.
+    static func bestMatch(for name: String, in audiobooks: [AudiobookModel]) -> AudiobookModel? {
+        let wanted = words(in: name)
+        guard !wanted.isEmpty else { return nil }
+        func score(_ audiobook: AudiobookModel) -> Int {
+            let title = words(in: audiobook.title ?? "")
+            guard !title.isEmpty else { return 0 }
+            if title == wanted { return 4 }
+            if title.starts(with: wanted) { return 3 }
+            if title.contains(wanted) { return 2 }
+            // "The Hobbit by Tolkien" says more than the title does.
+            return wanted.starts(with: title) ? 1 : 0
+        }
+        var best: (audiobook: AudiobookModel, score: Int)?
+        for audiobook in audiobooks {
+            let score = score(audiobook)
+            if score > best?.score ?? 0 { best = (audiobook, score) }
+        }
+        return best?.audiobook
+    }
+
+    private static func words(in text: String) -> [String] {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .replacingOccurrences(of: "'", with: "")
+            .replacingOccurrences(of: "’", with: "")
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
     }
 
     /// Loads a book and starts it. `loadAudiobook` is asynchronous, so the play is queued
@@ -75,10 +107,7 @@ enum PlaybackCommands {
     /// One step up or down the player's speed list, clamped at the ends.
     static func stepSpeed(by step: Int) {
         let audio = GlobalAudioManager.shared
-        let choices = PlaybackSpeed.choices
-        let current = audio.getPlaybackRate()
-        let index = choices.firstIndex { abs($0 - current) < 0.01 } ?? choices.firstIndex { $0 > current } ?? 0
-        audio.setPlaybackRate(choices[min(max(index + step, 0), choices.count - 1)])
+        audio.setPlaybackRate(PlaybackSpeed.choice(from: audio.getPlaybackRate(), by: step))
     }
 
     /// A bookmark at the playhead, named by its time. Shared by CarPlay and the keyboard.
@@ -86,14 +115,15 @@ enum PlaybackCommands {
         let audio = GlobalAudioManager.shared
         guard let book = audio.currentAudiobook else { return }
         let time = audio.getCurrentTime()
-        AudiobookManager.shared.createBookmark(
-            for: book,
-            at: time,
-            title: String(
-                format: NSLocalizedString("Bookmark at %@", comment: "Default bookmark title with time"),
-                time.clockFormatted
-            )
-        )
+        AudiobookManager.shared.createBookmark(for: book, at: time, title: BookmarkModel.defaultTitle(at: time))
+    }
+
+    /// Plays or pauses, as asked: a control that showed an old state does what it said it would.
+    static func setPlaying(_ playing: Bool) async {
+        guard await loadedBook() != nil else { return }
+        let audio = GlobalAudioManager.shared
+        guard audio.isPlaying() != playing || audio.isLoading else { return }
+        playing ? audio.resumePlayback() : audio.pausePlayback()
     }
 
     static func perform(_ command: PlaybackCommand) async {
