@@ -15,6 +15,28 @@
         }
       }
     },
+    "A calmer Library" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une Bibliothèque plus calme"
+          }
+        }
+      }
+    },
+    "A page for each book" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une page pour chaque livre"
+          }
+        }
+      }
+    },
     "After This Book" : {
       "comment" : "Chapters sheet: over the audiobook that plays next",
       "localizations" : {
@@ -37,6 +59,17 @@
         }
       }
     },
+    "Chapters, summary, series and details, one under the other." : {
+      "comment" : "What's New 2.0: the book page",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapitres, résumé, série et détails, les uns sous les autres."
+          }
+        }
+      }
+    },
     "Close" : {
       "comment" : "Close button",
       "localizations" : {
@@ -44,6 +77,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer"
+          }
+        }
+      }
+    },
+    "Hardcover matches" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correspondances Hardcover"
           }
         }
       }
@@ -77,6 +121,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune"
+          }
+        }
+      }
+    },
+    "Ondelia suggests the Hardcover book for each audiobook not linked yet." : {
+      "comment" : "What's New 2.0: Hardcover",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ondelia propose le livre Hardcover de chaque livre audio qui n’est pas encore relié."
+          }
+        }
+      }
+    },
+    "Search opens the book" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recherche ouvre le livre"
           }
         }
       }
@@ -7554,6 +7620,17 @@
         }
       }
     },
+    "Tap a result to see its page. Touch and hold it to listen right away." : {
+      "comment" : "What's New 2.0: search",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez un résultat pour voir sa page. Maintenez le doigt dessus pour l’écouter tout de suite."
+          }
+        }
+      }
+    },
     "Tap Action" : {
       "comment" : "AudiobookShelf setting: what tapping a server book does",
       "localizations" : {
@@ -7698,6 +7775,17 @@
         }
       }
     },
+    "The book you are listening to comes first, then the others in progress." : {
+      "comment" : "What's New 2.0: the Library",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le livre que vous écoutez vient en premier, puis les autres en cours."
+          }
+        }
+      }
+    },
     "The chapter" : {
       "comment" : "Player: scrubber spans the chapter",
       "localizations" : {
@@ -7705,6 +7793,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le chapitre"
+          }
+        }
+      }
+    },
+    "The chapter first" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chapitre d’abord"
           }
         }
       }
@@ -7738,6 +7837,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le tome suivant démarre à la fin du précédent"
+          }
+        }
+      }
+    },
+    "The player always shows the chapter and its time left. Tap its name for chapters and bookmarks." : {
+      "comment" : "What's New 2.0: the player",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lecteur affiche toujours le chapitre et son temps restant. Touchez son nom pour les chapitres et les signets."
           }
         }
       }
@@ -8458,6 +8568,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce qu’il faut savoir"
+          }
+        }
+      }
+    },
+    "What’s New" : {
+      "comment" : "Settings: show the highlights of the last update",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveautés"
+          }
+        }
+      }
+    },
+    "What’s New in Ondelia %@" : {
+      "comment" : "What's New title, %@ is the version",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveautés d’Ondelia %@"
           }
         }
       }

@@ -27,6 +27,7 @@ struct MainTabView: View {
         // Applied once here: sheets and covers presented from the tabs inherit both, so no
         // other view sets them.
         themedTabs
+            .presentsWhatsNew()
             .onGeometryChange(for: Bool.self) { FoldDivision.band(in: $0) != nil } action: { isFoldSplit = $0 }
             .environment(\.isFoldSplit, isFoldSplit)
             .preferredColorScheme(themeManager.currentTheme.colorScheme)

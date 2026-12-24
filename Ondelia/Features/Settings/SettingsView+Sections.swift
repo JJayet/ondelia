@@ -200,6 +200,13 @@ extension SettingsView {
 
             SettingsDivider()
 
+            Button { withHapticFeedback { showingWhatsNew = true } } label: {
+                SettingsRow(title: NSLocalizedString("What’s New", comment: "Settings: show the highlights of the last update"))
+            }
+            .buttonStyle(.plain)
+
+            SettingsDivider()
+
             Button { withHapticFeedback { onboardingCompleted = false } } label: {
                 SettingsRow(title: NSLocalizedString("Show Welcome Screen", comment: "Settings: replay the onboarding"))
             }
