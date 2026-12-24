@@ -61,6 +61,7 @@ struct AudiobookEditView: View {
                         comment: "Edit audiobook: footer"
                     ))
                 }
+                Section { detectCredits }
             }
             .navigationTitle(NSLocalizedString("Edit Audiobook", comment: "Edit audiobook: title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -87,6 +88,34 @@ struct AudiobookEditView: View {
             ) {
                 Button(NSLocalizedString("OK", comment: "OK button"), role: .cancel) {}
             }
+        }
+    }
+
+    @ViewBuilder private var detectCredits: some View {
+        // Only a file on this device can be listened through.
+        if AudiobookManager.shared.hasFile(audiobook) {
+            Button {
+                CreditsDetector.shared.detect(audiobook, near: audiobook.currentPosition, asked: true)
+            } label: {
+                // Greyed out with nothing said, a scan in flight read as a broken button.
+                if CreditsDetector.shared.isBusy(with: audiobook.id) {
+                    Label(
+                        NSLocalizedString("Detecting credits…", comment: "An audiobook is being scanned for its credits"),
+                        systemImage: "wand.and.stars"
+                    )
+                } else if CreditsStore.shared.isScanned(audiobook.id, detectorVersion: CreditsDetector.version) {
+                    Label(
+                        NSLocalizedString("Redetect credits", comment: "Scan an audiobook for its credits again"),
+                        systemImage: "wand.and.stars"
+                    )
+                } else {
+                    Label(
+                        NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
+                        systemImage: "wand.and.stars"
+                    )
+                }
+            }
+            .disabled(CreditsDetector.shared.isBusy(with: audiobook.id))
         }
     }
 

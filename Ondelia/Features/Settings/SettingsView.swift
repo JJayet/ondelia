@@ -7,12 +7,11 @@ struct SettingsView: View {
     @Bindable var themeManager = ThemeManager.shared
     let statistics = ReadingStatistics.shared
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(ChapterScrubber.showChapterTimesKey) var showChapterTimes = true
     @AppStorage(GlobalAudioManager.autoSleepTimerKey) var autoSleepTimer = false
     @AppStorage(TrackButtons.key) var trackButtons = TrackButtons.fallback
     @AppStorage(PauseSkip.key) var shortensPauses = false
     @AppStorage(SleepShakeMonitor.enabledKey) var shakeRestartsSleepTimer = true
-    @AppStorage("library.gridColumns") var gridColumns = 2
+    @AppStorage("library.gridColumns") var gridColumns = 3
     @State var appIcon = UIApplication.shared.alternateIconName ?? "Day"
     @AppStorage(AudiobookManager.autoSeriesCollectionsKey) var autoSeriesCollections = true
     @AppStorage(CollectionGroup.showMissingKey) var showMissingSeriesBooks = true
@@ -26,6 +25,7 @@ struct SettingsView: View {
     @State var showResetStatsConfirm = false
     @State var showingBackupRestore = false
     @State var showingStorage = false
+    @State var showingWhatsNew = false
     @AppStorage(SwiftDataController.iCloudSyncKey) var iCloudSync = true
     /// Whole library folder, shown beside the Storage row. Recomputed each time Settings opens.
     @State var storageBytes: Int64?
@@ -86,6 +86,7 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showingBackupRestore) { BackupRestoreView() }
             .sheet(isPresented: $showingStorage) { StorageView() }
+            .sheet(isPresented: $showingWhatsNew) { WhatsNewView() }
             .task {
                 let url = AudiobookModel.libraryFolderURL
                 diagnosticReports = Diagnostics.reports()

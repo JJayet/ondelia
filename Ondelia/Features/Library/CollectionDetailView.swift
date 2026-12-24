@@ -243,7 +243,7 @@ struct CollectionDetailContent: View {
             VStack(spacing: 6) {
                 HStack(spacing: gap) {
                     ForEach(books, id: \.id) { book in
-                        ProgressLine(value: book.progressFraction, height: 6, color: book.isFinished ? .green : nil)
+                        ProgressLine(value: book.latestProgress, height: 6, color: book.isFinished ? .green : nil)
                             .frame(width: max(available * book.duration / total, 6), height: 6)
                     }
                 }
@@ -283,12 +283,12 @@ struct CollectionDetailContent: View {
         return String(format: NSLocalizedString("Resume %@", comment: "Collection: resume a volume"), label)
     }
 
-    /// 1-based chapter the saved position sits in, out of how many; nil without chapters. Both at
+    /// 1-based chapter the listener is in, out of how many; nil without chapters. Both at
     /// once: each look at the chapters reads and sorts them all.
     func chapterPosition(in book: AudiobookModel) -> (number: Int, count: Int)? {
         let chapters = book.sortedChapters
         guard !chapters.isEmpty else { return nil }
-        return ((chapters.currentIndex(at: book.currentPosition) ?? 0) + 1, chapters.count)
+        return ((chapters.currentIndex(at: book.latestPosition) ?? 0) + 1, chapters.count)
     }
 
     func play(_ book: AudiobookModel) {

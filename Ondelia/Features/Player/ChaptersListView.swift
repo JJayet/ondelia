@@ -49,43 +49,17 @@ struct ChapterListItem: TimelineChapter, Identifiable, Equatable, Sendable {
     }
 }
 
-/// The chapters of an audiobook, the one being heard marked and scrolled to when the sheet opens.
-///
-/// Equatable on the audiobook, and presented with `.equatable()`: the player's body runs on
-/// every playback tick, and without it each tick rebuilt this sheet under the listener's finger.
-struct ChapterListView: View, Equatable {
+/// The chapters of an audiobook, the one being heard marked and scrolled to when they appear.
+struct ChapterListView: View {
     let audiobook: AudiobookModel
-    /// The audiobook's id, held as a value so `==` can read it off the main actor.
-    private let audiobookID: UUID
     let onChapterTap: (ChapterListItem) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    init(audiobook: AudiobookModel, onChapterTap: @escaping (ChapterListItem) -> Void) {
-        self.audiobook = audiobook
-        self.audiobookID = audiobook.id
-        self.onChapterTap = onChapterTap
-    }
-
-    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.audiobookID == rhs.audiobookID
-    }
 
     var body: some View {
         // Read here, so Observation rebuilds the list when the chapters themselves change.
         // The credits too: marking a chapter below has to redraw it.
         let credits = CreditsStore.shared.spans(for: audiobook.id)
         let items = audiobook.sortedChapters.map { ChapterListItem($0, credits: credits) }
-        NavigationStack {
-            ChapterListClock(audiobook: audiobook, items: items, onTap: onChapterTap)
-                .background(TintedBackground(intensity: 0.55))
-                .navigationTitle(NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(NSLocalizedString("Done", comment: "Done button")) { withHapticFeedback { dismiss() } }
-                    }
-                }
-        }
+        ChapterListClock(audiobook: audiobook, items: items, onTap: onChapterTap)
     }
 }
 
@@ -139,12 +113,13 @@ private struct ChapterRows: View, Equatable {
                 .contextMenu { creditsMenu(for: item) }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 2, leading: 12, bottom: 2, trailing: 12))
+                .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                 .id(item.id)
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .contentMargins(.vertical, 8, for: .scrollContent)
+            .contentMargins(.vertical, 4, for: .scrollContent)
+            .environment(\.defaultMinListRowHeight, 54)
             .onAppear {
                 guard let currentID else { return }
                 proxy.scrollTo(currentID, anchor: .center)
@@ -204,57 +179,51 @@ struct ChapterRowView: View {
     /// False rests the playing mark: playback is paused, or this audiobook is not the one loaded.
     var isPlaying = false
     let onTap: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button(action: { withHapticFeedback { onTap() } }) {
-            HStack(spacing: 13) {
+            HStack(spacing: 12) {
                 // The playing chapter trades its number for the design's three-bar meter.
                 Group {
                     if isCurrent {
                         PlayingBars(animated: isPlaying)
                     } else {
                         Text(verbatim: "\(chapter.number)")
-                            .scaledFont(12.5)
+                            .scaledFont(13, weight: .medium)
                             .monospacedDigit()
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
                 }
-                .frame(width: 26)
+                .frame(width: 28, alignment: .leading)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(chapter.displayTitle)
-                        .scaledFont(14, weight: .semibold)
-                        .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
+                Text(chapter.displayTitle)
+                    .scaledFont(15.5, weight: .semibold)
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(AccentText.color(in: colorScheme)) : AnyShapeStyle(.primary))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                    HStack(spacing: 6) {
-                        Text(chapter.startTime.clockFormatted)
-                            .monospacedDigit()
-                        if let credits = chapter.credits {
-                            Text(verbatim: "·")
-                            Text(credits.title)
-                        }
-                    }
-                    .scaledFont(11.5)
+                Text(max(chapter.endTime - chapter.startTime, 0).clockFormatted)
+                    .scaledFont(13)
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
-                }
-                // Credits read as set aside, whether or not playback skips them.
-                .opacity(chapter.credits != nil && !isCurrent ? 0.55 : 1)
-
-                Spacer(minLength: 0)
             }
-            .padding(.vertical, 13)
+            // Credits read as set aside, whether or not playback skips them.
+            .opacity(chapter.credits != nil && !isCurrent ? 0.55 : 1)
             .padding(.horizontal, 12)
+            .frame(minHeight: 54)
             .background {
                 if isCurrent {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.accentColor.opacity(0.12))
+                    RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.primary.opacity(0.1))
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(chapter.credits?.title ?? "")
     }
 }
 

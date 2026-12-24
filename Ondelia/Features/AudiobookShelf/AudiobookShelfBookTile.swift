@@ -101,8 +101,7 @@ struct AudiobookShelfBookTile: View {
 
                 Text(item.title)
                     .scaledFont(columns >= 3 ? 11.5 : 12.5, weight: .semibold)
-                    .lineLimit(columns >= 4 ? 1 : 2, reservesSpace: true)
-                    .multilineTextAlignment(.leading)
+                    .lineLimit(1)
 
                 if columns < 4, let meta {
                     Text(meta)

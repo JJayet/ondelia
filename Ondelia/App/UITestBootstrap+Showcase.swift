@@ -46,11 +46,16 @@ extension UITestBootstrap {
         let french = Locale.current.language.languageCode == "fr"
         let now = Date()
         for (index, entry) in showcase.enumerated() {
+            // A file each: books sharing one are duplicates, and only the last stayed.
+            let bookURL = directory.appendingPathComponent("showcase-\(index).wav")
+            if !FileManager.default.fileExists(atPath: bookURL.path) {
+                try FileManager.default.linkItem(at: audioURL, to: bookURL)
+            }
             let book = AudiobookModel(
                 title: entry.title,
                 author: entry.author,
                 narrator: entry.narrator,
-                fileURL: AudiobookModel.storedPath(for: audioURL),
+                fileURL: AudiobookModel.storedPath(for: bookURL),
                 duration: 3600,
                 currentPosition: 3600 * entry.progress,
                 isFinished: entry.progress >= 1,

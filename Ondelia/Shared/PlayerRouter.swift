@@ -16,6 +16,15 @@ final class PlayerRouter {
     /// presenting means selecting that tab rather than covering the screen.
     var showPane: (() -> Void)?
 
+    /// The audiobook whose page the Library is asked to push; it clears this once done.
+    var requestedPage: AudiobookModel?
+
+    /// Closes the player on the audiobook's page.
+    func openPage(of audiobook: AudiobookModel) {
+        presented = nil
+        requestedPage = audiobook
+    }
+
     func present(_ audiobook: AudiobookModel) {
         if let showPane {
             showPane()

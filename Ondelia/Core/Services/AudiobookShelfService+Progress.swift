@@ -12,7 +12,7 @@ extension AudiobookShelfService {
     }
 
     /// How much book time must pass before the position is pushed again while playing.
-    /// Progress is written locally every five seconds, which is not a rate to send to a server.
+    /// Progress is also written locally on every seek, which is not a rate to send to a server.
     nonisolated static let progressPushInterval: TimeInterval = 30
 
     /// Whether a local position write is worth a request.
@@ -78,7 +78,7 @@ extension AudiobookShelfService {
         pushingProgress.insert(book.id)
         let previous = pushedProgress[book.id]
         // Recorded before the request, so a failing server is retried at the next interval
-        // rather than on every five-second tick.
+        // rather than on every write.
         pushedProgress[book.id] = next
         let (id, duration, isFinished) = (book.id, book.duration, book.isFinished)
         Task {
@@ -111,8 +111,11 @@ extension AudiobookShelfService {
     /// Takes the server's position before the book opens, when it is the newer one. Bounded by
     /// a short timeout: an unreachable server must not hold up playback of a downloaded book.
     /// Pushes wait until a pull succeeds, so a failed one keeps them waiting for the next.
-    func pullProgress(for book: AudiobookModel) async {
-        guard Self.syncsListening, let item = itemID(for: book), let (server, token) = session(forItem: item) else { return }
+    /// False when the server gave no answer at all, not even an error.
+    @discardableResult
+    func pullProgress(for book: AudiobookModel) async -> Bool {
+        guard Self.syncsListening, let item = itemID(for: book),
+              let (server, token) = session(forItem: item) else { return true }
         pulledProgress.remove(book.id)
         let asked = (position: book.currentPosition, updatedAt: book.positionUpdatedAt)
         pullingProgress.insert(book.id)
@@ -123,7 +126,7 @@ extension AudiobookShelfService {
             remote = try await AudiobookShelfAPI.progress(server: server, token: token, item: item, timeout: 4)
         } catch {
             Log.library.error("AudiobookShelf: progress pull failed: \(error.localizedDescription)")
-            return
+            return !(error is URLError)
         }
         pulledProgress.insert(book.id)
         // Playing on from the old position for the seconds this took does not make it the newer
@@ -138,7 +141,7 @@ extension AudiobookShelfService {
         else {
             // Ours is the newer one, and a write turned away while the pull was out may have been the last.
             pushProgress(for: book)
-            return
+            return true
         }
         // ListenerState does not push a server change back to the server; this is what the
         // server holds now, so the next local write is throttled against it.
@@ -146,13 +149,16 @@ extension AudiobookShelfService {
         if remote.isFinished != book.isFinished {
             ListenerState.shared.apply(remote.isFinished ? .finish : .unfinish, to: book, from: .server, at: remote.updatedAt)
         }
+        return true
     }
 
     /// Pulls for a book whose last pull failed or that had none yet, so an offline moment does
     /// not hold its pushes back until the next launch. At most every `pullRetryInterval`, never two at once.
-    func retryPullIfDue(for book: AudiobookModel) async {
+    /// False when it asked and the server gave no answer.
+    @discardableResult
+    func retryPullIfDue(for book: AudiobookModel) async -> Bool {
         guard !pulledProgress.contains(book.id), !pullingProgress.contains(book.id),
-              Self.isPullRetryDue(lastAttempt: pullAttempts[book.id], now: Date()) else { return }
-        await pullProgress(for: book)
+              Self.isPullRetryDue(lastAttempt: pullAttempts[book.id], now: Date()) else { return true }
+        return await pullProgress(for: book)
     }
 }

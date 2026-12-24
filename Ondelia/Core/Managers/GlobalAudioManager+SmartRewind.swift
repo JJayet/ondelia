@@ -34,8 +34,8 @@ extension GlobalAudioManager {
     /// Applies the rewind to the loaded player. Called from `resumePlayback`, before playback
     /// starts, so the seek is inaudible.
     ///
-    /// The pause length comes from `lastPlayed`, which the progress timer writes every few
-    /// seconds while playing and once more on pause — so it already marks the moment playback
+    /// The pause length comes from `lastPlayed`, which is written with the position: while
+    /// playing, and once more on pause — so it already marks the moment playback
     /// stopped. Nothing extra to store, and it survives a relaunch, since it lives in the library.
     func applySmartRewind() {
         guard ThemeManager.shared.smartRewindEnabled,

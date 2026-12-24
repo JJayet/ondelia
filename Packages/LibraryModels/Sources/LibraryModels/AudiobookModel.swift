@@ -96,7 +96,9 @@ public final class AudiobookModel {
 
     /// How far through the book the listener is, 0...1. Sorting and progress bars want this
     /// rather than `currentPosition`, which makes a long book at 3% outrank a short one at 95%.
+    /// A finished book counts in full: marked as finished, its position can be anywhere.
     public var progressFraction: Double {
+        guard !isFinished else { return 1 }
         guard duration > 0 else { return 0 }
         return min(max(currentPosition / duration, 0), 1)
     }

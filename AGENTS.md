@@ -59,6 +59,9 @@
     already in the name or subtitle), revised for the new features.
   - "What's New": user-facing changes since the previous version.
   Use the app's UI terms from `Localizable.xcstrings`.
+- A version with something to present also rewrites the highlights in
+  `Ondelia/Features/WhatsNew/WhatsNew.swift` (three to five, and its `version`), which the app shows
+  once after the update. A version with only fixes leaves that file alone, and nothing shows.
 - Build-number-only bumps (`CURRENT_PROJECT_VERSION`) update the existing section's heading.
 
 ## Security & Configuration Tips

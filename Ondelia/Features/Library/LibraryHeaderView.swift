@@ -13,7 +13,11 @@ struct LibraryHeaderView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             choices
-            if let person { personChip(person) }
+            if let person {
+                LibraryFilterChip(name: person.name, hint: NSLocalizedString("Shows everyone’s audiobooks again", comment: "Library: removes the author or narrator filter")) {
+                    self.person = nil
+                }
+            }
         }
     }
 
@@ -97,25 +101,6 @@ struct LibraryHeaderView: View {
             .accessibilityValue(viewMode == .grid ? Text(LibraryView.gridDensityName(gridColumns)) : Text(verbatim: ""))
             .accessibilityIdentifier(AccessibilityIdentifiers.Library.viewModeToggle)
         }
-    }
-
-    /// Whose audiobooks the shelf shows; a tap goes back to everyone's.
-    private func personChip(_ person: LibraryPerson) -> some View {
-        Button {
-            withHapticFeedback {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { self.person = nil }
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Text(person.name).lineLimit(1)
-                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).opacity(0.6)
-            }
-            .foregroundStyle(.tint)
-            .glassPill(height: 34, tinted: true)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(person.name)
-        .accessibilityHint(NSLocalizedString("Shows everyone’s audiobooks again", comment: "Library: removes the author or narrator filter"))
     }
 
     /// Filter and sort read as glass pills, the tinted one carrying the active filter.

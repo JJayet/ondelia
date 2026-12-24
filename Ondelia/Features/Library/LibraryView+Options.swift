@@ -2,6 +2,17 @@ import LibraryModels
 import SwiftUI
 
 extension LibraryView {
+    static let gridDensityChoices = [2, 3, 4]
+
+    /// "Spacious", "Medium", "Compact" for the stored 2, 3, 4.
+    static func gridDensityName(_ columns: Int) -> String {
+        switch columns {
+        case ...2: return NSLocalizedString("Spacious", comment: "Grid density: largest covers")
+        case 3: return NSLocalizedString("Medium", comment: "Grid density: medium covers")
+        default: return NSLocalizedString("Compact", comment: "Grid density: smallest covers")
+        }
+    }
+
     enum ViewMode: String, CaseIterable {
         case list = "list"
         case grid = "grid"

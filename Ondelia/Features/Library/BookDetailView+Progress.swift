@@ -2,14 +2,14 @@ import SwiftUI
 
 // MARK: - Progress
 extension BookDetailView {
-    /// `sheets`: the Chapters and Bookmarks buttons; around the fold those are tabs instead.
-    func progressCard(sheets: Bool = true) -> some View {
+    /// Either side of the Duo's fold, where the chapters and bookmarks are tabs beside it.
+    func progressCard() -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(
                     String(
                         format: NSLocalizedString("%d%% listened", comment: "Percent of the book heard"),
-                        Int(audiobook.progressFraction * 100)
+                        Int(audiobook.latestProgress * 100)
                     )
                 )
                 .scaledFont(13.5, weight: .semibold)
@@ -27,7 +27,7 @@ extension BookDetailView {
             }
             .padding(.bottom, 10)
 
-            ProgressLine(value: audiobook.progressFraction, height: 6)
+            ProgressLine(value: audiobook.latestProgress, height: 6)
 
             if AudiobookManager.shared.hasFile(audiobook) {
                 resumeButton
@@ -57,22 +57,6 @@ extension BookDetailView {
                 .padding(.top, 8)
             }
 
-            if sheets {
-                HStack(spacing: 10) {
-                    Button { withHapticFeedback { showingChapters = true } } label: {
-                        secondaryLabel(NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(chapters.isEmpty)
-
-                    Button { withHapticFeedback { showingBookmarks = true } } label: {
-                        secondaryLabel(NSLocalizedString("Bookmarks", comment: "Bookmarks button title"))
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.top, 10)
-            }
-
             WatchSendRowView(audiobook: audiobook)
                 .padding(.top, 10)
         }
@@ -88,7 +72,7 @@ extension BookDetailView {
                     audiobook.currentPosition > 0
                         ? String(
                             format: NSLocalizedString("Resume at %@", comment: "Resume playback at a timestamp"),
-                            audiobook.currentPosition.clockFormatted
+                            audiobook.latestPosition.clockFormatted
                         )
                         : NSLocalizedString("Play", comment: "Play playback accessibility label")
                 )
@@ -102,13 +86,5 @@ extension BookDetailView {
         .buttonStyle(.plain)
         .padding(.top, 16)
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.resumeButton)
-    }
-
-    private func secondaryLabel(_ title: String) -> some View {
-        Text(title)
-            .scaledFont(13.5, weight: .semibold)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
-            .glassEffect(.regular, in: Capsule())
     }
 }

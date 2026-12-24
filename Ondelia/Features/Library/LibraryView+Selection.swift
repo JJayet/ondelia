@@ -87,6 +87,9 @@ extension LibraryView {
             if catalog.isMissingServer || !catalog.accountsToSignIn.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) { serverUnreachableButton }
             }
+            if hardcoverNeedsSignIn {
+                ToolbarItem(placement: .topBarTrailing) { hardcoverSignInButton }
+            }
             importToolbarItem
         }
     }

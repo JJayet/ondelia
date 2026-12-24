@@ -33,7 +33,9 @@ class AudiobookUITestCase: XCTestCase {
 
     private func tab(_ identifier: String, index: Int) -> XCUIElement {
         let byIdentifier = app.descendants(matching: .any)[identifier].firstMatch
-        return byIdentifier.exists ? byIdentifier : app.tabBars.buttons.element(boundBy: index)
+        // No tab bar to wait for on iPhone Duo either: its vertical one has the identifiers.
+        if byIdentifier.exists || !app.tabBars.firstMatch.waitForExistence(timeout: 5) { return byIdentifier }
+        return app.tabBars.buttons.element(boundBy: index)
     }
 
     /// The library rows. The identifier sits on each row's button, not on the collection view
@@ -42,12 +44,16 @@ class AudiobookUITestCase: XCTestCase {
         app.buttons.matching(identifier: AccessibilityIdentifiers.Library.audiobookCell)
     }
 
-    /// Taps Resume on the book detail screen a library row opens, landing in the player.
+    /// Taps Resume on the book detail screen a library row opens, which plays in place, then the
+    /// cover, which opens the player.
     @discardableResult
     func openPlayerFromDetail(timeout: TimeInterval = 5) -> Bool {
         let resumeButton = app.buttons[AccessibilityIdentifiers.Library.resumeButton]
         guard resumeButton.waitForExistence(timeout: timeout) else { return false }
         resumeButton.tap()
+        let cover = app.buttons[AccessibilityIdentifiers.Library.openPlayerButton]
+        guard cover.waitForExistence(timeout: timeout) else { return false }
+        cover.tap()
         return playPauseButton.waitForExistence(timeout: timeout)
     }
 
@@ -114,17 +120,9 @@ class AudiobookUITestCase: XCTestCase {
         )
         firstAudiobook.tap()
 
-        // A library row opens the book's detail screen; the player is one tap further in.
-        let resumeButton = app.buttons[AccessibilityIdentifiers.Library.resumeButton]
         XCTAssertTrue(
-            resumeButton.waitForExistence(timeout: 5),
-            "Tapping an audiobook should open its detail screen. On screen instead:\n\(app.debugDescription)"
-        )
-        resumeButton.tap()
-
-        XCTAssertTrue(
-            playPauseButton.waitForExistence(timeout: 5),
-            "Player should load after tapping an audiobook"
+            openPlayerFromDetail(),
+            "The book's page should lead to the player. On screen instead:\n\(app.debugDescription)"
         )
     }
 }

@@ -8,7 +8,7 @@ struct LibraryView: View {
     // LibraryView+Content.swift can drive it.
     let audiobookManager: AudiobookManager
     @State private var libraryShelf: LibraryShelf
-    @Environment(\.playerRouter) private var playerRouter
+    @Environment(\.playerRouter) var playerRouter
     private let themeManager = ThemeManager.shared
     /// The book and the collection whose screens are pushed, if any, and a book opened from a collection.
     @State var audiobookForDetail: AudiobookModel?
@@ -25,7 +25,7 @@ struct LibraryView: View {
     /// One presentation slot for every alert this screen raises: SwiftUI only reliably drives one.
     @State var activeAlert: ActiveAlert?
     // Kept across launches: re-picking the same sort and view on every cold start was noise.
-    @AppStorage("library.viewMode") var viewMode: ViewMode = .list
+    @AppStorage("library.viewMode") var viewMode: ViewMode = .grid
     @AppStorage("library.sortOption") var sortOption: SortOption = .lastPlayed
     @AppStorage("library.filterOption") var filterOption: FilterOption = .all
     /// The author or narrator the shelf is narrowed to. Not kept: it answers one question.
@@ -34,18 +34,8 @@ struct LibraryView: View {
     @AppStorage(CollectionGroup.showMissingKey) var showMissingSeriesBooks = true
     /// Grid density, kept as the cover size it stood for at phone width: 2, 3 or 4 covers per
     /// 300 pt. Wider windows fit more, so the user picks a density, not a count.
-    @AppStorage("library.gridColumns") var gridColumns = 2
+    @AppStorage("library.gridColumns") var gridColumns = 3
 
-    static let gridDensityChoices = [2, 3, 4]
-
-    /// "Spacious", "Medium", "Compact" for the stored 2, 3, 4.
-    static func gridDensityName(_ columns: Int) -> String {
-        switch columns {
-        case ...2: return NSLocalizedString("Spacious", comment: "Grid density: largest covers")
-        case 3: return NSLocalizedString("Medium", comment: "Grid density: medium covers")
-        default: return NSLocalizedString("Compact", comment: "Grid density: smallest covers")
-        }
-    }
     @State var showingImporter = false
     /// This device's books, or the AudiobookShelf server's. Only offered once signed in.
     @AppStorage("library.source") var source: LibrarySource = .device
@@ -53,9 +43,12 @@ struct LibraryView: View {
     /// Server audiobooks shown beside the Library's own (ADR 0002). Held here so flipping it
     /// redraws the shelf.
     @AppStorage(AudiobookShelfCatalog.enabledKey) var blendsServer = false
+    @AppStorage(HardcoverService.Defaults.needsSignIn) var hardcoverNeedsSignIn = false
     /// Whether the Collections screen is pushed, from the strip's See All, and what it opened.
     @State var showsAllCollections = false
     @State var collectionFromAll: CollectionModel?
+    /// The phone's shelf is on its Collections segment.
+    @State var showsCollections = false
     let catalog = AudiobookShelfCatalog.shared
     /// Selection mode: taps toggle books instead of opening them, and the toolbar offers
     /// mark-read / mark-unread / delete for the whole selection.
@@ -151,7 +144,14 @@ struct LibraryView: View {
         } fallback: {
             fullShelf(shelf)
         }
-        .background(TintedBackground(tint: CoverTintCache.tint(for: GlobalAudioManager.shared.currentAudiobook), intensity: 0.85))
+        .background {
+            let current = GlobalAudioManager.shared.currentAudiobook
+            if isWide {
+                TintedBackground(tint: CoverTintCache.tint(for: current), intensity: 0.85)
+            } else {
+                CoverBackground(audiobook: current ?? shelf.continueReading.first?.book)
+            }
+        }
         .navigationTitle(screenTitle)
         .navigationBarTitleDisplayMode(.large)
         .toolbar(isWide ? .hidden : .visible, for: .navigationBar)
@@ -166,6 +166,7 @@ struct LibraryView: View {
             selectedIDs.formIntersection(ids)
         }
         .navigationDestination(item: $audiobookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
+        .onChange(of: playerRouter?.requestedPage?.id) { openRequestedPage() }
         .navigationDestination(item: $collectionForDetail) { collectionDetail($0) }
         .navigationDestination(isPresented: $showsAllCollections) { allCollections }
         .onChange(of: audiobookManager.audiobooks.count, initial: true) { _, count in

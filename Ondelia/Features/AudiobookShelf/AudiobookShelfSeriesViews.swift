@@ -214,7 +214,7 @@ struct AudiobookShelfBookGridContent: View {
     var columns: Int?
     var onReachEnd: ((AudiobookShelfAPI.Item) -> Void)?
 
-    @AppStorage("library.gridColumns") private var storedColumns = 2
+    @AppStorage("library.gridColumns") private var storedColumns = 3
     private var gridColumns: Int { columns ?? storedColumns }
 
     var body: some View {

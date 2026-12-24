@@ -101,7 +101,11 @@ final class PlayerViewUITests: PlayerViewUITestCase {
         
         // Swipe down to minimize
         app.swipeDown()
-        
+
+        // The book's page has its own pause button; the mini player is for everywhere else.
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 3))
+        settingsTab.tap()
+
         // Should show mini player
         let miniPlayerContainer = app.otherElements[AccessibilityIdentifiers.MiniPlayer.container]
         XCTAssertTrue(miniPlayerContainer.waitForExistence(timeout: 2), "Mini player should appear")

@@ -27,6 +27,7 @@ struct MainTabView: View {
         // Applied once here: sheets and covers presented from the tabs inherit both, so no
         // other view sets them.
         themedTabs
+            .presentsWhatsNew()
             .onGeometryChange(for: Bool.self) { FoldDivision.band(in: $0) != nil } action: { isFoldSplit = $0 }
             .environment(\.isFoldSplit, isFoldSplit)
             .preferredColorScheme(themeManager.currentTheme.colorScheme)
@@ -139,7 +140,8 @@ struct MainTabView: View {
             if horizontalSizeClass == .regular { collectionTabs }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // Minimized, the bar leaves the middle to the mini player: with none there it was a hole.
+        .tabBarMinimizeBehavior(globalAudioManager.showMiniPlayer ? .onScrollDown : .never)
         // The design's sidebar (iPad landscape, Mac): the app's name up top, import at the
         // bottom, and the Hardcover sync state in the footer.
         .tabViewSidebarHeader {
@@ -156,6 +158,9 @@ struct MainTabView: View {
             .ignoresSafeArea()
         }
         .environment(\.playerRouter, playerRouter)
+        .onChange(of: playerRouter.requestedPage?.id) { _, id in
+            if id != nil { selectedTab = "library" }
+        }
         // Regular width shows the player as the Now Playing pane instead of a cover.
         .onChange(of: horizontalSizeClass, initial: true) { _, sizeClass in
             playerRouter.showPane = sizeClass == .regular ? { selectedTab = "inProgress" } : nil

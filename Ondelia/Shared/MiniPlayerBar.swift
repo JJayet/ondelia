@@ -38,21 +38,22 @@ struct MiniPlayerBar: View {
         }
     }
 
+    /// Not from the player's clock, which ticks four times a second. See `latestPosition`.
+    private var chapterTitle: String? {
+        book.flatMap { $0.sortedChapters.current(at: $0.latestPosition)?.displayTitle }
+    }
+
     private var bar: some View {
         HStack(spacing: 12) {
             CoverArtView(audiobook: book, size: isInline ? 28 : 40, cornerRadius: isInline ? 7 : 8)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(
-                    book?.title
-                        ?? NSLocalizedString("Unknown Title", comment: "Default title for audiobooks without title")
-                )
+                Text(chapterTitle ?? book?.title ?? AudiobookModel.unknownTitle)
                 .font(.subheadline).fontWeight(.medium)
                 .lineLimit(1)
                 if !isInline {
                     Text(
-                        audio.playbackNotice ?? book?.author
-                            ?? NSLocalizedString("Unknown Author", comment: "Default author for audiobooks without author")
+                        audio.playbackNotice ?? book?.timeLeft.timeLeftLabel ?? ""
                     )
                     .font(.footnote)
                     .foregroundStyle(.secondary)

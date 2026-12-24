@@ -19,7 +19,7 @@ extension BookDetailView {
                     }
                     chips(alignment: .leading).padding(.top, 16)
                     Spacer(minLength: 18)
-                    progressCard(sheets: false)
+                    progressCard()
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
@@ -86,7 +86,7 @@ extension BookDetailView {
     }
 
     private var chaptersTab: some View {
-        let position = audiobook.currentPosition
+        let position = audiobook.latestPosition
         let items = chapters.map { ChapterListItem($0) }
         let current = items.current(at: position).flatMap { now in items.firstIndex { $0.id == now.id } }
         return ScrollViewReader { reader in

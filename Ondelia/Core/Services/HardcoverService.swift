@@ -18,6 +18,8 @@ final class HardcoverService {
         static let readingThreshold = "hardcover.readingThreshold"
         static let lastSync = "hardcover.lastSync"
         static let addedShelfRows = "hardcover.addedShelfRows"
+        /// Hardcover refused the sign-in, until the reader signs in again or out.
+        static let needsSignIn = "hardcover.needsSignIn"
     }
 
     private static let tokenKey = "hardcover.token"
@@ -28,12 +30,12 @@ final class HardcoverService {
     /// instead of racing Hardcover with two refresh-token uses.
     private var refreshing: Task<String?, Never>?
 
-    /// Books with a status push in flight. Progress ticks every five seconds, so without this
+    /// Books with a status push in flight. Progress is written on every seek, so without this
     /// the tick that crosses the threshold and the next one both insert a shelf row.
     var syncing: Set<UUID> = []
 
     /// How much book time must pass before the position is pushed again. Progress is written
-    /// locally every five seconds, which is not a rate any server should be told about.
+    /// locally on every seek, more than any server should be told about.
     static let progressPushInterval = 60
 
     /// Position at the last push *attempt* per book, so a paused book is not re-sent on every
@@ -54,8 +56,8 @@ final class HardcoverService {
         set { setSecret(newValue, for: Self.tokenKey) }
     }
 
-    /// The three keychain items, read once. Every progress write asks for the token, five
-    /// seconds apart while a book plays, and each keychain read is a round trip to another
+    /// The three keychain items, read once. Every progress write asks for the token,
+    /// every seek among them, and each keychain read is a round trip to another
     /// process. Nothing else writes these items, and they do not sync.
     private var secrets: [String: String?] = [:]
 
@@ -77,6 +79,7 @@ final class HardcoverService {
     /// Finishes the OAuth flow: checks the callback against `request` and stores the tokens.
     func signIn(callback: URL, for request: HardcoverAuth.Request) async throws {
         store(try await HardcoverAuth.exchange(callback: callback, for: request))
+        UserDefaults.standard.removeObject(forKey: Defaults.needsSignIn)
     }
 
     /// Drops the account. The refresh token is revoked at Hardcover, which invalidates the
@@ -87,6 +90,7 @@ final class HardcoverService {
         } else if let token {
             await HardcoverAuth.revoke(token)
         }
+        UserDefaults.standard.removeObject(forKey: Defaults.needsSignIn)
         token = nil
         setSecret(nil, for: Self.refreshTokenKey)
         setSecret(nil, for: Self.expiryKey)
@@ -116,6 +120,7 @@ final class HardcoverService {
                     self.token = nil
                     setSecret(nil, for: Self.refreshTokenKey)
                     setSecret(nil, for: Self.expiryKey)
+                    askToSignIn()
                 }
                 return nil
             }
@@ -170,8 +175,16 @@ final class HardcoverService {
     /// "Book 3 - The Fellowship" and "03. The Fellowship" are how ripped audiobooks name
     /// themselves; Hardcover indexes neither, and the numbering alone sinks the match.
     nonisolated func searchQuery(for audiobook: AudiobookModel) -> String {
+        let title = searchTitle(for: audiobook)
+        let author = audiobook.author?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return author.isEmpty ? title : "\(title), \(author)"
+    }
+
+    /// The title without its volume numbering, nor the "(1 of 2)" of one split in parts.
+    nonisolated func searchTitle(for audiobook: AudiobookModel) -> String {
         var title = audiobook.title ?? ""
         let noise = [
+            #"(?i)\(\s*\d+\s+(of|sur|/)\s+\d+\s*\)"#,
             #"(?i)\b(book|part|chapter|volume|vol\.?|tome)\s+\d+\b"#,
             #"(?i)\b\d+\s*-\s*"#,
             #"(?i)^\d+\.\s*"#
@@ -179,13 +192,10 @@ final class HardcoverService {
         for pattern in noise {
             title = title.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
         }
-        title = title
+        return title
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             // "Book 3 - The Fellowship" leaves its separator behind once the volume goes.
             .trimmingCharacters(in: CharacterSet(charactersIn: " .-–—:"))
-
-        let author = audiobook.author?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return author.isEmpty ? title : "\(title), \(author)"
     }
 
     // MARK: - Linking

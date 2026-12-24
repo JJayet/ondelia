@@ -11,7 +11,7 @@ extension HardcoverService {
     /// Pushes the shelf status and the listening position, if either has moved far enough to
     /// be worth a request.
     ///
-    /// Called on every progress write — every five seconds while a book plays — so the cheap
+    /// Called on every progress write — every seek and pause among them — so the cheap
     /// guards come first and both halves below decide for themselves whether to say anything.
     func syncProgress(for audiobook: AudiobookModel) async {
         guard audiobook.hardcover != nil, !syncing.contains(audiobook.id) else { return }
@@ -67,7 +67,7 @@ extension HardcoverService {
     }
 
     /// Pure: whether a status that failed to go through may be sent again. Without a pause, an
-    /// outage turns into a request every five seconds for as long as the book plays.
+    /// outage turns into a request on every write for as long as the book plays.
     nonisolated static func mayPushStatus(lastFailure: Date?, now: Date = Date()) -> Bool {
         guard let lastFailure else { return true }
         return now.timeIntervalSince(lastFailure) > 60
@@ -126,7 +126,7 @@ extension HardcoverService {
         }
 
         // Recorded before the request, not after it. Recording only successes turns an outage
-        // into a request every five seconds for as long as the book plays, and a rejected token
+        // into a request on every write for as long as the book plays, and a rejected token
         // into one that never stops. A failed push is not lost progress: the next one sends the
         // position as it is by then, which supersedes it anyway.
         attemptedSeconds[audiobook.id] = seconds

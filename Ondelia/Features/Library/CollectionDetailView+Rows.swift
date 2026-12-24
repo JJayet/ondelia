@@ -112,7 +112,7 @@ extension CollectionDetailContent {
             }
             return String(
                 format: NSLocalizedString("in progress · %@ left", comment: "Remaining listening time"),
-                max(book.duration - book.currentPosition, 0).hoursMinutesFormatted
+                max(book.duration - book.latestPosition, 0).hoursMinutesFormatted
             )
         }
         guard manager.isOnDevice(book) else {

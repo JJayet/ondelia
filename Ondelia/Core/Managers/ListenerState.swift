@@ -92,8 +92,7 @@ final class ListenerState {
             audiobook.lastPlayed = source.isRemote ? max(audiobook.lastPlayed, at) : at
             // AudiobookShelf says outright whether it is finished; its position near the end
             // may just be a listener who stopped before the credits.
-            if case .position = change, source != .server, audiobook.duration > 0,
-               audiobook.duration - time <= Self.finishThreshold {
+            if case .position = change, source != .server, Self.isAtEnd(time, of: audiobook) {
                 recordFinish(audiobook, from: source, at: at)
             }
         case .finish:
@@ -119,6 +118,11 @@ final class ListenerState {
             adapter.notify(accepted)
         }
         return true
+    }
+
+    /// Whether playing to `time` is a Finish.
+    static func isAtEnd(_ time: TimeInterval, of audiobook: AudiobookModel) -> Bool {
+        audiobook.duration > 0 && audiobook.duration - time <= finishThreshold
     }
 
     /// Last write wins. A local position with no timestamp predates position sync and loses.

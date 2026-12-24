@@ -114,6 +114,7 @@ extension SettingsView {
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 15)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
@@ -196,6 +197,13 @@ extension SettingsView {
                     .scaledFont(15)
                     .foregroundStyle(.secondary)
             }
+
+            SettingsDivider()
+
+            Button { withHapticFeedback { showingWhatsNew = true } } label: {
+                SettingsRow(title: NSLocalizedString("What’s New", comment: "Settings: show the highlights of the last update"))
+            }
+            .buttonStyle(.plain)
 
             SettingsDivider()
 

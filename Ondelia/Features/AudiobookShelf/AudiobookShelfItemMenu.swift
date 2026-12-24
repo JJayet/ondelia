@@ -8,6 +8,9 @@ struct AudiobookShelfItemMenu: View {
     let item: AudiobookShelfAPI.Item
     let isOnDevice: Bool
     var joined = false
+    /// Where a tap neither streams nor downloads: Download is always offered, and the caller
+    /// has its own way to listen.
+    var tapOpensPage = false
     @Environment(\.audiobookShelfAddToCollection) private var addToCollection
     @Environment(\.audiobookShelfPlay) private var play
     @Environment(\.audiobookShelfLibraryBooks) private var libraryBooks
@@ -42,14 +45,14 @@ struct AudiobookShelfItemMenu: View {
             } label: {
                 Label(NSLocalizedString("Cancel Download", comment: "AudiobookShelf: cancel download button"), systemImage: "xmark")
             }
-        } else if !isOnDevice, tapAction == .stream {
+        } else if !isOnDevice, tapOpensPage || tapAction == .stream {
             Button {
                 service.download(item)
             } label: {
                 Label(NSLocalizedString("Download", comment: "AudiobookShelf: download item button"), systemImage: "arrow.down.circle")
             }
         }
-        if !isOnDevice, tapAction == .download {
+        if !isOnDevice, !tapOpensPage, tapAction == .download {
             Button {
                 service.play(item, local: libraryBooks[item.id], with: play?.run)
             } label: {

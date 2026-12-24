@@ -55,10 +55,13 @@ extension LibraryView {
                     .glassPill(height: 34)
                 }
 
-                serverUnreachableButton
-                    .buttonStyle(.plain)
-                    .frame(width: 34, height: 34)
-                    .glassEffect(.regular, in: Circle())
+                Group {
+                    serverUnreachableButton
+                    hardcoverSignInButton
+                }
+                .buttonStyle(.plain)
+                .frame(width: 34, height: 34)
+                .glassEffect(.regular, in: Circle())
 
                 ImportMenu {
                     showingImporter = true

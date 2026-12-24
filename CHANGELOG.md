@@ -5,6 +5,103 @@ ready to paste into App Store Connect, in English and French: promotional text (
 subtitle (max 30), keywords (max 100, comma-separated, no spaces, no words already in the name
 or subtitle) and "What's New".
 
+## 2.0.0 (1) — 2026-12-24
+
+### English
+
+Promotional text
+A new design. Your current book opens the Library, every book has its own page, and the player puts the chapter first.
+
+Subtitle
+Audiobooks & AudiobookShelf
+
+Keywords
+m4b,mp3,player,chapters,silence,speed,sleep,bookmarks,carplay,watch,widget,sso,hardcover,airplay
+
+What's New
+
+Ondelia has a new design, calmer and in the colors of your covers, in light and dark.
+
+Library
+
+- The book you are listening to comes first with its play button, then the others in progress.
+- The grid shows three columns by default. Change it from the sort menu.
+- After an update, What's New shows the highlights once. Find them again in Settings.
+
+Book page
+
+- One page for each book: Resume, chapters, summary, series and details, one under the other.
+
+Player
+
+- The chapter comes first, and its time left always shows. The setting to hide it is gone.
+- Speed, sleep timer and AirPlay stay at hand. The rest is in the ··· menu.
+- Chapters and bookmarks share one sheet. History is no longer next to them; your listening statistics stay.
+- The mini player no longer leaves an empty space in the tab bar.
+
+Search
+
+- Tap a result to open the book's page. Touch and hold it to listen, download it or mark it as read.
+
+Hardcover
+
+- Ondelia suggests a match for each book not linked yet.
+- A button in the Library tells you when to sign in to Hardcover again. If you were already signed in, you may see it once after this update.
+
+Fixes
+
+- Settings rows respond wherever you tap them.
+- A finished book shows as fully listened, wherever you stopped.
+- Moving a paused book close to its end no longer marks it as finished.
+
+### Français
+
+Texte promotionnel
+Un nouveau design. Votre livre en cours ouvre la Bibliothèque, chaque livre a sa page, et le lecteur met le chapitre en avant.
+
+Sous-titre
+Livre audio & AudiobookShelf
+
+Mots-clés
+m4b,mp3,lecteur,chapitre,silence,vitesse,sommeil,signets,montre,carplay,widget,sso,hardcover,airplay
+
+Nouveautés
+
+Ondelia a un nouveau design, plus calme et aux couleurs de vos couvertures, en clair comme en sombre.
+
+Bibliothèque
+
+- Le livre que vous écoutez vient en premier avec son bouton de lecture, puis les autres en cours.
+- La grille affiche trois colonnes par défaut. Changez-le dans le menu de tri.
+- Après une mise à jour, Nouveautés présente une fois l'essentiel. Retrouvez-le dans les Réglages.
+
+Page du livre
+
+- Une page pour chaque livre : Reprendre, chapitres, résumé, série et détails, les uns sous les autres.
+
+Lecteur
+
+- Le chapitre vient en premier, et son temps restant est toujours affiché. Le réglage qui le masquait disparaît.
+- La vitesse, le minuteur de sommeil et AirPlay restent à portée de main. Le reste est dans le menu ···.
+- Les chapitres et les signets partagent un même panneau. L'Historique n'est plus à côté ; vos statistiques d'écoute restent.
+- Le mini-lecteur ne laisse plus d'espace vide dans la barre d'onglets.
+
+Recherche
+
+- Touchez un résultat pour ouvrir la page du livre. Maintenez le doigt dessus pour l'écouter, le télécharger ou le marquer comme terminé.
+
+Hardcover
+
+- Ondelia propose une correspondance pour chaque livre qui n'est pas encore relié.
+- Un bouton dans la Bibliothèque vous dit quand vous reconnecter à Hardcover. Si vous étiez déjà connecté, il peut apparaître une fois après cette mise à jour.
+
+Corrections
+
+- Les lignes des Réglages répondent où que vous les touchiez.
+- Un livre terminé s'affiche comme entièrement écouté, où que vous vous soyez arrêté.
+- Avancer un livre en pause jusque près de sa fin ne le marque plus comme terminé.
+
+
 ## 1.51.0 (1) — 2026-12-22
 
 ### English

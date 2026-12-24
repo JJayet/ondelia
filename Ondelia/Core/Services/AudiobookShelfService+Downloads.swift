@@ -236,9 +236,10 @@ extension AudiobookShelfService {
     nonisolated static let nextDownloadLead: TimeInterval = 60 * 60
 
     /// Downloads what plays after `book`, once it is nearly over. Called while it plays.
-    func downloadNextIfDue(after book: AudiobookModel) {
+    /// `position` is the player's: the stored one can be minutes behind.
+    func downloadNextIfDue(after book: AudiobookModel, at position: TimeInterval) {
         guard UserDefaults.standard.bool(forKey: Defaults.downloadsNext), !preparedNext.contains(book.id),
-              book.duration > 0, book.duration - book.currentPosition <= Self.nextDownloadLead else { return }
+              book.duration > 0, book.duration - position <= Self.nextDownloadLead else { return }
         // Once per launch and audiobook: one the listener cancelled does not come back.
         preparedNext.insert(book.id)
         let library = AudiobookManager.shared

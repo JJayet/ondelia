@@ -104,6 +104,25 @@ extension LibraryView {
         }
     }
 
+    /// Hardcover refused the sign-in: opens its settings, where the button to sign in again is.
+    @ViewBuilder
+    var hardcoverSignInButton: some View {
+        if hardcoverNeedsSignIn {
+            NavigationLink {
+                HardcoverSettingsView()
+            } label: {
+                Image(systemName: "person.crop.circle.badge.exclamationmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.hardcoverAmber)
+            }
+            .accessibilityLabel(String(
+                format: NSLocalizedString("Sign in again to %@", comment: "AudiobookShelf server that asks for a new sign-in, %@ is its address"),
+                "Hardcover"
+            ))
+            .accessibilityIdentifier(AccessibilityIdentifiers.Library.hardcoverSignInButton)
+        }
+    }
+
     @ViewBuilder
     func listRow(_ entry: LibraryEntry) -> some View {
         switch entry {

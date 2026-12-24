@@ -84,6 +84,11 @@ extension AudiobookManager {
         // The same merge done on another device already synced its book here, folder missing:
         // this folder is that book's audio, so no second row.
         let synced = entryAwaitingFolder(at: merged.folderURL, duration: merged.totalDuration)
+        // The stored position of a playing source can be minutes behind.
+        let audio = GlobalAudioManager.shared
+        if let playing = audio.currentAudiobook, sources.contains(where: { $0.id == playing.id }) {
+            audio.persistProgress()
+        }
         let audiobook = synced ?? insertMergedBook(
             title: title, author: author, narrator: narrator, sources: sources, merged: merged
         )

@@ -42,15 +42,17 @@ extension EnvironmentValues {
 struct FoldSplit<Primary: View, Secondary: View, Fallback: View>: View {
     /// Off on the player itself: its transport would be shown twice.
     var showsMiniPlayer = true
-    @ViewBuilder var primary: Primary
-    @ViewBuilder var secondary: Secondary
-    @ViewBuilder var fallback: Fallback
+    // Closures, called for the layout shown only. Built up front, all three sat on the stack of
+    // the screen's own `body`, and a debug build ran past the 1 MB an iPhone's main thread has.
+    @ViewBuilder let primary: () -> Primary
+    @ViewBuilder let secondary: () -> Secondary
+    @ViewBuilder let fallback: () -> Fallback
 
     var body: some View {
         GeometryReader { geometry in
             if let band = FoldDivision.band(in: geometry) {
                 HStack(spacing: 0) {
-                    primary
+                    primary()
                         .frame(width: band.lowerBound)
                         .safeAreaInset(edge: .bottom) {
                             if showsMiniPlayer { FoldMiniPlayer() }
@@ -59,11 +61,11 @@ struct FoldSplit<Primary: View, Secondary: View, Fallback: View>: View {
                     Color.clear
                         .frame(width: band.upperBound - band.lowerBound)
                         .accessibilityHidden(true)
-                    secondary
+                    secondary()
                         .frame(maxWidth: .infinity)
                 }
             } else {
-                fallback
+                fallback()
             }
         }
     }

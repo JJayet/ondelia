@@ -19,4 +19,15 @@ extension TimeInterval {
         default: return "\(hours)h \(minutes)m"
         }
     }
+
+    /// "5h 54m left", on a line of its own; the seconds count down through the last minute.
+    var timeLeftLabel: String { Self.timeLeftLabel(self < 60 ? clockFormatted : hoursMinutesFormatted) }
+
+    /// "23:51 left". Not the "%@ left" key, which French starts in lower case, for mid-sentence.
+    static func timeLeftLabel(_ time: String) -> String {
+        String(
+            format: NSLocalizedString("timeLeft.ownLine", value: "%@ left", comment: "Listening time left, on a line of its own"),
+            time
+        )
+    }
 }

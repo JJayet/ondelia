@@ -53,22 +53,26 @@ extension AudiobookShelfService {
 
     /// Catches up every linked book: past listening, and what an offline stretch or a failed
     /// request left behind. Called when the app becomes active.
+    ///
+    /// A server that gives no answer is left alone until the next time: each of its audiobooks
+    /// would wait for its own timeout, one after the other.
     func sendAllSessions() async {
         guard Self.syncsListening else { return }
         await SwiftDataController.shared.whenLoaded()
         let context = SwiftDataController.shared.context
+        var silentServers: Set<URL> = []
         for link in Self.links() {
             let bookID = link.audiobookID
             var descriptor = FetchDescriptor<AudiobookModel>(predicate: #Predicate { $0.id == bookID })
             descriptor.fetchLimit = 1
             guard let book = (try? context.fetch(descriptor))?.first,
-                  let (server, token) = session(forItem: link.itemID) else { continue }
+                  let (server, token) = session(forItem: link.itemID), !silentServers.contains(server) else { continue }
             // A finish or unfinish whose push failed earlier in this launch: nothing else sends it.
             let untold = pushedProgress[bookID].map { $0.isFinished != book.isFinished } ?? false
             let missedPull = pullAttempts[bookID] != nil && !pulledProgress.contains(bookID)
             // Most have nothing to say, and asking the server about each would take a request.
             guard untold || missedPull || !Self.unsentSessions(of: bookID).isEmpty else { continue }
-            await retryPullIfDue(for: book)
+            if await !retryPullIfDue(for: book) { silentServers.insert(server) }
             guard pulledProgress.contains(bookID) else { continue }
             let moved = await sendSessions(for: book, item: link.itemID, server: server, token: token)
             guard moved || untold else { continue }

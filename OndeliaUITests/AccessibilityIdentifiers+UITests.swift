@@ -20,6 +20,9 @@ enum AccessibilityIdentifiers {
         static let speedControl = "player_speed_control"
         static let chaptersButton = "player_chapters_button"
         static let bookmarksButton = "player_bookmarks_button"
+        /// The player's "···": bookmarks, the transcript and the audiobook's page.
+        static let moreButton = "player_more_button"
+        static let contentsCloseButton = "contents_close_button"
         static let closeButton = "player_close_button"
         static let coverArt = "player_cover_art"
     }
@@ -33,6 +36,15 @@ enum AccessibilityIdentifiers {
         static let audiobookCell = "library_audiobook_cell"
         /// The play/resume button on a book's detail screen.
         static let resumeButton = "book_detail_resume_button"
+        /// The cover on that screen: opens the player once the book is loaded.
+        static let openPlayerButton = "book_detail_open_player_button"
+        static let chaptersRow = "book_detail_chapters_row"
+        static let heroBook = "library_hero_book"
+        static let searchResult = "search_result"
+        static let hardcoverSignInButton = "library_hardcover_sign_in"
+        static let heroPlayButton = "library_hero_play_button"
+        static let upNextRow = "library_up_next_row"
+        static let collectionsSegment = "library_collections_segment"
         static let seeAllCollections = "library.seeAllCollections"
     }
     

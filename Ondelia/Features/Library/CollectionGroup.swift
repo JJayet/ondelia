@@ -237,7 +237,7 @@ extension CollectionGroup {
         return authors.first
     }
 
-    var remaining: TimeInterval {
-        books.reduce(0) { $0 + max($1.duration - Self.listened($1), 0) }
+    @MainActor var remaining: TimeInterval {
+        books.reduce(0) { $0 + ($1.isFinished ? 0 : max($1.duration - $1.latestPosition, 0)) }
     }
 }
