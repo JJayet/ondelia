@@ -57,7 +57,7 @@ struct MainTabView: View {
         // fold the system would centre it on the crease; `FoldSplit` docks it instead.
         let showsMiniPlayer = globalAudioManager.showMiniPlayer && !isFoldSplit
         if #available(iOS 26.1, *) {
-            tabs.tabViewBottomAccessory(isEnabled: showsMiniPlayer && !playerRouter.hidesMiniPlayer) { miniPlayer }
+            tabs.tabViewBottomAccessory(isEnabled: showsMiniPlayer) { miniPlayer }
         } else if showsMiniPlayer {
             // 26.0 cannot switch the bar off, so the tabs are built again as it comes and goes.
             tabs.tabViewBottomAccessory { miniPlayer }
@@ -141,9 +141,7 @@ struct MainTabView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         // Minimized, the bar leaves the middle to the mini player: with none there it was a hole.
-        .tabBarMinimizeBehavior(
-            globalAudioManager.showMiniPlayer && !playerRouter.hidesMiniPlayer ? .onScrollDown : .never
-        )
+        .tabBarMinimizeBehavior(globalAudioManager.showMiniPlayer ? .onScrollDown : .never)
         // The design's sidebar (iPad landscape, Mac): the app's name up top, import at the
         // bottom, and the Hardcover sync state in the footer.
         .tabViewSidebarHeader {

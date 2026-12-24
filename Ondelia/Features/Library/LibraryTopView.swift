@@ -118,7 +118,6 @@ private struct LibraryHeroView: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .standsInForMiniPlayer(isLoaded)
         .accessibilityLabel(PlayPauseIcon.label(for: isLoaded ? audio.playbackState : .paused))
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.heroPlayButton)
     }

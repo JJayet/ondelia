@@ -112,7 +112,6 @@ extension BookDetailView {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .standsInForMiniPlayer(isLoaded)
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.resumeButton)
     }
 
