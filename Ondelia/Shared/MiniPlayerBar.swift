@@ -38,9 +38,9 @@ struct MiniPlayerBar: View {
         }
     }
 
-    /// From the saved position, not the player's clock: that one ticks four times a second.
+    /// Not from the player's clock, which ticks four times a second. See `latestPosition`.
     private var chapterTitle: String? {
-        book.flatMap { $0.sortedChapters.current(at: $0.currentPosition)?.displayTitle }
+        book.flatMap { $0.sortedChapters.current(at: $0.latestPosition)?.displayTitle }
     }
 
     private var bar: some View {

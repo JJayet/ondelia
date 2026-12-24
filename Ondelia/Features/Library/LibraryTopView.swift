@@ -69,14 +69,14 @@ private struct LibraryHeroView: View {
                             .lineLimit(2)
                             .truncationMode(.middle)
                             .multilineTextAlignment(.leading)
-                        if let chapter = audiobook.sortedChapters.current(at: audiobook.currentPosition) {
+                        if let chapter = audiobook.sortedChapters.current(at: audiobook.latestPosition) {
                             Text(chapter.displayTitle)
                                 .scaledFont(14)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 4)
-                        ProgressLine(value: audiobook.progressFraction, height: 5)
+                        ProgressLine(value: audiobook.latestProgress, height: 5)
                         Text(audiobook.timeLeft.timeLeftLabel)
                             .scaledFont(13)
                             .monospacedDigit()

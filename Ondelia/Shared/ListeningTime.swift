@@ -2,9 +2,11 @@ import Foundation
 import LibraryModels
 
 extension AudiobookModel {
-    /// The listening time left from the saved position, at the speed the audiobook plays at.
+    /// The listening time left, at the speed the audiobook plays at. None in a finished one,
+    /// whose position can be anywhere.
     @MainActor var timeLeft: TimeInterval {
-        max(duration - currentPosition, 0) / Double(GlobalAudioManager.shared.storedSpeed(for: self))
+        guard !isFinished else { return 0 }
+        return max(duration - latestPosition, 0) / Double(GlobalAudioManager.shared.storedSpeed(for: self))
     }
 
     /// Those the file names in one string: "Jeff Hays, Travis Baldree & Annie Ellicott".

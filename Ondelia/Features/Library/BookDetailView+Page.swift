@@ -145,11 +145,11 @@ extension BookDetailView {
     private var progressLine: some View {
         if audiobook.currentPosition > 0 {
             VStack(spacing: 8) {
-                ProgressLine(value: audiobook.progressFraction, height: 5)
+                ProgressLine(value: audiobook.latestProgress, height: 5)
                 HStack {
                     Text(String(
                         format: NSLocalizedString("%d%% listened", comment: "Percent of the book heard"),
-                        Int(audiobook.progressFraction * 100)
+                        Int(audiobook.latestProgress * 100)
                     ))
                     Spacer()
                     Text(audiobook.timeLeft.timeLeftLabel)

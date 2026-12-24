@@ -140,7 +140,7 @@ struct BookContentsView: View, Equatable {
         .padding(.bottom, 10)
     }
 
-    /// "14 of 42 · 12h 14m left", from the saved position: the player's clock ticks too often.
+    /// "14 of 42 · 12h 14m left". Not from the player's clock, which ticks too often.
     private var subtitle: String {
         if page == .bookmarks {
             return NSLocalizedString("Tap a bookmark to go back to it.", comment: "Bookmarks sheet: subtitle")
@@ -149,7 +149,7 @@ struct BookContentsView: View, Equatable {
             format: NSLocalizedString("%@ left", comment: "Remaining listening time"), audiobook.timeLeft.hoursMinutesFormatted
         )
         let chapters = audiobook.sortedChapters
-        guard let index = chapters.currentIndex(at: audiobook.currentPosition) else { return left }
+        guard let index = chapters.currentIndex(at: audiobook.latestPosition) else { return left }
         return String(
             format: NSLocalizedString("%d of %d", comment: "Position in a count: chapter 51 of 75, book 1 of 3"),
             index + 1, chapters.count

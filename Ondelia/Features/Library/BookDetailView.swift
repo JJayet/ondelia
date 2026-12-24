@@ -85,7 +85,7 @@ struct BookDetailView: View {
     }
 
     var currentChapter: ChapterModel? {
-        chapters.current(at: audiobook.currentPosition)
+        chapters.current(at: audiobook.latestPosition)
     }
 
     /// Books imported before narrators were read carry none. Read it from the first audio file

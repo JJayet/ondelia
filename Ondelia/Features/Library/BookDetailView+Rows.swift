@@ -50,7 +50,7 @@ extension BookDetailView {
     }
 
     private var chaptersValue: String {
-        guard audiobook.currentPosition > 0, let index = chapters.currentIndex(at: audiobook.currentPosition) else {
+        guard audiobook.currentPosition > 0, let index = chapters.currentIndex(at: audiobook.latestPosition) else {
             return "\(chapters.count)"
         }
         return String(
