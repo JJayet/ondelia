@@ -245,6 +245,32 @@ struct GlobalAudioManagerProgressTests {
         #expect(!book.isFinished)
     }
 
+    @Test("Listening again starts over, wherever the finished book stands")
+    func playFromStartStartsOver() async throws {
+        await AudiobookManager.shared.swiftDataController.whenLoaded()
+        let book = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        book.isFinished = true
+        book.currentPosition = 1
+        manager.player?.seek(to: 1)
+
+        manager.playFromStart(book)
+        #expect(manager.getCurrentTime() < 0.5)
+        #expect(book.currentPosition == 0)
+        #expect(!book.isFinished)
+
+        // Its audio failed: it is opened again, at the start too.
+        manager.playbackState = .failed
+        manager.playFromStart(book)
+        #expect(manager.pendingSeek == 0)
+        #expect(manager.pendingAutoplay)
+
+        // Not loaded yet: the load goes to the start instead of the saved position.
+        manager.playFromStart(AudiobookModel(title: "Next", duration: 3600, currentPosition: 1200, isFinished: true))
+        #expect(manager.pendingSeek == 0)
+        #expect(manager.pendingAutoplay)
+    }
+
     @Test("An end-of-chapter sleep timer reaching the end of the book stops there, queue or not")
     func endOfChapterSleepStopsAtBookEnd() async throws {
         let book = try await loadFixtureBook(into: manager)

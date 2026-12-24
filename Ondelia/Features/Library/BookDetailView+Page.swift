@@ -132,13 +132,20 @@ extension BookDetailView {
 
     private func togglePlayback() {
         withHapticFeedback(.medium) {}
+        // "Listen Again". Playing its last seconds, a finished one is paused like any other.
+        let startsOver = audiobook.isFinished && !(isLoaded && audioManager.playbackState == .playing)
         if isLoaded {
-            if audioManager.playbackState != .loading { audioManager.togglePlayback() }
+            guard audioManager.playbackState != .loading else { return }
+            if startsOver { audioManager.playFromStart(audiobook) } else { audioManager.togglePlayback() }
             return
         }
         interrupted = audioManager.playbackState == .playing ? audioManager.currentAudiobook : nil
-        audioManager.loadAudiobook(audiobook)
-        audioManager.startPlaybackAfterOpeningBook()
+        if startsOver {
+            audioManager.playFromStart(audiobook)
+        } else {
+            audioManager.loadAudiobook(audiobook)
+            audioManager.startPlaybackAfterOpeningBook()
+        }
     }
 
     @ViewBuilder

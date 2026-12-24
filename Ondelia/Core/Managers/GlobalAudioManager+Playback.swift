@@ -67,6 +67,19 @@ extension GlobalAudioManager {
         resumePlayback()
     }
 
+    /// Plays an audiobook from its start, wherever its position is. Marked as finished by hand,
+    /// one can sit anywhere, and `resumePlayback` starts over only from the end.
+    func playFromStart(_ audiobook: AudiobookModel) {
+        if currentAudiobook?.id == audiobook.id, playbackState == .failed {
+            retryPlayback()
+        } else {
+            loadAudiobook(audiobook)
+        }
+        // While it loads, this is where the load will go.
+        seek(to: 0, rememberOrigin: false)
+        startPlaybackAfterOpeningBook()
+    }
+
     func stopPlayback() {
         pendingAutoplay = false
         player?.pause()
