@@ -27,7 +27,7 @@ final class LibraryShelf {
         var visible: [AudiobookModel] = []
         /// Those the filter lets through, in order.
         var books: [AudiobookModel] = []
-        /// The collections, resolved against the filtered library.
+        /// The collections holding a book the filter lets through, each with all of its books.
         var groups: [CollectionGroup] = []
         /// The same, in progress first and then by last played.
         var recentGroups: [CollectionGroup] = []
@@ -93,7 +93,8 @@ extension LibraryShelf {
                 .filter { key.person?.matches(author: $0.author, narrator: $0.narrator) ?? true }
                 .sorted { key.sort.isOrderedBefore($0, $1) }
             let groups = CollectionGroup.build(
-                collections: manager.collections, audiobooks: books, keepEmpty: key.filter == .all && key.person == nil
+                collections: manager.collections, audiobooks: visible, matching: books,
+                keepEmpty: key.filter == .all && key.person == nil
             )
             return Content(
                 visible: visible,
