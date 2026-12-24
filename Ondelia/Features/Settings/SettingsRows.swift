@@ -159,22 +159,30 @@ struct SettingsValue: View {
 /// sync when it is linked, an invitation when it is not.
 struct HardcoverStatusLine: View {
     private let service = HardcoverService.shared
+    @AppStorage(HardcoverService.Defaults.needsSignIn) private var needsSignIn = false
 
     var body: some View {
         HStack(spacing: 5) {
-            if service.isLinked {
+            if needsSignIn {
+                Image(systemName: "exclamationmark.circle")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+            } else if service.isLinked {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 11))
                     .foregroundStyle(.green)
             }
             Text(text)
                 .scaledFont(11.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(needsSignIn ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                 .lineLimit(1)
         }
     }
 
     private var text: String {
+        guard !needsSignIn else {
+            return NSLocalizedString("Sign in again", comment: "AudiobookShelf: the server asks for a new sign-in")
+        }
         guard service.isLinked else {
             return NSLocalizedString("Not connected", comment: "Hardcover status: no token")
         }

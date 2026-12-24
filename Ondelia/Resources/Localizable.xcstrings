@@ -3799,6 +3799,17 @@
         }
       }
     },
+    "Hardcover no longer accepts this sign-in, or the app needs a new permission. Until you sign in again, your listening is not sent to Hardcover." : {
+      "comment" : "Hardcover account section footer when the sign-in is refused",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hardcover n’accepte plus cette connexion, ou l’app a besoin d’une nouvelle autorisation. Tant que vous ne vous reconnectez pas, vos écoutes ne sont pas envoyées à Hardcover."
+          }
+        }
+      }
+    },
     "Hardcover rejected the sign-in. Sign in again in Settings." : {
       "comment" : "Hardcover authentication failure",
       "localizations" : {

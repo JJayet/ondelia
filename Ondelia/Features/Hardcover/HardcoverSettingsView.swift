@@ -8,6 +8,8 @@ struct HardcoverSettingsView: View {
     @AppStorage(HardcoverService.Defaults.autoAddWantToRead) private var autoAddWantToRead = true
     @AppStorage(HardcoverService.Defaults.readingThreshold) private var readingThreshold = 1.0
 
+    @AppStorage(HardcoverService.Defaults.needsSignIn) private var needsSignIn = false
+
     /// Mirrors `service.isLinked`, which is not observable: re-read after signing in or out.
     @State private var isLinked = false
     @State private var isRefreshing = false
@@ -50,7 +52,7 @@ struct HardcoverSettingsView: View {
 
     private var accountSection: some View {
         Section {
-            if isLinked {
+            if isLinked, !needsSignIn {
                 Label(
                     NSLocalizedString("Connected to Hardcover", comment: "Hardcover account row when signed in"),
                     systemImage: "checkmark.circle.fill"
@@ -58,23 +60,34 @@ struct HardcoverSettingsView: View {
                 .foregroundStyle(Color.primaryText)
             } else if isFoldSplit {
                 // Sized to its label (design 15d), not a list row's width.
-                HardcoverSignInButton(fillsWidth: false) { isLinked = service.isLinked }
+                HardcoverSignInButton(title: signInTitle, fillsWidth: false) { isLinked = service.isLinked }
                     .buttonStyle(.glass)
                     .listRowBackground(Color.clear)
             } else {
-                HardcoverSignInButton { isLinked = service.isLinked }
+                HardcoverSignInButton(title: signInTitle) { isLinked = service.isLinked }
                     .foregroundStyle(Color.primaryText)
             }
         } header: {
             Text(NSLocalizedString("Account", comment: "Hardcover settings section: account"))
         } footer: {
-            if !isLinked {
+            if needsSignIn {
+                Text(NSLocalizedString(
+                    "Hardcover no longer accepts this sign-in, or the app needs a new permission. Until you sign in again, your listening is not sent to Hardcover.",
+                    comment: "Hardcover account section footer when the sign-in is refused"
+                ))
+            } else if !isLinked {
                 Text(NSLocalizedString(
                     "Sign in to track what you listen to on your Hardcover profile and find series.",
                     comment: "Hardcover account section footer"
                 ))
             }
         }
+    }
+
+    private var signInTitle: String {
+        needsSignIn
+            ? NSLocalizedString("Sign in again", comment: "AudiobookShelf: the server asks for a new sign-in")
+            : NSLocalizedString("Sign in with Hardcover", comment: "Hardcover sign-in button")
     }
 
     private var automationSection: some View {

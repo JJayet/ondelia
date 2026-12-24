@@ -79,8 +79,11 @@ enum HardcoverAPI {
             guard http.statusCode != 429 else { throw Failure.http(429) }
             // A 401/403 body says why — an expired token, or the scope the query is missing —
             // which is worth more on screen than the bare status code.
-            if let rejection = try? JSONDecoder().decode(Rejection.self, from: data),
-               let reason = rejection.errorDescription ?? rejection.error {
+            let rejection = try? JSONDecoder().decode(Rejection.self, from: data)
+            if HardcoverService.asksForSignIn(status: http.statusCode, error: rejection?.error) {
+                await HardcoverService.shared.signInRefused(token: token)
+            }
+            if let rejection, let reason = rejection.errorDescription ?? rejection.error {
                 let scope = rejection.scope.map { " (\($0))" } ?? ""
                 throw Failure.graphQL(reason + scope)
             }

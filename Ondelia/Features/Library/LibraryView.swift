@@ -43,6 +43,7 @@ struct LibraryView: View {
     /// Server audiobooks shown beside the Library's own (ADR 0002). Held here so flipping it
     /// redraws the shelf.
     @AppStorage(AudiobookShelfCatalog.enabledKey) var blendsServer = false
+    @AppStorage(HardcoverService.Defaults.needsSignIn) var hardcoverNeedsSignIn = false
     /// Whether the Collections screen is pushed, from the strip's See All, and what it opened.
     @State var showsAllCollections = false
     @State var collectionFromAll: CollectionModel?

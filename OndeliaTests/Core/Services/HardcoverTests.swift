@@ -17,6 +17,15 @@ struct HardcoverTests {
         #expect(!HardcoverService.isRejected(URLError(.timedOut)))
     }
 
+    @Test("Only a refused token or a missing permission asks to sign in again")
+    func asksForSignIn() {
+        #expect(HardcoverService.asksForSignIn(status: 401, error: nil))
+        #expect(HardcoverService.asksForSignIn(status: 403, error: "insufficient_scope"))
+        #expect(!HardcoverService.asksForSignIn(status: 403, error: nil))
+        #expect(!HardcoverService.asksForSignIn(status: 429, error: nil))
+        #expect(!HardcoverService.asksForSignIn(status: 500, error: nil))
+    }
+
     // MARK: - Search query
 
     @MainActor

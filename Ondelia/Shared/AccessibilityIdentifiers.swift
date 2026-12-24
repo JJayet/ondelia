@@ -36,6 +36,7 @@ enum AccessibilityIdentifiers {
         static let chaptersRow = "book_detail_chapters_row"
         static let heroBook = "library_hero_book"
         static let searchResult = "search_result"
+        static let hardcoverSignInButton = "library_hardcover_sign_in"
         static let heroPlayButton = "library_hero_play_button"
         static let upNextRow = "library_up_next_row"
         static let collectionsSegment = "library_collections_segment"

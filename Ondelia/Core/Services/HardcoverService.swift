@@ -18,6 +18,8 @@ final class HardcoverService {
         static let readingThreshold = "hardcover.readingThreshold"
         static let lastSync = "hardcover.lastSync"
         static let addedShelfRows = "hardcover.addedShelfRows"
+        /// Hardcover refused the sign-in, until the reader signs in again or out.
+        static let needsSignIn = "hardcover.needsSignIn"
     }
 
     private static let tokenKey = "hardcover.token"
@@ -77,6 +79,7 @@ final class HardcoverService {
     /// Finishes the OAuth flow: checks the callback against `request` and stores the tokens.
     func signIn(callback: URL, for request: HardcoverAuth.Request) async throws {
         store(try await HardcoverAuth.exchange(callback: callback, for: request))
+        UserDefaults.standard.removeObject(forKey: Defaults.needsSignIn)
     }
 
     /// Drops the account. The refresh token is revoked at Hardcover, which invalidates the
@@ -87,6 +90,7 @@ final class HardcoverService {
         } else if let token {
             await HardcoverAuth.revoke(token)
         }
+        UserDefaults.standard.removeObject(forKey: Defaults.needsSignIn)
         token = nil
         setSecret(nil, for: Self.refreshTokenKey)
         setSecret(nil, for: Self.expiryKey)
@@ -116,6 +120,7 @@ final class HardcoverService {
                     self.token = nil
                     setSecret(nil, for: Self.refreshTokenKey)
                     setSecret(nil, for: Self.expiryKey)
+                    askToSignIn()
                 }
                 return nil
             }
