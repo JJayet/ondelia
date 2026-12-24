@@ -1,0 +1,19 @@
+Ondelia/Core/Services/HardcoverAuth.swift
+  s_c68ef9fd3c1ea9::t_8ca8b21eea6b4c 13-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "899da3dbf938ff1efbbed3f922a290b00515daf6",
+  "prompts": {},
+  "sessions": {
+    "s_c68ef9fd3c1ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25aa74f8-c46d-435a-8110-222dd8782ecb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
