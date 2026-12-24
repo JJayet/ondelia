@@ -11,7 +11,7 @@ extension HardcoverService {
     /// Pushes the shelf status and the listening position, if either has moved far enough to
     /// be worth a request.
     ///
-    /// Called on every progress write — every half minute while a book plays — so the cheap
+    /// Called on every progress write — every seek and pause among them — so the cheap
     /// guards come first and both halves below decide for themselves whether to say anything.
     func syncProgress(for audiobook: AudiobookModel) async {
         guard audiobook.hardcover != nil, !syncing.contains(audiobook.id) else { return }

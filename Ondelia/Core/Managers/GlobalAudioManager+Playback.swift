@@ -165,7 +165,8 @@ extension GlobalAudioManager {
         if silently { player.jump(to: time) } else { player.seek(to: time) }
         hasPlayedToPosition = false
         // A deliberate jump is worth writing straight away rather than waiting for the save timer.
-        persistProgress()
+        // Not playing, `playbackStateDidChange` does it.
+        if playbackState == .playing { persistProgress() }
         playbackStateDidChange()
     }
 

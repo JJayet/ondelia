@@ -13,9 +13,7 @@ extension AudiobookShelfService {
 
     /// How much book time must pass before the position is pushed again while playing.
     /// Progress is also written locally on every seek, which is not a rate to send to a server.
-    /// Short of the half minute between two writes, or one that came a moment early would wait
-    /// for the next.
-    nonisolated static let progressPushInterval: TimeInterval = 25
+    nonisolated static let progressPushInterval: TimeInterval = 30
 
     /// Whether a local position write is worth a request.
     ///

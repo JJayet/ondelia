@@ -4,8 +4,7 @@ import Testing
 @testable import Isora
 
 /// The playback position reaching the library: on the save timer while a book plays, and on
-/// the write the app makes when it leaves the foreground (`persistProgress`, called from
-/// `IsoraApp.handleAppWillResignActive`).
+/// what the listener does. In between it is written to this device only (`PlaybackCheckpoint`).
 @MainActor
 @Suite("GlobalAudioManager progress saving", .serialized)
 struct GlobalAudioManagerProgressTests {
@@ -38,35 +37,82 @@ struct GlobalAudioManagerProgressTests {
         #expect(manager.playbackState == .playing)
     }
 
-    @Test("The save timer writes the position every half minute, not on every tick")
+    @Test("Left alone, a playing book is saved every ten minutes; at an event, once a minute at most")
     func savesAreSpacedOut() {
         let now = Date()
+        func isDue(_ seconds: TimeInterval, atEvent: Bool = false) -> Bool {
+            GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-seconds), atEvent: atEvent, now: now)
+        }
         #expect(GlobalAudioManager.isProgressSaveDue(lastSave: .distantPast, now: now))
-        #expect(!GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-5), now: now))
-        #expect(!GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-25), now: now))
-        // The sixth tick, a moment early.
-        #expect(GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-29.99), now: now))
-        #expect(GlobalAudioManager.isProgressSaveDue(lastSave: now.addingTimeInterval(-30), now: now))
+        #expect(!isDue(60))
+        #expect(!isDue(595))
+        // The last tick of the ten minutes, a moment early.
+        #expect(isDue(599.99))
+        #expect(!isDue(55, atEvent: true))
+        #expect(isDue(59.99, atEvent: true))
     }
 
-    @Test("Ticks between two saves leave the stored position alone")
-    func ticksBetweenSavesDoNotWrite() async throws {
+    @Test("Ticks between two saves write to this device, not to the library")
+    func ticksBetweenSavesWriteCheckpoint() async throws {
         let book = try await playingBook()
         defer { manager.unload() }
         let player = try #require(manager.player)
         let start = Date()
         manager.lastProgressSave = .distantPast
+        manager.lastCheckpoint = .distantPast
 
         player.seek(to: 1)
         manager.progressTick(now: start)
         #expect(book.currentPosition == 1)
+        #expect(PlaybackCheckpoint.read() == nil)
 
         player.seek(to: 0.5)
-        manager.progressTick(now: start.addingTimeInterval(5))
+        manager.progressTick(now: start.addingTimeInterval(10))
         #expect(book.currentPosition == 1)
+        #expect(PlaybackCheckpoint.read()?.audiobookID == book.id)
+        #expect(PlaybackCheckpoint.read()?.position == 0.5)
 
-        manager.progressTick(now: start.addingTimeInterval(29.99))
+        manager.progressTick(now: start.addingTimeInterval(599.99))
         #expect(book.currentPosition == 0.5)
+        #expect(PlaybackCheckpoint.read() == nil)
+    }
+
+    @Test("Playing into another chapter is saved, once a minute has passed")
+    func newChapterIsSaved() async throws {
+        let book = try await playingBook()
+        defer { manager.unload() }
+        book.chapters = [
+            ChapterModel(title: "1", chapterNumber: 1, startTime: 0, endTime: 1),
+            ChapterModel(title: "2", chapterNumber: 2, startTime: 1, endTime: 2)
+        ]
+        let player = try #require(manager.player)
+        let start = Date()
+        manager.lastProgressSave = .distantPast
+        player.seek(to: 0.5)
+        manager.progressTick(now: start)
+
+        player.seek(to: 0.6)
+        manager.progressTick(now: start.addingTimeInterval(60))
+        #expect(book.currentPosition == 0.5)
+
+        player.seek(to: 1.2)
+        manager.progressTick(now: start.addingTimeInterval(65))
+        #expect(book.currentPosition == 1.2)
+    }
+
+    @Test("Leaving or opening the app saves a playing book, and not a paused one again")
+    func appPhaseSavesOnlyWhilePlaying() async throws {
+        let book = try await playingBook()
+        defer { manager.unload() }
+        manager.lastProgressSave = .distantPast
+        manager.persistProgressIfPlaying()
+        #expect(book.currentPosition > 0)
+
+        manager.pausePlayback()
+        let saved = book.positionUpdatedAt
+        manager.lastProgressSave = .distantPast
+        manager.persistProgressIfPlaying()
+        #expect(book.positionUpdatedAt == saved)
     }
 
     @Test("A skip while playing is written on the next tick")
@@ -101,7 +147,7 @@ struct GlobalAudioManagerProgressTests {
         #expect(book.currentPosition == 1.5)
         #expect(!book.isFinished)
 
-        // As when the app leaves the foreground.
+        // Whatever writes it next.
         manager.persistProgress()
         #expect(!book.isFinished)
     }
@@ -136,8 +182,8 @@ struct GlobalAudioManagerProgressTests {
         #expect(manager.progressTimer == nil)
     }
 
-    @Test("Leaving the foreground writes the position the book is at")
-    func backgroundingWritesPosition() async throws {
+    @Test("A save writes the position the book is at")
+    func saveWritesPosition() async throws {
         let book = try await playingBook()
         defer { manager.unload() }
 

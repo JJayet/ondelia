@@ -14,7 +14,7 @@ extension WatchSyncService {
     func sendToWatch(book: AudiobookModel) {
         let chapters = book.sortedChapters
         guard !chapters.isEmpty else { return }
-        let current = chapters.current(at: book.currentPosition) ?? chapters[0]
+        let current = chapters.current(at: GlobalAudioManager.shared.position(in: book)) ?? chapters[0]
         enqueueWindow(bookID: book.id, around: Int(current.chapterNumber), chapterCount: chapters.count)
     }
 

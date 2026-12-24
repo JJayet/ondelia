@@ -35,7 +35,7 @@ final class ReadingStatistics {
     private var openSession: ListeningSessionModel?
     private var lastTickAt: Date = .distantPast
     /// Listening time moves the hour and streak badges slowly, and checking them scans the
-    /// whole log: once a minute is plenty for a tick that comes every half minute.
+    /// whole log: once a minute is plenty.
     private static let milestoneCheckInterval: TimeInterval = 60
     private var lastMilestoneCheckAt: Date = .distantPast
 
@@ -70,7 +70,9 @@ final class ReadingStatistics {
         at: Date = Date()
     ) {
         guard store.isLoaded, seconds > 0 else { return }
-        if let openSession, openSession.bookID == book.id, at.timeIntervalSince(lastTickAt) < Self.sessionGap {
+        // From where the last stretch ended to where this one began: ten minutes may be logged at once.
+        let pause = at.timeIntervalSince(lastTickAt) - seconds
+        if let openSession, openSession.bookID == book.id, pause < Self.sessionGap {
             openSession.seconds += seconds
             if let stretch { openSession.endPosition = stretch.end }
         } else {

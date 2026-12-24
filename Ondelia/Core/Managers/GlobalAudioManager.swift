@@ -31,8 +31,12 @@ final class GlobalAudioManager {
     @ObservationIgnored let sleepShake = SleepShakeMonitor()
     /// Writes the playback position to the library while a book plays. See `+Progress`.
     var progressTimer: Timer?
-    /// When the timer last wrote the position; its ticks in between only refresh the widgets.
+    /// When the position was last written to the library, and the chapter it was in.
     @ObservationIgnored var lastProgressSave = Date.distantPast
+    @ObservationIgnored var savedChapter: Int?
+    /// When it was last written to this device only. See `PlaybackCheckpoint`.
+    @ObservationIgnored var lastCheckpoint = Date.distantPast
+    @ObservationIgnored var hasRestoredCheckpoint = false
     /// Whether playback reached the position by playing. False from a load, a seek or a skip until
     /// it plays on, however often the position is written meanwhile. See `persistProgress`.
     @ObservationIgnored var hasPlayedToPosition = false
@@ -108,6 +112,8 @@ final class GlobalAudioManager {
             persistProgress()
         }
         logListening()
+        // Before the position is read: after a crash, Siri can open a book ahead of the app's screen.
+        restoreCheckpoint()
 
         // A newer request supersedes whatever is still loading.
         loadTask?.cancel()
@@ -323,6 +329,7 @@ final class GlobalAudioManager {
     /// Drops everything pointing at the book — used when it is deleted from the library.
     func unload() {
         logListening()
+        PlaybackCheckpoint.clear()
         loadTask?.cancel()
         stopProgressPersistence()
         cancelSleepTimer()
