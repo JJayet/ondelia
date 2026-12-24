@@ -1,0 +1,46 @@
+Ondelia/Features/Library/LibraryView.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 46
+Ondelia/Core/Services/HardcoverService+SignIn.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 1-24
+Ondelia/Features/Settings/SettingsRows.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 162,166-170,177,183-185
+Ondelia/Core/Services/HardcoverAPI.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 82-86
+Ondelia/Shared/AccessibilityIdentifiers.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 39
+Ondelia/Core/Services/HardcoverService.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 21-22,82,93,123
+OndeliaUITests/HardcoverSignInUITests.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 1-26
+Ondelia/Features/Hardcover/HardcoverSettingsView.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 11-12,55,63,67,73-78,87-90
+  s_c68ef9fd3c1ea9::t_e56e67042e79c2 91-92
+Ondelia/Features/Library/LibraryView+Server.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 107-125
+Ondelia/Features/Library/LibraryView+Selection.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 90-92
+Ondelia/Resources/Localizable.xcstrings
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 3802-3812
+Ondelia/Features/Library/LibraryView+Wide.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 58-64
+OndeliaTests/Core/Services/HardcoverTests.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 20-28
+OndeliaUITests/AccessibilityIdentifiers+UITests.swift
+  s_c68ef9fd3c1ea9::t_b0166b448c9101 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cb37d7e00a8b3f9610560800935dcc2f30b146ed",
+  "prompts": {},
+  "sessions": {
+    "s_c68ef9fd3c1ea9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25aa74f8-c46d-435a-8110-222dd8782ecb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
