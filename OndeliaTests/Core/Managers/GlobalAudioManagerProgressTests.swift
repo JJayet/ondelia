@@ -85,6 +85,46 @@ struct GlobalAudioManagerProgressTests {
         #expect(book.currentPosition == target)
     }
 
+    @Test("Moving a paused book to its last seconds is not a Finish, whatever writes it afterwards")
+    func pausedSeekNearEndIsNotFinish() async throws {
+        await AudiobookManager.shared.swiftDataController.whenLoaded()
+        let book = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        // The fixture's own length, so all of it is within `finishThreshold` of the end.
+        book.duration = manager.getDuration()
+
+        manager.seek(to: 1)
+        #expect(book.currentPosition == 1)
+        #expect(!book.isFinished)
+
+        manager.skipForward(0.5)
+        #expect(book.currentPosition == 1.5)
+        #expect(!book.isFinished)
+
+        // As when the app leaves the foreground.
+        manager.persistProgress()
+        #expect(!book.isFinished)
+    }
+
+    @Test("Playing on from a seek makes the position one that was played to")
+    func playingOnFromSeek() async throws {
+        _ = try await loadFixtureBook(into: manager)
+        defer { manager.unload() }
+        manager.seek(to: 1)
+
+        // What a seek made while paused reports as it lands.
+        manager.countListening(from: 1, to: 1.01)
+        #expect(!manager.hasPlayedToPosition)
+
+        manager.playbackState = .playing
+        manager.countListening(from: 1, to: 1.25)
+        #expect(manager.hasPlayedToPosition)
+
+        manager.playbackState = .paused
+        manager.unloggedListening = 0
+        manager.unloggedStretch = nil
+    }
+
     @Test("The save timer runs only while playing")
     func saveTimerStopsOnPause() async throws {
         _ = try await playingBook()

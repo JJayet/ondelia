@@ -109,6 +109,7 @@ extension GlobalAudioManager {
     /// Playing, a skip is written on the next tick rather than at once: the button is often
     /// tapped several times in a row, and every write is an upload.
     private func didSkip() {
+        hasPlayedToPosition = false
         lastProgressSave = .distantPast
         playbackStateDidChange()
     }
@@ -162,8 +163,9 @@ extension GlobalAudioManager {
     func performSeek(to time: TimeInterval, silently: Bool = false) {
         guard let player else { return }
         if silently { player.jump(to: time) } else { player.seek(to: time) }
+        hasPlayedToPosition = false
         // A deliberate jump is worth writing straight away rather than waiting for the save timer.
-        persistProgress(seek: true)
+        persistProgress()
         playbackStateDidChange()
     }
 

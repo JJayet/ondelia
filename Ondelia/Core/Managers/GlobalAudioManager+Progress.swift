@@ -54,6 +54,8 @@ extension GlobalAudioManager {
     func countListening(from previous: TimeInterval, to current: TimeInterval) {
         let listened = Self.listened(from: previous, to: current, rate: Double(getPlaybackRate()))
         guard listened > 0 else { return }
+        // A seek made while paused reports a tick too, and it can land a hair past its target.
+        if playbackState == .playing { hasPlayedToPosition = true }
         unloggedListening += listened
         unloggedStretch = (unloggedStretch?.start ?? previous, current)
     }
@@ -95,13 +97,14 @@ extension GlobalAudioManager {
     /// Writes the current position. `isReady && !isLoading` already excludes what a zero check
     /// was guarding — a book still loading reads back as time zero until its seek lands — so a
     /// zero reaching here means the listener seeked to the start, and has to be persisted.
-    /// `seek` marks a position jumped to, which is never a Finish: see `ListenerState.Change.seek`.
-    func persistProgress(seek: Bool = false) {
+    /// A position playback was moved to, and has not played on from, is never a Finish: see
+    /// `ListenerState.Change.seek`.
+    func persistProgress() {
         guard let audiobook = currentAudiobook, isReady, !isLoading else { return }
         // Playback can start before the store finishes loading (an App Shortcut on a cold launch).
         guard AudiobookManager.shared.swiftDataController.isLoaded else { return }
         let time = getCurrentTime()
-        ListenerState.shared.apply(seek ? .seek(time) : .position(time), to: audiobook, from: .player)
+        ListenerState.shared.apply(hasPlayedToPosition ? .position(time) : .seek(time), to: audiobook, from: .player)
     }
 
     /// One place for "playback state changed": persist, keep the timer honest, and refresh the

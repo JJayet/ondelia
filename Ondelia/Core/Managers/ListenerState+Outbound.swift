@@ -51,6 +51,7 @@ extension ListenerState.Outbound {
         // The player itself, not `audio.seek`: that persists, which would stamp this position
         // as a fresh local write and echo it back out.
         player.seek(to: accepted.audiobook.currentPosition)
+        audio.hasPlayedToPosition = false
         audio.updateNowPlayingInfo()
         audio.publishPlaybackSnapshot()
     }

@@ -33,6 +33,9 @@ final class GlobalAudioManager {
     var progressTimer: Timer?
     /// When the timer last wrote the position; its ticks in between only refresh the widgets.
     @ObservationIgnored var lastProgressSave = Date.distantPast
+    /// Whether playback reached the position by playing. False from a load, a seek or a skip until
+    /// it plays on, however often the position is written meanwhile. See `persistProgress`.
+    @ObservationIgnored var hasPlayedToPosition = false
     /// Seconds heard that the listening log has not been told about. See `+Progress`.
     @ObservationIgnored var unloggedListening: TimeInterval = 0
     /// Where in the audiobook that was heard, from its first second to its last.
@@ -211,6 +214,7 @@ final class GlobalAudioManager {
             self?.shortenPauses()
         }
         heldCredits = []
+        hasPlayedToPosition = false
         player = newPlayer
         // An audiobook played for the first time: its opening credits are found within a second
         // or two, the rest while it plays.
