@@ -147,7 +147,7 @@ final class GlobalAudioManager {
             if activatesSession { await self.activateAudioSession() }
             guard !Task.isCancelled else { return }
             // The server's position first, when it is newer: `finishLoad` seeks to the stored one.
-            let pull = Task { await AudiobookShelfService.shared.pullProgress(for: audiobook) }
+            let pull = Task<Void, Never> { await AudiobookShelfService.shared.pullProgress(for: audiobook) }
             if AudiobookManager.shared.hasFile(audiobook) {
                 // Nothing else is needed from a server that is slow or out of reach.
                 await Self.wait(for: pull, atMost: .milliseconds(500))
