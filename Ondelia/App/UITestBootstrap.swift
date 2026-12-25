@@ -51,6 +51,7 @@ enum UITestBootstrap {
                 Task { await seedShowcase(from: account) }
             } else {
                 try seedShowcase(context: context)
+                if arguments.contains("--seed-left-aside") { try seedBookLeftAside(context: context) }
             }
             return
         }

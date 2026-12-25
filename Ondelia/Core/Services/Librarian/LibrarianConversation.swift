@@ -79,7 +79,12 @@ final class LibrarianConversation {
     @ObservationIgnored private let look: @MainActor (WantedBook) async -> WantedBook?
 
     /// Why nobody can answer; nil when somebody can.
-    static var silence: LibrarianFailure? { hasChatGPT ? nil : DeviceLibrarian.unavailability }
+    static var silence: LibrarianFailure? {
+        #if DEBUG
+        if isStaged { return nil }
+        #endif
+        return hasChatGPT ? nil : DeviceLibrarian.unavailability
+    }
     static var hasChatGPT: Bool { ChatGPTAccount.shared.answers(for: .librarian) }
 
     static func chosenMind() -> any LibrarianMind {
@@ -98,6 +103,17 @@ final class LibrarianConversation {
         self.mind = mind
         self.look = look
     }
+
+    #if DEBUG
+    private static var isStaged = false
+
+    /// For screenshots: `turns` as if they had been said, on a device that could answer.
+    func show(_ turns: [Turn], replies: [String]) {
+        Self.isStaged = true
+        self.turns = turns
+        self.replies = replies
+    }
+    #endif
 
     var isThinking: Bool { if case .thinking? = turns.last?.state { true } else { false } }
 

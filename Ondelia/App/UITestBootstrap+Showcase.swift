@@ -36,21 +36,10 @@ extension UITestBootstrap {
     static func seedShowcase(context: ModelContext) throws {
         for session in try context.fetch(FetchDescriptor<ListeningSessionModel>()) { context.delete(session) }
 
-        // One real hour of silence, so the player shows an audiobook-shaped timeline rather
-        // than the 30-second fixture the functional suites use.
-        let directory = AudiobookModel.libraryFolderURL.appendingPathComponent("UITestFixtures", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let audioURL = directory.appendingPathComponent("showcase.wav")
-        if !FileManager.default.fileExists(atPath: audioURL.path) { try writeSilentWave(to: audioURL, seconds: 3600) }
-
         let french = Locale.current.language.languageCode == "fr"
         let now = Date()
         for (index, entry) in showcase.enumerated() {
-            // A file each: books sharing one are duplicates, and only the last stayed.
-            let bookURL = directory.appendingPathComponent("showcase-\(index).wav")
-            if !FileManager.default.fileExists(atPath: bookURL.path) {
-                try FileManager.default.linkItem(at: audioURL, to: bookURL)
-            }
+            let bookURL = try showcaseAudio(named: "showcase-\(index)", seconds: 3600)
             let book = AudiobookModel(
                 title: entry.title,
                 author: entry.author,
@@ -85,6 +74,19 @@ extension UITestBootstrap {
         try context.save()
     }
 
+    /// Real silence of an audiobook's length, so the player shows a timeline worth looking at. A file for each:
+    /// books sharing one are duplicates, and only the last stays.
+    static func showcaseAudio(named name: String, seconds: UInt32) throws -> URL {
+        let files = FileManager.default
+        let directory = AudiobookModel.libraryFolderURL.appendingPathComponent("UITestFixtures", isDirectory: true)
+        try files.createDirectory(at: directory, withIntermediateDirectories: true)
+        let silence = directory.appendingPathComponent("silence-\(seconds).wav")
+        if !files.fileExists(atPath: silence.path) { try writeSilentWave(to: silence, seconds: seconds) }
+        let url = directory.appendingPathComponent("\(name).wav")
+        if !files.fileExists(atPath: url.path) { try files.linkItem(at: silence, to: url) }
+        return url
+    }
+
     /// A fortnight of listening, heavier on the books in progress.
     static func seedListening(to book: AudiobookModel, index: Int, progress: Double, now: Date, context: ModelContext) {
         guard progress > 0 else { return }
@@ -96,7 +98,7 @@ extension UITestBootstrap {
     }
 
     /// A flat two-tone cover with the title on it. Real covers are copyrighted; these are not.
-    private static func cover(title: String, author: String, colors: (UIColor, UIColor)) -> Data? {
+    static func cover(title: String, author: String, colors: (UIColor, UIColor)) -> Data? {
         let size = CGSize(width: 600, height: 900)
         return UIGraphicsImageRenderer(size: size).pngData { context in
             let gradient = CGGradient(colorsSpace: nil, colors: [colors.0.cgColor, colors.1.cgColor] as CFArray, locations: [0, 1])!

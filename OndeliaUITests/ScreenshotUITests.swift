@@ -8,6 +8,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
     override var extraLaunchArguments: [String] {
         // iCloud off: the store must be local so the seed is what the screen shows.
         var arguments = ["--reset-state", "--seed-showcase", "-sync.iCloud", "NO"]
+        if name.contains("LeftAside") { arguments.append("--seed-left-aside") }
         if ProcessInfo.processInfo.environment["SCREENSHOT_DARK"] == "1" { arguments += ["-selectedTheme", "2"] }
         // Streamed books are only on the shelf with their server; the last value of a key wins.
         if extraLaunchEnvironment["SHOWCASE_SERVER"]?.isEmpty == false { arguments += ["-audiobookshelf.showInLibrary", "YES"] }
@@ -69,6 +70,74 @@ final class ScreenshotUITests: AudiobookUITestCase {
             row.tap()
         }
         snap("07-up-next")
+    }
+
+    /// What Ondelia keeps around an audiobook: the Librarian, Want to Read, the recap, "About the Book".
+    func testCaptureBookLeftAside() throws {
+        libraryTab.tap()
+        let librarianRow = app.buttons[AccessibilityIdentifiers.Library.librarianRow]
+        XCTAssertTrue(librarianRow.waitForExistence(timeout: 20), app.debugDescription)
+        snap("10-library-arrival")
+
+        // Tabs of their own on iPad.
+        let librarianTab = app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.librarianTab].firstMatch
+        let hasSidebar = librarianTab.exists
+        if hasSidebar { librarianTab.tap() } else { librarianRow.tap() }
+        snap("11-librarian")
+        if hasSidebar {
+            app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.wantToReadTab].firstMatch.tap()
+        } else {
+            goBack()
+            let segment = app.buttons[AccessibilityIdentifiers.WantToRead.segment]
+            scroll(to: segment)
+            segment.tap()
+        }
+        snap("12-want-to-read")
+
+        if hasSidebar { libraryTab.tap() } else { app.buttons[language == "fr" ? "Livres" : "Books"].firstMatch.tap() }
+        let title = language == "fr" ? "Vingt mille lieues" : "Twenty Thousand Leagues"
+        let row = audiobookRows.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        scroll(to: row)
+        row.tap()
+        let recapButton = app.buttons[AccessibilityIdentifiers.Recap.startButton]
+        XCTAssertTrue(recapButton.waitForExistence(timeout: 5), app.debugDescription)
+        snap("13-book")
+
+        for (index, person) in ["character-nemo", "author"].enumerated() {
+            let personRow = app.buttons[AccessibilityIdentifiers.Tidbits.personRow(person)]
+            scroll(to: personRow)
+            if index == 0 { snap("14-about-the-book") }
+            personRow.tap()
+            snap("\(15 + index)-\(person)")
+            app.buttons[AccessibilityIdentifiers.Tidbits.closeButton].tap()
+        }
+
+        let notesRow = app.buttons[AccessibilityIdentifiers.Recap.notesRow]
+        scroll(to: notesRow, down: false)
+        notesRow.tap()
+        snap("17-story-so-far")
+        goBack()
+        scroll(to: recapButton, down: false)
+        recapButton.tap()
+        snap("18-previously")
+        // Beside the audiobook on a large screen, a screen of its own elsewhere.
+        let closeButton = app.buttons[AccessibilityIdentifiers.Recap.closeButton]
+        if closeButton.exists { closeButton.tap() }
+
+        settingsTab.tap()
+        let accountRow = app.buttons[AccessibilityIdentifiers.ChatGPT.accountRow]
+        scroll(to: accountRow)
+        snap("19-connections")
+        accountRow.tap()
+        snap("20-chatgpt")
+    }
+
+    private func goBack() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+
+    private func scroll(to element: XCUIElement, down: Bool = true) {
+        for _ in 0..<8 where !(element.exists && element.isHittable) {
+            if down { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+        }
     }
 
     private func snap(_ name: String) {

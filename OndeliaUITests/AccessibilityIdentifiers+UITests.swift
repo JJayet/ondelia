@@ -74,6 +74,18 @@ enum AccessibilityIdentifiers {
         static let startOverButton = "librarian_start_over"
     }
 
+    // MARK: - About the Book
+    enum Tidbits {
+        static let closeButton = "tidbits_close"
+        static func personRow(_ id: String) -> String { "tidbits_person_\(id)" }
+    }
+
+    // MARK: - ChatGPT
+    enum ChatGPT {
+        static let accountRow = "settings_chatgpt_row"
+        static let closeButton = "chatgpt_close"
+    }
+
     // MARK: - Recap
     enum Recap {
         static let startButton = "recap_start"
