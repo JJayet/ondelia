@@ -2,10 +2,10 @@ import XCTest
 
 /// The entries of the player's "···" each open a sheet.
 final class PlayerChipsUITests: AudiobookUITestCase {
-    /// Regular width has them as chips of their own.
     private func openMore() {
         let more = app.buttons[AccessibilityIdentifiers.Player.moreButton]
-        if more.waitForExistence(timeout: 3) { more.tap() }
+        XCTAssertTrue(more.waitForExistence(timeout: 3), app.debugDescription)
+        more.tap()
     }
 
     func testTranscriptChipOpensSheet() throws {

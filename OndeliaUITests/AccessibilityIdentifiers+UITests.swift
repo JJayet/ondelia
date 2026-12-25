@@ -23,7 +23,7 @@ enum AccessibilityIdentifiers {
         /// The player's "···": bookmarks, the transcript and the audiobook's page.
         static let moreButton = "player_more_button"
         static let contentsCloseButton = "contents_close_button"
-        static let upNextCloseButton = "up_next_close_button"
+        static let upNextRemoveBook = "up_next_remove_book"
         static let upNextGroup = "up_next_group"
         static let upNextSeparate = "up_next_separate"
         static let upNextRemoveGroup = "up_next_remove_group"
@@ -72,6 +72,7 @@ enum AccessibilityIdentifiers {
     // MARK: - Tab Bar
     enum TabBar {
         static let libraryTab = "tab_bar_library"
+        static let upNextTab = "tab_bar_up_next"
         static let settingsTab = "tab_bar_settings"
     }
     

@@ -37,7 +37,6 @@ Library
 
 - The book you are listening to comes first with its play button, then the others in progress.
 - The grid shows three columns by default. Change it with Grid density in Settings.
-- After an update, What's New shows the highlights once. Find them again in Settings.
 
 Book page
 
@@ -49,19 +48,26 @@ Collections and Up Next
 
 - Add a whole collection to Up Next, after the current book or at the end. It stays together and moves as one. Tap it to see its books, separate them or take it out.
 - Books still on your server join it in their place, and you can add a server series the same way.
-- Up Next opens in a sheet, with the time left in each book. Touch and hold a book to move it, or swipe it to remove it. Undo puts it back.
+- Up Next shows the time left in each book. Touch and hold a book to move it, or swipe it to remove it. Undo puts it back.
 - A collection's page shows what to listen to next and what is left. "Play back to back" is now in its ··· menu.
 
 Player
 
-- The chapter comes first, and its time left always shows. The setting to hide it is gone.
+- The chapter comes first, and its time left always shows.
 - Speed, sleep timer and AirPlay stay at hand. The rest is in the ··· menu.
 - Chapters and bookmarks share one sheet. History is no longer next to them; your listening statistics stay.
 - When you start another book, the one you were listening to goes to the top of Up Next.
-- The cover and the book's name fly from the mini player into the player as it opens, and back into place as you close it. Swipe down and they follow your finger. With Reduce Motion on, the player slides up as before.
+- The player grows out of the mini player, and back into it as you close it. Swipe down and it follows your finger.
 - The mini player shows the book's name, then the chapter and the time left.
-- The mini player no longer leaves an empty space in the tab bar.
 - Touch and hold a skip button to change its length.
+
+iPhone Duo, iPad and Mac
+
+- The player fills the window. On iPad and Mac, chapters and bookmarks stay beside the controls. On an open iPhone Duo, the cover does.
+- Books, collections, Stats and Settings use the full width, in two columns.
+- Up Next has its own page in the sidebar, where your collections show their covers.
+- The bar at the bottom shows your progress in the book.
+- On Mac, Ondelia has its own volume, its Settings have their own window, and the Library can show a table.
 
 Stats
 
@@ -83,8 +89,8 @@ Fixes
 - Settings rows respond wherever you tap them.
 - A finished book shows as fully listened, wherever you stopped.
 - Moving a paused book close to its end no longer marks it as finished.
-- With a filter on, a collection still counts all of its books and your progress through them.
-- Swipe down anywhere on the player to close it, even from a button or the progress bar.
+- With a filter on, a collection still counts all of its books.
+- Swipe down anywhere on the player to close it, even from a button.
 - The player's menus, such as the sleep timer, no longer flicker while a book plays.
 - The book you are listening to can no longer be added to Up Next.
 
@@ -105,68 +111,74 @@ Ondelia a un nouveau design, plus calme et dans la couleur de votre choix, en cl
 
 Couleurs et icônes
 
-- Choisissez parmi huit couleurs dans les Réglages. Toute l'app la prend, fonds et panneaux compris.
-- La page du livre et le lecteur prennent les couleurs de la pochette, ou la vôtre : voyez Fond des livres dans les Réglages.
+- Choisissez parmi huit couleurs dans les Réglages. Toute l'app prend la vôtre.
+- La page du livre et le lecteur prennent les couleurs de la pochette, ou la vôtre : voyez Fond des livres.
 - Le lecteur suit les thèmes clair et sombre comme le reste de l'app.
-- Sept icônes de l'app au choix dans les Réglages.
+- Sept icônes au choix.
 
 Bienvenue
 
-- Les premiers écrans sont nouveaux : choisissez votre couleur, puis ajoutez vos livres depuis Fichiers, votre Mac ou votre serveur. Revoyez-les avec Afficher l'écran de bienvenue dans les Réglages.
+- Les premiers écrans sont nouveaux : choisissez votre couleur, puis ajoutez vos livres depuis Fichiers, votre Mac ou votre serveur. Revoyez-les depuis les Réglages.
 
 Bibliothèque
 
 - Le livre que vous écoutez vient en premier avec son bouton de lecture, puis les autres en cours.
 - La grille affiche trois colonnes par défaut. Changez-le avec Densité de la grille dans les Réglages.
-- Après une mise à jour, Nouveautés présente une fois l'essentiel. Retrouvez-le dans les Réglages.
 
 Page du livre
 
 - Une page pour chaque livre : Reprendre, chapitres, résumé, série et détails, les uns sous les autres.
 - Un livre de votre serveur affiche sa taille avant le téléchargement, puis sa progression.
-- Quand vous revenez à un livre après un moment, sa page dit quand vous l'avez écouté pour la dernière fois.
+- Après une pause, sa page dit quand vous avez écouté le livre pour la dernière fois.
 
 Collections et À suivre
 
-- Ajoutez une collection entière à la file, après le livre en cours ou à la fin. Elle reste groupée et se déplace d'un bloc. Touchez-la pour voir ses livres, les séparer ou la retirer.
-- Les livres encore sur votre serveur la rejoignent à leur place, et une série du serveur s'ajoute de la même façon.
-- À suivre s'ouvre dans un panneau, avec le temps restant de chaque livre. Maintenez le doigt sur un livre pour le déplacer, ou balayez-le pour le retirer. Annuler le remet en place.
+- Ajoutez une collection entière à la file, après le livre en cours ou à la fin. Elle se déplace d'un bloc. Touchez-la pour voir ses livres, les séparer ou la retirer.
+- Les livres encore sur votre serveur la rejoignent à leur place. Une série du serveur s'ajoute de la même façon.
+- À suivre affiche le temps restant de chaque livre. Maintenez le doigt sur un livre pour le déplacer, ou balayez-le pour le retirer. Annuler le remet en place.
 - La page d'une collection montre ce qui vient ensuite et ce qu'il reste. « Enchaîner les tomes » est maintenant dans son menu ···.
 
 Lecteur
 
-- Le chapitre vient en premier, et son temps restant est toujours affiché. Le réglage qui le masquait disparaît.
+- Le chapitre vient en premier, et son temps restant est toujours affiché.
 - La vitesse, le minuteur de sommeil et AirPlay restent à portée de main. Le reste est dans le menu ···.
-- Les chapitres et les signets partagent un même panneau. L'Historique n'est plus à côté ; vos statistiques d'écoute restent.
+- Les chapitres et les signets sont réunis. L'Historique n'y est plus ; vos statistiques restent.
 - Quand vous lancez un autre livre, celui que vous écoutiez passe en tête d'À suivre.
-- La couverture et le nom du livre passent du mini-lecteur au lecteur quand il s'ouvre, et reprennent leur place quand vous le fermez. Balayez vers le bas : ils suivent votre doigt. Avec Réduire les animations, le lecteur monte du bas de l'écran comme avant.
+- Le lecteur naît du mini-lecteur, et y retourne quand vous le fermez. Balayez vers le bas : il suit votre doigt.
 - Le mini-lecteur affiche le nom du livre, puis le chapitre et le temps restant.
-- Le mini-lecteur ne laisse plus d'espace vide dans la barre d'onglets.
 - Maintenez le doigt sur un bouton de saut pour changer sa durée.
+
+iPhone Duo, iPad et Mac
+
+- Le lecteur occupe toute la fenêtre. Sur iPad et Mac, les chapitres et les signets restent à côté des commandes. Sur iPhone Duo ouvert, c'est la pochette.
+- Les livres, les collections, Stats et les Réglages profitent de la largeur, sur deux colonnes.
+- À suivre a sa page dans la barre latérale, où vos collections montrent leurs pochettes.
+- La barre du bas montre où vous en êtes dans le livre.
+- Sur Mac, Ondelia a son propre volume, ses Réglages ont leur fenêtre, et la Bibliothèque peut s'afficher en tableau.
 
 Stats
 
 - Stats s'ouvre sur votre temps d'écoute de la semaine, du mois ou de l'année. Touchez une barre pour lire son temps.
-- Le mois montre votre objectif par une ligne en travers de ses semaines.
-- Votre série, vos livres terminés et vos étapes viennent ensuite. Votre année contient le reste, année par année.
+- Le mois montre votre objectif par une ligne.
+- Votre série, vos livres terminés et vos étapes viennent ensuite. Votre année contient le reste.
 
 Recherche
 
-- Touchez un résultat pour ouvrir la page du livre. Maintenez le doigt dessus pour l'écouter, le télécharger ou le marquer comme terminé.
+- Touchez un résultat pour ouvrir la page du livre. Maintenez le doigt dessus pour l'écouter ou le télécharger.
 
 Hardcover
 
-- Ondelia propose une correspondance pour chaque livre qui n'est pas encore relié.
-- Un bouton dans la Bibliothèque vous dit quand vous reconnecter à Hardcover. Si vous étiez déjà connecté, il peut apparaître une fois après cette mise à jour.
+- Ondelia propose une correspondance pour chaque livre pas encore relié.
+- Un bouton dans la Bibliothèque vous dit quand vous reconnecter. Il peut apparaître une fois après cette mise à jour.
 
 Corrections
 
 - Les lignes des Réglages répondent où que vous les touchiez.
-- Un livre terminé s'affiche comme entièrement écouté, où que vous vous soyez arrêté.
+- Un livre terminé s'affiche comme entièrement écouté.
 - Avancer un livre en pause jusque près de sa fin ne le marque plus comme terminé.
-- Avec un filtre actif, une collection compte toujours tous ses livres et votre progression.
-- Balayez le lecteur vers le bas pour le fermer, d'où que vous partiez, même d'un bouton ou de la barre de progression.
-- Les menus du lecteur, comme le minuteur de sommeil, ne clignotent plus pendant la lecture.
+- Avec un filtre actif, une collection compte toujours tous ses livres.
+- Balayez le lecteur vers le bas pour le fermer, même depuis un bouton.
+- Les menus du lecteur ne clignotent plus pendant la lecture.
 - Le livre que vous écoutez ne peut plus être placé dans À suivre.
 
 
