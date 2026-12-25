@@ -56,10 +56,7 @@ extension PlayerView {
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.closeButton)
 
             VStack(spacing: 2) {
-                Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                    .scaledFont(14.5, weight: .semibold)
-                    // "Dungeon Crawler Carl … Season 3": the volume is at the end.
-                    .truncationMode(.middle)
+                PlayerTitle(title: audiobook.title).flies(.title, on: .player, with: playerRouter?.morph)
                 Text(audioManager.playbackNotice ?? bookTimeLeft.timeLeftLabel)
                     .scaledFont(13)
                     .monospacedDigit()
@@ -79,12 +76,12 @@ extension PlayerView {
     private var compactCover: some View {
         GeometryReader { geometry in
             let side = min(geometry.size.width - 36, geometry.size.height)
-            CoverArtView(audiobook: audiobook, size: max(side, 0), cornerRadius: 20)
+            CoverArtView(
+                audiobook: audiobook, size: max(side, 0), cornerRadius: PlayerMorph.Side.player.coverCornerRadius
+            )
                 .id(audiobook.id)
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.coverArt)
-                .background {
-                    if let playerRouter { PlayerCoverMarker(morph: playerRouter.morph).accessibilityHidden(true) }
-                }
+                .flies(.cover, on: .player, showing: audiobook, with: playerRouter?.morph)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minHeight: 90)

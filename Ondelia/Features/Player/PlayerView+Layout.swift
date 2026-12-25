@@ -36,7 +36,7 @@ extension PlayerView {
                         wideLayout
                     }
                 } else {
-                    compactLayout
+                    compactLayout.fadesInFlight(with: playerRouter?.morph)
                 }
             }
             .padding(.horizontal, 16)

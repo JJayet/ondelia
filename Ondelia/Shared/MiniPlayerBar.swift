@@ -4,7 +4,7 @@ import UIKit
 
 struct MiniPlayerBar: View {
     let audio = GlobalAudioManager.shared
-    /// The full player's cover flies out of this bar's. None where the player opens as a pane.
+    /// The player grows out of this bar and shrinks back into it. None where it opens as a pane.
     var morph: PlayerMorph?
     /// A row of the left half on iPhone Duo (see `FoldSplit`) rather than the tab accessory.
     var docked = false
@@ -13,6 +13,7 @@ struct MiniPlayerBar: View {
     /// That strip is one tab-bar row tall: cover, title and play/pause fit, nothing else does.
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     private var isInline: Bool { placement == .inline }
+    private var side: PlayerMorph.Side { isInline ? .inlineBar : .expandedBar }
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -30,21 +31,6 @@ struct MiniPlayerBar: View {
             wideBar
         } else {
             bar
-        }
-    }
-
-    @ViewBuilder private var cover: some View {
-        let size: CGFloat = isInline ? 28 : 40
-        let cornerRadius: CGFloat = isInline ? 7 : 8
-        if let morph {
-            MorphingCoverView(audiobook: book, size: size, cornerRadius: cornerRadius) { view in
-                morph.setMiniCover(view, isInline: isInline)
-            }
-            .frame(width: size, height: size)
-            // The bar's own tap opens the player.
-            .allowsHitTesting(false)
-        } else {
-            CoverArtView(audiobook: book, size: size, cornerRadius: cornerRadius)
         }
     }
 
@@ -75,14 +61,11 @@ struct MiniPlayerBar: View {
 
     private var bar: some View {
         HStack(spacing: 12) {
-            cover
+            CoverArtView(audiobook: book, size: isInline ? 28 : 40, cornerRadius: side.coverCornerRadius)
+                .flies(.cover, on: side, with: morph)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(book?.title ?? AudiobookModel.unknownTitle)
-                    .font(.subheadline).fontWeight(.medium)
-                    .lineLimit(1)
-                    // As in the player: the volume is at the end.
-                    .truncationMode(.middle)
+                PlayerTitle(title: book?.title, isInMiniPlayer: true).flies(.title, on: side, with: morph)
                 if !isInline { details }
             }
 
@@ -116,6 +99,8 @@ struct MiniPlayerBar: View {
         .buttonStyle(.plain)
         .padding(.leading, 12)
         .padding(.trailing, 4)
+        .frame(maxHeight: .infinity)
+        .flies(.bar, on: side, with: morph)
         // The accessory is one tap target: without a shape, the gaps between cover, text and
         // buttons swallow the tap that expands the player.
         .contentShape(Rectangle())

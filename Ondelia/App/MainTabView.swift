@@ -169,7 +169,7 @@ struct MainTabView: View {
             }
         }
         .background {
-            PlayerPresenter(router: playerRouter, zooms: !reduceMotion) { bookID in
+            PlayerPresenter(router: playerRouter, morphs: !reduceMotion) { bookID in
                 PlayerSheetView(bookID: bookID)
                     .environment(\.playerRouter, playerRouter)
                     .tint(themeManager.accentColor.color)

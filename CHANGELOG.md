@@ -10,7 +10,7 @@ or subtitle) and "What's New".
 ### English
 
 Promotional text
-Your book's cover now flies from the mini player into the player, and back when you close it.
+Your book's cover and name now fly from the mini player into the player, and back when you close it.
 
 Subtitle
 Audiobooks & AudiobookShelf
@@ -22,12 +22,12 @@ What's New
 
 Player
 
-- The cover flies from the mini player into the player as it opens, and back into place as you close it. With Reduce Motion on, the player slides up as before.
+- The cover and the book's name fly from the mini player into the player as it opens, and back into place as you close it. Swipe down from anywhere and they follow your finger. With Reduce Motion on, the player slides up as before.
 
 ### Français
 
 Texte promotionnel
-La couverture de votre livre passe maintenant du mini-lecteur au lecteur, et y revient quand vous le fermez.
+La couverture et le nom de votre livre passent maintenant du mini-lecteur au lecteur, et y reviennent quand vous le fermez.
 
 Sous-titre
 Livre audio & AudiobookShelf
@@ -39,7 +39,7 @@ Nouveautés
 
 Lecteur
 
-- La couverture passe du mini-lecteur au lecteur quand il s'ouvre, et reprend sa place quand vous le fermez. Avec Réduire les animations, le lecteur monte du bas de l'écran comme avant.
+- La couverture et le nom du livre passent du mini-lecteur au lecteur quand il s'ouvre, et reprennent leur place quand vous le fermez. Balayez vers le bas d'où vous voulez : ils suivent votre doigt. Avec Réduire les animations, le lecteur monte du bas de l'écran comme avant.
 
 ## 2.0.0 (1) — 2026-12-24
 
