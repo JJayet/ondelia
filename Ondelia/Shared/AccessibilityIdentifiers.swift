@@ -88,6 +88,18 @@ enum AccessibilityIdentifiers {
         static let accountRow = "settings_chatgpt_row"
     }
 
+    // MARK: - About the Book
+    enum Tidbits {
+        static let turnOnButton = "tidbits_turn_on"
+        static let noThanksButton = "tidbits_no_thanks"
+        static let anotherButton = "tidbits_another"
+        static let closeButton = "tidbits_close"
+        static let showAnywayButton = "tidbits_show_anyway"
+        static let endingRow = "tidbits_ending_row"
+        static let settingsToggle = "settings_tidbits_toggle"
+        static func personRow(_ id: String) -> String { "tidbits_person_\(id)" }
+    }
+
     // MARK: - Recap
     enum Recap {
         static let startButton = "recap_start"

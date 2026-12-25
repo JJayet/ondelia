@@ -183,6 +183,18 @@ extension SettingsView {
 
             SettingsDivider()
             ChatGPTAccountRow()
+
+            SettingsDivider()
+            // Not an account, but something this app talks to all the same.
+            SettingsToggle(
+                title: AboutTheBookSection.title,
+                subtitle: NSLocalizedString(
+                    "Tidbits from Wikipedia on each audiobook’s page. It gets the title, the author and the narrator.",
+                    comment: "Settings: explains About the Book"
+                ),
+                isOn: Binding(get: { BookTidbits.shared.isOn == true }, set: { BookTidbits.shared.setOn($0) })
+            )
+            .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.settingsToggle)
         }
     }
 

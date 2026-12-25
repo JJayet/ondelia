@@ -23,6 +23,8 @@ extension AudiobookShelfAPI {
                 public let authorName: String?
                 /// Filled by search, which returns expanded items instead.
                 public let authors: [Author]?
+                /// "Name, Other": filled by the minified item list; search lists `narrators` instead.
+                public let narratorName: String?
                 /// "Name #1, Other #2", filled by the minified item list.
                 public let seriesName: String?
                 /// The series this book was fetched through, when it was: filtering by series
@@ -34,7 +36,7 @@ extension AudiobookShelfAPI {
                 public let genres: [String]?
 
                 private enum CodingKeys: String, CodingKey {
-                    case title, authorName, authors, seriesName, series, description, genres
+                    case title, authorName, authors, narratorName, narrators, seriesName, series, description, genres
                 }
 
                 public init(from decoder: any Decoder) throws {
@@ -42,6 +44,8 @@ extension AudiobookShelfAPI {
                     title = try container.decodeIfPresent(String.self, forKey: .title)
                     authorName = try container.decodeIfPresent(String.self, forKey: .authorName)
                     authors = try? container.decodeIfPresent([Author].self, forKey: .authors)
+                    narratorName = (try? container.decodeIfPresent(String.self, forKey: .narratorName))
+                        ?? (try? container.decodeIfPresent([String].self, forKey: .narrators))?.joined(separator: ", ")
                     seriesName = try? container.decodeIfPresent(String.self, forKey: .seriesName)
                     series = (try? container.decodeIfPresent(SeriesSequence.self, forKey: .series))
                         ?? (try? container.decodeIfPresent([SeriesSequence].self, forKey: .series))?.first
@@ -57,6 +61,7 @@ extension AudiobookShelfAPI {
                     try container.encodeIfPresent(title, forKey: .title)
                     try container.encodeIfPresent(authorName, forKey: .authorName)
                     try container.encodeIfPresent(authors, forKey: .authors)
+                    try container.encodeIfPresent(narratorName, forKey: .narratorName)
                     try container.encodeIfPresent(seriesName, forKey: .seriesName)
                     try container.encodeIfPresent(series, forKey: .series)
                     try container.encodeIfPresent(description, forKey: .description)
@@ -91,6 +96,11 @@ extension AudiobookShelfAPI {
             if let name = media.metadata.authorName, !name.isEmpty { return name }
             let names = media.metadata.authors?.map(\.name).joined(separator: ", ")
             return names?.isEmpty == false ? names : nil
+        }
+
+        public var narrator: String? {
+            guard let name = media.metadata.narratorName, !name.isEmpty else { return nil }
+            return name
         }
 
         public var sequence: String? {

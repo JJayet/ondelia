@@ -60,12 +60,14 @@ extension BookDetailView {
                         notesRow
                         hardcoverRow
                         BookSummaryView(text: summary, isClamped: true)
+                        AboutTheBookSection(audiobook: audiobook)
                         details
                     } else {
                         BookSummaryView(text: summary, isClamped: false)
                         downloadRow
                         chaptersRow
                         hardcoverRow
+                        AboutTheBookSection(audiobook: audiobook)
                         details
                     }
                 }
@@ -93,12 +95,14 @@ extension BookDetailView {
         downloadRow
         hardcoverRow
         BookSummaryView(text: summary, isClamped: false, size: 15.5)
+        AboutTheBookSection(audiobook: audiobook)
         details
     }
 
     @ViewBuilder
     private var wideRows: some View {
         BookSummaryView(text: summary, isClamped: false, size: 16.5)
+        AboutTheBookSection(audiobook: audiobook, isWide: true)
         chapterCard
         bookmarksRow
         notesRow

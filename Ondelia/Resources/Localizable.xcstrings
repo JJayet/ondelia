@@ -37,6 +37,17 @@
         }
       }
     },
+    "%@, miniseries" : {
+      "comment" : "Tidbits: a short television series, by its title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, mini-série"
+          }
+        }
+      }
+    },
     "%@ removed from Up Next" : {
       "comment" : "Up Next: a collection was taken out",
       "localizations" : {
@@ -55,6 +66,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une Bibliothèque plus calme"
+          }
+        }
+      }
+    },
+    "A character by %@" : {
+      "comment" : "Tidbits: who made the character up",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personnage de %@"
           }
         }
       }
@@ -81,6 +103,17 @@
         }
       }
     },
+    "About the Book" : {
+      "comment" : "Tidbits from Wikipedia, on the audiobook's page",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autour du livre"
+          }
+        }
+      }
+    },
     "Abyss" : {
       "comment" : "App icon: deep teal",
       "localizations" : {
@@ -88,6 +121,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abysses"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "comment" : "Tidbits: keep a book in Want to Read",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter"
+          }
+        }
+      }
+    },
+    "Add %@ to Want to Read" : {
+      "comment" : "Accessibility: keep this book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter %@ à « À lire »"
           }
         }
       }
@@ -147,6 +202,17 @@
         }
       }
     },
+    "Already in Your Library" : {
+      "comment" : "Tidbits: the author's audiobooks the listener has",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà dans votre bibliothèque"
+          }
+        }
+      }
+    },
     "Already Yours" : {
       "comment" : "The Librarian: over an offered book the listener has",
       "localizations" : {
@@ -154,6 +220,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déjà à vous"
+          }
+        }
+      }
+    },
+    "Also Read by This Voice" : {
+      "comment" : "Tidbits: the narrator's other audiobooks the listener has",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lu aussi par cette voix"
           }
         }
       }
@@ -187,6 +264,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une idée pour votre prochain livre audio"
+          }
+        }
+      }
+    },
+    "Another" : {
+      "comment" : "About the Book: show the next tidbit",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une autre"
           }
         }
       }
@@ -264,6 +352,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fond des livres"
+          }
+        }
+      }
+    },
+    "Book finished" : {
+      "comment" : "Tidbits: over the title of a finished audiobook",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livre terminé"
           }
         }
       }
@@ -587,6 +686,17 @@
         }
       }
     },
+    "From %@, CC BY-SA 4.0" : {
+      "comment" : "Tidbits: the source, as in \\\"Wikipedia\\\", and its licence",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'après %@, CC BY-SA 4.0"
+          }
+        }
+      }
+    },
     "Goal: %@ a week" : {
       "comment" : "Stats: the line across the month's bars",
       "localizations" : {
@@ -895,6 +1005,17 @@
         }
       }
     },
+    "It gives the story away. You will find it here at the end of the book." : {
+      "comment" : "Tidbits: over what is hidden until the audiobook is finished",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ça dévoile la suite. Vous le retrouverez ici à la fin du livre."
+          }
+        }
+      }
+    },
     "It uses your ChatGPT plan, which you manage in ChatGPT’s settings. Ondelia stays free." : {
       "comment" : "ChatGPT consent: who pays",
       "localizations" : {
@@ -1075,6 +1196,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouter maintenant"
+          }
+        }
+      }
+    },
+    "Listen to %@" : {
+      "comment" : "Accessibility: play this audiobook",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écouter %@"
           }
         }
       }
@@ -1266,6 +1398,17 @@
         }
       }
     },
+    "No Thanks" : {
+      "comment" : "About the Book: no, do not look things up",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non merci"
+          }
+        }
+      }
+    },
     "None" : {
       "comment" : "Book page: the audiobook is in no series",
       "localizations" : {
@@ -1332,6 +1475,17 @@
         }
       }
     },
+    "Now we can talk about it" : {
+      "comment" : "Tidbits, once the audiobook is finished",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenant, on peut vous en parler"
+          }
+        }
+      }
+    },
     "Offer a Recap After" : {
       "comment" : "Settings: how many days away",
       "localizations" : {
@@ -1361,6 +1515,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur mon serveur"
+          }
+        }
+      }
+    },
+    "On Screen" : {
+      "comment" : "Tidbits: the films a character is in",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À l'écran"
           }
         }
       }
@@ -1438,6 +1603,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenAI ne l'a pas confirmé. Pour en être sûr, retirez Ondélie dans les réglages de ChatGPT."
+          }
+        }
+      }
+    },
+    "Opens the article" : {
+      "comment" : "Accessibility hint: a link to Wikipedia",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre l'article"
           }
         }
       }
@@ -1530,6 +1706,17 @@
         }
       }
     },
+    "Read the Full Article" : {
+      "comment" : "Tidbits: open Wikipedia",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire l'article complet"
+          }
+        }
+      }
+    },
     "Reads it from here" : {
       "comment" : "The recap: a sentence to tap",
       "localizations" : {
@@ -1537,6 +1724,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lit à partir d'ici"
+          }
+        }
+      }
+    },
+    "Remove %@ from Want to Read" : {
+      "comment" : "Accessibility: let go of this book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer %@ de « À lire »"
           }
         }
       }
@@ -1680,6 +1878,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réglages…"
+          }
+        }
+      }
+    },
+    "Show Anyway" : {
+      "comment" : "Tidbits: reveal what gives the story away",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher quand même"
           }
         }
       }
@@ -1853,6 +2062,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touchez un signet pour y revenir."
+          }
+        }
+      }
+    },
+    "%@, series" : {
+      "comment" : "Tidbits: a television series, by its title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, série"
           }
         }
       }
@@ -8776,6 +8996,28 @@
         }
       }
     },
+    "The author" : {
+      "comment" : "About the Book: under a name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'auteur"
+          }
+        }
+      }
+    },
+    "The author, and their other books" : {
+      "comment" : "About the Book: under a name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'auteur, et ses autres livres"
+          }
+        }
+      }
+    },
     "The Bar Shows" : {
       "comment" : "Setting: what the progress bar covers, the chapter or the book",
       "localizations" : {
@@ -8842,6 +9084,28 @@
         }
       }
     },
+    "The character" : {
+      "comment" : "About the Book: under a name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le personnage"
+          }
+        }
+      }
+    },
+    "The character, on screen since %@" : {
+      "comment" : "About the Book: under a name; the argument is a year",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le personnage, à l'écran depuis %@"
+          }
+        }
+      }
+    },
     "The Cover" : {
       "comment" : "Book background choice: tinted by the cover",
       "localizations" : {
@@ -8893,6 +9157,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le Libraire et les résumés reviennent sur cet appareil."
+          }
+        }
+      }
+    },
+    "The narrator" : {
+      "comment" : "About the Book: under a name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le narrateur"
+          }
+        }
+      }
+    },
+    "The narrator, and their other audiobooks" : {
+      "comment" : "About the Book: under a name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le narrateur, et ses autres lectures"
           }
         }
       }
@@ -9025,6 +9311,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toute l'app prend la teinte que vous choisissez."
+          }
+        }
+      }
+    },
+    "Their Name" : {
+      "comment" : "Tidbits: where a character's name comes from",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son nom"
+          }
+        }
+      }
+    },
+    "Their Other Books" : {
+      "comment" : "Tidbits: the author's books the listener does not have",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses autres livres"
+          }
+        }
+      }
+    },
+    "Their Other Novels" : {
+      "comment" : "Tidbits: heading, on a character",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses autres romans"
+          }
+        }
+      }
+    },
+    "Their Past" : {
+      "comment" : "Tidbits: heading, on a character",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son passé"
+          }
+        }
+      }
+    },
+    "Their Past and Their Other Novels" : {
+      "comment" : "Tidbits: what is hidden about a character",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son passé et ses autres romans"
           }
         }
       }
@@ -9212,6 +9553,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trois heures de route"
+          }
+        }
+      }
+    },
+    "Tidbits about the book, its author, its characters and its narrator. To find them, Ondelia sends the title, the author and the narrator to Wikipedia, never your progress or your bookmarks." : {
+      "comment" : "About the Book: asked once, before anything is sent",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des anecdotes sur le livre, son auteur, ses personnages et son narrateur. Pour les trouver, Ondélie envoie le titre, l'auteur et le narrateur à Wikipédia, jamais votre progression ni vos signets."
+          }
+        }
+      }
+    },
+    "Tidbits from Wikipedia on each audiobook’s page. It gets the title, the author and the narrator." : {
+      "comment" : "Settings: explains About the Book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des anecdotes de Wikipédia sur la page de chaque livre audio. On lui envoie le titre, l'auteur et le narrateur."
           }
         }
       }
@@ -9526,6 +9889,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivez pour éviter les sauts accidentels."
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "comment" : "About the Book: yes, look things up",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer"
           }
         }
       }
@@ -9892,6 +10266,17 @@
         }
       }
     },
+    "What you did not read about %@" : {
+      "comment" : "Tidbits, after the end: a character's name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous n'avez pas lu sur %@"
+          }
+        }
+      }
+    },
     "What you’re telling me matters. Please talk to someone now: a crisis line where you live, or someone close to you. The books can wait." : {
       "comment" : "The Librarian to a listener who speaks of suicide or of hurting themselves",
       "localizations" : {
@@ -9947,6 +10332,17 @@
         }
       }
     },
+    "Where to meet %@ again" : {
+      "comment" : "Tidbits, after the end: a character's name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où retrouver %@"
+          }
+        }
+      }
+    },
     "Which one?" : {
       "comment" : "Chapter notes: over the names to choose from",
       "localizations" : {
@@ -9958,6 +10354,17 @@
         }
       }
     },
+    "While Writing It" : {
+      "comment" : "Tidbits, on the author: what was going on then",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant l'écriture"
+          }
+        }
+      }
+    },
     "Who Answers" : {
       "comment" : "The Librarian: this device, or the listener's ChatGPT",
       "localizations" : {
@@ -9965,6 +10372,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qui répond"
+          }
+        }
+      }
+    },
+    "Who They Are" : {
+      "comment" : "Tidbits, on the narrator",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui est-ce"
           }
         }
       }
@@ -9987,6 +10405,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Des collections entières dans À suivre"
+          }
+        }
+      }
+    },
+    "Wikipedia" : {
+      "comment" : "Where a tidbit comes from",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wikipédia"
+          }
+        }
+      }
+    },
+    "Wikipedia in English, translated by ChatGPT" : {
+      "comment" : "Where a tidbit comes from",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wikipédia en anglais, traduit par ChatGPT"
+          }
+        }
+      }
+    },
+    "Wikipedia in English, translated on this device" : {
+      "comment" : "Where a tidbit comes from",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wikipédia en anglais, traduit sur cet appareil"
           }
         }
       }
