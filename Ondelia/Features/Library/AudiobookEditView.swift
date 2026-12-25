@@ -51,6 +51,7 @@ struct AudiobookEditView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
+                .cardRows()
                 Section {
                     field(NSLocalizedString("Title", comment: "Sort by title"), text: $title)
                     field(NSLocalizedString("Author", comment: "Sort by author"), text: $author)
@@ -61,7 +62,9 @@ struct AudiobookEditView: View {
                         comment: "Edit audiobook: footer"
                     ))
                 }
+                .cardRows()
                 Section { detectCredits }
+                    .cardRows()
             }
             .navigationTitle(NSLocalizedString("Edit Audiobook", comment: "Edit audiobook: title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -89,6 +92,7 @@ struct AudiobookEditView: View {
                 Button(NSLocalizedString("OK", comment: "OK button"), role: .cancel) {}
             }
         }
+        .tintedSheet()
     }
 
     @ViewBuilder private var detectCredits: some View {

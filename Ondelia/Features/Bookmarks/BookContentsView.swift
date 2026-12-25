@@ -301,6 +301,7 @@ struct BookmarkFormView: View {
                     TextField(NSLocalizedString("Note (Optional)", comment: "Bookmark note text field placeholder"), text: $note, axis: .vertical)
                         .lineLimit(3...6)
                 }
+                .cardRows()
             }
             .navigationTitle(heading)
             .navigationBarTitleDisplayMode(.inline)
@@ -315,6 +316,7 @@ struct BookmarkFormView: View {
                 }
             }
         }
+        .tintedSheet()
     }
 }
 

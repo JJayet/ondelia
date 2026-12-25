@@ -27,6 +27,7 @@ struct LibraryPeopleView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .cardRows()
             }
             .overlay {
                 if people.isEmpty {
@@ -59,5 +60,6 @@ struct LibraryPeopleView: View {
                 }
             }
         }
+        .tintedSheet()
     }
 }

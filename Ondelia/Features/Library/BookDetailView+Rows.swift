@@ -17,8 +17,8 @@ extension BookDetailView {
                     current.title ?? AudiobookModel.unknownTitle
                 ),
                 value: isNext ? NSLocalizedString("Added", comment: "Book page: it is first in Up Next") : "",
-                valueStyle: AnyShapeStyle(.tint),
-                symbol: isNext ? "checkmark" : "plus"
+                symbol: isNext ? "checkmark" : "plus",
+                symbolStyle: isNext ? AnyShapeStyle(Color.okGreen) : AnyShapeStyle(.tint)
             ) {
                 if isNext { PlayQueue.shared.remove(audiobook) } else { PlayQueue.shared.prepend(audiobook) }
             }
@@ -36,6 +36,50 @@ extension BookDetailView {
                 self.interrupted = nil
             }
         }
+    }
+
+    /// A server's audiobook that was not on this device when the page opened: get it, see it come,
+    /// then that it is here. It plays from the server meanwhile, and keeps its entry and position.
+    @ViewBuilder
+    var downloadRow: some View {
+        let service = AudiobookShelfService.shared
+        if wasRemote, let item = service.itemID(for: audiobook) {
+            Group {
+                if let progress = service.downloads[item] {
+                    BookPageRow(
+                        title: progress.isWaiting
+                            ? progress.status
+                            : NSLocalizedString("Downloading...", comment: "AudiobookShelf download status in the library"),
+                        value: progress.fraction?.formatted(.percent.precision(.fractionLength(0)))
+                            ?? progress.received.formatted(.byteCount(style: .file)),
+                        symbol: progress.isPaused ? "play.circle.fill" : "pause.circle.fill"
+                    ) {
+                        if progress.isPaused { service.resumeDownload(id: item) } else { service.pauseDownload(id: item) }
+                    }
+                } else if service.importing.contains(item) {
+                    BookPageRow(title: NSLocalizedString("Importing...", comment: "Importing audiobook status"))
+                } else if AudiobookManager.shared.hasFile(audiobook) {
+                    BookPageRow(
+                        title: NSLocalizedString("On This Device", comment: "Library source: books on this device"),
+                        value: fileBytes.map { $0.formatted(.byteCount(style: .file)) } ?? "",
+                        symbol: "checkmark",
+                        symbolStyle: AnyShapeStyle(Color.okGreen)
+                    )
+                } else if service.canStream(audiobook) {
+                    BookPageRow(
+                        title: NSLocalizedString("Download", comment: "AudiobookShelf: download item button"),
+                        value: remoteBytes(item).map { $0.formatted(.byteCount(style: .file)) } ?? "",
+                        symbol: "icloud.and.arrow.down"
+                    ) { service.download(audiobook) }
+                }
+            }
+            .accessibilityIdentifier(AccessibilityIdentifiers.Library.downloadRow)
+        }
+    }
+
+    /// What the server says its files weigh.
+    private func remoteBytes(_ item: String) -> Int64? {
+        AudiobookShelfCatalog.shared.items.first { $0.id == item }?.size.flatMap { $0 > 0 ? $0 : nil }
     }
 
     @ViewBuilder
@@ -75,7 +119,8 @@ extension BookDetailView {
             BookPageRow(
                 title: "Hardcover",
                 value: link.map(linkedTo) ?? NSLocalizedString("Not linked", comment: "Book page: no Hardcover link"),
-                valueStyle: AnyShapeStyle(link == nil ? Color.hardcoverAmber : .green)
+                valueStyle: AnyShapeStyle(Color.okGreen),
+                needsAttention: link == nil
             ) { actions.linkHardcover(audiobook) }
         }
     }
@@ -87,24 +132,27 @@ extension BookDetailView {
     @ViewBuilder
     var details: some View {
         VStack(spacing: 0) {
-            BookPageRow(
-                title: NSLocalizedString("Duration", comment: "Book page: detail"),
-                value: audiobook.duration.hoursMinutesFormatted
-            )
-            if let fileBytes, fileBytes > 0 {
-                BookPageRow(
+            // Before it is started, its length is under the button.
+            if audiobook.currentPosition > 0 {
+                BookDetailLine(
+                    title: NSLocalizedString("Duration", comment: "Book page: detail"),
+                    value: audiobook.duration.hoursMinutesFormatted
+                )
+            }
+            if let fileBytes, fileBytes > 0, !wasRemote {
+                BookDetailLine(
                     title: NSLocalizedString("On This Device", comment: "Library source: books on this device"),
                     value: fileBytes.formatted(.byteCount(style: .file))
                 )
             }
             if CreditsScanMark.isShown(for: audiobook) {
-                BookPageRow(
+                BookDetailLine(
                     title: NSLocalizedString("Credits", comment: "Book page: whether opening and closing credits were looked for"),
                     value: NSLocalizedString("Detected", comment: "Book page: the credits scan is done")
                 )
             }
             if let date = audiobook.hardcover?.releaseDate {
-                BookPageRow(
+                BookDetailLine(
                     title: NSLocalizedString("Published", comment: "Book page: first publication date"),
                     value: date.formatted(date: .long, time: .omitted)
                 )
@@ -112,17 +160,17 @@ extension BookDetailView {
             if let link = audiobook.hardcover {
                 seriesRow(link)
                 if !wasUnlinked {
-                    BookPageRow(title: "Hardcover", value: linkedTo(link)) { actions.linkHardcover(audiobook) }
+                    BookDetailLine(title: "Hardcover", value: linkedTo(link)) { actions.linkHardcover(audiobook) }
                 }
             }
         }
-        .padding(.top, 10)
+        .padding(.top, 12)
     }
 
     /// Tapping asks Hardcover which series the book is in, and offers a choice when there are
     /// several: a shared universe or an omnibus can put it in the wrong one.
     private func seriesRow(_ link: HardcoverLink) -> some View {
-        BookPageRow(
+        BookDetailLine(
             title: NSLocalizedString("Series", comment: "Series picker title"),
             value: link.seriesName.map { [$0, link.volumeBadge].compactMap { $0 }.joined(separator: " · ") }
                 ?? NSLocalizedString("None", comment: "Book page: the audiobook is in no series")

@@ -37,6 +37,7 @@ struct LinkBooksView: View {
             }
         }
         .presentationDetents([.fraction(0.62), .large])
+        .tintedSheet()
         .task(id: "\(index).\(attempt)") { await search() }
     }
 

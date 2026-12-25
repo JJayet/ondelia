@@ -36,6 +36,7 @@ struct AudiobookShelfLinkPickerView: View {
                     SearchResultRow(entry: .server(item), query: query)
                 }
                 .buttonStyle(.plain)
+                .listRowBackground(Color.clear)
             }
             .listStyle(.plain)
             .overlay {
@@ -52,6 +53,7 @@ struct AudiobookShelfLinkPickerView: View {
                 }
             }
         }
+        .tintedSheet()
     }
 
     private func normalize(_ s: String) -> String {

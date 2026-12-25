@@ -164,6 +164,7 @@ struct SleepTimerLengthView: View {
             }
         }
         .presentationDetents([.height(320), .medium])
+        .tintedSheet()
     }
 
     private func wheel(

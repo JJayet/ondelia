@@ -177,6 +177,7 @@ struct TranscriptionView: View {
                 }
             }
         }
+        .tintedSheet()
         .sheet(isPresented: $showingLanguagePicker) {
             TranscriptionLanguagePicker(
                 detected: TranscriptionRequest.detectedLanguage(for: audiobook.id),
