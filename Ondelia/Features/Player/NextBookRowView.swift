@@ -26,6 +26,7 @@ struct NextBookRowView: View, Equatable {
     private let style: Style
     private let audiobookID: UUID
     @State private var showingQueue = false
+    @Environment(\.colorScheme) private var colorScheme
 
     init(audiobook: AudiobookModel, style: Style = .line) {
         self.audiobook = audiobook
@@ -39,7 +40,7 @@ struct NextBookRowView: View, Equatable {
 
     var body: some View {
         if let next = AudiobookManager.shared.upNextEntry(after: audiobook) {
-            // Opens the whole queue rather than starting the book: one tap would abandon the
+            // Opens the whole list rather than starting the book: one tap would abandon the
             // book playing, with no way to see or reorder what came after.
             Button {
                 withHapticFeedback { showingQueue = true }
@@ -57,6 +58,8 @@ struct NextBookRowView: View, Equatable {
                     audio.startPlaybackAfterOpeningBook()
                     PlayQueue.shared.remove(book)
                 }
+                // A sheet follows the system otherwise, and the player is always dark.
+                .preferredColorScheme(colorScheme)
             }
         }
     }

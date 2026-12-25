@@ -115,6 +115,9 @@ final class GlobalAudioManager {
         if currentAudiobook != nil, player != nil {
             persistProgress()
         }
+        // After that write, which says whether the book being left is under way. Nothing is left
+        // at launch, when the book in progress opens by itself.
+        if let currentAudiobook { PlayQueue.shared.interrupt(currentAudiobook, with: audiobook) }
         logListening()
         // Before the position is read: after a crash, Siri can open a book ahead of the app's screen.
         restoreCheckpoint()

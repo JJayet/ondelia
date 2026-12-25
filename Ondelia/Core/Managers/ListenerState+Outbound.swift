@@ -5,7 +5,7 @@ extension ListenerState {
     static let shared = ListenerState(
         store: .shared,
         statistics: .shared,
-        outbound: [.audiobookShelf, .hardcover, .watch, .player, .library]
+        outbound: [.audiobookShelf, .hardcover, .watch, .player, .upNext, .library]
     )
 }
 
@@ -54,6 +54,13 @@ extension ListenerState.Outbound {
         audio.hasPlayedToPosition = false
         audio.updateNowPlayingInfo()
         audio.publishPlaybackSnapshot()
+    }
+
+    /// A Finish takes the audiobook out of Up Next, where being interrupted put it: it would
+    /// otherwise play again.
+    static let upNext = Self(source: nil) { accepted in
+        guard accepted.finishedChanged, accepted.audiobook.isFinished else { return }
+        PlayQueue.shared.remove(accepted.audiobook)
     }
 
     /// Finished audiobooks sort and filter differently; a position alone does not reorder.

@@ -53,27 +53,9 @@ extension MiniPlayerBar {
             if !docked {
                 Spacer(minLength: 8)
 
-                Menu {
-                    SpeedMenuItems()
-                } label: {
-                    Text(PlaybackSpeed.displayName(audio.getPlaybackRate()))
-                        .monospacedDigit()
-                        .glassPill(height: 36)
-                }
-                .accessibilityLabel(NSLocalizedString("Playback speed", comment: "Playback speed accessibility label"))
+                SpeedMenu(style: .miniPlayer).equatable()
 
-                SleepTimerMenu {
-                    HStack(spacing: 6) {
-                        Image(systemName: audio.sleepTimeRemaining > 0 ? "moon.fill" : "moon")
-                            .font(.system(size: 14, weight: .medium))
-                        if audio.sleepTimeRemaining > 0 {
-                            Text(audio.sleepTimeRemaining.clockFormatted).monospacedDigit()
-                        }
-                    }
-                    .foregroundStyle(audio.sleepTimeRemaining > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                    .glassPill(height: 36, tinted: audio.sleepTimeRemaining > 0)
-                }
-                .accessibilityLabel(NSLocalizedString("Sleep Timer", comment: "Sleep timer accessibility label"))
+                SleepTimerMenu(style: .miniPlayer).equatable()
             }
         }
         .buttonStyle(.plain)
