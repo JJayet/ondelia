@@ -65,42 +65,6 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             | tee build-output.txt
 
-      # Temporary: the large screens, as pictures in this log.
-      - name: Draw the large screens
-        continue-on-error: true
-        timeout-minutes: 30
-        env:
-          TEST_RUNNER_SCREENSHOT_LANGUAGE: fr
-        run: |
-          pick() {
-            xcrun simctl list devices available -j | jq -r --arg n "$1" \
-              '[.devices | to_entries | sort_by(.key) | reverse | .[].value[] | select(.name | test($n))][0].udid // empty'
-          }
-          for name in "iPad Pro 11" "iPhone Duo"; do
-            id=$(pick "$name"); slug=$(echo "$name" | tr -d ' ')
-            test -n "$id" || { echo "No $name here"; continue; }
-            echo "$(date +%T) booting $name"
-            perl -e 'alarm shift; exec @ARGV' 240 xcrun simctl bootstatus "$id" -b | tail -3 || true
-            echo "$(date +%T) testing on $name"
-            export TEST_RUNNER_SCREENSHOT_FOLDER="$PWD/shots-$slug"; mkdir -p "$TEST_RUNNER_SCREENSHOT_FOLDER"
-            # Killed when it is slow: the pictures taken until then are on disk.
-            perl -e 'alarm shift; exec @ARGV' 540 xcodebuild test-without-building \
-              -project Ondelia.xcodeproj -scheme Ondelia -destination "id=$id" \
-              -derivedDataPath DerivedData \
-              -clonedSourcePackagesDirPath DerivedData/SourcePackages \
-              -collect-test-diagnostics never -parallel-testing-enabled NO \
-              -only-testing:OndeliaUITests/ScreenshotUITests > "shots-$slug.txt" 2>&1 || true
-            grep -E "^ +t = |error:|Test Case|TEST" "shots-$slug.txt" | cut -c1-200 | tail -80 || true
-            xcrun simctl io "$id" screenshot "shots-$slug/99-last.png" || true
-            for file in "shots-$slug"/*.png; do
-              sips -Z 1300 -s format jpeg -s formatOptions 55 "$file" --out shot.jpg > /dev/null || continue
-              echo "SHOT-BEGIN $slug $(basename "$file" .png)"
-              base64 -b 3000 -i shot.jpg | sed 's/^/SHOT /'
-              echo "SHOT-END"
-            done
-            xcrun simctl shutdown "$id" || true
-          done
-
       # UI tests run locally only; add them back here once the project has contributors.
       - name: Run unit tests
         env:
