@@ -79,9 +79,10 @@ struct MenuFlickerTests {
         return "none: " + Set(views(under: window).map { "\(type(of: $0))" }).sorted().joined(separator: ",")
     }
 
-    private func menuList(in scene: UIWindowScene) -> UIView? {
-        for window in scene.windows {
-            for view in views(under: window) where view is UICollectionView {
+    /// The rows of the menu that is open: a menu that was dismissed can leave its own behind.
+    private func menuList(in scene: UIWindowScene, except old: [UIView]) -> UICollectionView? {
+        for window in scene.windows where !window.isHidden {
+            for case let view as UICollectionView in views(under: window) where !old.contains(view) {
                 var parent = view.superview
                 while let current = parent {
                     if "\(type(of: current))".contains("ContextMenu") { return view }
@@ -97,13 +98,15 @@ struct MenuFlickerTests {
     /// How far the rows stand out from their ground, and how many layers are being animated.
     @MainActor
     private final class Meter: NSObject {
-        let list: UIView
+        let list: UICollectionView
         let window: UIWindow
+        /// The rows at their faintest while the screen ticked, to look at.
+        private(set) var faintest: (contrast: Double, image: UIImage)?
         private(set) var contrasts: [(time: Double, contrast: Double, animated: Int)] = []
         private let start = CACurrentMediaTime()
         private var link: CADisplayLink?
 
-        init(list: UIView, window: UIWindow) {
+        init(list: UICollectionView, window: UIWindow) {
             self.list = list
             self.window = window
             super.init()
@@ -114,7 +117,9 @@ struct MenuFlickerTests {
         func stop() { link?.invalidate() }
 
         func snapshot() -> UIImage {
-            let area = list.convert(list.bounds, to: window)
+            // The rows alone: the list itself is taller than the screen until the menu is resized.
+            let rows = CGRect(origin: list.bounds.origin, size: CGSize(width: list.bounds.width, height: 330))
+            let area = list.convert(rows, to: window)
             let format = UIGraphicsImageRendererFormat.default()
             format.scale = 1
             return UIGraphicsImageRenderer(size: area.size, format: format).image { _ in
@@ -131,7 +136,8 @@ struct MenuFlickerTests {
         }
 
         @objc private func measure() {
-            guard let image = snapshot().cgImage else { return }
+            let picture = snapshot()
+            guard let image = picture.cgImage else { return }
             let (width, height) = (image.width, image.height)
             var pixels = [UInt8](repeating: 0, count: width * height)
             pixels.withUnsafeMutableBytes { buffer in
@@ -143,9 +149,9 @@ struct MenuFlickerTests {
             let values = vDSP.integerToFloatingPoint(pixels, floatingPointType: Float.self)
             let mean = vDSP.mean(values)
             let contrast = max(vDSP.meanSquare(values) - mean * mean, 0).squareRoot()
-            contrasts.append((
-                time: CACurrentMediaTime() - start, contrast: Double(contrast), animated: animatedLayers(under: list.layer)
-            ))
+            let time = CACurrentMediaTime() - start
+            contrasts.append((time: time, contrast: Double(contrast), animated: animatedLayers(under: list.layer)))
+            if time >= 1, Double(contrast) < faintest?.contrast ?? .infinity { faintest = (Double(contrast), picture) }
         }
     }
 
@@ -167,6 +173,7 @@ struct MenuFlickerTests {
         defer { audio.sleepTimeRemaining = 0 }
         if subject == .countdown { audio.sleepTimeRemaining = 900 }
 
+        let old = scene.windows.flatMap { views(under: $0) }.filter { $0 is UICollectionView }
         let clock = Clock()
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: Screen(clock: clock, subject: subject))
@@ -175,7 +182,7 @@ struct MenuFlickerTests {
         try await Task.sleep(for: .seconds(1))
         print("MENUFLICK|\(subject)|opened by \(openMenu(in: window))")
         try await Task.sleep(for: .seconds(2))
-        guard let list = menuList(in: scene), let menuWindow = list.window else {
+        guard let list = menuList(in: scene, except: old), let menuWindow = list.window else {
             for window in scene.windows {
                 let names = Set(views(under: window).map { "\(type(of: $0))" }).sorted().joined(separator: ",")
                 print("MENUFLICK|\(subject)|no menu|\(names)")
@@ -193,6 +200,12 @@ struct MenuFlickerTests {
             try await Task.sleep(for: .milliseconds(250))
         }
         meter.stop()
+        if let faintest = meter.faintest { printImage(faintest.image, name: "menu-\(subject)-faintest") }
+        // Gone before the next one opens its own.
+        for interaction in views(under: window).flatMap(\.interactions) {
+            (interaction as? UIContextMenuInteraction)?.dismissMenu()
+        }
+        try await Task.sleep(for: .seconds(1))
         let still = meter.contrasts.filter { $0.time < 1 }.map(\.contrast)
         let ticking = meter.contrasts.filter { $0.time >= 1 }.map(\.contrast)
         print("MENUFLICK|\(subject)|at rest \(still.min() ?? 0)...\(still.max() ?? 0)|ticking \(ticking.min() ?? 0)...\(ticking.max() ?? 0)")
