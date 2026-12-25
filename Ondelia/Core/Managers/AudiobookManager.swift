@@ -163,6 +163,11 @@ final class AudiobookManager {
             FetchDescriptor<HardcoverClosedReadModel>(predicate: #Predicate { $0.audiobookID == bookID })
         )
         for read in closedReads ?? [] { context.delete(read) }
+        let notes = try? context.fetch(FetchDescriptor<ChapterNoteModel>(predicate: #Predicate { $0.audiobookID == bookID }))
+        for note in notes ?? [] { context.delete(note) }
+        let fixes = try? context.fetch(FetchDescriptor<NameFixModel>(predicate: #Predicate { $0.audiobookID == bookID }))
+        for fix in fixes ?? [] { context.delete(fix) }
+        WantedBooks.shared.forgetArrival(as: bookID)
     }
     
     @MainActor

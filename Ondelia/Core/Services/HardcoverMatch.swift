@@ -81,6 +81,20 @@ extension HardcoverAPI {
         return url.pathComponents[index + 1]
     }
 
+    private struct PageResponse: Decodable {
+        let books: [Book]
+        struct Book: Decodable { let slug: String? }
+    }
+
+    /// The book's page on the web.
+    static func page(bookID: Int, token: String) async throws -> URL? {
+        let response = try await execute(
+            query: bookPageQuery, variables: ["id": bookID], token: token, as: PageResponse.self
+        )
+        guard let slug = response.books.first?.slug else { return nil }
+        return URL(string: "https://hardcover.app/books")?.appending(path: slug)
+    }
+
     static func book(slug: String, token: String) async throws -> SearchHit? {
         let response = try await execute(
             query: bookBySlugQuery, variables: ["slug": slug], token: token, as: SlugResponse.self
@@ -101,6 +115,17 @@ extension HardcoverAPI {
 }
 
 extension HardcoverService {
+    /// Nil when Hardcover has none or cannot be reached.
+    func page(ofBook id: Int) async -> URL? {
+        guard let token = await validToken() else { return nil }
+        do {
+            return try await HardcoverAPI.page(bookID: id, token: token)
+        } catch {
+            Log.hardcover.error("Failed to find a book's page: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     /// The books `text` finds, those of `audiobook`'s own length first. A link to a book on
     /// Hardcover finds that one.
     func matches(for audiobook: AudiobookModel, searching text: String) async throws -> [HardcoverMatch] {

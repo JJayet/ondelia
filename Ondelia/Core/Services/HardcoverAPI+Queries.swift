@@ -24,6 +24,12 @@ extension HardcoverAPI {
         }
         """
 
+    static let bookPageQuery = """
+        query BookPage($id: Int!) {
+          books(where: {id: {_eq: $id}}, limit: 1) { slug }
+        }
+        """
+
     static let audioLengthsQuery = """
         query AudioLengths($ids: [Int!]!) {
           editions(where: {book_id: {_in: $ids}, audio_seconds: {_is_null: false}}) {
@@ -47,6 +53,23 @@ extension HardcoverAPI {
             user_books(where: {book_id: {_eq: $id}}, limit: 1) {
               id
               status_id
+            }
+          }
+        }
+        """
+
+    static let wantToReadQuery = """
+        query WantToRead($limit: Int!, $offset: Int!) {
+          me {
+            user_books(where: {status_id: {_eq: 1}}, order_by: {id: asc}, limit: $limit, offset: $offset) {
+              id
+              date_added
+              book {
+                id
+                title
+                image { url }
+                contributions { author { name } }
+              }
             }
           }
         }

@@ -183,6 +183,7 @@ final class AudiobookShelfCatalog {
         AudiobookManager.shared.reconcileServerSeriesCollections()
         // It waits on the catalogue for books from a server: see `serverSeriesShowAll`.
         AudiobookManager.shared.reconcileSeriesCollections()
+        AudiobookManager.shared.lookForWantedBooks()
     }
 
     /// Rebuilds the merged lists from the servers that answer, sorting off the main thread.

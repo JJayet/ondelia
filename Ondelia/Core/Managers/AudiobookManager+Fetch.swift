@@ -40,7 +40,20 @@ extension AudiobookManager {
         mergeDuplicateAudiobooks()
         reconcileSeriesCollections()
         reconcileServerSeriesCollections()
+        WantedBooks.shared.reload()
+        lookForWantedBooks()
+        Task { await WantedBooks.shared.syncHardcover() }
         publishLibrary()
+    }
+
+    /// Whether a book the listener wanted has come. Not in the middle of an import: its files may
+    /// still be merged into one audiobook.
+    func lookForWantedBooks() {
+        guard !isImportRunning, !WantedBooks.shared.books.isEmpty else { return }
+        WantedBooks.shared.look(
+            in: audiobooks,
+            on: AudiobookShelfCatalog.shared.unjoined(linked: AudiobookShelfService.shared.libraryBooks)
+        )
     }
 
     /// Reads the library again after a change made here that adds nothing to it: a new title, a

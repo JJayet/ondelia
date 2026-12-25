@@ -12,7 +12,10 @@ extension AudiobookManager {
     func run(_ request: ImportRequest) async {
         await waitUntil { self.swiftDataController.isLoaded && !self.isLoadingLibrary }
         isImportRunning = true
-        defer { isImportRunning = false }
+        defer {
+            isImportRunning = false
+            lookForWantedBooks()
+        }
 
         // Picking every file of a folder is the same ambiguity as picking the folder itself,
         // so both end up offering the same merge once the files are safely in the library.
