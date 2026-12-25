@@ -124,10 +124,18 @@ final class PlayerPresenterController: UIViewController {
     private var zoom: UIViewController.Transition {
         let morph = router.morph
         let options = UIViewController.Transition.ZoomOptions()
-        options.alignmentRectProvider = { morph.playerCoverFrame(in: $0.zoomedViewController) }
+        options.alignmentRectProvider = {
+            let rect = morph.playerCoverFrame(in: $0.zoomedViewController)
+            print("MORPHINFO|rect \(String(describing: rect)) source \(type(of: $0.sourceView)) \($0.sourceView.frame)")
+            return rect
+        }
         // The player does not scroll: a swipe down closes it wherever it sets off.
         options.interactiveDismissShouldBegin = { $0.willBegin || $0.velocity.dy > abs($0.velocity.dx) }
-        return .zoom(options: options) { _ in morph.miniCover }
+        return .zoom(options: options) { _ in
+            let cover = morph.miniCover
+            print("MORPHINFO|source in window \(cover?.window != nil)")
+            return cover
+        }
     }
 }
 
