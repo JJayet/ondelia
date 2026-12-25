@@ -38,7 +38,7 @@ extension WikimediaTests {
             #expect(try await !look(store))
             store.setOn(false)
             #expect(try await !look(store))
-            #expect(servers.allSatisfy(\.requests.isEmpty))
+            #expect(servers.flatMap(\.requests).isEmpty)
             #expect(self.store().isOn == false)
         }
 

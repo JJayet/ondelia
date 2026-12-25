@@ -71,9 +71,9 @@ final class BookTidbits {
             defer { looking.remove(key) }
             guard isOn == true, !Task.isCancelled else { return }
             do {
-                let tidbits = try await finder.find { [weak self] tidbits in
+                let tidbits = try await finder.find { tidbits in
                     // What is already on screen is not taken back while it is looked for again.
-                    if isFirst, self?.isOn == true { self?.found[key] = tidbits }
+                    if isFirst, self.isOn == true { self.found[key] = tidbits }
                 }
                 guard isOn == true else { return }
                 found[key] = tidbits
