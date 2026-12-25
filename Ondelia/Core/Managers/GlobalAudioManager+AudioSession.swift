@@ -139,11 +139,13 @@ extension GlobalAudioManager {
         switch type {
         case .began:
             Log.audio.debug("🎵 GlobalAudioManager: Interrupted, pausing")
+            if RecapPlayer.shared.interrupt(resumes: true) { return }
             // Remember whether to come back, so an interruption does not look like the
             // listener pressing pause.
             wasPlayingBeforeInterruption = playbackState == .playing
             pausePlayback()
         case .ended:
+            if shouldResume { RecapPlayer.shared.interruptionEnded() }
             guard shouldResume, wasPlayingBeforeInterruption else { return }
             wasPlayingBeforeInterruption = false
             Log.audio.debug("🎵 GlobalAudioManager: Interruption ended, resuming")
@@ -157,6 +159,7 @@ extension GlobalAudioManager {
         // Headphones pulled out: pause rather than switch to the speaker mid-sentence.
         guard reason == .oldDeviceUnavailable else { return }
         Log.audio.debug("🎧 GlobalAudioManager: Output disconnected, pausing")
+        if RecapPlayer.shared.interrupt(resumes: false) { return }
         pausePlayback()
     }
 }

@@ -2,8 +2,8 @@ import LibraryModels
 import SwiftUI
 
 /// The last row of the phone's player, always there, empty or not: credits to skip, a jump to
-/// undo, or, at the end of an audiobook, the next one. A view of its own: which of them it is
-/// depends on the playback position.
+/// undo, the recap to hear again, or, at the end of an audiobook, the next one. A view of its own:
+/// which of them it is depends on the playback position.
 struct PlayerSlot: View {
     let audiobook: AudiobookModel
     private let audioManager = GlobalAudioManager.shared
@@ -27,6 +27,12 @@ struct PlayerSlot: View {
                     audioManager.undoLastSeek()
                 }
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.undoSeekRow)
+            } else if RecapPlayer.shared.replayable == audiobook.id {
+                button(
+                    NSLocalizedString("Hear the Recap Again", comment: "Player: right after the recap"),
+                    systemImage: "clock.arrow.circlepath"
+                ) { RecapPlayer.shared.replay() }
+                .accessibilityIdentifier(AccessibilityIdentifiers.Player.replayRecapRow)
             } else if isEndingSoon {
                 NextBookRowView(audiobook: audiobook).equatable()
             }

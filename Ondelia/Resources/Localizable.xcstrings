@@ -59,6 +59,17 @@
         }
       }
     },
+    "A few lines for each chapter you heard. Nothing about what comes next." : {
+      "comment" : "Under the title of the chapter notes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelques lignes par chapitre écouté. Rien sur la suite."
+          }
+        }
+      }
+    },
     "A page for each book" : {
       "comment" : "What's New 2.0: title",
       "localizations" : {
@@ -99,6 +110,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouté sur Hardcover, le %@"
+          }
+        }
+      }
+    },
+    "After %d days" : {
+      "comment" : "Setting: when the recap is offered",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après %d jours"
           }
         }
       }
@@ -187,6 +209,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Intelligence se prépare encore. Réessayez dans un moment."
+          }
+        }
+      }
+    },
+    "At the end of each chapter, Ondelia keeps a few lines about it. It is all done on this device." : {
+      "comment" : "Settings: what the recap is",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À la fin de chaque chapitre, Ondélie en garde quelques lignes. Tout se fait sur cet appareil."
           }
         }
       }
@@ -356,6 +389,28 @@
         }
       }
     },
+    "Correct" : {
+      "comment" : "Chapter notes: put a name right everywhere",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corriger"
+          }
+        }
+      }
+    },
+    "Correct a Name" : {
+      "comment" : "Chapter notes: the transcript misheard one",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corriger un nom"
+          }
+        }
+      }
+    },
     "Dawn" : {
       "comment" : "App icon: salmon sky, orange sun",
       "localizations" : {
@@ -433,6 +488,17 @@
         }
       }
     },
+    "Finding the thread again…" : {
+      "comment" : "The recap of an audiobook is being written",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On reprend le fil…"
+          }
+        }
+      }
+    },
     "Forget" : {
       "comment" : "The Librarian: drop a taste it noted",
       "localizations" : {
@@ -484,6 +550,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Correspondances Hardcover"
+          }
+        }
+      }
+    },
+    "Hear the Recap Again" : {
+      "comment" : "Player: right after the recap",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réécouter le résumé"
+          }
+        }
+      }
+    },
+    "Heard “%@”. The right name:" : {
+      "comment" : "Chapter notes: over the field to correct a name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entendu « %@ ». Le bon nom :"
           }
         }
       }
@@ -969,6 +1057,17 @@
         }
       }
     },
+    "Never" : {
+      "comment" : "Setting: the recap is not offered",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jamais"
+          }
+        }
+      }
+    },
     "New" : {
       "comment" : "The Librarian: over an offered book the listener does not have",
       "localizations" : {
@@ -991,6 +1090,17 @@
         }
       }
     },
+    "Next, chapter %d" : {
+      "comment" : "The recap: what plays after it",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensuite, le chapitre %d"
+          }
+        }
+      }
+    },
     "No account, no ads. Your books stay on your %@." : {
       "comment" : "Onboarding: welcome body. %@ is iPhone, iPad or Mac",
       "localizations" : {
@@ -1009,6 +1119,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non, un autre"
+          }
+        }
+      }
+    },
+    "No name was found in these notes." : {
+      "comment" : "Chapter notes: nothing to correct",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun nom trouvé dans ces notes."
+          }
+        }
+      }
+    },
+    "No summary for this chapter." : {
+      "comment" : "Chapter notes: it could not be written",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de résumé pour ce chapitre."
           }
         }
       }
@@ -1075,6 +1207,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En ce moment"
+          }
+        }
+      }
+    },
+    "Offer a Recap After" : {
+      "comment" : "Settings: how many days away",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposer un résumé après"
           }
         }
       }
@@ -1185,6 +1328,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réponses possibles"
+          }
+        }
+      }
+    },
+    "Prepare" : {
+      "comment" : "Write the notes on the chapters already heard",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparer"
+          }
+        }
+      }
+    },
+    "Previous Sentence" : {
+      "comment" : "The recap: go back one sentence",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phrase précédente"
+          }
+        }
+      }
+    },
+    "Previously…" : {
+      "comment" : "The spoken recap of an audiobook, before it goes on",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Précédemment…"
+          }
+        }
+      }
+    },
+    "Reads it from here" : {
+      "comment" : "The recap: a sentence to tap",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lit à partir d'ici"
           }
         }
       }
@@ -1343,6 +1530,28 @@
         }
       }
     },
+    "Skip the Recap" : {
+      "comment" : "The recap: go on with the audiobook",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer le résumé"
+          }
+        }
+      }
+    },
+    "Start It on Its Own" : {
+      "comment" : "Setting: a play from headphones begins with the recap",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lancer tout seul"
+          }
+        }
+      }
+    },
     "Stop" : {
       "comment" : "The Librarian: take the message back",
       "localizations" : {
@@ -1376,6 +1585,17 @@
         }
       }
     },
+    "Summaries need Apple Intelligence, turned on in the Settings app." : {
+      "comment" : "Recap: why none can be written",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les résumés ont besoin d'Apple Intelligence, activée dans l'app Réglages."
+          }
+        }
+      }
+    },
     "Surprise me" : {
       "comment" : "The Librarian: an answer to tap, to How are you feeling today?",
       "localizations" : {
@@ -1383,6 +1603,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Surprenez-moi"
+          }
+        }
+      }
+    },
+    "Takes about %d minutes, preferably while charging." : {
+      "comment" : "Writing the notes on the chapters already heard",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Takes about a minute, preferably while charging."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Takes about %d minutes, preferably while charging."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Compte une minute environ, de préférence en charge."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Compte %d minutes environ, de préférence en charge."
+                }
+              }
+            }
           }
         }
       }
@@ -1416,6 +1677,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ suivra %2$@"
+          }
+        }
+      }
+    },
+    "%d chapters already heard" : {
+      "comment" : "Chapters without notes yet",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d chapter already heard"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d chapters already heard"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d chapitre déjà écouté"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d chapitres déjà écoutés"
+                }
+              }
+            }
           }
         }
       }
@@ -8191,6 +8493,17 @@
         }
       }
     },
+    "The audio has to be on this device, in a language it can write down." : {
+      "comment" : "Recap: why none can be written",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'audio doit être sur cet appareil, dans une langue qu'il sait transcrire."
+          }
+        }
+      }
+    },
     "The audiobook could not be saved: %@" : {
       "comment" : "Import persistence error",
       "localizations" : {
@@ -8396,6 +8709,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La connexion a été refusée. Demandez à l’administrateur du serveur si votre compte peut l’utiliser."
+          }
+        }
+      }
+    },
+    "The Story So Far" : {
+      "comment" : "The page with a few lines on each chapter heard",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où j'en suis"
+          }
+        }
+      }
+    },
+    "The summary could not be written just now. Try again in a while." : {
+      "comment" : "Recap: why none can be written",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le résumé n'a pas pu être écrit pour le moment. Réessayez dans un moment."
+          }
+        }
+      }
+    },
+    "The summary of this passage could not be written." : {
+      "comment" : "Recap: why none can be written",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le résumé de ce passage n'a pas pu être écrit."
           }
         }
       }
@@ -9241,6 +9587,17 @@
         }
       }
     },
+    "Which one?" : {
+      "comment" : "Chapter notes: over the names to choose from",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lequel ?"
+          }
+        }
+      }
+    },
     "Whole collections in Up Next" : {
       "comment" : "What's New 2.0: title",
       "localizations" : {
@@ -9252,6 +9609,17 @@
         }
       }
     },
+    "With headphones, in the car or from the lock screen." : {
+      "comment" : "Settings: explains Start It on Its Own",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec des écouteurs, en voiture ou depuis l'écran verrouillé."
+          }
+        }
+      }
+    },
     "Written by %@" : {
       "comment" : "Book detail: author credit",
       "localizations" : {
@@ -9259,6 +9627,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écrit par %@"
+          }
+        }
+      }
+    },
+    "Written on your device, with nothing about what comes next." : {
+      "comment" : "Under the recap of an audiobook",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé écrit sur votre appareil, sans rien dévoiler de la suite."
           }
         }
       }
@@ -9292,6 +9671,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oui, c'est lui"
+          }
+        }
+      }
+    },
+    "You can go on listening." : {
+      "comment" : "While notes are being written",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez continuer à écouter."
           }
         }
       }

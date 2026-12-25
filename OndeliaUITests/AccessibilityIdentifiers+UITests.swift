@@ -57,7 +57,7 @@ enum AccessibilityIdentifiers {
         static let collectionUpNextRow = "collection_up_next_row"
     }
     
-    // MARK: - Want to Read
+    // MARK: - The Librarian
     enum Librarian {
         static let messageField = "librarian_message_field"
         static let sendButton = "librarian_send"
@@ -74,6 +74,22 @@ enum AccessibilityIdentifiers {
         static let startOverButton = "librarian_start_over"
     }
 
+    // MARK: - Recap
+    enum Recap {
+        static let startButton = "recap_start"
+        static let playPauseButton = "recap_play_pause"
+        static let skipButton = "recap_skip"
+        static let closeButton = "recap_close"
+        /// The audiobook page's row for the chapter notes, and what the notes offer.
+        static let notesRow = "chapter_notes_row"
+        static let fixNameButton = "chapter_notes_fix_name"
+        static let nameField = "chapter_notes_name_field"
+        static let prepareButton = "chapter_notes_prepare"
+        static let settingsRow = "settings_recap_row"
+        static let settingsCloseButton = "settings_recap_close"
+    }
+
+    // MARK: - Want to Read
     enum WantToRead {
         static let segment = "library_want_to_read_segment"
         static let row = "want_to_read_row"

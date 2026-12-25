@@ -10,9 +10,11 @@ struct BookDetailView: View {
 
     @Environment(\.playerRouter) var playerRouter
     let audioManager = GlobalAudioManager.shared
+    let recap = RecapPlayer.shared
 
     @State var showingChapters = false
     @State var showingBookmarks = false
+    @State var showingNotes = false
     @State private var showingOptions = false
     @State private var pendingOption: (() -> Void)?
     /// No Hardcover link when the page opened: its row stays put when one is made.
@@ -37,6 +39,7 @@ struct BookDetailView: View {
         // screen is opened, and are stored on the link afterwards.
         .task { await HardcoverService.shared.refreshDetails(for: audiobook) }
         .task { await backfillNarrator() }
+        .task { await ChapterNotes.shared.prepareRecap(of: audiobook) }
         .task(id: AudiobookManager.shared.isOnDevice(audiobook)) {
             guard let url = audiobook.resolvedFileURL else { return }
             fileBytes = await Task.detached { StorageUsage.bytes(at: url) }.value
@@ -74,6 +77,9 @@ struct BookDetailView: View {
         .sheet(isPresented: $showingBookmarks) {
             BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable()
         }
+        .navigationDestination(isPresented: $showingNotes) { ChapterNotesView(audiobook: audiobook) }
+        // Its text goes with the page.
+        .onDisappear { if recap.isInPage, recap.isActive(for: audiobook) { recap.end() } }
         .onAppear {
             wasUnlinked = audiobook.hardcover == nil
             wasRemote = !AudiobookManager.shared.hasFile(audiobook)

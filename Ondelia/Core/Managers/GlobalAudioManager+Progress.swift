@@ -52,6 +52,8 @@ extension GlobalAudioManager {
             } else {
                 writeCheckpoint(of: book, at: position, now: now)
             }
+            // Played through, not jumped out of: there is a note to write on the one behind.
+            if entersChapter, hasPlayedToPosition { ChapterNotes.shared.chapterEnded(in: book) }
             WatchSyncService.shared.phoneIsPlaying(book, at: position)
             AudiobookShelfService.shared.downloadNextIfDue(after: book, at: position)
         }

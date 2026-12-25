@@ -40,6 +40,7 @@ extension AudiobookManager {
         mergeDuplicateAudiobooks()
         reconcileSeriesCollections()
         reconcileServerSeriesCollections()
+        ChapterNotes.shared.reload()
         WantedBooks.shared.reload()
         lookForWantedBooks()
         Task { await WantedBooks.shared.syncHardcover() }

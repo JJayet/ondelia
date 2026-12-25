@@ -13,12 +13,12 @@ extension BookDetailView {
         FoldSplit {
             scroll(titleHeight: 270) { about(coverSize: 212) }
         } secondary: {
-            scroll { foldRows }
+            scroll { if showsRecap { RecapInPage(size: 18) } else { foldRows } }
         } fallback: {
             WideColumns(leading: 320, spacing: 52) { width in
                 scroll(margin: 0, titleHeight: 320) { about(coverSize: min(268, width - 40)) }
             } secondary: {
-                scroll(margin: 0) { wideRows }
+                scroll(margin: 0) { if showsRecap { RecapInPage() } else { wideRows } }
             } narrow: {
                 page
             }
@@ -50,13 +50,14 @@ extension BookDetailView {
         scroll(titleHeight: isShortScreen ? 130 : 290) {
             Group {
                 if isShortScreen { flatHeader } else { header(coverSize: 236) }
-                pagePlayback.padding(.top, 20)
+                pagePlayback(recapInPage: false).padding(.top, 20)
                 VStack(spacing: 0) {
                     listenAfterRow
                     if audiobook.currentPosition > 0 {
                         downloadRow
                         chaptersRow
                         if !audiobook.bookmarks.isEmpty { bookmarksRow }
+                        notesRow
                         hardcoverRow
                         BookSummaryView(text: summary, isClamped: true)
                         details
@@ -79,7 +80,7 @@ extension BookDetailView {
     @ViewBuilder
     private func about(coverSize: CGFloat) -> some View {
         header(coverSize: coverSize)
-        pagePlayback.padding(.top, 20)
+        pagePlayback(recapInPage: true).padding(.top, 20)
         listenAfterRow.padding(.top, 12)
         WatchSendRowView(audiobook: audiobook).padding(.top, 18)
     }
@@ -88,6 +89,7 @@ extension BookDetailView {
     private var foldRows: some View {
         chaptersRow
         bookmarksRow
+        notesRow
         downloadRow
         hardcoverRow
         BookSummaryView(text: summary, isClamped: false, size: 15.5)
@@ -99,12 +101,16 @@ extension BookDetailView {
         BookSummaryView(text: summary, isClamped: false, size: 16.5)
         chapterCard
         bookmarksRow
+        notesRow
         downloadRow
         hardcoverRow
         details
     }
 
     private var summary: String { audiobook.hardcover?.summary ?? "" }
+
+    /// The recap takes the place of what is beside the audiobook.
+    private var showsRecap: Bool { recap.isInPage && recap.isActive(for: audiobook) }
 
     var isLoaded: Bool { audioManager.currentAudiobook?.id == audiobook.id }
 
@@ -175,11 +181,12 @@ extension BookDetailView {
     // MARK: Playback
 
     @ViewBuilder
-    private var pagePlayback: some View {
+    private func pagePlayback(recapInPage: Bool) -> some View {
         let hasFile = AudiobookManager.shared.hasFile(audiobook)
         if hasFile || AudiobookShelfService.shared.canStream(audiobook) {
             VStack(spacing: 0) {
                 pagePlayButton
+                RecapButton(audiobook: audiobook, inPage: recapInPage).padding(.top, 10)
                 progressLine
             }
         } else {

@@ -32,6 +32,7 @@ struct MainTabView: View {
         // other view sets them.
         themedTabs
             .presentsWhatsNew()
+            .presentsRecap(over: playerRouter)
             .onGeometryChange(for: Bool.self) { FoldDivision.band(in: $0) != nil } action: { isFoldSplit = $0 }
             .environment(\.isFoldSplit, isFoldSplit)
             .onGeometryChange(for: Bool.self) { $0.isShortScreen } action: { isShortScreen = $0 }

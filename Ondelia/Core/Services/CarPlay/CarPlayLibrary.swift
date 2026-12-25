@@ -108,7 +108,7 @@ final class CarPlayLibrary {
         item.playbackProgress = CGFloat(book.progressFraction)
         item.isPlaying = audio.currentAudiobook?.id == book.id && audio.isPlaying()
         item.handler = { [weak self] _, completion in
-            PlaybackCommands.play(book)
+            PlaybackCommands.play(book, mayRecap: true)
             self?.showNowPlaying(completion)
         }
         return item

@@ -25,6 +25,8 @@ struct SettingsView: View {
     @State var showResetStatsConfirm = false
     @State var showingBackupRestore = false
     @State var showingStorage = false
+    @State var showingRecap = false
+    @AppStorage(RecapPlan.daysKey) var recapDays = RecapPlan.defaultDays
     @State var showingWhatsNew = false
     @AppStorage(SwiftDataController.iCloudSyncKey) var iCloudSync = true
     /// Whole library folder, shown beside the Storage row. Recomputed each time Settings opens.
@@ -56,6 +58,7 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showingBackupRestore) { BackupRestoreView() }
             .sheet(isPresented: $showingStorage) { StorageView() }
+            .sheet(isPresented: $showingRecap) { RecapSettingsView() }
             .sheet(isPresented: $showingWhatsNew) { WhatsNewView() }
             .task {
                 let url = AudiobookModel.libraryFolderURL

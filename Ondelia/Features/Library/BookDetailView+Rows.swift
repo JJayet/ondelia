@@ -164,6 +164,17 @@ extension BookDetailView {
         ) { showingBookmarks = true }
     }
 
+    /// What was kept of the chapters heard, or can be.
+    @ViewBuilder
+    var notesRow: some View {
+        let notes = ChapterNotes.shared
+        let written = notes.notes(for: audiobook.id).count
+        if written > 0 || !notes.unwritten(in: audiobook).isEmpty {
+            BookPageRow(title: ChapterNotesView.title, value: written > 0 ? "\(written)" : "") { showingNotes = true }
+                .accessibilityIdentifier(AccessibilityIdentifiers.Recap.notesRow)
+        }
+    }
+
     /// Only while there is a link to make. Once made it says so here, and on the next visit it
     /// is a detail like the others.
     @ViewBuilder

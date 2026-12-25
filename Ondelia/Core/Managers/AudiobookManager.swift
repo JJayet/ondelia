@@ -167,6 +167,7 @@ final class AudiobookManager {
         for note in notes ?? [] { context.delete(note) }
         let fixes = try? context.fetch(FetchDescriptor<NameFixModel>(predicate: #Predicate { $0.audiobookID == bookID }))
         for fix in fixes ?? [] { context.delete(fix) }
+        ChapterNotes.shared.forget(bookID)
         WantedBooks.shared.forgetArrival(as: bookID)
     }
     

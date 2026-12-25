@@ -73,6 +73,7 @@ struct PlayerView: View {
         .sheet(isPresented: $showingTranscription) {
             TranscriptionView(audiobook: audiobook)
         }
+        .presentsRecap(over: playerRouter, isPlayer: true)
     }
 }
 

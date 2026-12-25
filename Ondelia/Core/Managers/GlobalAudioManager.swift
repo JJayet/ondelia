@@ -121,6 +121,8 @@ final class GlobalAudioManager {
 
         Log.audio.debug("🎵 GlobalAudioManager: Loading \(audiobook.title ?? "Unknown")")
 
+        // The recap of the audiobook being left.
+        RecapPlayer.shared.end()
         if currentAudiobook != nil, player != nil {
             persistProgress()
         }
@@ -348,6 +350,7 @@ final class GlobalAudioManager {
 
     /// Drops everything pointing at the book — used when it is deleted from the library.
     func unload() {
+        RecapPlayer.shared.end()
         logListening()
         PlaybackCheckpoint.clear()
         unsavedPosition = nil

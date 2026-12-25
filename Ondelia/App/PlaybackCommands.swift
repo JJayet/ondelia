@@ -98,7 +98,9 @@ enum PlaybackCommands {
 
     /// Loads a book and starts it. `loadAudiobook` is asynchronous, so the play is queued
     /// through the autoplay the manager already keeps for this case.
-    static func play(_ audiobook: AudiobookModel) {
+    /// `mayRecap` where nobody looks at a screen: "Previously…" first, if the listener chose that.
+    static func play(_ audiobook: AudiobookModel, mayRecap: Bool = false) {
+        if mayRecap, RecapPlayer.shared.startsInstead(of: audiobook) { return }
         let audio = GlobalAudioManager.shared
         audio.loadAudiobook(audiobook)
         audio.resumePlayback()
@@ -129,10 +131,11 @@ enum PlaybackCommands {
     static func perform(_ command: PlaybackCommand) async {
         guard await loadedBook() != nil else { return }
         let audio = GlobalAudioManager.shared
+        let recap = RecapPlayer.shared
         switch command {
-        case .toggle: audio.togglePlayback()
-        case .skipForward: audio.skipForward()
-        case .skipBackward: audio.skipBackward()
+        case .toggle: recap.isActive ? recap.toggle() : audio.togglePlayback()
+        case .skipForward: recap.isActive ? recap.forward() : audio.skipForward()
+        case .skipBackward: recap.isActive ? recap.back() : audio.skipBackward()
         }
     }
 }
