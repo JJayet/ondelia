@@ -2,8 +2,8 @@ import LibraryModels
 import SwiftUI
 import TipKit
 
-/// A collection on its own screen: fanned covers, the totals, one progress bar per book, the
-/// resume button, the back-to-back toggle, then the books in the collection's order.
+/// A collection on its own screen (design 3b): its covers, the one to hear next in front, what is
+/// left of it, the button that resumes it, the way to Up Next, then its books in its order.
 struct CollectionDetailView: View {
     let collection: CollectionModel
     let bookActions: BookActions
@@ -38,12 +38,12 @@ struct CollectionDetailContent: View {
     let onRename: (CollectionModel) -> Void
     let onDelete: (CollectionModel) -> Void
     /// The right half of the Collections screen on iPhone Duo (design 10b): the screen's bar
-    /// is the list's, so the label and the menu sit in the pane.
+    /// is the list's, so the menu sits in the pane.
     var embedded = false
 
     @Environment(\.playerRouter) private var playerRouter
-    @Environment(\.isFoldSplit) private var isFoldSplit
     @AppStorage(CollectionGroup.showMissingKey) var showMissing = true
+    @State private var showingQueue = false
     let manager = AudiobookManager.shared
     private let audioManager = GlobalAudioManager.shared
 
@@ -58,53 +58,43 @@ struct CollectionDetailContent: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(.hidden, for: .navigationBar)
                 .toolbar {
-                    // The bar's centre is the fold: the label moves into the left half there.
-                    if !isFoldSplit {
-                        ToolbarItem(placement: .principal) { kindLabel }
-                    }
                     ToolbarItem(placement: .topBarTrailing) { moreMenu }
                 }
         }
     }
 
     private var content: some View {
-        // iPhone Duo around its fold (design 9b): the stack, progress and resume on the left,
+        // iPhone Duo around its fold (design 9b): the covers, the button and Up Next on the left,
         // the books on the right.
         FoldSplit {
             ScrollView {
-                VStack(spacing: 14) {
-                    kindLabel
+                VStack(spacing: 0) {
                     hero
-                    TipView(AutoContinueTip())
-                    progressCard
+                    actions
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 24)
                 .padding(.bottom, 30)
             }
         } secondary: {
             ScrollView {
                 booksSection
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 24)
                     .padding(.bottom, 30)
             }
         } fallback: {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 0) {
                     if embedded {
-                        HStack {
-                            kindLabel
-                            Spacer()
-                            moreMenu
-                                .frame(width: 40, height: 40)
-                                .glassEffect(.regular, in: Circle())
-                        }
+                        moreMenu
+                            .frame(width: 40, height: 40)
+                            .glassEffect(.regular, in: Circle())
+                            .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     hero
-                    TipView(AutoContinueTip())
-                    progressCard
+                    actions
                     booksSection
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 24)
                 .padding(.bottom, 30)
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
@@ -116,179 +106,102 @@ struct CollectionDetailContent: View {
             if !embedded { BookBackdrop(audiobook: group.currentBook ?? group.books.first) }
         }
         .scrollContentBackground(.hidden)
+        .sheet(isPresented: $showingQueue) {
+            let playing = audioManager.currentAudiobook
+            PlayQueueView(chained: playing.flatMap { manager.nextEntry(after: $0) }, onPlay: play)
+        }
     }
 
     // MARK: - Hero
 
     private var hero: some View {
-        VStack(spacing: 8) {
-            ZStack {
-                // First book on top, each next one a step behind it.
-                // Server books too: a server series may hold one Library book among many.
-                let covers = group.coverSources
-                ForEach(Array(covers.enumerated()), id: \.element.id) { index, source in
-                    let spread = Double(index) - Double(covers.count - 1) / 2
-                    CollectionCover(source: source, size: 118, cornerRadius: 18)
-                        .rotationEffect(.degrees(spread * 12))
-                        .offset(x: spread * 62, y: abs(spread) * 6)
-                        .zIndex(Double(-index))
-                }
-            }
-            .frame(height: 150)
-            .padding(.top, 8)
+        VStack(spacing: 0) {
+            CollectionStack(sources: group.stackSources, size: 180)
+                .padding(.top, 8)
 
             Text(group.name)
-                .scaledFont(28, weight: .bold)
-                .multilineTextAlignment(.center)
+                .scaledFont(24, weight: .bold)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(AccessibilityIdentifiers.Library.collectionTitle)
+                .padding(.top, 22)
 
-            Text(credits)
-                .scaledFont(14)
+            Text(summary)
+                .scaledFont(14.5)
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-
-            if group.isSeries {
-                Label(
-                    NSLocalizedString("Series and volumes filled in by Hardcover", comment: "Collection detail: source badge"),
-                    systemImage: "checkmark"
-                )
-                .scaledFont(12, weight: .semibold)
-                .foregroundStyle(.green)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 30)
-                .background(.green.opacity(0.14), in: Capsule())
-                .padding(.top, 4)
-            }
+                .padding(.top, 7)
         }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 16)
     }
 
-    /// "Brandon Sanderson · 3 volumes · 68h 32m".
-    private var credits: String {
-        [group.author, group.countLabel, group.totalDuration.hoursMinutesFormatted]
-            .compactMap { $0 }
-            .joined(separator: " · ")
+    /// "5 books · 55h 6m left", or its whole length once there is nothing left.
+    private var summary: String {
+        let remaining = group.remaining
+        return group.countLabel + " · "
+            + (remaining > 0 ? remaining.timeLeftInline : group.totalDuration.hoursMinutesFormatted)
     }
 
-    // MARK: - Progress
+    // MARK: - Listening
 
-    private var progressCard: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(String(
-                    format: group.isSeries
-                        ? NSLocalizedString("%d%% of the series", comment: "Series progress")
-                        : NSLocalizedString("%d%% listened", comment: "Percent of the book heard"),
-                    Int(group.progressFraction * 100)
-                ))
-                .scaledFont(13.5, weight: .semibold)
-
-                Spacer()
-
-                Text(String(
-                    format: NSLocalizedString("%@ left", comment: "Remaining listening time"),
-                    group.remaining.hoursMinutesFormatted
-                ))
-                .scaledFont(12.5)
-                .foregroundStyle(.secondary)
-            }
-            .padding(.bottom, 10)
-
-            segmentedProgress
-
-            if let current = group.currentBook {
-                Button { play(current) } label: {
-                    HStack(spacing: 9) {
-                        Image(systemName: "play.fill").font(.system(size: 14, weight: .bold))
-                        Text(resumeTitle(for: current))
-                            .scaledFont(15.5, weight: .semibold)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .foregroundStyle(Color.onAccent)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 52)
-                    .background(.tint, in: Capsule())
+    @ViewBuilder
+    private var actions: some View {
+        if let current = group.currentBook {
+            Button { play(current) } label: {
+                HStack(spacing: 11) {
+                    Image(systemName: "play.fill").font(.system(size: 15, weight: .bold))
+                    Text(resumeTitle(for: current))
+                        .scaledFont(16.5, weight: .bold)
+                        .lineLimit(1)
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 16)
+                .foregroundStyle(Color.onAccent)
+                .padding(.horizontal, 20)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(.tint, in: Capsule())
+                .contentShape(Capsule())
             }
-
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(NSLocalizedString("Play back to back", comment: "Collection toggle: chain the books"))
-                        .scaledFont(15)
-                    Text(NSLocalizedString("The next book starts when this one ends", comment: "Collection toggle explanation"))
-                        .scaledFont(11.5)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 8)
-                Toggle(NSLocalizedString("Play back to back", comment: "Collection toggle: chain the books"), isOn: Binding(
-                    get: { collection.autoContinue },
-                    set: { manager.setAutoContinue($0, for: collection) }
-                ))
-                .labelsHidden()
-            }
-            .padding(.top, 16)
+            .buttonStyle(.plain)
+            .padding(.bottom, 6)
         }
-        .padding(18)
-        .card(cornerRadius: 28)
+        upNextRows
     }
 
-    /// One bar per book, as wide as the book is long, with its volume label underneath.
-    private var segmentedProgress: some View {
-        let total = max(group.totalDuration, 1)
-        let gap: CGFloat = 4
-        let books = group.books
-        return GeometryReader { geometry in
-            let available = geometry.size.width - gap * CGFloat(max(books.count - 1, 0))
-            VStack(spacing: 6) {
-                HStack(spacing: gap) {
-                    ForEach(books, id: \.id) { book in
-                        ProgressLine(value: book.latestProgress, height: 6, color: book.isFinished ? .green : nil)
-                            .frame(width: max(available * book.duration / total, 6), height: 6)
-                    }
-                }
-                HStack(spacing: gap) {
-                    ForEach(Array(books.enumerated()), id: \.element.id) { index, book in
-                        Text(volumeLabel(book, index: index))
-                            .font(.system(size: 9, weight: .semibold))
-                            .tracking(1)
-                            .lineLimit(1)
-                            .foregroundStyle(.tertiary)
-                            .frame(width: max(available * book.duration / total, 6), alignment: .leading)
-                    }
-                }
+    /// Hear what is left of it after the audiobook in the player; once that is so, see where it
+    /// stands among what follows.
+    @ViewBuilder
+    private var upNextRows: some View {
+        let isInUpNext = group.isInUpNext
+        if let playing = audioManager.currentAudiobook, isInUpNext || !group.toHear.isEmpty {
+            BookPageRow(
+                title: String(
+                    format: NSLocalizedString("Listen after %@", comment: "Book page: put it first in Up Next, after the audiobook playing"),
+                    playing.title ?? AudiobookModel.unknownTitle
+                ),
+                symbol: isInUpNext ? "checkmark" : "plus",
+                symbolStyle: isInUpNext ? AnyShapeStyle(Color.okGreen) : AnyShapeStyle(.tint)
+            ) {
+                withAnimation { isInUpNext ? group.removeFromUpNext() : group.addToUpNext(next: true) }
             }
+            .accessibilityAddTraits(isInUpNext ? .isSelected : [])
+            .accessibilityIdentifier(AccessibilityIdentifiers.Library.listenAfterRow)
         }
-        .frame(height: 26)
+        if isInUpNext {
+            BookPageRow(
+                title: NSLocalizedString("See Up Next", comment: "Collection page: open Up Next, which it was added to"),
+                value: PlayQueueView.countLabel(PlayQueue.shared.books(in: manager.audiobooks).count)
+            ) { showingQueue = true }
+                .accessibilityIdentifier(AccessibilityIdentifiers.Library.collectionUpNextRow)
+        }
     }
 
     // MARK: - Helpers
 
-    /// Hardcover's volume badge in a series; the row's position in a hand-made collection,
-    /// where a badge from some other series would mean nothing.
-    func volumeLabel(_ book: AudiobookModel, index: Int) -> String {
-        (group.isSeries ? book.hardcover?.volumeBadge : nil) ?? "#\(index + 1)"
-    }
-
-    /// "Resume #1 · ch. 14", or "Play #1" for a book not started.
+    /// "Resume · Iron Gold", or "Start · Iron Gold" for a book never listened to.
     private func resumeTitle(for book: AudiobookModel) -> String {
-        let index = group.books.firstIndex { $0.id == book.id } ?? 0
-        let label = volumeLabel(book, index: index)
-        guard book.currentPosition > 0 else {
-            return String(format: NSLocalizedString("Play %@", comment: "Collection: start a volume"), label)
-        }
-        if let chapter = chapterPosition(in: book)?.number {
-            return String(format: NSLocalizedString("Resume %@ · ch. %d", comment: "Collection: resume a volume at a chapter"), label, chapter)
-        }
-        return String(format: NSLocalizedString("Resume %@", comment: "Collection: resume a volume"), label)
-    }
-
-    /// 1-based chapter the listener is in, out of how many; nil without chapters. Both at
-    /// once: each look at the chapters reads and sorts them all.
-    func chapterPosition(in book: AudiobookModel) -> (number: Int, count: Int)? {
-        let chapters = book.sortedChapters
-        guard !chapters.isEmpty else { return nil }
-        return ((chapters.currentIndex(at: book.latestPosition) ?? 0) + 1, chapters.count)
+        let verb = book.currentPosition > 0
+            ? NSLocalizedString("Resume", comment: "Wide shelf: eyebrow over the book to pick up")
+            : NSLocalizedString("Start", comment: "Book page: play an audiobook never listened to")
+        return "\(verb) · \(book.title ?? AudiobookModel.unknownTitle)"
     }
 
     func play(_ book: AudiobookModel) {

@@ -1,7 +1,8 @@
 import LibraryModels
 import SwiftUI
 
-/// "Up Next" header + the vertical stack of queued books, for the library screen.
+/// "Up Next" header + the vertical stack of queued books, for the library screen. A Collection
+/// added whole is one of the rows; a tap on it opens the sheet, where its books are.
 ///
 /// Reordering lives in the context menu and in the `PlayQueueView` sheet rather than a drag:
 /// rows sit in the library's `LazyVStack`, which has no `onMove`.
@@ -16,6 +17,7 @@ struct QueueSectionView: View {
 
     var body: some View {
         if !books.isEmpty {
+            let rows = PlayQueue.shared.rows(books)
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     SectionLabel(NSLocalizedString("Up Next", comment: "Section title for the play queue"))
@@ -33,41 +35,61 @@ struct QueueSectionView: View {
                     PlayQueueView(chained: nil, onPlay: onSelect)
                 }
 
-                ForEach(Array(books.enumerated()), id: \.element.id) { index, audiobook in
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                     Button {
-                        withHapticFeedback { onSelect(audiobook) }
+                        withHapticFeedback {
+                            switch row {
+                            case .book(let audiobook): onSelect(audiobook)
+                            case .group: showingQueue = true
+                            }
+                        }
                     } label: {
-                        row(audiobook)
+                        switch row {
+                        case .book(let audiobook): label(audiobook)
+                        case .group(let group, let books): label(group, books: books)
+                        }
                     }
                     .buttonStyle(.plain)
-                    .contextMenu { menu(for: index, audiobook: audiobook) }
+                    .contextMenu { menu(for: index, in: rows) }
                 }
             }
             .padding(.horizontal, horizontalPadding)
         }
     }
 
-    @ViewBuilder
-    private func row(_ audiobook: AudiobookModel) -> some View {
+    private func label(_ audiobook: AudiobookModel) -> some View {
+        label(
+            title: audiobook.title ?? AudiobookModel.unknownTitle,
+            line: String(
+                format: NSLocalizedString("%@ · %@", comment: "Author and duration"),
+                audiobook.author ?? AudiobookModel.unknownAuthor,
+                audiobook.duration.hoursMinutesFormatted
+            )
+        ) { CoverArtView(audiobook: audiobook, size: coverSize, cornerRadius: 11) }
+    }
+
+    private func label(_ group: PlayQueue.Group, books: [AudiobookModel]) -> some View {
+        let duration: TimeInterval = books.reduce(0) { $0 + $1.duration }
+        return label(
+            title: group.name,
+            line: PlayQueueView.countLabel(books.count) + " · " + duration.hoursMinutesFormatted
+        ) { CollectionStack(sources: books.prefix(3).map(CollectionCovers.Source.book), size: coverSize) }
+    }
+
+    private func label(title: String, line: String, @ViewBuilder cover: () -> some View) -> some View {
         HStack(spacing: 13) {
-            CoverArtView(audiobook: audiobook, size: coverSize, cornerRadius: 11)
+            cover()
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(audiobook.title ?? AudiobookModel.unknownTitle)
+                Text(title)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
-                Text(
-                    String(
-                        format: NSLocalizedString("%@ · %@", comment: "Author and duration"),
-                        audiobook.author ?? AudiobookModel.unknownAuthor,
-                        audiobook.duration.hoursMinutesFormatted
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                Text(line)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -76,10 +98,10 @@ struct QueueSectionView: View {
     }
 
     @ViewBuilder
-    private func menu(for index: Int, audiobook: AudiobookModel) -> some View {
+    private func menu(for index: Int, in rows: [PlayQueue.Row]) -> some View {
         if index > 0 {
             Button {
-                PlayQueue.shared.move(books, fromOffsets: [index], toOffset: index - 1)
+                PlayQueue.shared.move(rows, fromOffsets: [index], toOffset: index - 1)
             } label: {
                 Label(
                     NSLocalizedString("Move Up", comment: "Move a book earlier in the play queue"),
@@ -88,9 +110,9 @@ struct QueueSectionView: View {
             }
         }
 
-        if index < books.count - 1 {
+        if index < rows.count - 1 {
             Button {
-                PlayQueue.shared.move(books, fromOffsets: [index], toOffset: index + 2)
+                PlayQueue.shared.move(rows, fromOffsets: [index], toOffset: index + 2)
             } label: {
                 Label(
                     NSLocalizedString("Move Down", comment: "Move a book later in the play queue"),
@@ -100,7 +122,7 @@ struct QueueSectionView: View {
         }
 
         Button(role: .destructive) {
-            PlayQueue.shared.remove(audiobook)
+            _ = PlayQueue.shared.remove(rows[index])
         } label: {
             Label(
                 NSLocalizedString("Remove from Queue", comment: "Remove from queue button"),

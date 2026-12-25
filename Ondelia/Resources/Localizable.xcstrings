@@ -4,6 +4,50 @@
     "" : {
 
     },
+    "%@ · %@ after this one" : {
+      "comment" : "Up Next: number of audiobooks and their length, after the one playing",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ après celui-ci"
+          }
+        }
+      }
+    },
+    "%@ in all" : {
+      "comment" : "Stats: the time listened since the first day",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ au total"
+          }
+        }
+      }
+    },
+    "%@ is no longer in Up Next" : {
+      "comment" : "Up Next: an audiobook was taken out",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'est plus dans la file"
+          }
+        }
+      }
+    },
+    "%@ removed from Up Next" : {
+      "comment" : "Up Next: a collection was taken out",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ retirée de la file"
+          }
+        }
+      }
+    },
     "-%@" : {
       "comment" : "Player: time remaining, negative clock format",
       "localizations" : {
@@ -44,6 +88,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abysses"
+          }
+        }
+      }
+    },
+    "Add a collection in one go. It stays together, and you can move it as one." : {
+      "comment" : "What's New 2.0: Up Next",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez une collection en une fois. Elle reste groupée et se déplace d'un bloc."
           }
         }
       }
@@ -103,6 +158,17 @@
         }
       }
     },
+    "Books Finished" : {
+      "comment" : "Stats: row and page, the audiobooks listened to the end",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livres terminés"
+          }
+        }
+      }
+    },
     "books.example.com" : {
       "comment" : "Onboarding: example of a server's address",
       "localizations" : {
@@ -132,6 +198,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chapitres, résumé, série et détails, les uns sous les autres."
+          }
+        }
+      }
+    },
+    "Choose \"Play back to back\" here and the next volume always starts when this one ends." : {
+      "comment" : "Tip message: collection auto-continue",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez « Enchaîner les tomes » ici et le tome suivant démarre toujours à la fin de celui-ci."
           }
         }
       }
@@ -191,6 +268,28 @@
         }
       }
     },
+    "Eight colors for the whole app, and seven icons. Choose yours in Settings." : {
+      "comment" : "What's New 2.0: colors and icons",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huit couleurs pour toute l'app, et sept icônes. Choisissez les vôtres dans les Réglages."
+          }
+        }
+      }
+    },
+    "Goal: %@ a week" : {
+      "comment" : "Stats: the line across the month's bars",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif : %@ par semaine"
+          }
+        }
+      }
+    },
     "Got It" : {
       "comment" : "Dismiss the skip length tip",
       "localizations" : {
@@ -209,6 +308,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Correspondances Hardcover"
+          }
+        }
+      }
+    },
+    "Hides its books" : {
+      "comment" : "Up Next: hint of an open collection",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masque ses livres"
+          }
+        }
+      }
+    },
+    "in %@, or %@ a month on average" : {
+      "comment" : "Stats: under the time listened, the year then the average",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en %@, soit %@ par mois en moyenne"
+          }
+        }
+      }
+    },
+    "in %@, out of a goal of %@" : {
+      "comment" : "Stats: under the time listened, the month then the goal",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en %@, sur un objectif de %@"
+          }
+        }
+      }
+    },
+    "in a row" : {
+      "comment" : "Stats: after the current streak, as in \\\"12 days\\\"",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de suite"
           }
         }
       }
@@ -320,6 +463,17 @@
         }
       }
     },
+    "Last listened %@" : {
+      "comment" : "Book page: how long ago, as in \\\"12 days ago\\\"",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière écoute %@"
+          }
+        }
+      }
+    },
     "Later" : {
       "comment" : "Onboarding: leave without books",
       "localizations" : {
@@ -371,6 +525,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouter le premier"
+          }
+        }
+      }
+    },
+    "Listening time" : {
+      "comment" : "Stats: the chart",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps d'écoute"
+          }
+        }
+      }
+    },
+    "Month" : {
+      "comment" : "Stats: period",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mois"
           }
         }
       }
@@ -430,17 +606,6 @@
         }
       }
     },
-    "Ondelia suggests the Hardcover book for each audiobook not linked yet." : {
-      "comment" : "What's New 2.0: Hardcover",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ondelia propose le livre Hardcover de chaque livre audio qui n’est pas encore relié."
-          }
-        }
-      }
-    },
     "Paper" : {
       "comment" : "App icon: off-white and gray",
       "localizations" : {
@@ -448,6 +613,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Papier"
+          }
+        }
+      }
+    },
+    "Period" : {
+      "comment" : "Stats: what the chart covers",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Période"
           }
         }
       }
@@ -485,17 +661,6 @@
         }
       }
     },
-    "Search opens the book" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La recherche ouvre le livre"
-          }
-        }
-      }
-    },
     "See My Library" : {
       "comment" : "Onboarding: leave for the Library",
       "localizations" : {
@@ -503,6 +668,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir ma bibliothèque"
+          }
+        }
+      }
+    },
+    "See Up Next" : {
+      "comment" : "Collection page: open Up Next, which it was added to",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la file d'attente"
           }
         }
       }
@@ -518,6 +694,28 @@
         }
       }
     },
+    "Separate Books" : {
+      "comment" : "Up Next: a collection's books become rows like the others",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparer les livres"
+          }
+        }
+      }
+    },
+    "Shows its books" : {
+      "comment" : "Up Next: hint of a closed collection",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche ses livres"
+          }
+        }
+      }
+    },
     "Tap a bookmark to go back to it." : {
       "comment" : "Bookmarks sheet: subtitle",
       "localizations" : {
@@ -525,6 +723,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touchez un signet pour y revenir."
+          }
+        }
+      }
+    },
+    "%d days" : {
+      "comment" : "Stats: the current streak, before \\\"in a row\\\"",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d days"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d jour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d jours"
+                }
+              }
+            }
           }
         }
       }
@@ -773,17 +1012,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sur %@, %d pour cent terminé"
-          }
-        }
-      }
-    },
-    "%@ this month · %@ goal" : {
-      "comment" : "Snapshot: month against goal",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ce mois · objectif %@"
           }
         }
       }
@@ -1728,28 +1956,6 @@
         }
       }
     },
-    "%d%% of the series" : {
-      "comment" : "Series progress",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d %% de la série"
-          }
-        }
-      }
-    },
-    "%dd" : {
-      "comment" : "Snapshot: streak in days, short",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%dj"
-          }
-        }
-      }
-    },
     "%lld %%" : {
       "comment" : "Chapter transfer percent badge",
       "localizations" : {
@@ -2118,7 +2324,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter à la file d'attente"
+            "value" : "Ajouter à la file"
           }
         }
       }
@@ -2467,17 +2673,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXV…"
-          }
-        }
-      }
-    },
-    "Best %dd" : {
-      "comment" : "Snapshot: best streak in days",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record %dj"
           }
         }
       }
@@ -3354,17 +3549,6 @@
         }
       }
     },
-    "days" : {
-      "comment" : "Days unit for stat card",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "jours"
-          }
-        }
-      }
-    },
     "Delete" : {
       "comment" : "Delete bookmark button\nDelete button",
       "localizations" : {
@@ -3604,17 +3788,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Téléchargé"
-          }
-        }
-      }
-    },
-    "Downloaded · %@" : {
-      "comment" : "Collection row: unplayed book on this device",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Téléchargé · %@"
           }
         }
       }
@@ -4339,17 +4512,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "en cours · il reste %@"
-          }
-        }
-      }
-    },
-    "in progress · ch. %d of %d" : {
-      "comment" : "Collection row: chapter position",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en cours · ch. %d sur %d"
           }
         }
       }
@@ -5692,17 +5854,6 @@
         }
       }
     },
-    "Play %@" : {
-      "comment" : "Collection: start a volume",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lire %@"
-          }
-        }
-      }
-    },
     "Play a specific audiobook from your library" : {
       "comment" : "Siri intent to play an audiobook from the user's library.",
       "isCommentAutoGenerated" : true,
@@ -6189,7 +6340,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirer de la file d'attente"
+            "value" : "Retirer de la file"
           }
         }
       }
@@ -6212,17 +6363,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer la collection"
-          }
-        }
-      }
-    },
-    "Reorder" : {
-      "comment" : "Up Next: move or remove audiobooks",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réorganiser"
           }
         }
       }
@@ -6366,28 +6506,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprendre"
-          }
-        }
-      }
-    },
-    "Resume %@" : {
-      "comment" : "Collection: resume a volume",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprendre %@"
-          }
-        }
-      }
-    },
-    "Resume %@ · ch. %d" : {
-      "comment" : "Collection: resume a volume at a chapter",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprendre %@ · ch. %d"
           }
         }
       }
@@ -6716,17 +6834,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Série · serveur"
-          }
-        }
-      }
-    },
-    "Series and volumes filled in by Hardcover" : {
-      "comment" : "Collection detail: source badge",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Série et tomes remplis par Hardcover"
           }
         }
       }
@@ -7392,10 +7499,16 @@
     "Statistics" : {
       "comment" : "Statistics view title",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stats"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Statistiques"
+            "value" : "Stats"
           }
         }
       }
@@ -7443,17 +7556,6 @@
         }
       }
     },
-    "Streak" : {
-      "comment" : "Snapshot tile",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Série"
-          }
-        }
-      }
-    },
     "Stream" : {
       "comment" : "AudiobookShelf: stream item button",
       "localizations" : {
@@ -7495,17 +7597,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tableau"
-          }
-        }
-      }
-    },
-    "Tap a result to see its page. Touch and hold it to listen right away." : {
-      "comment" : "What's New 2.0: search",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez un résultat pour voir sa page. Maintenez le doigt dessus pour l’écouter tout de suite."
           }
         }
       }
@@ -7907,6 +7998,28 @@
         }
       }
     },
+    "this week" : {
+      "comment" : "Stats: under the time listened",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cette semaine"
+          }
+        }
+      }
+    },
+    "this week, %@ of it today" : {
+      "comment" : "Stats: under the time listened",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cette semaine, dont %@ aujourd'hui"
+          }
+        }
+      }
+    },
     "This will clear your listening time, streaks, and monthly progress. Your books, goals, and earned Milestones remain." : {
       "comment" : "Reset stats confirm message",
       "localizations" : {
@@ -8221,17 +8334,6 @@
         }
       }
     },
-    "Turn on \"Play back to back\" and the next volume starts when this one ends." : {
-      "comment" : "Tip message: collection auto-continue",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez « Lecture enchaînée » et le tome suivant démarre à la fin de celui-ci."
-          }
-        }
-      }
-    },
     "Type a title or author to find a book in your library." : {
       "comment" : "Search empty message",
       "localizations" : {
@@ -8239,6 +8341,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisissez un titre ou un auteur pour trouver un livre dans votre bibliothèque."
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "comment" : "Up Next: put back what was just taken out",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
           }
         }
       }
@@ -8386,17 +8499,6 @@
         }
       }
     },
-    "Volumes" : {
-      "comment" : "Collection detail: series books section",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tomes"
-          }
-        }
-      }
-    },
     "waiting" : {
       "comment" : "Book/chapter status: queued, transfer not started yet",
       "localizations" : {
@@ -8426,6 +8528,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente du Wi-Fi"
+          }
+        }
+      }
+    },
+    "Week" : {
+      "comment" : "Stats: period",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semaine"
           }
         }
       }
@@ -8495,6 +8608,17 @@
         }
       }
     },
+    "Whole collections in Up Next" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des collections entières dans À suivre"
+          }
+        }
+      }
+    },
     "Written by %@" : {
       "comment" : "Book detail: author credit",
       "localizations" : {
@@ -8502,6 +8626,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écrit par %@"
+          }
+        }
+      }
+    },
+    "Year" : {
+      "comment" : "Stats: period",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Année"
           }
         }
       }
@@ -8524,6 +8659,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos livres audio, rien qu'à vous"
+          }
+        }
+      }
+    },
+    "Your best streak: %d days." : {
+      "comment" : "Stats: under the current streak",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your best streak: %d day."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your best streak: %d days."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Votre meilleure série : %d jour."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Votre meilleure série : %d jours."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your color, everywhere" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre couleur, partout"
           }
         }
       }
@@ -8576,6 +8763,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votre serveur est connecté"
+          }
+        }
+      }
+    },
+    "Your Year %@" : {
+      "comment" : "Stats: row and page, %@ is the year",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre année %@"
           }
         }
       }

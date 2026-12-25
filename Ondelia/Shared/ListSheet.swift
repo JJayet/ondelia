@@ -47,9 +47,14 @@ struct SheetHairline: View {
 }
 
 extension View {
+    /// A sheet on the listener's colour, lists included, rather than on the system's grey.
+    func tintedSheet() -> some View {
+        scrollContentBackground(.hidden).presentationBackground(Color.sheet)
+    }
+
     /// The ground and the height the player's sheets share.
     func listSheet() -> some View {
-        presentationBackground(Color.sheet)
+        tintedSheet()
         .presentationDetents([.fraction(0.7), .large])
     }
 

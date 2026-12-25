@@ -121,13 +121,14 @@ extension LibraryView {
         .navigationDestination(item: $collectionFromAll) { collectionDetail($0) }
     }
 
-    /// A Collection's long-press menu: download what is not on this device, rename, and
-    /// remove it. A server series or server collection is hidden rather than deleted, which is
+    /// A Collection's long-press menu: hear it after the rest, download what is not on this device,
+    /// rename, and remove it. A server series or server collection is hidden rather than deleted, which is
     /// what deleting it does anyway (`deleteCollection`).
     @ViewBuilder
     func collectionMenu(_ group: CollectionGroup) -> some View {
         let service = AudiobookShelfService.shared
         let streamed = group.books.filter(service.canStream)
+        CollectionUpNextButton(group: group)
         if let serverGroup = group.serverSeries {
             Button {
                 withHapticFeedback(.medium) {}

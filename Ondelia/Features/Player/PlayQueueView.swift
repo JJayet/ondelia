@@ -2,7 +2,8 @@ import LibraryModels
 import SwiftUI
 
 /// What plays after the current book, in order: the collection's next volume when one chains,
-/// then Up Next. Rows can be dragged into a new order or swiped away; tapping one starts it now.
+/// then Up Next (design 3c). Rows are dragged by their handle; a Collection added whole is one of
+/// them, and opens to show its books. Tapping a book starts it now.
 struct PlayQueueView: View {
     /// The book a collection names as next, if any. Shown first and not reorderable: its place
     /// is decided by the collection, not the queue. A server series can name one that has not
@@ -12,7 +13,9 @@ struct PlayQueueView: View {
 
     private let queue = PlayQueue.shared
     private let library = AudiobookManager.shared
-    @State private var editMode = EditMode.inactive
+    private let audio = GlobalAudioManager.shared
+    @State private var expandedID: UUID?
+    @State private var removed: PlayQueue.Removed?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -25,30 +28,37 @@ struct PlayQueueView: View {
                     .scaledFont(20, weight: .bold)
                     .accessibilityAddTraits(.isHeader)
             }
-            if chained == nil, queued.isEmpty {
+            if chained == nil, queued.isEmpty, removed == nil {
                 ContentUnavailableView(
                     NSLocalizedString("Nothing queued", comment: "Play queue: empty state"),
                     systemImage: "text.line.first.and.arrowtriangle.forward"
                 )
                 .frame(maxHeight: .infinity)
             } else {
-                list(queued)
-                // Leaving the last two to one while editing keeps the way out.
-                if queued.count > 1 || editMode.isEditing { footer }
+                list(queue.rows(queued))
             }
         }
         .listSheet()
     }
 
-    /// "3 books · 21h 4m left".
+    /// "8 books · 81h 54m after this one".
     private func subtitle(_ queued: [AudiobookModel]) -> String? {
         let entries = (chained.map { [$0] } ?? []) + queued.map(LibraryEntry.book)
         guard !entries.isEmpty else { return nil }
-        let count = String(
-            format: NSLocalizedString("%d books", comment: "Number of books in a collection"), entries.count
+        let total = listeningTime(entries).hoursMinutesFormatted
+        guard audio.currentAudiobook != nil else { return Self.countLabel(entries.count) + " · " + total }
+        return String(
+            format: NSLocalizedString("%@ · %@ after this one", comment: "Up Next: number of audiobooks and their length, after the one playing"),
+            Self.countLabel(entries.count), total
         )
-        let left: TimeInterval = entries.reduce(0) { $0 + listeningTime($1) }
-        return count + " · " + left.timeLeftInline
+    }
+
+    static func countLabel(_ count: Int) -> String {
+        String(format: NSLocalizedString("%d books", comment: "Number of books in a collection"), count)
+    }
+
+    private func listeningTime(_ entries: [LibraryEntry]) -> TimeInterval {
+        entries.reduce(0) { $0 + listeningTime($1) }
     }
 
     /// What is left to hear of it, or all of it when it was queued to be heard again.
@@ -57,23 +67,116 @@ struct PlayQueueView: View {
         return book.timeLeft
     }
 
-    private func list(_ queued: [AudiobookModel]) -> some View {
+    private func list(_ rows: [PlayQueue.Row]) -> some View {
         List {
-            if let chained {
-                row(chained, above: NSLocalizedString("From the collection", comment: "Play queue: book a collection plays next"))
-            }
-            ForEach(queued, id: \.id) { row(.book($0)) }
-                .onMove { queue.move(queued, fromOffsets: $0, toOffset: $1) }
-                .onDelete { offsets in
-                    for book in offsets.map({ queued[$0] }) { queue.remove(book) }
+            Group {
+                if let playing = audio.currentAudiobook { PlayingRow(audiobook: playing) }
+                if let chained {
+                    bookRow(chained, above: NSLocalizedString("From the collection", comment: "Play queue: book a collection plays next"))
+                        .listRowInsets(Self.insets)
                 }
+                if let removed { undoRow(removed) }
+            }
+            .moveDisabled(true)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+
+            ForEach(rows) { row in
+                switch row {
+                case .book(let book): single(book, row: row)
+                case .group(let group, let books): block(group, books: books, row: row)
+                }
+            }
+            .onMove { queue.move(rows, fromOffsets: $0, toOffset: $1) }
+            .listRowSeparator(.hidden)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .environment(\.editMode, $editMode)
+        // The handles are always there: nothing to turn on before moving a row.
+        .environment(\.editMode, .constant(.active))
     }
 
-    private func row(_ entry: LibraryEntry, above: String? = nil) -> some View {
+    private static let insets = EdgeInsets(top: 8, leading: 24, bottom: 8, trailing: 24)
+
+    // MARK: Rows
+
+    private func single(_ book: AudiobookModel, row: PlayQueue.Row) -> some View {
+        bookRow(.book(book))
+            .contextMenu { removeButton(row) }
+            .accessibilityAction(named: Self.removeTitle) { remove(row) }
+            .listRowInsets(Self.insets)
+            .listRowBackground(Color.clear)
+    }
+
+    /// A Collection added whole: its covers, its name and what is left of it, then, opened, its
+    /// books and what can be done with them all.
+    private func block(_ group: PlayQueue.Group, books: [AudiobookModel], row: PlayQueue.Row) -> some View {
+        let isExpanded = expandedID == group.id
+        // Renamed since, it goes by its new name.
+        let name = library.collections.first { $0.id == group.id }?.name ?? group.name
+        let left = listeningTime(books.map(LibraryEntry.book)).hoursMinutesFormatted
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withHapticFeedback { withAnimation { expandedID = isExpanded ? nil : group.id } }
+            } label: {
+                HStack(spacing: 13) {
+                    CollectionStack(sources: books.prefix(3).map(CollectionCovers.Source.book), size: 54)
+                    labels(title: name, line: Self.countLabel(books.count) + " · " + left)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextGroup)
+            .accessibilityHint(isExpanded
+                ? NSLocalizedString("Hides its books", comment: "Up Next: hint of an open collection")
+                : NSLocalizedString("Shows its books", comment: "Up Next: hint of a closed collection"))
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(books, id: \.id) { bookRow(.book($0), size: 42, showsAuthor: false) }
+                }
+                .padding(.top, 18)
+                .padding(.leading, 10)
+
+                HStack(spacing: 20) {
+                    textButton(NSLocalizedString("Separate Books", comment: "Up Next: a collection's books become rows like the others")) {
+                        queue.separate(group)
+                    }
+                    .accentText()
+                    .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextSeparate)
+                    textButton(Self.removeTitle) { remove(row) }
+                        .foregroundStyle(Color.deleteRed)
+                        .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextRemoveGroup)
+                }
+                .padding(.top, 6)
+                .padding(.leading, 10)
+            }
+        }
+        .contextMenu {
+            Button { withAnimation { queue.separate(group) } } label: {
+                Label(
+                    NSLocalizedString("Separate Books", comment: "Up Next: a collection's books become rows like the others"),
+                    systemImage: "rectangle.expand.vertical"
+                )
+            }
+            removeButton(row)
+        }
+        .listRowInsets(EdgeInsets(top: 12, leading: 24, bottom: isExpanded ? 4 : 12, trailing: 24))
+        .listRowBackground(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.calmFill)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 3)
+        )
+    }
+
+    private func bookRow(
+        _ entry: LibraryEntry, above: String? = nil, size: CGFloat = 54, showsAuthor: Bool = true
+    ) -> some View {
         Button {
             withHapticFeedback {
                 switch entry {
@@ -83,63 +186,137 @@ struct PlayQueueView: View {
                 dismiss()
             }
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: 13) {
                 switch entry {
-                case .book(let book): CoverArtView(audiobook: book, size: 48, cornerRadius: 10, shadowOpacity: 0.3)
-                case .server(let item): AudiobookShelfCover(item: item.id, title: item.title, size: 48, cornerRadius: 10)
+                case .book(let book): CoverArtView(audiobook: book, size: size, cornerRadius: 10, shadowOpacity: 0.3)
+                case .server(let item): AudiobookShelfCover(item: item.id, title: item.title, size: size, cornerRadius: 10)
                 }
-                VStack(alignment: .leading, spacing: 3) {
-                    if let above {
-                        Text(above).scaledFont(12.5).foregroundStyle(.secondary)
-                    }
-                    Text(entry.title.isEmpty ? AudiobookModel.unknownTitle : entry.title)
-                        .scaledFont(15.5, weight: .semibold)
-                    Text(entry.author.isEmpty ? AudiobookModel.unknownAuthor : entry.author)
-                        .scaledFont(13)
-                        .foregroundStyle(.secondary)
-                }
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // At the edge, as the length of a chapter is: a long author would push it out.
-                Text(listeningTime(entry).hoursMinutesFormatted)
-                    .scaledFont(13)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
+                labels(
+                    above: above,
+                    title: entry.title.isEmpty ? AudiobookModel.unknownTitle : entry.title,
+                    line: line(entry, showsAuthor: showsAuthor)
+                )
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .listSheetRow()
     }
 
-    private var footer: some View {
-        HStack {
-            Button {
-                withHapticFeedback {
-                    withAnimation { editMode = editMode.isEditing ? .inactive : .active }
-                }
-            } label: {
-                Group {
-                    if editMode.isEditing {
-                        Label(NSLocalizedString("Done", comment: "Done button"), systemImage: "checkmark")
-                    } else {
-                        Label(
-                            NSLocalizedString("Reorder", comment: "Up Next: move or remove audiobooks"),
-                            systemImage: "arrow.up.arrow.down"
-                        )
-                    }
-                }
+    /// "10h 6m left" once started, "Patrick Radden Keefe · 12h 59m" before.
+    private func line(_ entry: LibraryEntry, showsAuthor: Bool) -> String {
+        if let book = entry.book, book.latestPosition > 0, !book.isFinished { return book.timeLeft.timeLeftLabel }
+        let time = listeningTime(entry).hoursMinutesFormatted
+        return showsAuthor && !entry.author.isEmpty ? entry.author + " · " + time : time
+    }
+
+    private func labels(above: String? = nil, title: String, line: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let above {
+                Text(above).scaledFont(12.5).foregroundStyle(.secondary)
+            }
+            Text(title).scaledFont(15.5, weight: .semibold)
+            Text(line)
+                .scaledFont(13)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Taking out
+
+    private static var removeTitle: String {
+        NSLocalizedString("Remove from Queue", comment: "Remove from queue button")
+    }
+
+    private func removeButton(_ row: PlayQueue.Row) -> some View {
+        Button(role: .destructive) { remove(row) } label: {
+            Label(Self.removeTitle, systemImage: "minus.circle")
+        }
+        .tint(.red)
+    }
+
+    private func remove(_ row: PlayQueue.Row) {
+        withAnimation { removed = queue.remove(row) }
+    }
+
+    private func undoRow(_ removed: PlayQueue.Removed) -> some View {
+        HStack(spacing: 12) {
+            Text(removedLabel(removed.row))
+                .scaledFont(14.5)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            textButton(NSLocalizedString("Undo", comment: "Up Next: put back what was just taken out")) {
+                queue.putBack(removed)
+                self.removed = nil
+            }
+            .accentText()
+            .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextUndo)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 4)
+        .background(Color.calmFill, in: .rect(cornerRadius: 18))
+        .listRowInsets(EdgeInsets(top: 2, leading: 12, bottom: 6, trailing: 12))
+    }
+
+    private func removedLabel(_ row: PlayQueue.Row) -> String {
+        switch row {
+        case .group(let group, _):
+            String(format: NSLocalizedString("%@ removed from Up Next", comment: "Up Next: a collection was taken out"), group.name)
+        case .book(let book):
+            String(
+                format: NSLocalizedString("%@ is no longer in Up Next", comment: "Up Next: an audiobook was taken out"),
+                book.title ?? AudiobookModel.unknownTitle
+            )
+        }
+    }
+
+    private func textButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            withHapticFeedback { withAnimation { action() } }
+        } label: {
+            Text(title)
+                .scaledFont(14.5, weight: .semibold)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
-            }
-            Spacer()
         }
         .buttonStyle(.plain)
-        .scaledFont(15, weight: .semibold)
-        .accentText()
-        .padding(.horizontal, 24)
-        .padding(.vertical, 8)
-        .overlay(alignment: .top) { SheetHairline() }
+    }
+}
+
+/// The audiobook in the player, over what follows it, filled as far as it has been heard. A view of
+/// its own: it reads the position, and the list has no need to redraw with it.
+private struct PlayingRow: View {
+    let audiobook: AudiobookModel
+
+    var body: some View {
+        HStack(spacing: 13) {
+            CoverArtView(audiobook: audiobook, size: 54, cornerRadius: 10, shadowOpacity: 0)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(audiobook.title ?? AudiobookModel.unknownTitle).scaledFont(15.5, weight: .semibold)
+                Text(audiobook.timeLeft.timeLeftLabel)
+                    .scaledFont(13)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background {
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Color.calmFill
+                    Rectangle()
+                        .fill(.tint.opacity(0.22))
+                        .frame(width: geometry.size.width * audiobook.latestProgress)
+                }
+            }
+            .clipShape(.rect(cornerRadius: 18))
+        }
+        .accessibilityElement(children: .combine)
+        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 6, trailing: 12))
     }
 }
