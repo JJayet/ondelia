@@ -26,7 +26,7 @@ struct MilestonesGridView: View {
     }
 
     var body: some View {
-        let badges = badges
+        let all = badges
         VStack(spacing: 10) {
             HStack {
                 Text(NSLocalizedString("Milestones", comment: "Statistics: badges row"))
@@ -35,7 +35,7 @@ struct MilestonesGridView: View {
                 Spacer()
                 Text(String(
                     format: NSLocalizedString("%d of %d", comment: "Position in a count: chapter 51 of 75, book 1 of 3"),
-                    badges.filter(\.isEarned).count, badges.count
+                    all.filter(\.isEarned).count, all.count
                 ))
                 .scaledFont(15)
             }
@@ -45,7 +45,7 @@ struct MilestonesGridView: View {
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 20
             ) {
-                ForEach(badges) { cell($0) }
+                ForEach(all) { cell($0) }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 20)

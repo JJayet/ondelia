@@ -49,7 +49,7 @@ Collections and Up Next
 
 - Add a whole collection to Up Next, after the current book or at the end. It stays together and moves as one. Tap it to see its books, separate them or take it out.
 - Books still on your server join it in their place, and you can add a server series the same way.
-- Up Next opens in a sheet, with the time left in each book. Drag a book by its handle. Touch and hold it to remove it, and Undo puts it back.
+- Up Next opens in a sheet, with the time left in each book. Touch and hold a book to move it, or swipe it to remove it. Undo puts it back.
 - A collection's page shows what to listen to next and what is left. "Play back to back" is now in its ··· menu.
 
 Player
@@ -130,7 +130,7 @@ Collections et À suivre
 
 - Ajoutez une collection entière à la file, après le livre en cours ou à la fin. Elle reste groupée et se déplace d'un bloc. Touchez-la pour voir ses livres, les séparer ou la retirer.
 - Les livres encore sur votre serveur la rejoignent à leur place, et une série du serveur s'ajoute de la même façon.
-- À suivre s'ouvre dans un panneau, avec le temps restant de chaque livre. Déplacez un livre par sa poignée. Maintenez le doigt dessus pour le retirer, et Annuler le remet en place.
+- À suivre s'ouvre dans un panneau, avec le temps restant de chaque livre. Maintenez le doigt sur un livre pour le déplacer, ou balayez-le pour le retirer. Annuler le remet en place.
 - La page d'une collection montre ce qui vient ensuite et ce qu'il reste. « Enchaîner les tomes » est maintenant dans son menu ···.
 
 Lecteur

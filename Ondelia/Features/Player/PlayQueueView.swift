@@ -2,8 +2,8 @@ import LibraryModels
 import SwiftUI
 
 /// What plays after the current book, in order: the collection's next volume when one chains,
-/// then Up Next (design 3c). Rows are dragged by their handle; a Collection added whole is one of
-/// them, and opens to show its books. Tapping a book starts it now.
+/// then Up Next (design 3c). Rows are held and dragged; a Collection added whole is one of them, and
+/// opens to show its books. Tapping a book starts it now.
 struct PlayQueueView: View {
     /// The book a collection names as next, if any. Shown first and not reorderable: its place
     /// is decided by the collection, not the queue. A server series can name one that has not
@@ -82,58 +82,106 @@ struct PlayQueueView: View {
             .listRowSeparator(.hidden)
 
             ForEach(rows) { row in
-                switch row {
-                case .book(let book): single(book, row: row)
-                case .group(let group, let books): block(group, books: books, row: row)
+                Group {
+                    switch row {
+                    case .book(let book): single(book, row: row, among: rows)
+                    case .group(let group, let books): block(group, books: books, row: row, among: rows)
+                    }
                 }
+                .swipeActions(edge: .trailing) { removeButton(row) }
             }
             .onMove { queue.move(rows, fromOffsets: $0, toOffset: $1) }
             .listRowSeparator(.hidden)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // The handles are always there: nothing to turn on before moving a row.
-        .environment(\.editMode, .constant(.active))
     }
 
     private static let insets = EdgeInsets(top: 8, leading: 24, bottom: 8, trailing: 24)
 
     // MARK: Rows
 
-    private func single(_ book: AudiobookModel, row: PlayQueue.Row) -> some View {
-        bookRow(.book(book))
-            .contextMenu { removeButton(row) }
-            .accessibilityAction(named: Self.removeTitle) { remove(row) }
-            .listRowInsets(Self.insets)
-            .listRowBackground(Color.clear)
+    private func single(_ book: AudiobookModel, row: PlayQueue.Row, among rows: [PlayQueue.Row]) -> some View {
+        HStack(spacing: 13) {
+            bookRow(.book(book)).contextMenu { menu(row, among: rows) }
+            handle(among: rows)
+        }
+        .listRowInsets(Self.insets)
+        .listRowBackground(Color.clear)
+    }
+
+    /// Says that a row moves. Drawn here rather than the list's own, which come with its edit mode:
+    /// in that one, the rows no longer answer to a tap.
+    @ViewBuilder
+    private func handle(among rows: [PlayQueue.Row]) -> some View {
+        if rows.count > 1 {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 24, height: 44)
+                .contentShape(Rectangle())
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// What a drag and a swipe do, for those who cannot make them.
+    @ViewBuilder
+    private func menu(_ row: PlayQueue.Row, among rows: [PlayQueue.Row]) -> some View {
+        if let index = rows.firstIndex(where: { $0.id == row.id }) {
+            if index > 0 {
+                Button { withAnimation { queue.move(rows, fromOffsets: [index], toOffset: index - 1) } } label: {
+                    Label(NSLocalizedString("Move Up", comment: "Move a book earlier in the play queue"), systemImage: "arrow.up")
+                }
+            }
+            if index < rows.count - 1 {
+                Button { withAnimation { queue.move(rows, fromOffsets: [index], toOffset: index + 2) } } label: {
+                    Label(NSLocalizedString("Move Down", comment: "Move a book later in the play queue"), systemImage: "arrow.down")
+                }
+            }
+        }
+        if case .group(let group, _) = row {
+            Button { withAnimation { queue.separate(group) } } label: {
+                Label(
+                    NSLocalizedString("Separate Books", comment: "Up Next: a collection's books become rows like the others"),
+                    systemImage: "rectangle.expand.vertical"
+                )
+            }
+        }
+        removeButton(row)
     }
 
     /// A Collection added whole: its covers, its name and what is left of it, then, opened, its
     /// books and what can be done with them all.
-    private func block(_ group: PlayQueue.Group, books: [AudiobookModel], row: PlayQueue.Row) -> some View {
+    private func block(
+        _ group: PlayQueue.Group, books: [AudiobookModel], row: PlayQueue.Row, among rows: [PlayQueue.Row]
+    ) -> some View {
         let isExpanded = expandedID == group.id
         // Renamed since, it goes by its new name.
         let name = library.collections.first { $0.id == group.id }?.name ?? group.name
         let left = listeningTime(books.map(LibraryEntry.book)).hoursMinutesFormatted
         return VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withHapticFeedback { withAnimation { expandedID = isExpanded ? nil : group.id } }
-            } label: {
-                HStack(spacing: 13) {
-                    CollectionStack(sources: books.prefix(3).map(CollectionCovers.Source.book), size: 54)
-                    labels(title: name, line: Self.countLabel(books.count) + " · " + left)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
+            HStack(spacing: 13) {
+                Button {
+                    withHapticFeedback { withAnimation { expandedID = isExpanded ? nil : group.id } }
+                } label: {
+                    HStack(spacing: 13) {
+                        CollectionStack(sources: books.prefix(3).map(CollectionCovers.Source.book), size: 54)
+                        labels(title: name, line: Self.countLabel(books.count) + " · " + left)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    }
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .contextMenu { menu(row, among: rows) }
+                .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextGroup)
+                .accessibilityHint(isExpanded
+                    ? NSLocalizedString("Hides its books", comment: "Up Next: hint of an open collection")
+                    : NSLocalizedString("Shows its books", comment: "Up Next: hint of a closed collection"))
+                handle(among: rows)
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextGroup)
-            .accessibilityHint(isExpanded
-                ? NSLocalizedString("Hides its books", comment: "Up Next: hint of an open collection")
-                : NSLocalizedString("Shows its books", comment: "Up Next: hint of a closed collection"))
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 16) {
@@ -155,15 +203,6 @@ struct PlayQueueView: View {
                 .padding(.top, 6)
                 .padding(.leading, 10)
             }
-        }
-        .contextMenu {
-            Button { withAnimation { queue.separate(group) } } label: {
-                Label(
-                    NSLocalizedString("Separate Books", comment: "Up Next: a collection's books become rows like the others"),
-                    systemImage: "rectangle.expand.vertical"
-                )
-            }
-            removeButton(row)
         }
         .listRowInsets(EdgeInsets(top: 12, leading: 24, bottom: isExpanded ? 4 : 12, trailing: 24))
         .listRowBackground(

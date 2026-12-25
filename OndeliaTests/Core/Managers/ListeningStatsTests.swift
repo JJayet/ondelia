@@ -149,9 +149,9 @@ struct ListeningStatsTests {
 
     /// Weeks that start on a Monday, wherever the tests run.
     private var mondays: Calendar {
-        var calendar = calendar
-        calendar.firstWeekday = 2
-        return calendar
+        var mondays = Calendar(identifier: .gregorian)
+        mondays.firstWeekday = 2
+        return mondays
     }
 
     @Test("The week has its seven days, the ones to come included")

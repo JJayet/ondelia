@@ -84,15 +84,18 @@ struct ListeningChartView: View {
     private func chart(_ bars: [ListeningStats.Bar]) -> some View {
         let pace = period == .month ? stats.weeklyPace(for: monthlyGoal) : 0
         let peak = max(bars.map(\.seconds).max() ?? 0, pace)
-        return VStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .bottom, spacing: 0) {
                 ForEach(bars) { bar in column(bar, peak: peak) }
             }
             .overlay(alignment: .bottom) {
                 if pace > 0, peak > 0 {
-                    goalLine(pace).padding(.bottom, Self.labelHeight + Self.barsHeight * pace / peak)
+                    goalLine
+                        .padding(.bottom, Self.labelHeight + Self.barsHeight * CGFloat(pace / peak))
+                        .allowsHitTesting(false)
                 }
             }
+            if pace > 0 { goalLegend(pace) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(NSLocalizedString("Listening time", comment: "Stats: the chart"))
@@ -102,7 +105,7 @@ struct ListeningChartView: View {
 
     private func column(_ bar: ListeningStats.Bar, peak: TimeInterval) -> some View {
         let isSelected = selected == bar.id
-        let height = bar.seconds > 0 && peak > 0 ? max(4, Self.barsHeight * bar.seconds / peak) : 0
+        let height = bar.seconds > 0 && peak > 0 ? max(4, Self.barsHeight * CGFloat(bar.seconds / peak)) : 0
         return Button {
             withHapticFeedback { selected = isSelected ? nil : bar.id }
         } label: {
@@ -132,22 +135,25 @@ struct ListeningChartView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// The month's bars are weeks, so its goal is drawn as what one week has to hold.
-    private func goalLine(_ pace: TimeInterval) -> some View {
+    private var goalLine: some View {
         HorizontalLine()
-            .stroke(.primary.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            .stroke(.primary.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
             .frame(height: 1)
-            .overlay(alignment: .bottomLeading) {
-                Text(String(
-                    format: NSLocalizedString("Goal: %@ a week", comment: "Stats: the line across the month's bars"),
-                    pace.hoursMinutesFormatted
-                ))
-                .scaledFont(12, weight: .medium)
-                .foregroundStyle(.primary.opacity(0.78))
-                .padding(.bottom, 4)
-                .fixedSize()
-            }
-            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// The month's bars are weeks, so its goal is drawn as what one week has to hold. Said under
+    /// the chart: over it, the text would run across the bars.
+    private func goalLegend(_ pace: TimeInterval) -> some View {
+        HStack(spacing: 8) {
+            goalLine.frame(width: 20)
+            Text(String(
+                format: NSLocalizedString("Goal: %@ a week", comment: "Stats: the line across the month's bars"),
+                pace.hoursMinutesFormatted
+            ))
+            .scaledFont(12.5, weight: .medium)
+            .foregroundStyle(.primary.opacity(0.78))
+        }
     }
 }
 

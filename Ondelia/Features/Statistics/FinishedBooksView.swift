@@ -12,7 +12,7 @@ struct FinishedBooksView: View {
                 CompletedCard(stats: stats, legacyBooks: statistics.booksCompleted - stats.booksCompleted)
                 if !finishes.isEmpty {
                     LazyVStack(spacing: 0) {
-                        ForEach(finishes) { finish in
+                        ForEach(finishes, id: \.id) { finish in
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(finish.title).scaledFont(16, weight: .medium).lineLimit(2)
