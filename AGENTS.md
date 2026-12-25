@@ -64,6 +64,16 @@
   once after the update. A version with only fixes leaves that file alone, and nothing shows.
 - Build-number-only bumps (`CURRENT_PROJECT_VERSION`) update the existing section's heading.
 
+## TestFlight
+
+- On GitHub: Actions > TestFlight > Run workflow, pick the branch, then approve. The branch must contain
+  `.github/workflows/testflight.yml`.
+- The build number comes from the run, so an upload changes neither `Config/Base.xcconfig` nor `CHANGELOG.md`.
+- It needs an environment named `testflight` (Settings > Environments) with a required reviewer and three
+  secrets from an App Store Connect API key with the Admin role: `ASC_KEY_ID`, `ASC_ISSUER_ID` and
+  `ASC_KEY_P8`, the text of the `.p8` file.
+- A new target that ships in the app adds its entitlements file to `.github/scripts/entitlements.py`.
+
 ## Security & Configuration Tips
 
 - Do not commit secrets. Configure API keys outside source; never hardcode.
