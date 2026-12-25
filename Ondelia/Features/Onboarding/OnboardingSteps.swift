@@ -73,6 +73,8 @@ struct OnboardingBooksStep: View {
 
     @Binding var expanded: Source?
     @Binding var address: String
+    /// Books are held over the window, on a Mac.
+    let isDropTargeted: Bool
     let onPickFiles: () -> Void
     let onConnect: () -> Void
     let onLater: () -> Void
@@ -86,36 +88,15 @@ struct OnboardingBooksStep: View {
             .padding(.bottom, 10)
             .risesIn(after: 0.1)
 
-        OnboardingSourceRow(
-            systemImage: "folder",
-            title: NSLocalizedString("In Files or iCloud Drive", comment: "Onboarding: import source"),
-            subtitle: NSLocalizedString("Audio files or a ZIP", comment: "Onboarding: what can be picked in Files"),
-            action: onPickFiles
-        ) {}
-        .risesIn(after: 0.2)
-
-        // On a Mac, they are in its files already.
-        if !ProcessInfo.processInfo.isiOSAppOnMac {
-            OnboardingSourceRow(
-                systemImage: "laptopcomputer",
-                title: NSLocalizedString("On my Mac", comment: "Onboarding: import source"),
-                subtitle: NSLocalizedString("Send them with AirDrop", comment: "Onboarding: import source detail"),
-                isExpanded: expanded == .mac,
-                action: { toggle(.mac) }
-            ) {
-                Text(String(
-                    format: NSLocalizedString(
-                        "Right-click your files, then Share, AirDrop and this %1$@. %2$@ opens by itself.",
-                        comment: "Onboarding: how to AirDrop. %1$@ is iPhone or iPad, %2$@ the app's name"
-                    ),
-                    UIDevice.current.kindName, OnboardingView.appName
-                ))
-                .scaledFont(15)
-                .lineSpacing(3)
-                .foregroundStyle(Color.ink.opacity(0.88))
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .risesIn(after: 0.28)
+        // On a Mac, they are in its files already: dragged here, or chosen.
+        if OnboardingView.isOnMac {
+            OnboardingDropZone(isTargeted: isDropTargeted, action: onPickFiles)
+                .padding(.top, 8)
+                .padding(.bottom, 6)
+                .risesIn(after: 0.2)
+        } else {
+            filesRow.risesIn(after: 0.2)
+            airDropRow.risesIn(after: 0.28)
         }
 
         OnboardingSourceRow(
@@ -137,6 +118,37 @@ struct OnboardingBooksStep: View {
         OnboardingLink(title: NSLocalizedString("Later", comment: "Onboarding: leave without books"), action: onLater)
             .padding(.top, 6)
             .risesIn(after: 0.46)
+    }
+
+    private var filesRow: some View {
+        OnboardingSourceRow(
+            systemImage: "folder",
+            title: NSLocalizedString("In Files or iCloud Drive", comment: "Onboarding: import source"),
+            subtitle: NSLocalizedString("Audio files or a ZIP", comment: "Onboarding: what can be picked in Files"),
+            action: onPickFiles
+        ) {}
+    }
+
+    private var airDropRow: some View {
+        OnboardingSourceRow(
+            systemImage: "laptopcomputer",
+            title: NSLocalizedString("On my Mac", comment: "Onboarding: import source"),
+            subtitle: NSLocalizedString("Send them with AirDrop", comment: "Onboarding: import source detail"),
+            isExpanded: expanded == .mac,
+            action: { toggle(.mac) }
+        ) {
+            Text(String(
+                format: NSLocalizedString(
+                    "Right-click your files, then Share, AirDrop and this %1$@. %2$@ opens by itself.",
+                    comment: "Onboarding: how to AirDrop. %1$@ is iPhone or iPad, %2$@ the app's name"
+                ),
+                UIDevice.current.kindName, OnboardingView.appName
+            ))
+            .scaledFont(15)
+            .lineSpacing(3)
+            .foregroundStyle(Color.ink.opacity(0.88))
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func toggle(_ source: Source) {
@@ -281,5 +293,5 @@ struct OnboardingServerStep: View {
 
 extension UIDevice {
     /// What the listener calls it. An iPad app on a Mac answers iPad.
-    var kindName: String { ProcessInfo.processInfo.isiOSAppOnMac ? "Mac" : model }
+    var kindName: String { OnboardingView.isOnMac ? "Mac" : model }
 }

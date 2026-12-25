@@ -257,6 +257,17 @@
         }
       }
     },
+    "Drag your books or a folder here" : {
+      "comment" : "Onboarding: drop area, on a Mac",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissez vos livres ou un dossier ici"
+          }
+        }
+      }
+    },
     "Dusk" : {
       "comment" : "App icon: violet",
       "localizations" : {
@@ -602,6 +613,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur mon serveur"
+          }
+        }
+      }
+    },
+    "or click to choose them" : {
+      "comment" : "Onboarding: second line of the drop area",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ou cliquez pour les choisir"
           }
         }
       }

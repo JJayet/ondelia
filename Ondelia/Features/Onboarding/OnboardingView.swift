@@ -16,6 +16,8 @@ struct OnboardingView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Ondelia"
     }
 
+    static let isOnMac = ProcessInfo.processInfo.isiOSAppOnMac
+
     /// Given the audiobook to start with, or nil to show the Library.
     let onFinish: (AudiobookModel?) -> Void
 
@@ -30,6 +32,7 @@ struct OnboardingView: View {
     @State private var address = ""
     @State private var showingImporter = false
     @State private var showingSignIn = false
+    @State private var isDropTargeted = false
     /// How many imports there were before this was shown: "Show Welcome Screen" opens it later too.
     @State private var formerImports = AudiobookManager.shared.importedIDs.count
     /// The middle of the left half when a fold divides the window, nil otherwise.
@@ -56,6 +59,11 @@ struct OnboardingView: View {
             if step != .welcome, !isDiving { backButton }
         }
         .accessibilityAddTraits(.isModal)
+        // The whole window, not only the area that says so: nobody aims a drop to the pixel.
+        .onDrop(of: takesDrops ? DroppedFiles.types : [], isTargeted: $isDropTargeted) { providers in
+            DroppedFiles.importAll(providers, into: manager)
+            return true
+        }
         .onChange(of: manager.importedIDs.count) {
             if step == .books, !arrivedBooks.isEmpty { go(to: .arrived) }
         }
@@ -77,6 +85,9 @@ struct OnboardingView: View {
     private var isBusyElsewhere: Bool {
         step == .books && (expandedSource == .server || showingSignIn || showingImporter)
     }
+
+    /// On a Mac, once it asks where the books are. An iPad's are picked in Files.
+    private var takesDrops: Bool { Self.isOnMac && step == .books && !manager.isImporting }
 
     private var pose: SeaPose {
         if isDiving { return .diving }
@@ -120,6 +131,7 @@ struct OnboardingView: View {
             OnboardingBooksStep(
                 expanded: $expandedSource,
                 address: $address,
+                isDropTargeted: isDropTargeted,
                 onPickFiles: { showingImporter = true },
                 onConnect: { showingSignIn = true },
                 onLater: { onFinish(nil) }

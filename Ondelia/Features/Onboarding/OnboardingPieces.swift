@@ -109,6 +109,46 @@ struct OnboardingLink: View {
     }
 }
 
+/// On a Mac, where to let go of the books dragged from the Finder. The whole window takes them:
+/// this says so, and a click chooses them instead.
+struct OnboardingDropZone: View {
+    /// Books are held over the window.
+    let isTargeted: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            withHapticFeedback { action() }
+        } label: {
+            VStack(spacing: 9) {
+                Image(systemName: "folder")
+                    .font(.system(size: 29))
+                    .foregroundStyle(Color.chosenAccent)
+                Text(NSLocalizedString("Drag your books or a folder here", comment: "Onboarding: drop area, on a Mac"))
+                    .scaledFont(16.5, weight: .semibold)
+                    .foregroundStyle(Color.ink)
+                Text(NSLocalizedString("or click to choose them", comment: "Onboarding: second line of the drop area"))
+                    .scaledFont(14)
+                    .foregroundStyle(Color.ink.opacity(0.84))
+            }
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 128)
+            .background(isTargeted ? Color.ink.opacity(0.12) : Color.calmFill, in: .rect(cornerRadius: 24))
+            .overlay {
+                RoundedRectangle(cornerRadius: 24)
+                    .strokeBorder(
+                        isTargeted ? Color.chosenAccent : Color.ink.opacity(0.36),
+                        style: StrokeStyle(lineWidth: 2, dash: [6, 5])
+                    )
+            }
+            .contentShape(.rect(cornerRadius: 24))
+        }
+        .buttonStyle(.plain)
+        .animation(.easeOut(duration: 0.15), value: isTargeted)
+    }
+}
+
 /// One place books can come from. Tapped, it either goes there or unfolds what to do.
 struct OnboardingSourceRow<Detail: View>: View {
     let systemImage: String
