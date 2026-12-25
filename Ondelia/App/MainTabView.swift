@@ -18,7 +18,6 @@ struct MainTabView: View {
     @State private var showingImporter = false
     /// iPhone Duo laid out around its fold: the mini player is a row of the left half then.
     @State private var isFoldSplit = false
-    @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage(OnboardingView.completedKey) private var onboardingCompleted = false
@@ -69,7 +68,7 @@ struct MainTabView: View {
     @ViewBuilder
     private var miniPlayer: some View {
         if let book = globalAudioManager.currentAudiobook {
-            MiniPlayerBar(namespace: namespace)
+            MiniPlayerBar(morph: playerRouter.morph)
                 .onTapGesture { withHapticFeedback { playerRouter.present(book) } }
                 // The tap gesture is invisible to VoiceOver, which reaches the bar as a
                 // container of buttons and would otherwise have no way to expand it.
@@ -169,15 +168,19 @@ struct MainTabView: View {
                 selectedTab = "inProgress"
             }
         }
-        .fullScreenCover(item: $playerRouter.presented) { presentation in
-            // The zoom flies the mini player across the screen; Reduce Motion gets the plain
-            // cover instead.
-            if reduceMotion {
-                PlayerSheetView(bookID: presentation.id)
-            } else {
-                PlayerSheetView(bookID: presentation.id)
-                    .navigationTransition(.zoom(sourceID: "MINIPLAYER", in: namespace))
+        .background {
+            PlayerPresenter(
+                presented: playerRouter.presented?.id,
+                morph: playerRouter.morph,
+                zooms: !reduceMotion,
+                onDismiss: { playerRouter.presented = nil }
+            ) { bookID in
+                PlayerSheetView(bookID: bookID)
+                    .environment(\.playerRouter, playerRouter)
+                    .tint(themeManager.accentColor.color)
+                    .preferredColorScheme(themeManager.currentTheme.colorScheme)
             }
+            .accessibilityHidden(true)
         }
         // A tapped Spotlight result names the book by its UUID.
         .onContinueUserActivity(CSSearchableItemActionType) { activity in

@@ -82,6 +82,9 @@ extension PlayerView {
             CoverArtView(audiobook: audiobook, size: max(side, 0), cornerRadius: 20)
                 .id(audiobook.id)
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.coverArt)
+                .background {
+                    if let playerRouter { PlayerCoverMarker(morph: playerRouter.morph).accessibilityHidden(true) }
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minHeight: 90)

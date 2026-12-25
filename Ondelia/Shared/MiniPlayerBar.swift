@@ -4,8 +4,8 @@ import UIKit
 
 struct MiniPlayerBar: View {
     let audio = GlobalAudioManager.shared
-    /// The zoom into the full player flies from here.
-    let namespace: Namespace.ID
+    /// The full player's cover flies out of this bar's. None where the player opens as a pane.
+    var morph: PlayerMorph?
     /// A row of the left half on iPhone Duo (see `FoldSplit`) rather than the tab accessory.
     var docked = false
 
@@ -24,17 +24,27 @@ struct MiniPlayerBar: View {
     }
 
     @ViewBuilder private var placedBar: some View {
-        // The accessory exists twice — expanded above the tab bar and inline inside it — and
-        // a source on both sends the zoom to whichever the system resolves first, which was
-        // the hidden inline copy: the player shrank into the bottom-left corner.
-        if isInline {
-            bar
-        } else if horizontalSizeClass == .regular || docked {
+        if !isInline, horizontalSizeClass == .regular || docked {
             // Regular width: the accessory is the pane's transport (MiniPlayerBar+Wide.swift),
             // and the player opens as a tab rather than flying out of here.
             wideBar
         } else {
-            bar.matchedTransitionSource(id: "MINIPLAYER", in: namespace)
+            bar
+        }
+    }
+
+    @ViewBuilder private var cover: some View {
+        let size: CGFloat = isInline ? 28 : 40
+        let cornerRadius: CGFloat = isInline ? 7 : 8
+        if let morph {
+            MorphingCoverView(audiobook: book, size: size, cornerRadius: cornerRadius) { view in
+                morph.setMiniCover(view, isInline: isInline)
+            }
+            .frame(width: size, height: size)
+            // The bar's own tap opens the player.
+            .allowsHitTesting(false)
+        } else {
+            CoverArtView(audiobook: book, size: size, cornerRadius: cornerRadius)
         }
     }
 
@@ -65,7 +75,7 @@ struct MiniPlayerBar: View {
 
     private var bar: some View {
         HStack(spacing: 12) {
-            CoverArtView(audiobook: book, size: isInline ? 28 : 40, cornerRadius: isInline ? 7 : 8)
+            cover
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(book?.title ?? AudiobookModel.unknownTitle)
@@ -115,6 +125,5 @@ struct MiniPlayerBar: View {
 }
 
 #Preview {
-    @Previewable @Namespace var namespace
-    MiniPlayerBar(namespace: namespace)
+    MiniPlayerBar()
 }

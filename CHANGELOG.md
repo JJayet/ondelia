@@ -5,6 +5,42 @@ ready to paste into App Store Connect, in English and French: promotional text (
 subtitle (max 30), keywords (max 100, comma-separated, no spaces, no words already in the name
 or subtitle) and "What's New".
 
+## 2.0.1 (1) — 2026-12-25
+
+### English
+
+Promotional text
+Your book's cover now flies from the mini player into the player, and back when you close it.
+
+Subtitle
+Audiobooks & AudiobookShelf
+
+Keywords
+m4b,mp3,player,chapters,silence,speed,sleep,bookmarks,carplay,watch,widget,sso,hardcover,airplay
+
+What's New
+
+Player
+
+- The cover flies from the mini player into the player as it opens, and back into place as you close it. With Reduce Motion on, the player slides up as before.
+
+### Français
+
+Texte promotionnel
+La couverture de votre livre passe maintenant du mini-lecteur au lecteur, et y revient quand vous le fermez.
+
+Sous-titre
+Livre audio & AudiobookShelf
+
+Mots-clés
+m4b,mp3,lecteur,chapitre,silence,vitesse,sommeil,signets,montre,carplay,widget,sso,hardcover,airplay
+
+Nouveautés
+
+Lecteur
+
+- La couverture passe du mini-lecteur au lecteur quand il s'ouvre, et reprend sa place quand vous le fermez. Avec Réduire les animations, le lecteur monte du bas de l'écran comme avant.
+
 ## 2.0.0 (1) — 2026-12-24
 
 ### English

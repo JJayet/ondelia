@@ -16,6 +16,9 @@ final class PlayerRouter {
     /// presenting means selecting that tab rather than covering the screen.
     var showPane: (() -> Void)?
 
+    /// Where the cover flies from and to as the player opens and closes.
+    @ObservationIgnored let morph = PlayerMorph()
+
     /// The audiobook whose page the Library is asked to push; it clears this once done.
     var requestedPage: AudiobookModel?
 
