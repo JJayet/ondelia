@@ -43,22 +43,37 @@ struct MiniPlayerBar: View {
         book.flatMap { $0.sortedChapters.current(at: $0.latestPosition)?.displayTitle }
     }
 
+    /// The chapter, then the time left in the audiobook: a long chapter name is the one cut.
+    /// What the player has to say takes the place of both.
+    private var details: some View {
+        HStack(spacing: 0) {
+            if let notice = audio.playbackNotice {
+                Text(notice)
+            } else if let timeLeft = book?.timeLeft {
+                if let chapterTitle {
+                    Text(chapterTitle)
+                    Text(verbatim: " · \(timeLeft.timeLeftInline)").layoutPriority(1)
+                } else {
+                    Text(timeLeft.timeLeftLabel)
+                }
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+    }
+
     private var bar: some View {
         HStack(spacing: 12) {
             CoverArtView(audiobook: book, size: isInline ? 28 : 40, cornerRadius: isInline ? 7 : 8)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(chapterTitle ?? book?.title ?? AudiobookModel.unknownTitle)
-                .font(.subheadline).fontWeight(.medium)
-                .lineLimit(1)
-                if !isInline {
-                    Text(
-                        audio.playbackNotice ?? book?.timeLeft.timeLeftLabel ?? ""
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text(book?.title ?? AudiobookModel.unknownTitle)
+                    .font(.subheadline).fontWeight(.medium)
                     .lineLimit(1)
-                }
+                    // As in the player: the volume is at the end.
+                    .truncationMode(.middle)
+                if !isInline { details }
             }
 
             Spacer(minLength: 8)

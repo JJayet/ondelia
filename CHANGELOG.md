@@ -37,6 +37,7 @@ Player
 - The chapter comes first, and its time left always shows. The setting to hide it is gone.
 - Speed, sleep timer and AirPlay stay at hand. The rest is in the ··· menu.
 - Chapters and bookmarks share one sheet. History is no longer next to them; your listening statistics stay.
+- The mini player shows the book's name, then the chapter and the time left.
 - The mini player no longer leaves an empty space in the tab bar.
 
 Search
@@ -86,6 +87,7 @@ Lecteur
 - Le chapitre vient en premier, et son temps restant est toujours affiché. Le réglage qui le masquait disparaît.
 - La vitesse, le minuteur de sommeil et AirPlay restent à portée de main. Le reste est dans le menu ···.
 - Les chapitres et les signets partagent un même panneau. L'Historique n'est plus à côté ; vos statistiques d'écoute restent.
+- Le mini-lecteur affiche le nom du livre, puis le chapitre et le temps restant.
 - Le mini-lecteur ne laisse plus d'espace vide dans la barre d'onglets.
 
 Recherche
