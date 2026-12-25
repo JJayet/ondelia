@@ -30,7 +30,7 @@ final class PlayerPresenterController: UIViewController {
     var morphs = true
     var content: (UUID) -> AnyView = { _ in AnyView(EmptyView()) }
 
-    private let router: PlayerRouter
+    let router: PlayerRouter
     private var player: PlayerHostingController?
     private var playing: UUID?
     /// The player was told to go, as opposed to pulled down.

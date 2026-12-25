@@ -203,4 +203,24 @@ struct PlayerPresenterTests {
         inline.removeFromSuperview()
         #expect(morph.barInSight == nil)
     }
+
+    @Test("A copy of the mini player that turns out to be the tab bar's leaves the other its place")
+    func copyMovesIntoTabBar() {
+        defer { window.isHidden = true }
+        let morph = PlayerMorph()
+        let (hidden, bar) = (UIView(), UIView(frame: CGRect(x: 0, y: 700, width: 300, height: 48)))
+        let copy = UIView(frame: CGRect(x: 0, y: 780, width: 200, height: 40))
+        hidden.alpha = 0
+        hidden.addSubview(copy)
+        for view in [hidden, bar] { window.addSubview(view) }
+
+        morph.mark(.bar, on: .expandedBar, with: bar)
+        morph.mark(.bar, on: .expandedBar, with: copy)
+        #expect(morph.barInSight == .expandedBar)
+        #expect(morph.frame(of: .bar, on: .expandedBar, in: window)?.minY == 700)
+
+        morph.mark(.bar, on: .inlineBar, with: copy)
+        #expect(morph.barInSight == .expandedBar)
+        #expect(morph.frame(of: .bar, on: .inlineBar, in: window)?.minY == 780)
+    }
 }
