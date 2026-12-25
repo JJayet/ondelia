@@ -4,10 +4,8 @@ import UIKit.UIGestureRecognizerSubclass
 
 /// The swipe that closes the player, from anywhere on it, buttons included.
 ///
-/// The zoom that opened the player closes it with a swipe of its own, which follows the finger.
-/// It is the system's to begin or not, and most of the player is controls; with Reduce Motion
-/// there is no zoom, so no swipe either. This one asks for more travel than the system's: where
-/// that one begins, the player is already moving and this one stays out of it.
+/// Only with Reduce Motion: otherwise the player follows the finger down (`PlayerPresenter`), and
+/// this one, which asks for more travel, stays out of it.
 struct SwipeDownGesture: UIGestureRecognizerRepresentable {
     var isEnabled = true
     let action: () -> Void
