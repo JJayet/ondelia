@@ -120,7 +120,9 @@ private struct LibrarianHeading: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"))
                     .scaledFont(15, weight: .semibold)
-                Text(NSLocalizedString("on this device", comment: "Under The Librarian: who writes the answers"))
+                Text(LibrarianConversation.hasChatGPT
+                    ? NSLocalizedString("with your ChatGPT", comment: "Under The Librarian: who writes the answers")
+                    : NSLocalizedString("on this device", comment: "Under The Librarian: who writes the answers"))
                     .scaledFont(12.5)
                     .foregroundStyle(.secondary)
             }

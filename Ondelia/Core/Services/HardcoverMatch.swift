@@ -126,6 +126,20 @@ extension HardcoverService {
         }
     }
 
+    /// A book somebody recommended, with its cover and its place on Hardcover. Nil without an account, or
+    /// when none there is surely the same.
+    static func onHardcover(_ book: WantedBook) async -> WantedBook? {
+        guard shared.isLinked else { return nil }
+        let hits = try? await shared.search([book.title, book.author].compactMap { $0 }.joined(separator: ", "))
+        guard let hit = hits?.first(where: {
+            BookLikeness(book.identity, BookIdentity(title: $0.title, author: $0.author)) == .same
+        }) else { return nil }
+        var book = book
+        book.hardcoverID = hit.id
+        book.coverURL = hit.artworkURL
+        return book
+    }
+
     /// The books `text` finds, those of `audiobook`'s own length first. A link to a book on
     /// Hardcover finds that one.
     func matches(for audiobook: AudiobookModel, searching text: String) async throws -> [HardcoverMatch] {

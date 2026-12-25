@@ -107,6 +107,7 @@ struct SettingsView: View {
                     settingsColumn(maxWidth: 640) {
                         appearanceSections
                         listeningSections
+                        LibrarianSettingsSection()
                         connectionSections
                         aboutSections
                     }
@@ -140,6 +141,7 @@ struct SettingsView: View {
         switch category {
         case .appearance: appearanceSections
         case .listening: listeningSections
+        case .librarian: LibrarianSettingsSection()
         case .connections: connectionSections
         case .about: aboutSections
         }

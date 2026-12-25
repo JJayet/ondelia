@@ -110,10 +110,15 @@ struct RecapInPage: View {
             }
             .padding(.top, 8)
             RecapSentences(size: size, scrolls: false)
-            Text(NSLocalizedString(
-                "Written on your device, with nothing about what comes next.",
-                comment: "Under the recap of an audiobook"
-            ))
+            Text(RecapPlayer.shared.recap?.writer == ChapterNoteModel.Writer.chatGPT.rawValue
+                ? NSLocalizedString(
+                    "Written with your ChatGPT, with nothing about what comes next.",
+                    comment: "Under the recap of an audiobook"
+                )
+                : NSLocalizedString(
+                    "Written on your device, with nothing about what comes next.",
+                    comment: "Under the recap of an audiobook"
+                ))
             .scaledFont(13.5)
             .foregroundStyle(.secondary)
             .padding(.top, 12)

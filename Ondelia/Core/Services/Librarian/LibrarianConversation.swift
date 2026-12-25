@@ -76,16 +76,27 @@ final class LibrarianConversation {
     @ObservationIgnored private let shelf: @MainActor () -> LibrarianShelf
     @ObservationIgnored private let tastes: LibrarianTastes
     @ObservationIgnored private let wanted: WantedBooks
+    @ObservationIgnored private let look: @MainActor (WantedBook) async -> WantedBook?
+
+    /// Why nobody can answer; nil when somebody can.
+    static var silence: LibrarianFailure? { hasChatGPT ? nil : DeviceLibrarian.unavailability }
+    static var hasChatGPT: Bool { ChatGPTAccount.shared.answers(for: .librarian) }
+
+    static func chosenMind() -> any LibrarianMind {
+        if hasChatGPT { ChatGPTLibrarian() } else { DeviceLibrarian() }
+    }
 
     init(
         tastes: LibrarianTastes = .shared, wanted: WantedBooks = .shared,
         shelf: @escaping @MainActor () -> LibrarianShelf = LibrarianShelf.current,
-        mind: @escaping @MainActor () -> any LibrarianMind = { DeviceLibrarian() }
+        mind: @escaping @MainActor () -> any LibrarianMind = LibrarianConversation.chosenMind,
+        look: @escaping @MainActor (WantedBook) async -> WantedBook? = HardcoverService.onHardcover
     ) {
         self.tastes = tastes
         self.wanted = wanted
         self.shelf = shelf
         self.mind = mind
+        self.look = look
     }
 
     var isThinking: Bool { if case .thinking? = turns.last?.state { true } else { false } }
@@ -188,6 +199,18 @@ final class LibrarianConversation {
         settle(turn, .answered(Reply(
             say: answer.say, offer: book.map { Offer(book: $0, why: answer.why) }, taste: answer.taste
         )))
+        if case .elsewhere(let book)? = book { illustrate(book, in: turn) }
+    }
+
+    /// A book the listener does not have comes with its name only: its cover follows.
+    private func illustrate(_ book: WantedBook, in id: UUID) {
+        Task { [look, weak self] in
+            guard let found = await look(book), let self, let index = turns.firstIndex(where: { $0.id == id }),
+                  var reply = turns[index].reply, let offer = reply.offer
+            else { return }
+            reply.offer = Offer(book: .elsewhere(found), why: offer.why)
+            turns[index].state = .answered(reply)
+        }
     }
 
     private func settle(_ id: UUID, _ state: Turn.State) {

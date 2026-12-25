@@ -31,8 +31,22 @@ A book the listener wants and does not have yet. It keeps why they wanted it and
 
 ## ChatGPT
 
-The listener signs in with their own account and the app uses their plan, as OpenAI allows open-source apps that run on
-the user's device. To be completed from OpenAI's documentation: the sign-in, the models, the errors.
+The listener signs in with their own account and the app uses their plan, as OpenAI lets
+[open-source apps](https://developers.openai.com/siwc/token-sharing-open-source) that run on the user's device do.
+
+- **Sign-in** (`ChatGPTAuth`): OAuth with PKCE and no client ID in the source. The installation registers itself the first
+  time, and keeps the ID it is given. The only redirect OpenAI takes is `http://127.0.0.1:<port>/auth/callback`, so
+  `LoopbackRedirect` answers there while the sheet is up, and sends it on to `ondelia://`, which closes it.
+- **Session** (`ChatGPTAccount`): in the keychain of this device. A refresh token works once, so one renewal serves
+  everyone who waits. Access taken back at OpenAI's signs out here; signing out here ends the session there.
+- **One yes per use**: the Librarian and the recap each have their consent sheet, saying what goes and what stays. Going
+  back to this device takes that yes back.
+- **Asking** (`ChatGPTAPI`): the Responses API, streamed and with nothing stored. The model is the first the plan lists.
+  JSON is asked for by schema and in words: when a model refuses the schema, the words are enough, and text that is not
+  JSON is still what the Librarian says.
+- **At the plan's limit** the way to ChatGPT's settings comes first. Nothing falls back to this device in silence.
+
+OpenAI documents this for open-source tools in general, not for iOS by name; paid apps have a waitlist of their own.
 
 ## The Librarian
 

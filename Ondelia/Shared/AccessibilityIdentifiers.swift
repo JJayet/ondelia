@@ -77,6 +77,15 @@ enum AccessibilityIdentifiers {
         static let tastesButton = "librarian_tastes"
         static let forgetButton = "librarian_forget"
         static let startOverButton = "librarian_start_over"
+        static let settingsMemoryRow = "settings_librarian_memory"
+    }
+
+    // MARK: - ChatGPT
+    enum ChatGPT {
+        static let connectButton = "chatgpt_connect"
+        static let continueButton = "chatgpt_continue"
+        static let closeButton = "chatgpt_close"
+        static let accountRow = "settings_chatgpt_row"
     }
 
     // MARK: - Recap

@@ -22,10 +22,7 @@ struct RecapSettingsView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Text(NSLocalizedString(
-                        "At the end of each chapter, Ondelia keeps a few lines about it. It is all done on this device.",
-                        comment: "Settings: what the recap is"
-                    ))
+                    Text(introduction)
                     .scaledFont(15)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
@@ -34,6 +31,7 @@ struct RecapSettingsView: View {
                         controls
                     } else {
                         Text(RecapFailure.unavailable.message).scaledFont(15.5).padding(.horizontal, 8)
+                        writer
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,6 +41,27 @@ struct RecapSettingsView: View {
         }
         .tintedSheet()
         .presentationDetents([.medium, .large])
+    }
+
+    private var introduction: String {
+        ChatGPTAccount.shared.answers(for: .recap)
+            ? NSLocalizedString(
+                "At the end of each chapter, Ondelia keeps a few lines about it. The audio stays on this device, the text goes through ChatGPT.",
+                comment: "Settings: what the recap is, when ChatGPT writes it"
+            )
+            : NSLocalizedString(
+                "At the end of each chapter, Ondelia keeps a few lines about it. It is all done on this device.",
+                comment: "Settings: what the recap is"
+            )
+    }
+
+    private var writer: some View {
+        SettingsCard {
+            ChatGPTPicker(
+                title: NSLocalizedString("Who Writes the Summaries", comment: "Recap setting: this device, or the listener's ChatGPT"),
+                use: .recap
+            )
+        }
     }
 
     @ViewBuilder
@@ -73,6 +92,7 @@ struct RecapSettingsView: View {
                     isOn: $startsAlone
                 )
             }
+            writer
             if let audiobook = GlobalAudioManager.shared.currentAudiobook {
                 NotesToPrepare(audiobook: audiobook, showsTitle: true)
             }

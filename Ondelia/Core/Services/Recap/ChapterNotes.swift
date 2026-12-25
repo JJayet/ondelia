@@ -28,7 +28,7 @@ final class ChapterNotes {
     /// The recaps ready to be played, by audiobook. See `+Recap`.
     var ready: [UUID: Recap] = [:]
 
-    /// Who writes. Nil when nobody can on this device.
+    /// Who writes, as the listener chose. Nil when nobody can.
     @ObservationIgnored var mind: @MainActor () -> (any RecapMind)? = { ChapterNotes.defaultMind }
     @ObservationIgnored var audio: @MainActor (AudiobookModel) -> RecapAudio? = { RecapAudio.of($0) }
     @ObservationIgnored var openEar: @MainActor (RecapAudio, Bool) async throws -> Ear = { audio, downloads in
@@ -64,7 +64,9 @@ final class ChapterNotes {
 
     /// Unit tests play audiobooks all the time; none of them should start a model.
     private static var defaultMind: (any RecapMind)? {
-        DeviceRecapMind.isAvailable && !CreditsDetector.isUnderTest ? DeviceRecapMind() : nil
+        guard !CreditsDetector.isUnderTest else { return nil }
+        if ChatGPTAccount.shared.answers(for: .recap) { return ChatGPTRecapMind() }
+        return DeviceRecapMind.isAvailable ? DeviceRecapMind() : nil
     }
 
     var canWrite: Bool { mind() != nil }

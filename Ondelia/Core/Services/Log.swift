@@ -21,6 +21,8 @@ enum Log {
     static let ui = Logger(subsystem: subsystem, category: "ui")
     /// Hardcover matching and shelf sync.
     static let hardcover = Logger(subsystem: subsystem, category: "hardcover")
+    /// The listener's ChatGPT: signing in, and what it answers with. Never what was said.
+    static let chatGPT = Logger(subsystem: subsystem, category: "chatgpt")
     /// Apple Watch connectivity: snapshots, events, chapter export and transfers.
     static let sync = Logger(subsystem: subsystem, category: "sync")
 

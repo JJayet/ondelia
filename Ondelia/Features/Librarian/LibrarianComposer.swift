@@ -8,7 +8,7 @@ struct LibrarianComposer: View {
 
     private var hasDraft: Bool { !conversation.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     /// Nobody here can answer.
-    private var isSilent: Bool { DeviceLibrarian.unavailability != nil }
+    private var isSilent: Bool { LibrarianConversation.silence != nil }
 
     private var suggestions: [String] {
         if hasDraft || conversation.isThinking || isSilent { return [] }
@@ -21,7 +21,9 @@ struct LibrarianComposer: View {
             NSLocalizedString("In the mood to laugh", comment: "The Librarian: an answer to tap, to How are you feeling today?"),
             NSLocalizedString("Three hours on the road", comment: "The Librarian: an answer to tap, to How are you feeling today?"),
             NSLocalizedString("Surprise me", comment: "The Librarian: an answer to tap, to How are you feeling today?")
-        ]
+        ] + (LibrarianConversation.hasChatGPT
+            // On this device, it offers no other.
+            ? [NSLocalizedString("One I already have", comment: "The Librarian: an answer to tap, to How are you feeling today?")] : [])
     }
 
     var body: some View {

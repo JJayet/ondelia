@@ -32,6 +32,8 @@ enum RecapFailure: Error, Equatable {
     case unwritable
     /// The audio is not on this device, or its language cannot be recognised here.
     case unheard
+    /// The listener's ChatGPT: see `ChatGPTFailure`.
+    case signedOut, limitReached, notEligible
 
     /// Whether trying again soon could help. A chapter that failed otherwise says so in its note.
     var isPassing: Bool { self != .unwritable }
@@ -52,6 +54,9 @@ enum RecapFailure: Error, Equatable {
                 "The audio has to be on this device, in a language it can write down.",
                 comment: "Recap: why none can be written"
             )
+        case .signedOut: ChatGPTFailure.signedOut.message
+        case .limitReached: ChatGPTFailure.limitReached.message
+        case .notEligible: ChatGPTFailure.notEligible.message
         }
     }
 }

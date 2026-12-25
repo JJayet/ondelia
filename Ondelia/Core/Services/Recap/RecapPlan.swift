@@ -109,6 +109,8 @@ struct Recap: Codable, Equatable, Sendable {
     var position: TimeInterval
     /// What it is written in, for the voice.
     var language: String
+    /// `ChapterNoteModel.Writer`: the page says who wrote it.
+    var writer: String?
 
     /// How long a voice takes to say it.
     var duration: TimeInterval { sentences.reduce(0) { $0 + Self.seconds(toSay: $1) } }

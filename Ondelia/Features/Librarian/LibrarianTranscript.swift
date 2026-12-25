@@ -51,6 +51,7 @@ struct LibrarianTranscript: View {
 
 /// The question everything starts from.
 private struct LibrarianOpening: View {
+    @State private var isConnecting = false
     @Environment(\.isShortScreen) private var isShort
 
     var body: some View {
@@ -60,16 +61,38 @@ private struct LibrarianOpening: View {
                 .scaledFont(isShort ? 28 : 34, weight: .bold)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 26)
-            Text(DeviceLibrarian.unavailability?.message ?? NSLocalizedString(
-                "Say it however it comes. I pick from your own books.",
-                comment: "The Librarian's opening, when only this device answers"
-            ))
-            .scaledFont(16.5)
-            .foregroundStyle(.secondary)
-            .padding(.top, 12)
+            Text(introduction).scaledFont(16.5).foregroundStyle(.secondary).padding(.top, 12)
+            if !LibrarianConversation.hasChatGPT {
+                Button(NSLocalizedString("Connect ChatGPT", comment: "The Librarian: answer with the listener's ChatGPT")) {
+                    withHapticFeedback { isConnecting = true }
+                }
+                .buttonStyle(.plain)
+                .scaledFont(16, weight: .semibold)
+                .accentText()
+                .frame(minHeight: 44)
+                .padding(.top, 6)
+                .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.connectButton)
+            }
         }
         .padding(.top, isShort ? 26 : 54)
         .padding(.bottom, 40)
+        .sheet(isPresented: $isConnecting) { ChatGPTConsentSheet(use: .librarian) }
+    }
+
+    private var introduction: String {
+        if LibrarianConversation.hasChatGPT {
+            return NSLocalizedString(
+                "Say it however it comes. I’ll take care of the book.", comment: "The Librarian's opening, when ChatGPT answers"
+            )
+        }
+        guard let silence = LibrarianConversation.silence else {
+            return NSLocalizedString(
+                "I pick from your own books. With ChatGPT, I also know all the others.",
+                comment: "The Librarian's opening, when only this device answers"
+            )
+        }
+        return silence.message + " "
+            + NSLocalizedString("With ChatGPT, I can answer all the same.", comment: "The Librarian's opening, after why this device cannot answer")
     }
 }
 
@@ -81,7 +104,9 @@ private struct LibrarianTurnView: View {
     /// Its audiobook is the one beside the conversation.
     let isShown: Bool
     let onPick: (UUID) -> Void
+    @State private var isConnecting = false
     @Environment(\.isShortScreen) private var isShort
+    @Environment(\.openURL) private var openURL
     private let conversation = LibrarianConversation.shared
     private let tastes = LibrarianTastes.shared
 
@@ -172,13 +197,26 @@ private struct LibrarianTurnView: View {
             Text(NSLocalizedString("I couldn’t answer you.", comment: "The Librarian: no answer came")).scaledFont(21, weight: .bold)
             Text(failure.message).scaledFont(15).foregroundStyle(.secondary).padding(.top, 8)
             if isLast {
-                Button(NSLocalizedString("Try Again", comment: "Retry button")) {
-                    withHapticFeedback { conversation.retry() }
+                HStack(spacing: 10) {
+                    // What would change something comes before asking again.
+                    if failure == .limitReached, let usage = ChatGPTAccount.usageURL {
+                        Button(ChatGPTAccountRow.usageTitle) { withHapticFeedback { openURL(usage) } }
+                            .buttonStyle(.capsule(height: 52))
+                    } else if failure == .signedOut, !LibrarianConversation.hasChatGPT {
+                        Button(NSLocalizedString("Connect ChatGPT", comment: "The Librarian: answer with the listener's ChatGPT")) {
+                            withHapticFeedback { isConnecting = true }
+                        }
+                        .buttonStyle(.capsule(height: 52))
+                    }
+                    Button(NSLocalizedString("Try Again", comment: "Retry button")) {
+                        withHapticFeedback { conversation.retry() }
+                    }
+                    .buttonStyle(.capsule([.limitReached, .signedOut].contains(failure) ? .quiet : .prominent, height: 52))
+                    .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.retryButton)
                 }
-                .buttonStyle(.capsule(height: 52))
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.top, 16)
-                .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.retryButton)
+                .sheet(isPresented: $isConnecting) { ChatGPTConsentSheet(use: .librarian) }
             }
         }
     }

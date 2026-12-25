@@ -8,6 +8,8 @@ struct LibrarianMemory: View {
     private let tastes = LibrarianTastes.shared
     private let conversation = LibrarianConversation.shared
 
+    static var whoAnswers: String { NSLocalizedString("Who Answers", comment: "The Librarian: this device, or the listener's ChatGPT") }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if showsTitle {
@@ -33,6 +35,9 @@ struct LibrarianMemory: View {
                     .foregroundStyle(showsTitle ? .secondary : .primary)
                     .padding(.vertical, showsTitle ? 4 : 16)
             }
+            ChatGPTPicker(title: Self.whoAnswers, use: .librarian)
+                .background(.primary.opacity(0.07), in: .rect(cornerRadius: 20, style: .continuous))
+                .padding(.top, 14)
             if !conversation.turns.isEmpty {
                 Button(NSLocalizedString("New Conversation", comment: "The Librarian: clear what was said")) {
                     withHapticFeedback {
@@ -60,10 +65,15 @@ struct LibrarianMemorySheet: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(NSLocalizedString(
-                        "Only your tastes, never your moods. All of it stays on this device.",
-                        comment: "The Librarian: over the tastes it noted"
-                    ))
+                    Text(LibrarianConversation.hasChatGPT
+                        ? NSLocalizedString(
+                            "Only your tastes, never your moods. They are kept on this device, and go to ChatGPT with your messages.",
+                            comment: "The Librarian: over the tastes it noted, when ChatGPT answers"
+                        )
+                        : NSLocalizedString(
+                            "Only your tastes, never your moods. All of it stays on this device.",
+                            comment: "The Librarian: over the tastes it noted"
+                        ))
                     .scaledFont(15)
                     .foregroundStyle(.secondary)
                     LibrarianMemory { dismiss() }
@@ -75,6 +85,45 @@ struct LibrarianMemorySheet: View {
         }
         .tintedSheet()
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// The Librarian in Settings: who answers, what it remembers, and what leaves the device for it.
+struct LibrarianSettingsSection: View {
+    @State private var showsMemory = false
+    private let tastes = LibrarianTastes.shared
+
+    var body: some View {
+        SettingsSection(title: NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation")) {
+            ChatGPTPicker(title: LibrarianMemory.whoAnswers, use: .librarian)
+            SettingsDivider()
+            Button {
+                withHapticFeedback { showsMemory = true }
+            } label: {
+                SettingsRow(title: NSLocalizedString("What It Remembers About You", comment: "Settings: the tastes the Librarian noted")) {
+                    SettingsValue(text: String(
+                        format: NSLocalizedString("%d tastes", comment: "Settings: how many tastes the Librarian noted"), tastes.notes.count
+                    ))
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.settingsMemoryRow)
+            Text(LibrarianConversation.hasChatGPT
+                ? NSLocalizedString(
+                    "Your messages, your titles and how far you are go to OpenAI. Your audio files and your bookmarks stay here.",
+                    comment: "Settings: what the Librarian sends when ChatGPT answers"
+                )
+                : LibrarianConversation.silence?.message ?? NSLocalizedString(
+                    "It all happens on this device: it only knows your own books.",
+                    comment: "Settings: the Librarian when this device answers"
+                ))
+                .scaledFont(12)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 14)
+        }
+        .sheet(isPresented: $showsMemory) { LibrarianMemorySheet() }
     }
 }
 

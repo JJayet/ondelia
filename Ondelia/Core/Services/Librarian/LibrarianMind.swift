@@ -53,9 +53,8 @@ enum LibrarianFailure: String, Error, Codable {
     case refused
     case unreadable
     case offline
-    /// The listener's plan has nothing left for now.
-    case limitReached
-    case signedOut
+    /// The listener's ChatGPT: see `ChatGPTFailure`.
+    case limitReached, notEligible, busy, signedOut
 
     var message: String {
         switch self {
@@ -74,16 +73,13 @@ enum LibrarianFailure: String, Error, Codable {
                 "Apple Intelligence is still getting ready. Try again in a while.",
                 comment: "The Librarian cannot answer"
             )
-        case .refused:
-            NSLocalizedString("I can’t answer that one. Try saying it another way.", comment: "The Librarian cannot answer")
-        case .unreadable:
-            NSLocalizedString("The answer came back incomplete.", comment: "The Librarian cannot answer")
-        case .offline:
-            NSLocalizedString("The answer did not arrive. Check your connection.", comment: "The Librarian cannot answer")
-        case .limitReached:
-            NSLocalizedString("Your ChatGPT plan has reached its limit for now.", comment: "The Librarian cannot answer")
-        case .signedOut:
-            NSLocalizedString("ChatGPT no longer recognizes you. Connect it again.", comment: "The Librarian cannot answer")
+        case .refused: ChatGPTFailure.refused.message
+        case .unreadable: ChatGPTFailure.unreadable.message
+        case .offline: ChatGPTFailure.offline.message
+        case .limitReached: ChatGPTFailure.limitReached.message
+        case .notEligible: ChatGPTFailure.notEligible.message
+        case .busy: ChatGPTFailure.busy.message
+        case .signedOut: ChatGPTFailure.signedOut.message
         }
     }
 }

@@ -3,7 +3,7 @@ import SwiftUI
 /// What Settings is about, in order. A phone shows them all on one page; a wide window lists them on
 /// the left, and the Mac's Settings window has a tab for each.
 enum SettingsCategory: String, CaseIterable, Identifiable {
-    case appearance, listening, connections, about
+    case appearance, listening, librarian, connections, about
 
     var id: Self { self }
 
@@ -11,21 +11,36 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         switch self {
         case .appearance: NSLocalizedString("Appearance", comment: "Settings section: Appearance")
         case .listening: NSLocalizedString("Listening", comment: "Settings category: playback, goal and Apple Watch")
+        case .librarian: NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation")
         case .connections: NSLocalizedString("Connections", comment: "Settings category: Hardcover, AudiobookShelf and iCloud")
         case .about: NSLocalizedString("About", comment: "Settings section: About")
         }
     }
 
-    var icon: String {
+    /// Nil for the Librarian, who has a mark of its own.
+    var icon: String? {
         switch self {
         case .appearance: "paintpalette"
         case .listening: "speaker.wave.2"
+        case .librarian: nil
         case .connections: "server.rack"
         case .about: "info.circle"
         }
     }
 
     var accessibilityID: String { AccessibilityIdentifiers.Settings.category + rawValue }
+}
+
+private struct SettingsCategoryIcon: View {
+    let category: SettingsCategory
+
+    var body: some View {
+        if let icon = category.icon {
+            Image(systemName: icon).font(.system(size: 18, weight: .medium)).accessibilityHidden(true)
+        } else {
+            LibrarianOrb(size: 19)
+        }
+    }
 }
 
 /// The categories of a wide window, down its left column.
@@ -47,11 +62,9 @@ struct SettingsCategoryList: View {
                         withHapticFeedback { selection = category }
                     } label: {
                         HStack(spacing: 13) {
-                            Image(systemName: category.icon)
-                                .font(.system(size: 18, weight: .medium))
+                            SettingsCategoryIcon(category: category)
                                 .foregroundStyle(.tint)
                                 .frame(width: 26)
-                                .accessibilityHidden(true)
                             Text(category.title)
                                 .scaledFont(16, weight: .semibold)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,9 +104,7 @@ struct SettingsTabStrip: View {
                     selection = category
                 } label: {
                     VStack(spacing: 5) {
-                        Image(systemName: category.icon)
-                            .font(.system(size: 18, weight: .medium))
-                            .frame(height: 22)
+                        SettingsCategoryIcon(category: category).frame(height: 22)
                         Text(category.title).scaledFont(12.5, weight: .semibold)
                     }
                     .foregroundStyle(selection == category ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))

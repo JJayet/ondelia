@@ -180,6 +180,9 @@ extension SettingsView {
             }
             .buttonStyle(.plain)
             .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
+
+            SettingsDivider()
+            ChatGPTAccountRow()
         }
     }
 

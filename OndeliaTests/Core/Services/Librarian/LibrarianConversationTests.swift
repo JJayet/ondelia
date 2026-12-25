@@ -26,10 +26,13 @@ struct LibrarianConversationTests {
         tastes = LibrarianTastes(defaults: try #require(UserDefaults(suiteName: "librarian-\(UUID().uuidString)")))
     }
 
-    private func conversation(hangs: Bool = false, _ answer: @escaping @Sendable (LibrarianRequest) throws -> LibrarianAnswer) -> LibrarianConversation {
+    private func conversation(
+        hangs: Bool = false, look: @escaping @MainActor (WantedBook) async -> WantedBook? = { _ in nil },
+        _ answer: @escaping @Sendable (LibrarianRequest) throws -> LibrarianAnswer
+    ) -> LibrarianConversation {
         LibrarianConversation(
             tastes: tastes, wanted: WantedBooks(store: .inMemory()), shelf: { [shelf] in shelf },
-            mind: { Script(answer: answer, hangs: hangs) }
+            mind: { Script(answer: answer, hangs: hangs) }, look: look
         )
     }
 
@@ -109,6 +112,25 @@ struct LibrarianConversationTests {
         }
         #expect(book.reason == "Dry.")
         #expect(book.source == .librarian)
+    }
+
+    @Test("Its cover follows, without touching the rest of the answer")
+    func cover() async throws {
+        let conversation = conversation(look: { book in
+            var book = book
+            book.hardcoverID = 7
+            return book
+        }) { _ in
+            LibrarianAnswer(say: "Try this.", book: .elsewhere(title: "All Systems Red", author: nil, duration: 0), why: "Dry.", taste: "Short books")
+        }
+        conversation.send("Funny")
+        func found() -> Int? {
+            if case .elsewhere(let book)? = conversation.offers.last?.offer.book { book.hardcoverID } else { nil }
+        }
+        for _ in 0..<200 where found() == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(found() == 7)
+        #expect(conversation.offers.last?.offer.why == "Dry.")
+        #expect(conversation.turns.last?.reply?.taste == "Short books")
     }
 
     @Test("The prompt numbers the audiobooks and says how far each got")

@@ -134,11 +134,9 @@ private final class Microphone: @unchecked Sendable {
         let microphone = Microphone()
         let node = microphone.engine.inputNode
         let source = node.outputFormat(forBus: 0)
-        guard source.sampleRate > 0, source.channelCount > 0, let made = AVAudioConverter(from: source, to: format) else {
+        guard source.sampleRate > 0, source.channelCount > 0, let converter = AVAudioConverter(from: source, to: format) else {
             throw Dictation.Problem.unavailable
         }
-        // Used by the tap alone, one buffer at a time.
-        nonisolated(unsafe) let converter = made
         node.installTap(onBus: 0, bufferSize: 4096, format: source) { [continuation = microphone.continuation] buffer, _ in
             if let converted = try? converter.converted(buffer) { continuation.yield(AnalyzerInput(buffer: converted)) }
         }

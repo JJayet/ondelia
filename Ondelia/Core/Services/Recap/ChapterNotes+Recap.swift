@@ -58,7 +58,9 @@ extension ChapterNotes {
         guard !told.isEmpty else { throw RecapFailure.unwritable }
         let fixes = fixes(for: id)
         let text = try await mind.recap(of: told.map { fixes.applied(to: $0) }, in: book)
-        let recap = Recap(sentences: RecapText.spoken(text), position: position, language: Self.language)
+        let recap = Recap(
+            sentences: RecapText.spoken(text), position: position, language: Self.language, writer: mind.writer.rawValue
+        )
         guard !recap.sentences.isEmpty else { throw RecapFailure.unwritable }
         keep(recap, of: id)
         return recap
