@@ -146,7 +146,7 @@ struct SelectionMark: View {
         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
             .font(.system(size: 22))
             .symbolRenderingMode(.palette)
-            .foregroundStyle(.white, isSelected ? Color.accentColor : Color.black.opacity(0.35))
+            .foregroundStyle(.white, isSelected ? Color.chosenAccent : Color.black.opacity(0.35))
             .accessibilityHidden(true)
     }
 }

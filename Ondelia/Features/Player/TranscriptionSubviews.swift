@@ -83,7 +83,7 @@ struct TranscriptionHeaderView: View {
             
             Divider()
         }
-        .background(Color.secondaryBackground)
+        .background(Color.calmFill)
     }
     
     private func searchInTranscription() {
@@ -174,7 +174,7 @@ struct TranscriptionTextView: View {
             }
         }
         .padding()
-        .background(Color.primaryBackground)
+        .background(Color.calmFill)
         .clipShape(.rect(cornerRadius: 12))
     }
     

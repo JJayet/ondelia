@@ -14,15 +14,19 @@ struct BookActions {
 struct BookActionsMenu: View {
     let audiobook: AudiobookModel
     let actions: BookActions
+    /// The size of its files, where there is room for it.
+    var downloadBytes: Int64?
 
     var body: some View {
-        Button {
-            PlayQueue.shared.toggle(audiobook)
-        } label: {
-            if PlayQueue.shared.contains(audiobook) {
-                Label(NSLocalizedString("Remove from Queue", comment: "Remove from queue button"), systemImage: "text.badge.minus")
-            } else {
-                Label(NSLocalizedString("Add to Queue", comment: "Add to queue button"), systemImage: "text.badge.plus")
+        if PlayQueue.shared.offers(audiobook, whilePlaying: GlobalAudioManager.shared.currentAudiobook) {
+            Button {
+                PlayQueue.shared.toggle(audiobook)
+            } label: {
+                if PlayQueue.shared.contains(audiobook) {
+                    Label(NSLocalizedString("Remove from Queue", comment: "Remove from queue button"), systemImage: "text.badge.minus")
+                } else {
+                    Label(NSLocalizedString("Add to Queue", comment: "Add to queue button"), systemImage: "text.badge.plus")
+                }
             }
         }
 
@@ -94,7 +98,18 @@ struct BookActionsMenu: View {
             Button(role: .destructive) {
                 server.removeDownload(audiobook)
             } label: {
-                Label(NSLocalizedString("Remove Download", comment: "AudiobookShelf: delete a downloaded book's audio, keep it streamable"), systemImage: "icloud.and.arrow.down")
+                let title = Label(NSLocalizedString("Remove Download", comment: "AudiobookShelf: delete a downloaded book's audio, keep it streamable"), systemImage: "icloud.and.arrow.down")
+                // Nil in a menu, which draws a label and nothing beside it.
+                if let downloadBytes {
+                    HStack {
+                        title
+                        Text(downloadBytes.formatted(.byteCount(style: .file)))
+                            .scaledFont(14)
+                            .foregroundStyle(Color.primary.opacity(0.76))
+                    }
+                } else {
+                    title
+                }
             }
             .tint(.red)
         }

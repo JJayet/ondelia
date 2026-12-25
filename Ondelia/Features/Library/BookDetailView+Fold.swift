@@ -106,7 +106,7 @@ extension BookDetailView {
                         .id(chapter.id)
                     }
                 }
-                .glassCard(cornerRadius: 20)
+                .card(cornerRadius: 20)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }

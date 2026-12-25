@@ -17,6 +17,10 @@ struct BookDetailView: View {
     @State private var pendingOption: (() -> Void)?
     /// No Hardcover link when the page opened: its row stays put when one is made.
     @State var wasUnlinked = false
+    /// No audio here when the page opened: the download's row stays put once it is done.
+    @State var wasRemote = false
+    /// The cover and the title have scrolled by.
+    @State var showsBarTitle = false
     /// The audiobook that was playing when this one took its place.
     @State var interrupted: AudiobookModel?
     @State var fileBytes: Int64?
@@ -41,12 +45,12 @@ struct BookDetailView: View {
         } fallback: {
             page
         }
-        .background(CoverBackground(audiobook: audiobook))
+        .background(BookBackdrop(audiobook: audiobook))
         // The blurb, genres, moods and content warnings come from Hardcover the first time this
         // screen is opened, and are stored on the link afterwards.
         .task { await HardcoverService.shared.refreshDetails(for: audiobook) }
         .task { await backfillNarrator() }
-        .task {
+        .task(id: AudiobookManager.shared.isOnDevice(audiobook)) {
             guard let url = audiobook.resolvedFileURL else { return }
             fileBytes = await Task.detached { StorageUsage.bytes(at: url) }.value
         }
@@ -57,6 +61,13 @@ struct BookDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(audiobook.title ?? AudiobookModel.unknownTitle)
+                    .scaledFont(15, weight: .semibold)
+                    .lineLimit(1)
+                    .opacity(showsBarTitle ? 1 : 0)
+                    .accessibilityHidden(!showsBarTitle)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     withHapticFeedback { showingOptions = true }
@@ -68,7 +79,7 @@ struct BookDetailView: View {
             }
         }
         .sheet(isPresented: $showingOptions, onDismiss: runPendingOption) {
-            BookOptionsSheet(audiobook: audiobook, actions: actions, pending: $pendingOption)
+            BookOptionsSheet(audiobook: audiobook, downloadBytes: fileBytes, actions: actions, pending: $pendingOption)
         }
         .sheet(isPresented: $showingChapters) {
             BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
@@ -76,7 +87,10 @@ struct BookDetailView: View {
         .sheet(isPresented: $showingBookmarks) {
             BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable()
         }
-        .onAppear { wasUnlinked = audiobook.hardcover == nil }
+        .onAppear {
+            wasUnlinked = audiobook.hardcover == nil
+            wasRemote = !AudiobookManager.shared.hasFile(audiobook)
+        }
     }
 
     private func runPendingOption() {

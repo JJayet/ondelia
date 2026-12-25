@@ -44,6 +44,13 @@ extension LibraryView {
         }
     }
 
+    // What the Library has to ask about. While the first launch covers it, that asks about its own
+    // imports; anything still open is the Library's once it is done.
+    private var isWelcoming: Bool { !onboardingCompleted && !OnboardingView.suppressed }
+    var mergePrompt: MergePrompt? { isWelcoming ? nil : audiobookManager.mergePrompt }
+    var importErrorMessage: String? { isWelcoming ? nil : audiobookManager.importErrorMessage }
+    var collectionPrompt: CollectionPrompt? { isWelcoming ? nil : audiobookManager.collectionPrompt }
+
     /// A dismissal that did not go through a button still has to answer whatever asked.
     func dismissActiveAlert() {
         switch activeAlert {
@@ -66,12 +73,7 @@ extension LibraryView {
     func alertActions(for alert: ActiveAlert) -> some View {
         switch alert {
         case .merge(let prompt):
-            Button(NSLocalizedString("Merge", comment: "Merge the imported books into one")) {
-                prompt.respond(true)
-            }
-            Button(NSLocalizedString("Keep Separate", comment: "Leave the imported books separate"), role: .cancel) {
-                prompt.respond(false)
-            }
+            MergeAnswers(prompt: prompt)
 
         case .importFailed:
             Button(NSLocalizedString("OK", comment: "Dismiss alert button"), role: .cancel) {}
@@ -119,14 +121,7 @@ extension LibraryView {
     func alertMessage(for alert: ActiveAlert) -> some View {
         switch alert {
         case .merge(let prompt):
-            Text(String(
-                format: NSLocalizedString(
-                    "Imported %d audio files from '%@'. Merge them into one audiobook with chapters?",
-                    comment: "Merge offer alert message"
-                ),
-                prompt.bookCount,
-                prompt.suggestedTitle
-            ))
+            Text(prompt.message)
         case .importFailed(let message):
             Text(message)
         case .confirmDelete(let audiobook):
@@ -155,6 +150,20 @@ extension LibraryView {
                 ),
                 prompt.bookIDs.count
             ))
+        }
+    }
+}
+
+/// The two answers to a merge offer, for whichever alert puts it on screen.
+struct MergeAnswers: View {
+    let prompt: MergePrompt
+
+    var body: some View {
+        Button(NSLocalizedString("Merge", comment: "Merge the imported books into one")) {
+            prompt.respond(true)
+        }
+        Button(NSLocalizedString("Keep Separate", comment: "Leave the imported books separate"), role: .cancel) {
+            prompt.respond(false)
         }
     }
 }

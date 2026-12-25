@@ -18,7 +18,6 @@ struct MainTabView: View {
     @State private var showingImporter = false
     /// iPhone Duo laid out around its fold: the mini player is a row of the left half then.
     @State private var isFoldSplit = false
-    @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage(OnboardingView.completedKey) private var onboardingCompleted = false
@@ -40,14 +39,40 @@ struct MainTabView: View {
                 }
             }
             .animation(.spring(duration: 0.4), value: statistics.newlyUnlocked)
-            .fullScreenCover(isPresented: Binding(
-                get: { !onboardingCompleted && !OnboardingView.suppressed },
-                set: { if !$0 { onboardingCompleted = true } }
-            )) {
-                OnboardingView { onboardingCompleted = true }
-                    .preferredColorScheme(themeManager.currentTheme.colorScheme)
-                    .tint(themeManager.accentColor.color)
+            // Over the tabs rather than presented by them: the player opens on top of it.
+            .accessibilityHidden(isWelcoming)
+            .overlay {
+                ZStack {
+                    if isWelcoming {
+                        OnboardingView { finishWelcome(listeningTo: $0) }
+                            .tint(themeManager.accentColor.color)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.35), value: isWelcoming)
             }
+    }
+
+    private var isWelcoming: Bool { !onboardingCompleted && !OnboardingView.suppressed }
+
+    /// Leaves the first launch for the Library, or for the player when there is an audiobook to
+    /// start with.
+    private func finishWelcome(listeningTo book: AudiobookModel?) {
+        SkipLengthTip.isDue = true
+        guard let book else {
+            onboardingCompleted = true
+            return
+        }
+        globalAudioManager.loadAudiobook(book)
+        globalAudioManager.startPlaybackAfterOpeningBook()
+        playerRouter.present(book)
+        // The player comes up over the sea, which goes once out of sight. Where the player is a
+        // pane of the tabs, the sea clears to show it.
+        let delay: Duration = playerRouter.showPane == nil ? .seconds(1) : .zero
+        Task {
+            try? await Task.sleep(for: delay)
+            onboardingCompleted = true
+        }
     }
 
     @ViewBuilder
@@ -69,7 +94,7 @@ struct MainTabView: View {
     @ViewBuilder
     private var miniPlayer: some View {
         if let book = globalAudioManager.currentAudiobook {
-            MiniPlayerBar(namespace: namespace)
+            MiniPlayerBar(morph: playerRouter.morph)
                 .onTapGesture { withHapticFeedback { playerRouter.present(book) } }
                 // The tap gesture is invisible to VoiceOver, which reaches the bar as a
                 // container of buttons and would otherwise have no way to expand it.
@@ -169,15 +194,17 @@ struct MainTabView: View {
                 selectedTab = "inProgress"
             }
         }
-        .fullScreenCover(item: $playerRouter.presented) { presentation in
-            // The zoom flies the mini player across the screen; Reduce Motion gets the plain
-            // cover instead.
-            if reduceMotion {
-                PlayerSheetView(bookID: presentation.id)
-            } else {
-                PlayerSheetView(bookID: presentation.id)
-                    .navigationTransition(.zoom(sourceID: "MINIPLAYER", in: namespace))
+        .background {
+            PlayerPresenter(router: playerRouter, morphs: !reduceMotion) { bookID in
+                PlayerSheetView(bookID: bookID)
+                    .environment(\.playerRouter, playerRouter)
+                    .tint(themeManager.accentColor.color)
+                    .preferredColorScheme(themeManager.currentTheme.colorScheme)
+                    #if DEBUG
+                    .uiTestDynamicTypeSize()
+                    #endif
             }
+            .accessibilityHidden(true)
         }
         // A tapped Spotlight result names the book by its UUID.
         .onContinueUserActivity(CSSearchableItemActionType) { activity in

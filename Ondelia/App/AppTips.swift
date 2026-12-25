@@ -18,6 +18,7 @@ enum AppTips {
         }
         if UserDefaults.standard.bool(forKey: resetPendingKey) {
             try? Tips.resetDatastore()
+            SkipLengthTip.isDue = true
             UserDefaults.standard.removeObject(forKey: resetPendingKey)
         }
         // At most one tip a day: a feature a day is learned, six in a row are dismissed.
@@ -93,7 +94,7 @@ struct LongPressBookTip: Tip {
 struct AutoContinueTip: Tip {
     var title: Text { Text(NSLocalizedString("Play the whole series", comment: "Tip title: collection auto-continue")) }
     var message: Text? {
-        Text(NSLocalizedString("Turn on \"Play back to back\" and the next volume starts when this one ends.", comment: "Tip message: collection auto-continue"))
+        Text(NSLocalizedString("Choose \"Play back to back\" here and the next volume always starts when this one ends.", comment: "Tip message: collection auto-continue"))
     }
     var image: Image? { Image(systemName: "books.vertical.fill") }
 }

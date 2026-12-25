@@ -23,6 +23,7 @@ struct BackupRestoreView: View {
                             comment: "Empty backup list description"
                         ))
                     )
+                    .listRowBackground(Color.clear)
                 } else {
                     Section {
                         ForEach(backups, id: \.url) { backup in
@@ -41,6 +42,7 @@ struct BackupRestoreView: View {
                             comment: "Backup restore explanation"
                         ))
                     }
+                    .cardRows()
                 }
             }
             .navigationTitle(NSLocalizedString("Restore Backup", comment: "Restore backup view title"))
@@ -51,6 +53,7 @@ struct BackupRestoreView: View {
                 }
             }
         }
+        .tintedSheet()
         .onAppear { backups = DatabaseBackupService.availableBackups() }
         .confirmationDialog(
             NSLocalizedString("Restore this backup?", comment: "Restore confirmation title"),

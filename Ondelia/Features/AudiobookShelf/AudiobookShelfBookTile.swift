@@ -45,6 +45,11 @@ private struct AudiobookShelfDownloadAllMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contextMenu {
+            if case .series(let series) = group {
+                Button { withHapticFeedback { series.addToUpNext() } } label: {
+                    Label(NSLocalizedString("Add to Queue", comment: "Add to queue button"), systemImage: "text.badge.plus")
+                }
+            }
             Button {
                 withHapticFeedback(.medium) {}
                 Task { await AudiobookShelfService.shared.downloadAll(group, library: library) }
@@ -224,7 +229,7 @@ struct AudiobookShelfCover: View {
 
     private var placeholder: some View {
         LinearGradient(
-            colors: [Color.accentColor.opacity(0.55), Color.accentColor.opacity(0.2)],
+            colors: [Color.chosenAccent.opacity(0.55), Color.chosenAccent.opacity(0.2)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )

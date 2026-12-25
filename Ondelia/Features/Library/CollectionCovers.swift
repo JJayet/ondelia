@@ -70,19 +70,50 @@ struct CollectionCover: View {
     }
 }
 
+/// A collection's covers as one object: the first in front, two more behind it to its right, each
+/// a little smaller.
+struct CollectionStack: View {
+    let sources: [CollectionCovers.Source]
+    let size: CGFloat
+
+    var body: some View {
+        let shown = Array(sources.prefix(3).enumerated())
+        ZStack(alignment: .leading) {
+            ForEach(Array(shown.reversed()), id: \.element.id) { index, source in
+                let step = CGFloat(index)
+                CollectionCover(source: source, size: size * (1 - 0.12 * step), cornerRadius: size * 0.14)
+                    .opacity(index == 2 ? 0.75 : 1)
+                    .offset(x: size * 0.24 * step)
+            }
+        }
+        .frame(width: size * (1 + 0.12 * CGFloat(max(shown.count - 1, 0))), height: size, alignment: .leading)
+        .accessibilityHidden(true)
+    }
+}
+
 extension CollectionGroup {
+    /// The cover of the book to hear next, then those after it.
+    @MainActor
+    var stackSources: [CollectionCovers.Source] {
+        let sources = allCoverSources
+        guard let current = currentBook?.id.uuidString,
+              let index = sources.firstIndex(where: { $0.id == current }) else { return Array(sources.prefix(3)) }
+        return Array((sources[index...] + sources[..<index]).prefix(3))
+    }
+
     /// The first three covers, in the collection's order, server books included.
     @MainActor
-    var coverSources: [CollectionCovers.Source] {
-        volumes(showMissing: false).lazy.compactMap { volume -> CollectionCovers.Source? in
+    var coverSources: [CollectionCovers.Source] { Array(allCoverSources.prefix(3)) }
+
+    @MainActor
+    private var allCoverSources: [CollectionCovers.Source] {
+        volumes(showMissing: false).compactMap { volume -> CollectionCovers.Source? in
             switch volume {
             case .owned(let book): .book(book)
             case .server(let item): .server(item.id)
             case .missing: nil
             }
         }
-        .prefix(3)
-        .map { $0 }
     }
 }
 

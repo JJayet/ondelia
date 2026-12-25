@@ -21,7 +21,7 @@ struct NowPlayingView: View {
                             comment: "Now Playing pane: hint when no book is loaded"
                         ))
                     )
-                    .background(TintedBackground(intensity: 0.6))
+                    .background(PageBackground())
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

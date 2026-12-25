@@ -4,7 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     // State is internal (not private) so the section extensions in
     // SettingsView+Sections.swift can drive it.
-    @Bindable var themeManager = ThemeManager.shared
+    let themeManager = ThemeManager.shared
     let statistics = ReadingStatistics.shared
     @Environment(\.dismiss) private var dismiss
     @AppStorage(GlobalAudioManager.autoSleepTimerKey) var autoSleepTimer = false
@@ -12,7 +12,7 @@ struct SettingsView: View {
     @AppStorage(PauseSkip.key) var shortensPauses = false
     @AppStorage(SleepShakeMonitor.enabledKey) var shakeRestartsSleepTimer = true
     @AppStorage("library.gridColumns") var gridColumns = 3
-    @State var appIcon = UIApplication.shared.alternateIconName ?? "Day"
+    @State var appIcon = AppIcon.current
     @AppStorage(AudiobookManager.autoSeriesCollectionsKey) var autoSeriesCollections = true
     @AppStorage(CollectionGroup.showMissingKey) var showMissingSeriesBooks = true
     @AppStorage(GlobalAudioManager.deleteOnCompletionKey) var deleteOnCompletion = false
@@ -40,6 +40,7 @@ struct SettingsView: View {
             FoldSplit {
                 settingsColumn {
                     appearanceSection
+                    iconSection
                     librarySection
                     goalsSection
                     dataSection
@@ -58,6 +59,7 @@ struct SettingsView: View {
                 // One column everywhere else; a wide window centres it instead of stretching rows.
                 settingsColumn(maxWidth: 640) {
                     appearanceSection
+                    iconSection
                     librarySection
                     playbackSections
                     goalsSection
@@ -92,8 +94,7 @@ struct SettingsView: View {
                 diagnosticReports = Diagnostics.reports()
                 storageBytes = await Task.detached { StorageUsage.bytes(at: url) }.value
             }
-            .scrollContentBackground(.hidden)
-            .background(TintedBackground(intensity: 0.6))
+            .onPageBackground()
         }
         .alert(
             NSLocalizedString("Reset Stats?", comment: "Reset stats confirm title"),
@@ -110,7 +111,9 @@ struct SettingsView: View {
 
     private func settingsColumn(maxWidth: CGFloat? = nil, @ViewBuilder _ sections: () -> some View) -> some View {
         ScrollView {
-            VStack(spacing: 22) { sections() }
+            // Lazy: a dozen switches and as many menus, most of them below the screen, held up its
+            // first display.
+            LazyVStack(spacing: 22) { sections() }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
                 .frame(maxWidth: maxWidth)

@@ -20,7 +20,7 @@ struct StatCard<Trailing: View, Content: View>: View {
             content
         }
         .padding(18)
-        .glassCard()
+        .card()
     }
 }
 
@@ -59,7 +59,7 @@ struct HeatmapCard: View {
     private func fill(_ seconds: TimeInterval, peak: TimeInterval) -> AnyShapeStyle {
         guard seconds >= 0 else { return AnyShapeStyle(.clear) }
         guard seconds > 0, peak > 0 else { return AnyShapeStyle(.quaternary) }
-        return AnyShapeStyle(Color.accentColor.opacity(0.3 + 0.7 * min(seconds / peak, 1)))
+        return AnyShapeStyle(Color.chosenAccent.opacity(0.3 + 0.7 * min(seconds / peak, 1)))
     }
 }
 
@@ -83,7 +83,7 @@ struct TimeOfDayCard: View {
                             let share = (buckets[bucket] ?? 0) / total
                             if share > 0 {
                                 Capsule()
-                                    .fill(Color.accentColor.opacity(1 - 0.16 * Double(bucket.rawValue)))
+                                    .fill(Color.chosenAccent.opacity(1 - 0.16 * Double(bucket.rawValue)))
                                     .frame(width: max(geometry.size.width * share - 2, 4))
                             }
                         }

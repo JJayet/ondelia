@@ -15,7 +15,7 @@ struct WhatsNewView: View {
                 .padding(.bottom, 6)
 
                 ForEach(WhatsNew.highlights) {
-                    OnboardingFeatureRow(systemImage: $0.symbol, title: $0.title, detail: $0.detail)
+                    HighlightRow(highlight: $0)
                         .accessibilityElement(children: .combine)
                 }
             }
@@ -31,6 +31,7 @@ struct WhatsNewView: View {
             } label: {
                 Text(NSLocalizedString("Continue", comment: "Onboarding: next page button"))
                     .scaledFont(17, weight: .semibold)
+                    .foregroundStyle(Color.onAccent)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 52)
             }
@@ -39,7 +40,31 @@ struct WhatsNewView: View {
             .padding(.bottom, 16)
             .frame(maxWidth: 620)
         }
-        .background(TintedBackground(intensity: 0.6).ignoresSafeArea())
+        .background(PageBackground())
+    }
+}
+
+/// One highlight: its symbol, its name, a sentence.
+private struct HighlightRow: View {
+    let highlight: WhatsNew.Highlight
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: highlight.symbol)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(.tint)
+                .frame(width: 30)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(highlight.title)
+                    .font(.headline)
+                Text(highlight.detail)
+                    .font(.subheadline)
+                    .foregroundStyle(.primary.opacity(0.75))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
     }
 }
 

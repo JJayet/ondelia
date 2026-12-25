@@ -40,6 +40,7 @@ struct StorageView: View {
                             }
                         }
                     }
+                    .cardRows()
 
                     if let transcriptCount, transcriptCount > 0 {
                         Section {
@@ -58,6 +59,7 @@ struct StorageView: View {
                                 confirmingTranscriptDelete = true
                             }
                         }
+                        .cardRows()
                     }
 
                     Section(NSLocalizedString("By book", comment: "Storage section: per-book sizes")) {
@@ -71,8 +73,9 @@ struct StorageView: View {
                                 }
                         }
                     }
+                    .cardRows()
                 } else {
-                    ProgressView().frame(maxWidth: .infinity)
+                    ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
                 }
             }
             .navigationTitle(NSLocalizedString("Storage", comment: "Storage view title"))

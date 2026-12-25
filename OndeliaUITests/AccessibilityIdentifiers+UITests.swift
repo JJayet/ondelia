@@ -23,6 +23,11 @@ enum AccessibilityIdentifiers {
         /// The player's "···": bookmarks, the transcript and the audiobook's page.
         static let moreButton = "player_more_button"
         static let contentsCloseButton = "contents_close_button"
+        static let upNextCloseButton = "up_next_close_button"
+        static let upNextGroup = "up_next_group"
+        static let upNextSeparate = "up_next_separate"
+        static let upNextRemoveGroup = "up_next_remove_group"
+        static let upNextUndo = "up_next_undo"
         static let closeButton = "player_close_button"
         static let coverArt = "player_cover_art"
     }
@@ -46,6 +51,9 @@ enum AccessibilityIdentifiers {
         static let upNextRow = "library_up_next_row"
         static let collectionsSegment = "library_collections_segment"
         static let seeAllCollections = "library.seeAllCollections"
+        static let collectionTitle = "collection_title"
+        static let listenAfterRow = "collection_listen_after_row"
+        static let collectionUpNextRow = "collection_up_next_row"
     }
     
     // MARK: - Mini Player
@@ -54,6 +62,13 @@ enum AccessibilityIdentifiers {
         static let playPauseButton = "mini_player_play_pause_button"
     }
     
+    // MARK: - Stats
+    enum Statistics {
+        static let listeningTotal = "stats_listening_total"
+        static let finishedRow = "stats_finished_row"
+        static let yearRow = "stats_year_row"
+    }
+
     // MARK: - Tab Bar
     enum TabBar {
         static let libraryTab = "tab_bar_library"

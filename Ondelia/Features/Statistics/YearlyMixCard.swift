@@ -2,18 +2,12 @@ import SwiftUI
 
 /// The year, month by month: which books took the hours. Books share the row in proportion.
 struct YearlyMixCard: View {
-    let stats: ListeningStats
-    @State private var year = Calendar.current.component(.year, from: Date())
+    let months: [ListeningStats.MonthMix]
 
     var body: some View {
-        let months = stats.monthlyMix(ofYear: year)
         let peak = months.map(\.total).max() ?? 0
         StatCard(symbol: "chart.bar", title: NSLocalizedString("Yearly Book Mix", comment: "Statistics card")) {
-            Spacer()
-            Stepper("", value: $year, in: 2000...Calendar.current.component(.year, from: Date()))
-                .labelsHidden()
-                .controlSize(.mini)
-            Text(verbatim: "\(year)").scaledFont(13, weight: .semibold).monospacedDigit()
+            EmptyView()
         } content: {
             if months.isEmpty {
                 Text(NSLocalizedString("Nothing yet", comment: "Statistics: empty list"))
@@ -48,8 +42,8 @@ struct YearlyMixCard: View {
                         .lineLimit(1)
                         .padding(.horizontal, 8)
                         .frame(width: max(width * book.seconds / max(month.total, 1) - (rest > 0 ? 10 : 0), 8), height: 26)
-                        .background(Color.accentColor.opacity(0.85 - 0.22 * Double(index)), in: Capsule())
-                        .foregroundStyle(.black)
+                        .background(Color.chosenAccent.opacity(1 - 0.2 * Double(index)), in: Capsule())
+                        .foregroundStyle(Color.onAccent)
                 }
                 if rest > 0 {
                     Text(verbatim: "+\(rest)")

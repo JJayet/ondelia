@@ -28,7 +28,8 @@ struct GlobalAudioManagerAudioSessionTests {
     private func startPlaying() async throws {
         _ = try await loadFixtureBook(into: manager)
         manager.resumePlayback()
-        try #require(await waitUntil { manager.isPlaying() })
+        let isPlaying = await waitUntil { manager.isPlaying() }
+        try #require(isPlaying)
     }
 
     private func interrupt(_ type: AVAudioSession.InterruptionType, shouldResume: Bool = false) {

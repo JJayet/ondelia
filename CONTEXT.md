@@ -81,7 +81,7 @@ The state of an audiobook whose latest Finish has not been retracted.
 _Avoid_: Read, completed, done
 
 **Up Next**:
-The listener's ordered list of audiobooks to play after the current one, consumed from the front. One list, shared across the listener's devices.
+The listener's ordered list of audiobooks to play after the current one, consumed from the front. One list, shared across the listener's devices. Starting another audiobook puts the one it interrupts at the front; finishing an audiobook takes it out. A Collection or a server series can be added whole: its unfinished audiobooks go in together, in its order, and move and leave as one until the listener separates them.
 _Avoid_: Queue, play queue, playlist
 
 **Auto-continue**:

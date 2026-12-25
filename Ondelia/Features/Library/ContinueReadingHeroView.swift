@@ -73,17 +73,16 @@ struct ContinueReadingHeroView: View {
 
                 Image(systemName: "play.fill")
                     .font(.system(size: 20, weight: .heavy))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onAccent)
                     .offset(x: 2)
                     .frame(width: 56, height: 56)
                     .background(.tint, in: Circle())
-                    .shadow(color: .black.opacity(0.3), radius: 12, y: 8)
             }
             .padding(16)
             .frame(minHeight: 144)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
-            .glassCard(cornerRadius: 22)
+            .card(cornerRadius: 22)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)

@@ -45,7 +45,7 @@ extension SearchView {
                 .padding(.leading, 18)
                 .padding(.trailing, 6)
                 .frame(minHeight: 52)
-                .glassCard(cornerRadius: 22)
+                .card(cornerRadius: 22)
                 .padding(.top, 14)
 
                 if !recents.isEmpty {
@@ -126,7 +126,7 @@ extension SearchView {
                 if choice != SearchFilter.allCases.last { Divider().padding(.leading, 18) }
             }
         }
-        .glassCard(cornerRadius: 22)
+        .card(cornerRadius: 22)
     }
 
     // MARK: Answer

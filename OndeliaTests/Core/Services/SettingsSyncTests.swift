@@ -3,6 +3,7 @@
 //  IsoraTests
 //
 
+import LibraryModels
 import Testing
 import Foundation
 @testable import Isora
@@ -73,5 +74,17 @@ struct SettingsSyncTests {
         SettingsSync.pull(cloud: cloud, defaults: defaults)
         #expect(Set(cloud.stringArray(forKey: earned) ?? []) == expected)
         #expect(Set(defaults.stringArray(forKey: earned) ?? []) == expected)
+    }
+
+    @Test("What was added to Up Next together reaches the listener's other devices")
+    func groupsFollowTheQueue() throws {
+        let queue = PlayQueue(defaults: cloud)
+        queue.add([AudiobookModel(title: "1"), AudiobookModel(title: "2")], of: UUID(), named: "Saga", next: false)
+
+        SettingsSync.pull(cloud: cloud, defaults: defaults)
+        let received = PlayQueue(defaults: defaults)
+        #expect(received.bookIDs == queue.bookIDs)
+        #expect(received.groups == queue.groups)
+        #expect(received.groups.count == 1)
     }
 }

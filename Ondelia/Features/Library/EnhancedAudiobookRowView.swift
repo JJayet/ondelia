@@ -58,7 +58,7 @@ struct EnhancedAudiobookRowView: View {
                 }
             }
             .padding(16)
-            .glassCard()
+            .card()
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selection == true ? .isSelected : [])

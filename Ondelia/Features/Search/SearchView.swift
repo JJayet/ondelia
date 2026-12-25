@@ -110,19 +110,24 @@ struct SearchView: View {
                 foldAnswer(results)
             } fallback: {
                 List {
-                    // Persistent header (chips + sort) — always visible
-                    header
+                    Group {
+                        // Persistent header (chips + sort) — always visible
+                        header
 
-                    if debouncedQuery.isEmpty {
-                        emptyPrompt.listRowSeparator(.hidden)
-                    } else if results.isEmpty {
-                        noResults
-                    } else {
-                        resultRows(results)
+                        if debouncedQuery.isEmpty {
+                            emptyPrompt.listRowSeparator(.hidden)
+                        } else if results.isEmpty {
+                            noResults
+                        } else {
+                            resultRows(results)
+                        }
                     }
+                    .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
+                .scrollContentBackground(.hidden)
             }
+            .background(PageBackground())
             .navigationTitle(NSLocalizedString("Search", comment: "Search view title"))
             .navigationBarTitleDisplayMode(.inline)
             // The left half titles itself; an inline title would sit on the fold.
@@ -194,7 +199,7 @@ struct SearchView: View {
                     Label(NSLocalizedString("Clear Filters", comment: "Clear filters button"), systemImage: "line.3.horizontal.decrease.circle")
                 }
                 .buttonStyle(.bordered)
-                .tint(.accentColor)
+                .tint(.chosenAccent)
                 Spacer()
             }
             .listRowSeparator(.hidden)
@@ -290,7 +295,7 @@ struct SearchView: View {
                     Label(NSLocalizedString("Clear", comment: "Clear filters short label"), systemImage: "xmark.circle")
                 }
                 .buttonStyle(.borderless)
-                .tint(.accentColor)
+                .tint(.chosenAccent)
                 .font(.caption)
             }
         }

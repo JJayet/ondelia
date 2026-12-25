@@ -30,6 +30,7 @@ struct TranscriptionLanguagePicker: View {
                         )
                     }
                 }
+                .cardRows()
                 Section {
                     ForEach(filtered, id: \.identifier) { locale in
                         Button { pick(locale.identifier) } label: {
@@ -37,6 +38,7 @@ struct TranscriptionLanguagePicker: View {
                         }
                     }
                 }
+                .cardRows()
             }
             .searchable(text: $search, prompt: NSLocalizedString("Search languages", comment: "Transcription language: search field"))
             .navigationTitle(NSLocalizedString("Transcription language", comment: "Transcription language picker title"))
@@ -51,6 +53,7 @@ struct TranscriptionLanguagePicker: View {
                     .sorted { Self.name(of: $0).localizedStandardCompare(Self.name(of: $1)) == .orderedAscending }
             }
         }
+        .tintedSheet()
     }
 
     private func pick(_ identifier: String?) {

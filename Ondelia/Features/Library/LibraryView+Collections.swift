@@ -96,7 +96,7 @@ extension LibraryView {
             .frame(width: width)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            .glassCard(cornerRadius: 17)
+            .card(cornerRadius: 17)
         }
         .buttonStyle(.plain)
     }
@@ -115,18 +115,20 @@ extension LibraryView {
             menu: collectionMenu,
             detail: { collectionDetail($0.collection, embedded: true) }
         )
+        .modifier(LibraryRefresh())
         // On the screen, not the shelf: two state-driven destinations on the shelf stack in no
         // set order, so the Collection could land under the Collections screen or replace it.
         .navigationDestination(item: $collectionFromAll) { collectionDetail($0) }
     }
 
-    /// A Collection's long-press menu: download what is not on this device, rename, and
-    /// remove it. A server series or server collection is hidden rather than deleted, which is
+    /// A Collection's long-press menu: hear it after the rest, download what is not on this device,
+    /// rename, and remove it. A server series or server collection is hidden rather than deleted, which is
     /// what deleting it does anyway (`deleteCollection`).
     @ViewBuilder
     func collectionMenu(_ group: CollectionGroup) -> some View {
         let service = AudiobookShelfService.shared
         let streamed = group.books.filter(service.canStream)
+        CollectionUpNextButton(group: group)
         if let serverGroup = group.serverSeries {
             Button {
                 withHapticFeedback(.medium) {}
@@ -179,6 +181,7 @@ extension LibraryView {
             },
             embedded: embedded
         )
+        .modifier(LibraryRefresh())
         // On the collection's screen, like the Collections screen's own: see `allCollections`.
         .navigationDestination(item: $bookFromCollection) { BookDetailView(audiobook: $0, actions: bookActions) }
     }
@@ -191,9 +194,9 @@ extension LibraryView {
     /// One alert slot: a series offer waits while another alert is up and is raised again when
     /// that one closes (see `dismissActiveAlert`).
     func offerCollectionPromptIfIdle() {
-        guard let prompt = audiobookManager.collectionPrompt, activeAlert == nil else { return }
+        guard let prompt = collectionPrompt, activeAlert == nil else { return }
         Task { @MainActor in
-            guard audiobookManager.collectionPrompt?.id == prompt.id, activeAlert == nil else { return }
+            guard collectionPrompt?.id == prompt.id, activeAlert == nil else { return }
             activeAlert = .createCollection(prompt)
         }
     }

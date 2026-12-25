@@ -1,8 +1,9 @@
+import LibraryModels
 import SwiftUI
 
-/// The first-launch welcome: six pages that get a book into the library and set the options
-/// worth choosing before the first listen.
-/// Deeper features are left to the in-context tips (`AppTips`), where they are remembered.
+/// The first launch: a welcome, the listener's colour, then their books, over a sea that answers
+/// each step. Everything else is set as most people want it, and tips point out the rest where it
+/// is needed (`AppTips`).
 struct OnboardingView: View {
     static let completedKey = "onboarding.completed"
 
@@ -11,232 +12,262 @@ struct OnboardingView: View {
         ProcessInfo.processInfo.arguments.contains("--uitesting")
     }
 
-    let onFinish: () -> Void
+    static var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Ondelia"
+    }
 
-    @State var page = 0
+    static let isOnMac = ProcessInfo.processInfo.isiOSAppOnMac
+
+    /// Given the audiobook to start with, or nil to show the Library.
+    let onFinish: (AudiobookModel?) -> Void
+
+    enum Step { case welcome, look, books, arrived, server }
+
+    private let manager = AudiobookManager.shared
+    private let catalog = AudiobookShelfCatalog.shared
+    @State private var step = Step.welcome
+    @State private var isDiving = false
+    @State private var appIcon = AppIcon.current
+    @State private var expandedSource: OnboardingBooksStep.Source?
+    @State private var address = ""
     @State private var showingImporter = false
-    @State private var importedCount = 0
-    @State private var insets = EdgeInsets()
-    let pageCount = 6
+    @State private var showingSignIn = false
+    @State private var isDropTargeted = false
+    /// How many imports there were before this was shown: "Show Welcome Screen" opens it later too.
+    @State private var formerImports = AudiobookManager.shared.importedIDs.count
+    /// The middle of the left half when a fold divides the window, nil otherwise.
+    @State private var bookCenter: CGFloat?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack {
-            TintedBackground(intensity: 0.9).ignoresSafeArea()
+        ZStack(alignment: .topLeading) {
+            OnboardingScene(pose: pose, covers: covers, bookCenter: bookCenter, isPaused: isBusyElsewhere)
 
+            // iPhone Duo: the book on the left, the words and buttons under the right thumb.
             FoldSplit(showsMiniPlayer: false) {
-                foldSteps
+                Color.clear
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: { bookCenter = $0 }
+                    .onDisappear { bookCenter = nil }
             } secondary: {
-                VStack(spacing: 16) {
-                    pages.environment(\.onboardingLeading, true)
-                    continueButton
-                        .padding(.leading, 18)
-                        .padding(.trailing, 24)
-                }
-                .padding(.bottom, 16)
+                column
             } fallback: {
-                VStack(spacing: 0) {
-                    HStack {
-                        Spacer()
-                        Button(NSLocalizedString("Skip", comment: "Onboarding: skip button")) {
-                            withHapticFeedback { onFinish() }
-                        }
-                        .scaledFont(14, weight: .semibold)
-                        .buttonStyle(.glass)
-                        .foregroundStyle(.primary)
-                        .opacity(page == pageCount - 1 ? 0 : 1)
-                    }
-                    .padding(.horizontal, 20)
-                    // iPhone Duo's outer display keeps its status bar in a column beside the
-                    // content, leaving almost no top inset: Skip lines up with its clock instead.
-                    .padding(.top, insets.trailing - insets.leading > 40 ? max(8, 74 - insets.top) : 8)
-                    .frame(maxWidth: 620)
-
-                    pages
-
-                    OnboardingPageControl(page: $page, count: pageCount)
-                        .frame(height: 32)
-                        .padding(.vertical, 4)
-
-                    continueButton
-                        .padding(.horizontal, 24)
-                        .padding(.bottom, 16)
-                        .frame(maxWidth: 620)
-                }
+                column
             }
+            .opacity(isDiving ? 0 : 1)
+            .animation(.easeOut(duration: 0.3), value: isDiving)
+
+            if step != .welcome, !isDiving { backButton }
         }
-        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+        .accessibilityAddTraits(.isModal)
+        // The whole window, not only the area that says so: nobody aims a drop to the pixel.
+        .onDrop(of: takesDrops ? DroppedFiles.types : [], isTargeted: $isDropTargeted) { providers in
+            DroppedFiles.importAll(providers, into: manager)
+            return true
+        }
+        .onChange(of: manager.importedIDs.count) {
+            if step == .books, !arrivedBooks.isEmpty { go(to: .arrived) }
+        }
         .sheet(isPresented: $showingImporter) {
             DocumentPickerView { urls in
                 showingImporter = false
                 guard !urls.isEmpty else { return }
-                importedCount += urls.count
-                AudiobookManager.shared.handleImportRequest(urls: urls)
+                manager.handleImportRequest(urls: urls)
             }
             .ignoresSafeArea()
         }
+        .sheet(isPresented: $showingSignIn) { signIn }
+        .modifier(OnboardingImportAlert())
     }
 
-    private var pages: some View {
-        TabView(selection: $page) {
-            OnboardingPage { OnboardingWelcomePage() }.tag(0)
-            OnboardingPage {
-                OnboardingImportPage(importedCount: importedCount) { showingImporter = true }
-            }.tag(1)
-            OnboardingPage { OnboardingLookPage() }.tag(2)
-            OnboardingPage { OnboardingPlaybackPage() }.tag(3)
-            OnboardingPage { OnboardingConnectPage() }.tag(4)
-            OnboardingPage { OnboardingReadyPage() }.tag(5)
+    // MARK: - Steps
+
+    /// At the server's form, or in a sheet: drawing the sea behind would only slow the keyboard down.
+    private var isBusyElsewhere: Bool {
+        step == .books && (expandedSource == .server || showingSignIn || showingImporter)
+    }
+
+    /// On a Mac, once it asks where the books are. An iPad's are picked in Files.
+    private var takesDrops: Bool { Self.isOnMac && step == .books && !manager.isImporting }
+
+    private var pose: SeaPose {
+        if isDiving { return .diving }
+        return switch step {
+        case .welcome: .open
+        case .look: .choosing
+        case .books: .finding
+        case .arrived, .server: .arrived
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
     }
 
-    private var continueButton: some View {
+    /// The words and buttons, from the bottom of the screen up. Larger text scrolls.
+    private var column: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) { content }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 64)
+                    .padding(.bottom, step == .welcome || step == .look ? 12 : 0)
+                    // A narrow column in the middle of an iPad or a Mac.
+                    .frame(maxWidth: 460)
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .bottom)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch step {
+        case .welcome:
+            OnboardingWelcomeStep { go(to: .look) }
+        case .look:
+            OnboardingLookStep(appIcon: $appIcon) {
+                appIcon.apply()
+                // Books sent from a Mac may be what opened the app.
+                go(to: arrivedBooks.isEmpty ? .books : .arrived)
+            }
+        case .books:
+            OnboardingBooksStep(
+                expanded: $expandedSource,
+                address: $address,
+                isDropTargeted: isDropTargeted,
+                onPickFiles: { showingImporter = true },
+                onConnect: { showingSignIn = true },
+                onLater: { onFinish(nil) }
+            )
+            .animation(.easeOut(duration: 0.25), value: manager.isImporting)
+        case .arrived:
+            OnboardingArrivedStep(books: arrivedBooks, onListen: listen) { onFinish(nil) }
+        case .server:
+            OnboardingServerStep(bookCount: catalog.items.count) { onFinish(nil) }
+        }
+    }
+
+    private func go(to next: Step) { step = next }
+
+    private var backButton: some View {
         Button {
             withHapticFeedback {
-                if page < pageCount - 1 {
-                    withAnimation { page += 1 }
-                } else {
-                    onFinish()
-                }
+                go(to: step == .look ? .welcome : step == .books ? .look : .books)
             }
         } label: {
-            Text(page == pageCount - 1
-                ? NSLocalizedString("Get Started", comment: "Onboarding: last page button")
-                : NSLocalizedString("Continue", comment: "Onboarding: next page button"))
-                .scaledFont(17, weight: .semibold)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 52)
+            Image(systemName: "chevron.left")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.ink)
+                .frame(width: 44, height: 44)
+                .background(Color.quietFill, in: .circle)
+                .contentShape(.circle)
         }
-        .buttonStyle(.glassProminent)
+        .buttonStyle(.plain)
+        .accessibilityLabel(NSLocalizedString("Back", comment: "Onboarding: previous step button"))
+        .padding(.leading, 14)
     }
-}
 
-// MARK: - Shared page pieces
+    // MARK: - Their books
 
-/// A big symbol, a title and a line of body, the shape every page starts from.
-struct OnboardingHeader: View {
-    @Environment(\.onboardingCompactHeader) private var compactHeader
-    @Environment(\.onboardingLeading) private var leading
-    let systemImage: String
-    let title: String
-    let text: String
+    /// Those imported since this was shown, the first one first, however they came.
+    private var arrivedBooks: [AudiobookModel] {
+        var seen = Set<UUID>()
+        let ids = manager.importedIDs.dropFirst(formerImports).filter { seen.insert($0).inserted }
+        return ids.compactMap { id in manager.audiobooks.first { $0.id == id } }
+    }
 
-    var body: some View {
-        VStack(alignment: leading ? .leading : .center, spacing: compactHeader ? 10 : 18) {
-            Image(systemName: systemImage)
-                .font(.system(size: compactHeader ? 36 : 64, weight: .medium))
-                .foregroundStyle(.tint)
-                .frame(height: compactHeader ? 44 : 80)
-
-            Text(title)
-                .font(.system(.largeTitle, design: .default, weight: .bold))
-                .multilineTextAlignment(leading ? .leading : .center)
-
-            Text(text)
-                .font(.body)
-                .foregroundStyle(.primary.opacity(0.75))
-                .multilineTextAlignment(leading ? .leading : .center)
-                .fixedSize(horizontal: false, vertical: true)
+    private var covers: [OnboardingCover] {
+        switch step {
+        case .welcome, .look, .books: []
+        case .arrived: arrivedBooks.prefix(3).map(OnboardingCover.book)
+        case .server: catalog.sorted.byDateAdded.prefix(3).map { .server(item: $0.id, title: $0.title) }
         }
-        .frame(maxWidth: .infinity, alignment: leading ? .leading : .center)
-        .padding(.horizontal, 28)
     }
-}
 
-/// One feature line: symbol, bold name, one sentence.
-struct OnboardingFeatureRow: View {
-    let systemImage: String
-    let title: String
-    let detail: String
+    /// The water closes over the screen, then the player opens.
+    private func listen() {
+        guard let first = arrivedBooks.first, !isDiving else { return }
+        guard !reduceMotion else { return onFinish(first) }
+        isDiving = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            onFinish(first)
+        }
+    }
 
-    var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: systemImage)
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(.tint)
-                .frame(width: 30)
+    // MARK: - Their server
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(detail)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary.opacity(0.75))
-                    .fixedSize(horizontal: false, vertical: true)
+    private var signIn: some View {
+        NavigationStack {
+            List {
+                AudiobookShelfSignInSections(address: address) {
+                    // They said this is where their books are: the Library shows them.
+                    UserDefaults.standard.set(true, forKey: AudiobookShelfCatalog.enabledKey)
+                    showingSignIn = false
+                    go(to: .server)
+                    Task { await catalog.refresh() }
+                }
+                .cardRows()
             }
-            Spacer(minLength: 0)
+            .navigationTitle("AudiobookShelf")
+            .navigationBarTitleDisplayMode(.inline)
+            .onPageBackground()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .cancel) { showingSignIn = false }
+                }
+            }
         }
+        .presentationBackground(Color.sheet)
+    }
+}
+
+/// What an import has to ask or say, while this covers the Library that usually does.
+private struct OnboardingImportAlert: ViewModifier {
+    private let manager = AudiobookManager.shared
+    @State private var alert: LibraryView.ActiveAlert?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: manager.mergePrompt?.id, initial: true) { update() }
+            .onChange(of: manager.importErrorMessage, initial: true) { update() }
+            .alert(
+                alert?.title ?? "",
+                isPresented: Binding(get: { alert != nil }, set: { if !$0 { dismiss() } }),
+                presenting: alert
+            ) { alert in
+                if case .merge(let prompt) = alert {
+                    MergeAnswers(prompt: prompt)
+                } else {
+                    Button(NSLocalizedString("OK", comment: "Dismiss alert button"), role: .cancel) {}
+                }
+            } message: { alert in
+                switch alert {
+                case .merge(let prompt): Text(prompt.message)
+                case .importFailed(let message): Text(message)
+                default: EmptyView()
+                }
+            }
+    }
+
+    /// The question first: the import waits for its answer.
+    private func update() {
+        if let prompt = manager.mergePrompt {
+            alert = .merge(prompt)
+        } else if let message = manager.importErrorMessage {
+            alert = .importFailed(message)
+        } else {
+            alert = nil
+        }
+    }
+
+    private func dismiss() {
+        switch alert {
+        case .merge(let prompt): prompt.respond(false)
+        case .importFailed: manager.importErrorMessage = nil
+        default: break
+        }
+        update()
     }
 }
 
 #Preview("Onboarding") {
-    OnboardingView {}
-}
-
-
-private struct OnboardingCompactHeaderKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    /// Beside the fold the page reads from the left edge, under the steps' column (design 14).
-    @Entry var onboardingLeading = false
-}
-
-private extension EnvironmentValues {
-    var onboardingCompactHeader: Bool {
-        get { self[OnboardingCompactHeaderKey.self] }
-        set { self[OnboardingCompactHeaderKey.self] = newValue }
-    }
-}
-
-/// Each page owns its vertical scrolling; navigation never covers its content.
-private struct OnboardingPage<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                content
-                    .environment(\.onboardingCompactHeader, geometry.size.height < 650)
-                    .frame(maxWidth: 620)
-                    .padding(.vertical, 20)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: geometry.size.height)
-            }
-        }
-    }
-}
-
-/// Native pagination keeps VoiceOver's localized page announcements and adjustable navigation.
-private struct OnboardingPageControl: UIViewRepresentable {
-    @Binding var page: Int
-    let count: Int
-
-    func makeCoordinator() -> Coordinator { Coordinator(page: $page) }
-
-    func makeUIView(context: Context) -> UIPageControl {
-        let control = UIPageControl()
-        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
-        return control
-    }
-
-    func updateUIView(_ control: UIPageControl, context: Context) {
-        context.coordinator.page = $page
-        control.numberOfPages = count
-        control.currentPage = page
-        control.currentPageIndicatorTintColor = .label
-        control.pageIndicatorTintColor = .tertiaryLabel
-    }
-
-    @MainActor final class Coordinator: NSObject {
-        var page: Binding<Int>
-
-        init(page: Binding<Int>) { self.page = page }
-
-        @objc func changed(_ control: UIPageControl) {
-            withAnimation { page.wrappedValue = control.currentPage }
-        }
-    }
+    OnboardingView { _ in }
 }

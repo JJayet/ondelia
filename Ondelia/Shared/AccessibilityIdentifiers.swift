@@ -16,6 +16,12 @@ enum AccessibilityIdentifiers {
         /// The player's "···": bookmarks, the transcript and the audiobook's page.
         static let moreButton = "player_more_button"
         static let contentsCloseButton = "contents_close_button"
+        static let upNextCloseButton = "up_next_close_button"
+        /// A collection added whole, in Up Next, and what it offers once open.
+        static let upNextGroup = "up_next_group"
+        static let upNextSeparate = "up_next_separate"
+        static let upNextRemoveGroup = "up_next_remove_group"
+        static let upNextUndo = "up_next_undo"
         static let addBookmarkButton = "bookmarks_add_button"
         static let closeButton = "player_close_button"
         static let coverArt = "player_cover_art"
@@ -39,9 +45,17 @@ enum AccessibilityIdentifiers {
         static let hardcoverSignInButton = "library_hardcover_sign_in"
         static let heroPlayButton = "library_hero_play_button"
         static let upNextRow = "library_up_next_row"
+        /// The name on a collection's page.
+        static let collectionTitle = "collection_title"
+        /// On a collection's page: put it right after the audiobook playing, and open Up Next.
+        static let listenAfterRow = "collection_listen_after_row"
+        static let collectionUpNextRow = "collection_up_next_row"
         static let collectionsSegment = "library_collections_segment"
         /// The book-actions menu button on the book detail screen's header.
         static let bookActionsMenu = "library.bookActionsMenu"
+        static let optionsCloseButton = "book_options_close_button"
+        /// On a server audiobook's page: download it, then how far that is.
+        static let downloadRow = "book_detail_download_row"
         /// The Collections strip's See All, which pushes the Collections screen.
         static let seeAllCollections = "library.seeAllCollections"
     }
@@ -52,6 +66,14 @@ enum AccessibilityIdentifiers {
         static let playPauseButton = "mini_player_play_pause_button"
     }
     
+    // MARK: - Stats
+    enum Statistics {
+        /// The time listened, and what it is out of.
+        static let listeningTotal = "stats_listening_total"
+        static let finishedRow = "stats_finished_row"
+        static let yearRow = "stats_year_row"
+    }
+
     // MARK: - Tab Bar
     enum TabBar {
         static let libraryTab = "tab_bar_library"

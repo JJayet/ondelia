@@ -30,27 +30,17 @@ struct HardcoverBookPickerView: View {
                             withHapticFeedback { dismiss() }
                         }
                     }
-                    if audiobook.hardcover != nil {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button(NSLocalizedString("Unlink", comment: "Hardcover unlink button"), role: .destructive) {
-                                withHapticFeedback {}
-                                Task {
-                                    await service.link(nil, to: audiobook)
-                                    dismiss()
-                                }
-                            }
-                        }
-                    }
                 }
                 .searchable(
                     text: $query,
                     prompt: Text(NSLocalizedString("Title and author", comment: "Hardcover search prompt"))
                 )
-                .safeAreaInset(edge: .bottom) { pasteLink }
+                .safeAreaInset(edge: .bottom) { footer }
                 .onChange(of: query) { _, newValue in scheduleSearch(newValue) }
                 .task { await runSearch(service.searchQuery(for: audiobook)) }
                 .onDisappear { searchTask?.cancel() }
         }
+        .tintedSheet()
     }
 
     @ViewBuilder
@@ -92,26 +82,47 @@ struct HardcoverBookPickerView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .listRowBackground(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(audiobook.hardcover?.id == hit.id ? Color.calmFill : .clear)
+                        .padding(.horizontal, 12)
+                )
+                .listRowSeparator(.hidden)
             }
             .listStyle(.plain)
         }
     }
 
-    /// The system's own button: it reads the clipboard without asking each time.
-    private var pasteLink: some View {
-        HStack {
-            Text(NSLocalizedString("Paste a Hardcover link", comment: "Hardcover picker: paste the address of a book"))
-                .scaledFont(15, weight: .semibold)
-            Spacer()
+    /// A link pasted instead of a search, and the way out of the link there is.
+    private var footer: some View {
+        HStack(spacing: 10) {
+            // The system's own button: it reads the clipboard without asking each time.
             PasteButton(payloadType: String.self) { strings in
                 guard let text = strings.first else { return }
                 Task { @MainActor in query = text }
             }
             .labelStyle(.iconOnly)
+            Text(NSLocalizedString("Paste a Hardcover link", comment: "Hardcover picker: paste the address of a book"))
+                .scaledFont(14.5, weight: .semibold)
+            Spacer(minLength: 8)
+            if audiobook.hardcover != nil {
+                Button(NSLocalizedString("Unlink", comment: "Hardcover unlink button"), role: .destructive) {
+                    withHapticFeedback {}
+                    Task {
+                        await service.link(nil, to: audiobook)
+                        dismiss()
+                    }
+                }
+                .scaledFont(14.5, weight: .semibold)
+                .foregroundStyle(Color.deleteRed)
+                .frame(minHeight: 44)
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(.bar)
+        .padding(.vertical, 8)
+        .background(Color.sheet)
+        .overlay(alignment: .top) { SheetHairline() }
     }
 
     /// Waits out the typing before searching: one request per pause, not one per keystroke.
@@ -156,11 +167,11 @@ struct HardcoverBookRow: View {
             AsyncImage(url: artworkURL) { image in
                 image.resizable().aspectRatio(contentMode: .fill)
             } placeholder: {
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: 9)
                     .fill(Color.secondary.opacity(0.2))
             }
-            .frame(width: 44, height: 60)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .frame(width: 52, height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 9))
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -180,7 +191,8 @@ struct HardcoverBookRow: View {
 
             if isLinked {
                 Image(systemName: "checkmark")
-                    .foregroundStyle(.tint)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.okGreen)
                     .accessibilityLabel(NSLocalizedString("Linked", comment: "Hardcover linked book"))
             }
         }

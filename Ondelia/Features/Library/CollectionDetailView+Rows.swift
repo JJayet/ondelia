@@ -1,21 +1,16 @@
+import AudiobookShelfClient
 import LibraryModels
 import SwiftUI
 
 // MARK: - The books
 extension CollectionDetailContent {
     var booksSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(group.isSeries || group.serverSeries?.isServerCollection == false
-                ? NSLocalizedString("Volumes", comment: "Collection detail: series books section")
-                : NSLocalizedString("Books", comment: "Collection detail: books section"))
-                .padding(.horizontal, 8)
-                .padding(.top, 8)
-
+        VStack(spacing: 0) {
             ForEach(group.volumes(showMissing: showMissing)) { volume in
                 switch volume {
                 case .owned(let book): bookRow(book)
                 case .missing(let listing): missingRow(listing)
-                case .server(let item): AudiobookShelfBookRow(item: item)
+                case .server(let item): CollectionServerRow(item: item)
                 }
             }
         }
@@ -26,43 +21,23 @@ extension CollectionDetailContent {
     @ViewBuilder
     private func bookRow(_ book: AudiobookModel) -> some View {
         let index = group.books.firstIndex { $0.id == book.id } ?? 0
-        let isCurrent = group.currentBook?.id == book.id && book.currentPosition > 0
+        let isStarted = book.currentPosition > 0 && !book.isFinished
         Button {
             withHapticFeedback { onSelectBook(book) }
         } label: {
-            HStack(spacing: 12) {
-                CoverArtView(audiobook: book, size: 48, cornerRadius: 11)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(volumeLabel(book, index: index)) · \(book.title ?? AudiobookModel.unknownTitle)")
-                        .scaledFont(14.5, weight: .semibold)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(status(book))
-                        .scaledFont(11.5)
-                        .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if isCurrent {
-                    Image(systemName: "waveform")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.tint)
-                } else if book.isFinished {
+            CollectionLine(
+                title: book.title ?? AudiobookModel.unknownTitle,
+                status: status(book),
+                progress: isStarted ? book.latestProgress : 0
+            ) {
+                CoverArtView(audiobook: book, size: 54, cornerRadius: 11, shadowOpacity: 0)
+            } trailing: {
+                if book.isFinished {
                     Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.green)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Color.okGreen)
                 }
-            }
-            .padding(14)
-            .contentShape(Rectangle())
-            .glassCard(cornerRadius: 22)
-            .overlay {
-                if isCurrent {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .strokeBorder(.tint.opacity(0.5), lineWidth: 1)
-                }
+                RowChevron()
             }
         }
         .buttonStyle(.plain)
@@ -97,34 +72,25 @@ extension CollectionDetailContent {
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.audiobookCell)
     }
 
-    /// "in progress · ch. 14 of 42", "Downloaded · 23h 44m", "Completed · …" or "Not on this device".
+    /// "10h 6m left" once started, "11h 24m" before, "Completed · 11h 24m" after, or "Not on this
+    /// device" when there is nothing to play.
     private func status(_ book: AudiobookModel) -> String {
+        let duration = book.duration.hoursMinutesFormatted
         if book.isFinished {
-            return String(format: NSLocalizedString("Completed · %@", comment: "Finished book with its duration"), book.duration.hoursMinutesFormatted)
+            return String(format: NSLocalizedString("Completed · %@", comment: "Finished book with its duration"), duration)
         }
-        if book.currentPosition > 0 {
-            if let chapter = chapterPosition(in: book) {
-                return String(
-                    format: NSLocalizedString("in progress · ch. %d of %d", comment: "Collection row: chapter position"),
-                    chapter.number,
-                    chapter.count
-                )
-            }
-            return String(
-                format: NSLocalizedString("in progress · %@ left", comment: "Remaining listening time"),
-                max(book.duration - book.latestPosition, 0).hoursMinutesFormatted
-            )
-        }
-        guard manager.isOnDevice(book) else {
+        guard manager.isOnDevice(book) || AudiobookShelfService.shared.canStream(book) else {
             return NSLocalizedString("Not on this device", comment: "Missing audio badge")
         }
-        return String(format: NSLocalizedString("Downloaded · %@", comment: "Collection row: unplayed book on this device"), book.duration.hoursMinutesFormatted)
+        return book.currentPosition > 0 ? book.timeLeft.timeLeftLabel : duration
     }
 
     /// A volume Hardcover lists that the shelf does not hold.
-    @ViewBuilder
     private func missingRow(_ volume: SeriesVolume) -> some View {
-        HStack(spacing: 12) {
+        CollectionLine(
+            title: volume.title,
+            status: NSLocalizedString("Not in your library", comment: "Series volume the reader does not own")
+        ) {
             AsyncImage(url: volume.artworkURL) { image in
                 image.resizable().aspectRatio(contentMode: .fill)
             } placeholder: {
@@ -136,25 +102,88 @@ extension CollectionDetailContent {
                             .foregroundStyle(.tertiary)
                     }
             }
-            .frame(width: 48, height: 48)
+            .frame(width: 54, height: 54)
             .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .opacity(0.7)
+        } trailing: {
+            EmptyView()
+        }
+        .opacity(0.65)
+        .accessibilityElement(children: .combine)
+    }
+}
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(volume.badge ?? "") · \(volume.title)")
-                    .scaledFont(14.5, weight: .semibold)
+/// One of a collection's books: its cover, its title, where the listener is in it.
+private struct CollectionLine<Cover: View, Trailing: View>: View {
+    let title: String
+    let status: String
+    /// Drawn once the book is started.
+    var progress: Double = 0
+    @ViewBuilder let cover: Cover
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: 14) {
+            cover
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .scaledFont(15.5, weight: .semibold)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Text(status)
+                    .scaledFont(13.5)
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Text(NSLocalizedString("Not in your library", comment: "Series volume the reader does not own"))
-                    .scaledFont(11.5)
-                    .foregroundStyle(.tertiary)
+                if progress > 0 { ProgressLine(value: progress).padding(.top, 4) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            trailing
         }
-        .padding(14)
-        .glassCard(cornerRadius: 22)
-        .opacity(0.8)
-        .accessibilityElement(children: .combine)
+        .padding(.vertical, 9)
+        .frame(minHeight: 72)
+        .overlay(alignment: .bottom) { RowHairline() }
+        .contentShape(Rectangle())
+    }
+}
+
+/// A server book that has not joined the Library, among those that have. Tapping it streams it,
+/// which makes it join, or downloads it, as `TapAction` says; a long press offers the other.
+private struct CollectionServerRow: View {
+    let item: AudiobookShelfAPI.Item
+
+    @Environment(\.audiobookShelfPlay) private var play
+    private let service = AudiobookShelfService.shared
+
+    var body: some View {
+        Button {
+            withHapticFeedback { service.open(item, local: nil, with: play?.run) }
+        } label: {
+            CollectionLine(
+                title: item.title.isEmpty ? AudiobookModel.unknownTitle : item.title,
+                status: (item.media.duration ?? 0).hoursMinutesFormatted
+            ) {
+                AudiobookShelfCover(item: item.id, title: item.title, size: 54, cornerRadius: 11)
+                    .overlay { transferOverlay }
+            } trailing: {
+                if service.preparingStreams.contains(item.id) {
+                    ProgressView()
+                } else {
+                    Image(systemName: "icloud")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(NSLocalizedString("On the server", comment: "Server audiobook not in the Library"))
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu { AudiobookShelfItemMenu(item: item, isOnDevice: false, joined: false) }
+    }
+
+    @ViewBuilder private var transferOverlay: some View {
+        if let progress = service.downloads[item.id] {
+            AudiobookShelfTransferOverlay(fraction: progress.fraction)
+        } else if service.importing.contains(item.id) {
+            AudiobookShelfTransferOverlay(fraction: nil)
+        }
     }
 }

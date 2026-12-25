@@ -144,4 +144,66 @@ struct ListeningStatsTests {
         #expect(owl.progress(in: dawn) == 0)
         #expect(bird.progress(in: dawn) == 10)
     }
+
+    // MARK: - The chart
+
+    /// Weeks that start on a Monday, wherever the tests run.
+    private var mondays: Calendar {
+        var mondays = Calendar(identifier: .gregorian)
+        mondays.firstWeekday = 2
+        return mondays
+    }
+
+    @Test("The week has its seven days, the ones to come included")
+    func weekBars() {
+        let book = AudiobookModel(title: "Dune")
+        // Wednesday, Monday, and the Sunday before.
+        let stats = ListeningStats([
+            session(book, daysAgo: 0, minutes: 30),
+            session(book, daysAgo: 2, hour: 0, minutes: 20),
+            session(book, daysAgo: 3, minutes: 60)
+        ], now: now, calendar: mondays)
+        #expect(stats.bars(for: .week).map(\.seconds) == [1200, 0, 1800, 0, 0, 0, 0])
+        #expect(stats.today == 1800)
+    }
+
+    @Test("The month's bars are its weeks, cut to the month")
+    func monthBars() {
+        let book = AudiobookModel(title: "Dune")
+        // September 2026 starts on a Tuesday; August 31 is the Monday of its first week.
+        let stats = ListeningStats([
+            session(book, daysAgo: 0, minutes: 30),
+            session(book, daysAgo: 8, minutes: 10),
+            session(book, daysAgo: 9, minutes: 60)
+        ], now: now, calendar: mondays)
+        let bars = stats.bars(for: .month)
+        #expect(bars.map { calendar.component(.day, from: $0.interval.start) } == [1, 7, 14, 21, 28])
+        #expect(bars.map(\.seconds) == [600, 1800, 0, 0, 0])
+        #expect(stats.weeklyPace(for: 30 * 3600) == TimeInterval(7 * 3600))
+    }
+
+    @Test("The year's average starts with the first month listened to")
+    func yearBars() {
+        let book = AudiobookModel(title: "Dune")
+        // July and September, nothing in August.
+        let stats = ListeningStats([
+            session(book, daysAgo: 0, minutes: 60), session(book, daysAgo: 60, minutes: 120)
+        ], now: now, calendar: mondays)
+        let bars = stats.bars(for: .year)
+        #expect(bars.count == 12)
+        #expect(bars[6].seconds == 7200)
+        #expect(stats.monthlyAverage == 3600)
+        #expect(ListeningStats([], now: now, calendar: mondays).monthlyAverage == 0)
+    }
+
+    @Test("A year's numbers are its own sessions'")
+    func onlyYear() {
+        let book = AudiobookModel(title: "Dune", author: "Herbert")
+        let stats = ListeningStats([
+            session(book, daysAgo: 0, minutes: 30), session(book, daysAgo: 300, minutes: 90)
+        ], now: now, calendar: calendar)
+        #expect(stats.years == [2026, 2025])
+        #expect(stats.only(year: 2025).totalSeconds == 5400)
+        #expect(stats.only(year: 2026).totalSeconds == 1800)
+    }
 }

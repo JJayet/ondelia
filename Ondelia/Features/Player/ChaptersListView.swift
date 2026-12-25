@@ -179,7 +179,6 @@ struct ChapterRowView: View {
     /// False rests the playing mark: playback is paused, or this audiobook is not the one loaded.
     var isPlaying = false
     let onTap: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button(action: { withHapticFeedback { onTap() } }) {
@@ -201,7 +200,7 @@ struct ChapterRowView: View {
 
                 Text(chapter.displayTitle)
                     .scaledFont(15.5, weight: .semibold)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(AccentText.color(in: colorScheme)) : AnyShapeStyle(.primary))
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(Color.chosenAccent) : AnyShapeStyle(.primary))
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .frame(maxWidth: .infinity, alignment: .leading)

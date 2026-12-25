@@ -108,7 +108,7 @@ struct AudiobookShelfSeriesSheet: View {
                 } label: {
                     Label(NSLocalizedString("Play the First", comment: "Server series: play its first book"), systemImage: "play.fill")
                         .scaledFont(16, weight: .semibold)
-                        .foregroundStyle(.black)
+                        .foregroundStyle(Color.onAccent)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 50)
                         .background(.tint, in: Capsule())

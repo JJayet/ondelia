@@ -1,11 +1,15 @@
 import SwiftUI
 
-/// The sleep timer's choices, the same list wherever a moon is tapped.
-struct SleepTimerMenu<Content: View>: View {
-    @ViewBuilder let label: () -> Content
+/// The sleep timer's choices, the same list wherever a moon is tapped. Used with `.equatable()`:
+/// see `PlayerMenuStyle`.
+struct SleepTimerMenu: View, Equatable {
+    let style: PlayerMenuStyle
     @State private var choosesLength = false
     private let audioManager = GlobalAudioManager.shared
 
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.style == rhs.style }
+
+    // Never reads the time left, which counts down: that would build the menu again every second.
     var body: some View {
         Menu {
             if audioManager.sleepTimer != nil { runningItems }
@@ -26,8 +30,11 @@ struct SleepTimerMenu<Content: View>: View {
                 }
             }
         } label: {
-            label()
+            SleepTimerLabel(style: style)
         }
+        .playerMenu(style)
+        .accessibilityLabel(NSLocalizedString("Sleep Timer", comment: "Sleep timer accessibility label"))
+        .modifier(SleepTimerValue())
         .sheet(isPresented: $choosesLength) { SleepTimerLengthView() }
     }
 
@@ -71,6 +78,55 @@ struct SleepTimerMenu<Content: View>: View {
     }
 }
 
+/// A moon, with the countdown of a running timer beside it.
+private struct SleepTimerLabel: View {
+    let style: PlayerMenuStyle
+    private let audioManager = GlobalAudioManager.shared
+
+    var body: some View {
+        let isRunning = audioManager.sleepTimeRemaining > 0
+        let moon = isRunning ? "moon.fill" : "moon"
+        let countdown = isRunning ? audioManager.sleepTimeRemaining.clockFormatted : nil
+        switch style {
+        case .bare:
+            HStack(spacing: 6) {
+                Image(systemName: moon)
+                    .font(.system(size: 19, weight: .medium))
+                if let countdown {
+                    Text(countdown)
+                        .scaledFont(14, weight: .semibold)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+            .foregroundStyle(isRunning ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(Rectangle())
+        case .chip:
+            PlayerChip(systemImage: moon, trailing: countdown, tinted: isRunning)
+        case .miniPlayer:
+            HStack(spacing: 6) {
+                Image(systemName: moon)
+                    .font(.system(size: 14, weight: .medium))
+                if let countdown { Text(countdown).monospacedDigit() }
+            }
+            .foregroundStyle(isRunning ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .glassPill(height: 36, tinted: isRunning)
+        }
+    }
+}
+
+/// The countdown as VoiceOver reads it. A modifier, so that it changes without the menu.
+private struct SleepTimerValue: ViewModifier {
+    private let audioManager = GlobalAudioManager.shared
+
+    func body(content: Content) -> some View {
+        let left = audioManager.sleepTimeRemaining
+        content.accessibilityValue(left > 0 ? left.clockFormatted : "")
+    }
+}
+
 /// Any length up to twelve hours, on two wheels. Opens on the last one chosen.
 struct SleepTimerLengthView: View {
     @State private var hours: Int
@@ -108,6 +164,7 @@ struct SleepTimerLengthView: View {
             }
         }
         .presentationDetents([.height(320), .medium])
+        .tintedSheet()
     }
 
     private func wheel(

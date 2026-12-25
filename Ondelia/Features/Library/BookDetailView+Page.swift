@@ -14,6 +14,7 @@ extension BookDetailView {
                 VStack(spacing: 0) {
                     listenAfterRow
                     if audiobook.currentPosition > 0 {
+                        downloadRow
                         chaptersRow
                         if !audiobook.bookmarks.isEmpty { bookmarksRow }
                         hardcoverRow
@@ -21,6 +22,7 @@ extension BookDetailView {
                         details
                     } else {
                         BookSummaryView(text: audiobook.hardcover?.summary ?? "", isClamped: false)
+                        downloadRow
                         chaptersRow
                         hardcoverRow
                         details
@@ -29,11 +31,17 @@ extension BookDetailView {
                 .padding(.top, 18)
                 WatchSendRowView(audiobook: audiobook).padding(.top, 18)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 24)
             .padding(.top, 4)
             .padding(.bottom, 30)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
+        }
+        // The title is under the cover: the bar takes over once that has gone by.
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 290
+        } action: { _, isPast in
+            withAnimation(.easeInOut(duration: 0.2)) { showsBarTitle = isPast }
         }
     }
 
@@ -60,6 +68,23 @@ extension BookDetailView {
                 .multilineTextAlignment(.center)
                 .padding(.top, 20)
             BookCreditsLine(audiobook: audiobook).padding(.top, 5)
+            lastListened
+        }
+    }
+
+    /// "Last listened 12 days ago", on coming back to it: after a day away it says more than the
+    /// position does.
+    @ViewBuilder
+    private var lastListened: some View {
+        let last = audiobook.lastPlayed
+        if !isLoaded, audiobook.currentPosition > 0, !audiobook.isFinished,
+           last > .distantPast, last.timeIntervalSinceNow < -24 * 3600 {
+            Text(String(
+                format: NSLocalizedString("Last listened %@", comment: "Book page: how long ago, as in \"12 days ago\""),
+                last.formatted(.relative(presentation: .numeric))
+            ))
+            .scaledFont(14)
+            .foregroundStyle(.secondary)
         }
     }
 
@@ -72,8 +97,6 @@ extension BookDetailView {
             VStack(spacing: 0) {
                 pagePlayButton
                 progressLine
-                // Plays from the server; the download keeps this entry and its position.
-                if !hasFile { AudiobookShelfDownloadButton(book: audiobook).padding(.top, 14) }
             }
         } else {
             VStack(spacing: 8) {
@@ -97,15 +120,15 @@ extension BookDetailView {
         Button(action: togglePlayback) {
             HStack(spacing: 9) {
                 if isLoaded {
-                    PlayPauseIcon(tint: .black).font(.system(size: 16, weight: .bold))
+                    PlayPauseIcon(tint: .onAccent).font(.system(size: 16, weight: .bold))
                 } else {
                     Image(systemName: "play.fill").font(.system(size: 16, weight: .bold))
                 }
                 Text(playTitle)
-                    .scaledFont(16.5, weight: .semibold)
+                    .scaledFont(16.5, weight: .bold)
                     .lineLimit(1)
             }
-            .foregroundStyle(.black.opacity(0.85))
+            .foregroundStyle(Color.onAccent)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 54)
             .background(.tint, in: Capsule())

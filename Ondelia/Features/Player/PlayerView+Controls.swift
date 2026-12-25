@@ -28,14 +28,7 @@ extension PlayerView {
             Spacer(minLength: 8)
             }
 
-            Button {
-                withHapticFeedback { audioManager.skipBackward(themeManager.skipBackInterval.seconds) }
-            } label: {
-                seekLabel("gobackward.\(themeManager.skipBackInterval.rawValue)")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label"))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.skipBackwardButton)
+            SkipButton(.backward, label: seekLabel).skipLengthTip()
 
             Spacer(minLength: 8)
 
@@ -43,14 +36,7 @@ extension PlayerView {
 
             Spacer(minLength: 8)
 
-            Button {
-                withHapticFeedback { audioManager.skipForward(themeManager.skipForwardInterval.seconds) }
-            } label: {
-                seekLabel("goforward.\(themeManager.skipForwardInterval.rawValue)")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label"))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.skipForwardButton)
+            SkipButton(.forward, label: seekLabel)
 
             if chapterSkips {
             Spacer(minLength: 8)
@@ -72,7 +58,6 @@ extension PlayerView {
         }
     }
 
-    @ViewBuilder
     private func seekLabel(_ systemImage: String) -> some View {
         Image(systemName: systemImage)
             .font(.system(size: 17, weight: .medium))
@@ -91,13 +76,11 @@ extension PlayerView {
         } label: {
             ZStack {
                 Circle()
-                    .fill(themeManager.accentColor.color)
-                    .shadow(color: themeManager.accentColor.color.opacity(0.6), radius: 28)
-                    .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+                    .fill(.tint)
 
-                PlayPauseIcon(tint: .white)
+                PlayPauseIcon(tint: .onAccent)
                     .font(.system(size: 26, weight: .heavy))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onAccent)
                     // A triangle looks off centre when it is centred.
                     .offset(x: audioManager.playbackState == .paused ? 2 : 0)
             }
@@ -115,21 +98,15 @@ extension PlayerView {
     @ViewBuilder
     var chipRow: some View {
         HStack(spacing: 9) {
-            speedMenu { chip(PlaybackSpeed.displayName(playbackRate)) }
+            SpeedMenu(style: .chip).equatable()
+                .accessibilityIdentifier(AccessibilityIdentifiers.Player.speedControl)
 
-            sleepMenu {
-                // A running timer keeps its countdown beside the moon; otherwise the icon alone.
-                iconChip(
-                    sleepTimeRemaining > 0 ? "moon.fill" : "moon",
-                    trailing: sleepTimeRemaining > 0 ? sleepTimeRemaining.clockFormatted : nil,
-                    tinted: sleepTimeRemaining > 0
-                )
-            }
+            SleepTimerMenu(style: .chip).equatable()
 
             Button {
                 withHapticFeedback { showingBookmarks = true }
             } label: {
-                iconChip("bookmark")
+                PlayerChip(systemImage: "bookmark")
             }
             .buttonStyle(.plain)
             .accessibilityLabel(NSLocalizedString("Bookmarks", comment: "Bookmarks button title"))
@@ -138,63 +115,11 @@ extension PlayerView {
             Button {
                 withHapticFeedback { showingTranscription = true }
             } label: {
-                iconChip("text.alignleft")
+                PlayerChip(systemImage: "text.alignleft")
             }
             .buttonStyle(.plain)
             .accessibilityLabel(NSLocalizedString("Transcript", comment: "Transcription button title"))
         }
-    }
-
-    func speedMenu(@ViewBuilder label: () -> some View) -> some View {
-        Menu {
-            SpeedMenuItems()
-        } label: {
-            label()
-        }
-        .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
-        // Plain, like the buttons beside it: a menu label is tinted by default.
-        .buttonStyle(.plain)
-        .accessibilityLabel(NSLocalizedString("Playback speed", comment: "Playback speed accessibility label"))
-        // The chip's own text is the rate; without this the label alone reaches VoiceOver.
-        .accessibilityValue(PlaybackSpeed.displayName(playbackRate))
-        .accessibilityIdentifier(AccessibilityIdentifiers.Player.speedControl)
-    }
-
-    /// A menu, like the speed, so it opens from the button.
-    func sleepMenu(@ViewBuilder label: @escaping () -> some View) -> some View {
-        SleepTimerMenu(label: label)
-            .buttonStyle(.plain)
-            .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
-            .accessibilityLabel(NSLocalizedString("Sleep Timer", comment: "Sleep timer accessibility label"))
-            .accessibilityValue(sleepTimeRemaining > 0 ? sleepTimeRemaining.clockFormatted : "")
-    }
-
-    @ViewBuilder
-    private func chip(_ title: String) -> some View {
-        Text(title)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .foregroundStyle(.primary)
-            .frame(maxWidth: .infinity)
-            .glassPill(height: 44)
-    }
-
-    /// The icon chips: sleep timer, bookmarks, transcript.
-    @ViewBuilder
-    private func iconChip(_ systemImage: String, trailing: String? = nil, tinted: Bool = false) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .medium))
-            if let trailing {
-                Text(trailing)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-        }
-        .foregroundStyle(tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .frame(maxWidth: .infinity)
-        .glassPill(height: 44, tinted: tinted)
     }
 
     // MARK: - Helper Methods

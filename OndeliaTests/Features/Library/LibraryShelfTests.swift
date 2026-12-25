@@ -54,6 +54,26 @@ struct LibraryShelfTests {
         #expect(shelf.content(for: key()).books.map(\.title) == ["Emma"])
     }
 
+    @Test("A filter picks the collections, and each one still counts all of its audiobooks")
+    func filteredCollectionsStayWhole() {
+        let (dune, emma) = addBooks()
+        let ulysses = AudiobookModel(title: "Ulysses", author: "James Joyce", duration: 200)
+        ulysses.isFinished = true
+        manager.swiftDataController.context.insert(ulysses)
+        manager.refreshAudiobooks()
+        _ = manager.createCollection(name: "Classics", books: [ulysses, dune])
+        _ = manager.createCollection(name: "Started", books: [emma])
+        let shelf = LibraryShelf(of: manager)
+
+        let content = shelf.content(for: key(.notStarted))
+        #expect(content.books.map(\.title) == ["Dune"])
+        #expect(content.groups.map(\.name) == ["Classics"])
+        #expect(content.recentGroups.map(\.name) == ["Classics"])
+        #expect(content.groups.first?.books.map(\.title) == ["Ulysses", "Dune"])
+        #expect(content.groups.first?.totalDuration == 300)
+        #expect(content.groups.first?.progressFraction == 200.0 / 300)
+    }
+
     @Test("Narrowed to a person, the shelf lists only their audiobooks and nobody's empty collections")
     func onePerson() {
         _ = addBooks()

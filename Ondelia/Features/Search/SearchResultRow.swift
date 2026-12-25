@@ -91,7 +91,7 @@ struct SearchResultRow: View {
               let found = text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive], locale: .current),
               let lower = AttributedString.Index(found.lowerBound, within: attr),
               let upper = AttributedString.Index(found.upperBound, within: attr) else { return attr }
-        attr[lower..<upper].foregroundColor = .accentColor
+        attr[lower..<upper].foregroundColor = .chosenAccent
         attr[lower..<upper].font = .headline.bold()
         return attr
     }

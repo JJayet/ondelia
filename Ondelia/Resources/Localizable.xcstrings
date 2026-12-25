@@ -4,6 +4,50 @@
     "" : {
 
     },
+    "%@ · %@ after this one" : {
+      "comment" : "Up Next: number of audiobooks and their length, after the one playing",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ après celui-ci"
+          }
+        }
+      }
+    },
+    "%@ in all" : {
+      "comment" : "Stats: the time listened since the first day",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ au total"
+          }
+        }
+      }
+    },
+    "%@ is no longer in Up Next" : {
+      "comment" : "Up Next: an audiobook was taken out",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'est plus dans la file"
+          }
+        }
+      }
+    },
+    "%@ removed from Up Next" : {
+      "comment" : "Up Next: a collection was taken out",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ retirée de la file"
+          }
+        }
+      }
+    },
     "-%@" : {
       "comment" : "Player: time remaining, negative clock format",
       "localizations" : {
@@ -37,6 +81,28 @@
         }
       }
     },
+    "Abyss" : {
+      "comment" : "App icon: deep teal",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abysses"
+          }
+        }
+      }
+    },
+    "Add a collection in one go. It stays together, and you can move it as one." : {
+      "comment" : "What's New 2.0: Up Next",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez une collection en une fois. Elle reste groupée et se déplace d'un bloc."
+          }
+        }
+      }
+    },
     "After This Book" : {
       "comment" : "Chapters sheet: over the audiobook that plays next",
       "localizations" : {
@@ -44,6 +110,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Après ce livre"
+          }
+        }
+      }
+    },
+    "Amber" : {
+      "comment" : "Amber accent color",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambre"
+          }
+        }
+      }
+    },
+    "Audio files or a ZIP" : {
+      "comment" : "Onboarding: what can be picked in Files",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des fichiers audio ou un ZIP"
+          }
+        }
+      }
+    },
+    "Auto" : {
+      "comment" : "Theme choice: follows the appearance of iOS",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        }
+      }
+    },
+    "Book Background" : {
+      "comment" : "Appearance setting: what the player and book pages are drawn on",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fond des livres"
+          }
+        }
+      }
+    },
+    "Books Finished" : {
+      "comment" : "Stats: row and page, the audiobooks listened to the end",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livres terminés"
+          }
+        }
+      }
+    },
+    "books.example.com" : {
+      "comment" : "Onboarding: example of a server's address",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "livres.maison.fr"
           }
         }
       }
@@ -70,6 +202,17 @@
         }
       }
     },
+    "Choose \"Play back to back\" here and the next volume always starts when this one ends." : {
+      "comment" : "Tip message: collection auto-continue",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez « Enchaîner les tomes » ici et le tome suivant démarre toujours à la fin de celui-ci."
+          }
+        }
+      }
+    },
     "Close" : {
       "comment" : "Close button",
       "localizations" : {
@@ -81,6 +224,94 @@
         }
       }
     },
+    "Connect" : {
+      "comment" : "Onboarding: go to the server's sign-in",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter"
+          }
+        }
+      }
+    },
+    "Coral" : {
+      "comment" : "Coral accent color",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corail"
+          }
+        }
+      }
+    },
+    "Dawn" : {
+      "comment" : "App icon: salmon sky, orange sun",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aube"
+          }
+        }
+      }
+    },
+    "Drag your books or a folder here" : {
+      "comment" : "Onboarding: drop area, on a Mac",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissez vos livres ou un dossier ici"
+          }
+        }
+      }
+    },
+    "Dusk" : {
+      "comment" : "App icon: violet",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crépuscule"
+          }
+        }
+      }
+    },
+    "Eight colors for the whole app, and seven icons. Choose yours in Settings." : {
+      "comment" : "What's New 2.0: colors and icons",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huit couleurs pour toute l'app, et sept icônes. Choisissez les vôtres dans les Réglages."
+          }
+        }
+      }
+    },
+    "Goal: %@ a week" : {
+      "comment" : "Stats: the line across the month's bars",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif : %@ par semaine"
+          }
+        }
+      }
+    },
+    "Got It" : {
+      "comment" : "Dismiss the skip length tip",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compris"
+          }
+        }
+      }
+    },
     "Hardcover matches" : {
       "comment" : "What's New 2.0: title",
       "localizations" : {
@@ -88,6 +319,179 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Correspondances Hardcover"
+          }
+        }
+      }
+    },
+    "Hides its books" : {
+      "comment" : "Up Next: hint of an open collection",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masque ses livres"
+          }
+        }
+      }
+    },
+    "in %@, or %@ a month on average" : {
+      "comment" : "Stats: under the time listened, the year then the average",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en %@, soit %@ par mois en moyenne"
+          }
+        }
+      }
+    },
+    "in %@, out of a goal of %@" : {
+      "comment" : "Stats: under the time listened, the month then the goal",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en %@, sur un objectif de %@"
+          }
+        }
+      }
+    },
+    "in a row" : {
+      "comment" : "Stats: after the current streak, as in \\\"12 days\\\"",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "de suite"
+          }
+        }
+      }
+    },
+    "In Files or iCloud Drive" : {
+      "comment" : "Onboarding: import source",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Fichiers ou iCloud Drive"
+          }
+        }
+      }
+    },
+    "In your colors" : {
+      "comment" : "Onboarding: colors title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À vos couleurs"
+          }
+        }
+      }
+    },
+    "Ink" : {
+      "comment" : "App icon: black and gold",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encre"
+          }
+        }
+      }
+    },
+    "Is %@ too short?" : {
+      "comment" : "Tip title: skip length. %@ is “15 seconds”",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, c'est trop court ?"
+          }
+        }
+      }
+    },
+    "Its books are in your library, to stream or to download." : {
+      "comment" : "Onboarding: after signing in, before the server's books are counted",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses livres sont dans votre bibliothèque, à écouter en streaming ou à télécharger."
+          }
+        }
+      }
+    },
+    "Its %d books are in your library, to stream or to download." : {
+      "comment" : "Onboarding: after signing in, how many books the server has",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its book is in your library, to stream or to download."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its %d books are in your library, to stream or to download."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Son livre est dans votre bibliothèque, à écouter en streaming ou à télécharger."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses %d livres sont dans votre bibliothèque, à écouter en streaming ou à télécharger."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ivory" : {
+      "comment" : "Ivory accent color",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ivoire"
+          }
+        }
+      }
+    },
+    "Last listened %@" : {
+      "comment" : "Book page: how long ago, as in \\\"12 days ago\\\"",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière écoute %@"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "comment" : "Onboarding: leave without books",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
           }
         }
       }
@@ -114,6 +518,72 @@
         }
       }
     },
+    "Listen Now" : {
+      "comment" : "Onboarding: play the imported book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écouter maintenant"
+          }
+        }
+      }
+    },
+    "Listen to the First One" : {
+      "comment" : "Onboarding: play the first imported book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écouter le premier"
+          }
+        }
+      }
+    },
+    "Listening time" : {
+      "comment" : "Stats: the chart",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps d'écoute"
+          }
+        }
+      }
+    },
+    "Month" : {
+      "comment" : "Stats: period",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mois"
+          }
+        }
+      }
+    },
+    "My Color" : {
+      "comment" : "Book background choice: the listener's color",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma couleur"
+          }
+        }
+      }
+    },
+    "No account, no ads. Your books stay on your %@." : {
+      "comment" : "Onboarding: welcome body. %@ is iPhone, iPad or Mac",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de compte, pas de publicité. Vos livres restent sur votre %@."
+          }
+        }
+      }
+    },
     "None" : {
       "comment" : "Book page: the audiobook is in no series",
       "localizations" : {
@@ -125,24 +595,145 @@
         }
       }
     },
-    "Ondelia suggests the Hardcover book for each audiobook not linked yet." : {
-      "comment" : "What's New 2.0: Hardcover",
+    "On my Mac" : {
+      "comment" : "Onboarding: import source",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ondelia propose le livre Hardcover de chaque livre audio qui n’est pas encore relié."
+            "value" : "Sur mon Mac"
           }
         }
       }
     },
-    "Search opens the book" : {
-      "comment" : "What's New 2.0: title",
+    "On my server" : {
+      "comment" : "Onboarding: import source",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La recherche ouvre le livre"
+            "value" : "Sur mon serveur"
+          }
+        }
+      }
+    },
+    "or click to choose them" : {
+      "comment" : "Onboarding: second line of the drop area",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ou cliquez pour les choisir"
+          }
+        }
+      }
+    },
+    "Paper" : {
+      "comment" : "App icon: off-white and gray",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papier"
+          }
+        }
+      }
+    },
+    "Period" : {
+      "comment" : "Stats: what the chart covers",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Période"
+          }
+        }
+      }
+    },
+    "Right-click your files, then Share, AirDrop and this %1$@. %2$@ opens by itself." : {
+      "comment" : "Onboarding: how to AirDrop. %1$@ is iPhone or iPad, %2$@ the app's name",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clic droit sur vos fichiers, Partager, AirDrop, puis cet %1$@. %2$@ s'ouvre toute seule."
+          }
+        }
+      }
+    },
+    "Rose" : {
+      "comment" : "Rose accent color",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rose"
+          }
+        }
+      }
+    },
+    "Sage" : {
+      "comment" : "Sage green accent color",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauge"
+          }
+        }
+      }
+    },
+    "See My Library" : {
+      "comment" : "Onboarding: leave for the Library",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir ma bibliothèque"
+          }
+        }
+      }
+    },
+    "See Up Next" : {
+      "comment" : "Collection page: open Up Next, which it was added to",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la file d'attente"
+          }
+        }
+      }
+    },
+    "Send them with AirDrop" : {
+      "comment" : "Onboarding: import source detail",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyez-les par AirDrop"
+          }
+        }
+      }
+    },
+    "Separate Books" : {
+      "comment" : "Up Next: a collection's books become rows like the others",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparer les livres"
+          }
+        }
+      }
+    },
+    "Shows its books" : {
+      "comment" : "Up Next: hint of a closed collection",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche ses livres"
           }
         }
       }
@@ -154,6 +745,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touchez un signet pour y revenir."
+          }
+        }
+      }
+    },
+    "%d days" : {
+      "comment" : "Stats: the current streak, before \\\"in a row\\\"",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d days"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d jour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d jours"
+                }
+              }
+            }
           }
         }
       }
@@ -402,17 +1034,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sur %@, %d pour cent terminé"
-          }
-        }
-      }
-    },
-    "%@ this month · %@ goal" : {
-      "comment" : "Snapshot: month against goal",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ce mois · objectif %@"
           }
         }
       }
@@ -1136,47 +1757,6 @@
         }
       }
     },
-    "%d imported · Add more" : {
-      "comment" : "Onboarding: import button after a pick",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%d imported · Add more"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%d imported · Add more"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%d importé · Ajouter"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%d importés · Ajouter"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%d listened · %d left" : {
       "comment" : "Player: chapters heard and remaining",
       "localizations" : {
@@ -1394,28 +1974,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%d %% écouté"
-          }
-        }
-      }
-    },
-    "%d%% of the series" : {
-      "comment" : "Series progress",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%d %% de la série"
-          }
-        }
-      }
-    },
-    "%dd" : {
-      "comment" : "Snapshot: streak in days, short",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%dj"
           }
         }
       }
@@ -1661,17 +2219,6 @@
         }
       }
     },
-    "A few things worth knowing. Tips will point them out as you go." : {
-      "comment" : "Onboarding: ready body",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quelques choses à savoir. Des astuces vous les montreront en chemin."
-          }
-        }
-      }
-    },
     "A file in it is too large: %@" : {
       "comment" : "Why a ZIP was refused",
       "localizations" : {
@@ -1701,17 +2248,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un élément masqué reste sur le serveur. Il n’apparaît plus dans Bibliothèque, Recherche ni Collections."
-          }
-        }
-      }
-    },
-    "A light or a dark icon on the Home Screen." : {
-      "comment" : "Onboarding: app icon detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une icône claire ou sombre sur l’écran d’accueil."
           }
         }
       }
@@ -1810,7 +2346,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter à la file d'attente"
+            "value" : "Ajouter à la file"
           }
         }
       }
@@ -1888,17 +2424,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C’est terminé"
-          }
-        }
-      }
-    },
-    "All of this is optional and lives in Settings too." : {
-      "comment" : "Onboarding: integrations body",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout ceci est facultatif et se retrouve aussi dans les Réglages."
           }
         }
       }
@@ -2002,17 +2527,6 @@
         }
       }
     },
-    "Audio files, a folder of chapters, or a ZIP. Metadata, covers and chapters are read for you." : {
-      "comment" : "Onboarding: import body",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des fichiers audio, un dossier de chapitres ou un ZIP. Métadonnées, couvertures et chapitres sont lus pour vous."
-          }
-        }
-      }
-    },
     "Audiobook" : {
       "comment" : "The type of entity that can be spoken to Siri or Shortcuts.",
       "isCommentAutoGenerated" : true,
@@ -2106,17 +2620,6 @@
         }
       }
     },
-    "Auto Sleep Timer" : {
-      "comment" : "Start the last used sleep timer on every play",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minuteur de sommeil automatique"
-          }
-        }
-      }
-    },
     "Automation" : {
       "comment" : "Hardcover settings section: automation",
       "localizations" : {
@@ -2192,17 +2695,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXV…"
-          }
-        }
-      }
-    },
-    "Best %dd" : {
-      "comment" : "Snapshot: best streak in days",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record %dj"
           }
         }
       }
@@ -2431,17 +2923,6 @@
         }
       }
     },
-    "Bring your books" : {
-      "comment" : "Onboarding: import title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apportez vos livres"
-          }
-        }
-      }
-    },
     "Browse AudiobookShelf" : {
       "comment" : "Empty library: open the AudiobookShelf server",
       "localizations" : {
@@ -2461,17 +2942,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parcourir la bibliothèque"
-          }
-        }
-      }
-    },
-    "Buttons, progress bars and highlights." : {
-      "comment" : "Onboarding: accent detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boutons, barres de progression et surlignages."
           }
         }
       }
@@ -2902,28 +3372,6 @@
         }
       }
     },
-    "Connect to a Server" : {
-      "comment" : "Onboarding: AudiobookShelf sign-in button",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se connecter à un serveur"
-          }
-        }
-      }
-    },
-    "Connect, if you like" : {
-      "comment" : "Onboarding: integrations title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connectez, si vous voulez"
-          }
-        }
-      }
-    },
     "Connected" : {
       "comment" : "AudiobookShelf status: signed in\nHardcover status: linked, never synced",
       "localizations" : {
@@ -3119,17 +3567,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jour"
-          }
-        }
-      }
-    },
-    "days" : {
-      "comment" : "Days unit for stat card",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "jours"
           }
         }
       }
@@ -3377,17 +3814,6 @@
         }
       }
     },
-    "Downloaded · %@" : {
-      "comment" : "Collection row: unplayed book on this device",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Téléchargé · %@"
-          }
-        }
-      }
-    },
     "Downloaded books are imported into your library and play offline." : {
       "comment" : "AudiobookShelf browse section footer",
       "extractionState" : "stale",
@@ -3605,28 +4031,6 @@
         }
       }
     },
-    "Every play starts the last sleep timer you chose." : {
-      "comment" : "Onboarding: auto sleep detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque lecture lance la dernière minuterie de sommeil choisie."
-          }
-        }
-      }
-    },
-    "Everything can change later in Settings." : {
-      "comment" : "Onboarding: steps footer",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout se change plus tard dans Réglages."
-          }
-        }
-      }
-    },
     "Expanded" : {
       "comment" : "Accessibility: folded row is open",
       "extractionState" : "stale",
@@ -3672,17 +4076,6 @@
         }
       }
     },
-    "Files, AirDrop, series" : {
-      "comment" : "Onboarding step: import detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fichiers, AirDrop, séries"
-          }
-        }
-      }
-    },
     "Filter" : {
       "comment" : "Search filter picker label",
       "localizations" : {
@@ -3722,39 +4115,6 @@
         }
       }
     },
-    "Frees the storage the moment the last chapter ends. Progress and bookmarks go with it." : {
-      "comment" : "Onboarding: delete on completion detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libère l’espace dès la fin du dernier chapitre. La progression et les signets partent avec."
-          }
-        }
-      }
-    },
-    "From any app" : {
-      "comment" : "Onboarding: share sheet import",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depuis n'importe quelle app"
-          }
-        }
-      }
-    },
-    "From Files or iCloud Drive" : {
-      "comment" : "Onboarding: import source",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depuis Fichiers ou iCloud Drive"
-          }
-        }
-      }
-    },
     "From the collection" : {
       "comment" : "Play queue: book a collection plays next",
       "localizations" : {
@@ -3784,28 +4144,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commencer"
-          }
-        }
-      }
-    },
-    "Getting Started · %1$d of %2$d" : {
-      "comment" : "Onboarding: steps header, current step and count",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Premiers pas · %1$d sur %2$d"
-          }
-        }
-      }
-    },
-    "Green" : {
-      "comment" : "Green accent color",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vert"
           }
         }
       }
@@ -4052,50 +4390,6 @@
         }
       }
     },
-    "How far the back button, and your headphones, jump." : {
-      "comment" : "Onboarding: skip back detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De combien reculent le bouton et vos écouteurs."
-          }
-        }
-      }
-    },
-    "How far the forward button jumps." : {
-      "comment" : "Onboarding: skip forward detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De combien avance le bouton."
-          }
-        }
-      }
-    },
-    "How the app looks. All of it can change later in Settings." : {
-      "comment" : "Onboarding: appearance body",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’apparence de l’app. Tout se change plus tard dans Réglages."
-          }
-        }
-      }
-    },
-    "How you listen" : {
-      "comment" : "Onboarding: playback title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre façon d’écouter"
-          }
-        }
-      }
-    },
     "Hundred Days" : {
       "localizations" : {
         "fr" : {
@@ -4113,17 +4407,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Synchronisation iCloud"
-          }
-        }
-      }
-    },
-    "iCloud, AudiobookShelf, Hardcover" : {
-      "comment" : "Onboarding step: integrations detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud, AudiobookShelf, Hardcover"
           }
         }
       }
@@ -4255,17 +4538,6 @@
         }
       }
     },
-    "in progress · ch. %d of %d" : {
-      "comment" : "Collection row: chapter position",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en cours · ch. %d sur %d"
-          }
-        }
-      }
-    },
     "In the last 30 seconds, or just after playback stops." : {
       "comment" : "Settings: explains Shake to Restart",
       "localizations" : {
@@ -4383,28 +4655,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clair"
-          }
-        }
-      }
-    },
-    "Light, dark, or whatever the system is using." : {
-      "comment" : "Onboarding: theme detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clair, sombre, ou comme le système."
-          }
-        }
-      }
-    },
-    "Line up what plays next and reorder it." : {
-      "comment" : "Onboarding: queue detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Préparez ce qui suit et réordonnez-le."
           }
         }
       }
@@ -4541,17 +4791,6 @@
         }
       }
     },
-    "Listening time, streaks and a monthly goal." : {
-      "comment" : "Onboarding: statistics detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temps d'écoute, séries de jours et objectif mensuel."
-          }
-        }
-      }
-    },
     "Loading…" : {
       "comment" : "Loading player content",
       "localizations" : {
@@ -4581,17 +4820,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Record %@"
-          }
-        }
-      }
-    },
-    "Make it yours" : {
-      "comment" : "Onboarding: appearance title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À votre image"
           }
         }
       }
@@ -4757,17 +4985,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Minutes"
-          }
-        }
-      }
-    },
-    "Minutes or end of chapter, with a fade-out." : {
-      "comment" : "Onboarding: sleep timer detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En minutes ou à la fin du chapitre, avec fondu."
           }
         }
       }
@@ -5430,17 +5647,6 @@
         }
       }
     },
-    "On-device transcription, synced with playback." : {
-      "comment" : "Onboarding: transcript detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcription sur l'appareil, synchronisée avec la lecture."
-          }
-        }
-      }
-    },
     "One More Chapter" : {
       "comment" : "Sleep timer: stop one chapter later",
       "localizations" : {
@@ -5503,17 +5709,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Options"
-          }
-        }
-      }
-    },
-    "Orange" : {
-      "comment" : "Orange accent color",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orange"
           }
         }
       }
@@ -5659,17 +5854,6 @@
         }
       }
     },
-    "Pick one book or many at once." : {
-      "comment" : "Onboarding: import source detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez un livre ou plusieurs à la fois."
-          }
-        }
-      }
-    },
     "Play" : {
       "comment" : "Play playback\nPlay playback accessibility label",
       "localizations" : {
@@ -5688,17 +5872,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture / Pause"
-          }
-        }
-      }
-    },
-    "Play %@" : {
-      "comment" : "Collection: start a volume",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lire %@"
           }
         }
       }
@@ -5734,17 +5907,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enchaîner les tomes"
-          }
-        }
-      }
-    },
-    "Play Queue" : {
-      "comment" : "Play queue sheet title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File d'attente"
           }
         }
       }
@@ -5924,17 +6086,6 @@
         }
       }
     },
-    "Progress and bookmarks on every device. Audio stays local." : {
-      "comment" : "Onboarding: iCloud detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Progression et signets sur tous vos appareils. L'audio reste local."
-          }
-        }
-      }
-    },
     "Progress Bar" : {
       "comment" : "Settings section: Progress Bar",
       "localizations" : {
@@ -5997,17 +6148,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publié le %@"
-          }
-        }
-      }
-    },
-    "Purple" : {
-      "comment" : "Purple accent color",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Violet"
           }
         }
       }
@@ -6122,17 +6262,6 @@
         }
       }
     },
-    "Red" : {
-      "comment" : "Red accent color",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rouge"
-          }
-        }
-      }
-    },
     "Redetect credits" : {
       "comment" : "Scan an audiobook for its credits again",
       "localizations" : {
@@ -6233,7 +6362,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirer de la file d'attente"
+            "value" : "Retirer de la file"
           }
         }
       }
@@ -6403,28 +6532,6 @@
         }
       }
     },
-    "Resume %@" : {
-      "comment" : "Collection: resume a volume",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprendre %@"
-          }
-        }
-      }
-    },
-    "Resume %@ · ch. %d" : {
-      "comment" : "Collection: resume a volume at a chapter",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprendre %@ · ch. %d"
-          }
-        }
-      }
-    },
     "Resume at %@" : {
       "comment" : "Resume playback at a timestamp",
       "localizations" : {
@@ -6485,17 +6592,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprenez l'écoute en cours."
-          }
-        }
-      }
-    },
-    "Resuming steps back a little, more after a long pause, so you never land mid-sentence." : {
-      "comment" : "Onboarding: smart rewind detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La reprise recule un peu, davantage après une longue pause, pour ne jamais retomber au milieu d’une phrase."
           }
         }
       }
@@ -6687,17 +6783,6 @@
         }
       }
     },
-    "Send a book's chapters to your watch from its page and listen without the phone." : {
-      "comment" : "Onboarding: watch detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyez les chapitres d'un livre sur votre montre depuis sa page et écoutez sans le téléphone."
-          }
-        }
-      }
-    },
     "Send to Apple Watch" : {
       "comment" : "Send-to-watch button label",
       "localizations" : {
@@ -6771,28 +6856,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Série · serveur"
-          }
-        }
-      }
-    },
-    "Series and volumes filled in by Hardcover" : {
-      "comment" : "Collection detail: source badge",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Série et tomes remplis par Hardcover"
-          }
-        }
-      }
-    },
-    "Series grouped for you" : {
-      "comment" : "Onboarding: series",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les séries regroupées pour vous"
           }
         }
       }
@@ -6893,17 +6956,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Secouer pour relancer"
-          }
-        }
-      }
-    },
-    "Share a file to the app, or AirDrop it from a Mac." : {
-      "comment" : "Onboarding: share sheet detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Partagez un fichier vers l'app, ou envoyez-le par AirDrop depuis un Mac."
           }
         }
       }
@@ -7087,17 +7139,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se reconnecter à %@"
-          }
-        }
-      }
-    },
-    "Sign in to track what you listen to and find series." : {
-      "comment" : "Onboarding: Hardcover detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connectez-vous pour suivre vos écoutes et retrouver les séries."
           }
         }
       }
@@ -7313,17 +7354,6 @@
         }
       }
     },
-    "Skips, smart rewind" : {
-      "comment" : "Onboarding step: playback detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sauts, retour intelligent"
-          }
-        }
-      }
-    },
     "Sleep at End of Chapter" : {
       "localizations" : {
         "fr" : {
@@ -7491,10 +7521,16 @@
     "Statistics" : {
       "comment" : "Statistics view title",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stats"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Statistiques"
+            "value" : "Stats"
           }
         }
       }
@@ -7542,17 +7578,6 @@
         }
       }
     },
-    "Streak" : {
-      "comment" : "Snapshot tile",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Série"
-          }
-        }
-      }
-    },
     "Stream" : {
       "comment" : "AudiobookShelf: stream item button",
       "localizations" : {
@@ -7560,17 +7585,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lire en streaming"
-          }
-        }
-      }
-    },
-    "Stream or download the books on your own server." : {
-      "comment" : "Onboarding: AudiobookShelf detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écoutez en streaming ou téléchargez les livres de votre propre serveur."
           }
         }
       }
@@ -7598,17 +7612,6 @@
         }
       }
     },
-    "System" : {
-      "comment" : "System appearance theme",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Système"
-          }
-        }
-      }
-    },
     "Table" : {
       "comment" : "Table view mode",
       "localizations" : {
@@ -7616,17 +7619,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tableau"
-          }
-        }
-      }
-    },
-    "Tap a result to see its page. Touch and hold it to listen right away." : {
-      "comment" : "What's New 2.0: search",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez un résultat pour voir sa page. Maintenez le doigt dessus pour l’écouter tout de suite."
           }
         }
       }
@@ -7808,13 +7800,24 @@
         }
       }
     },
-    "The defaults suit most people. Change what you already know you want." : {
-      "comment" : "Onboarding: playback body",
+    "The Cover" : {
+      "comment" : "Book background choice: tinted by the cover",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les réglages par défaut conviennent à la plupart. Changez ce que vous savez déjà vouloir."
+            "value" : "La pochette"
+          }
+        }
+      }
+    },
+    "The covers and chapters were in your files. There is nothing else to set up." : {
+      "comment" : "Onboarding: after an import",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pochettes et les chapitres étaient dans vos fichiers. Il n'y a rien d'autre à régler."
           }
         }
       }
@@ -7907,6 +7910,17 @@
         }
       }
     },
+    "The whole app takes on the color you choose." : {
+      "comment" : "Onboarding: colors body",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toute l'app prend la teinte que vous choisissez."
+          }
+        }
+      }
+    },
     "Theme" : {
       "comment" : "Theme setting label",
       "localizations" : {
@@ -7918,17 +7932,6 @@
         }
       }
     },
-    "Theme, accent, icon" : {
-      "comment" : "Onboarding step: appearance detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thème, accent, icône"
-          }
-        }
-      }
-    },
     "There is not enough space on this device: %1$@ needed, %2$@ available." : {
       "comment" : "Import failure: sizes needed and available",
       "localizations" : {
@@ -7936,6 +7939,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il n’y a pas assez d’espace sur cet appareil : %1$@ nécessaires, %2$@ disponibles."
+          }
+        }
+      }
+    },
+    "There is nothing else to set up." : {
+      "comment" : "Onboarding: after an import",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n'y a rien d'autre à régler."
           }
         }
       }
@@ -8002,6 +8016,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette semaine"
+          }
+        }
+      }
+    },
+    "this week" : {
+      "comment" : "Stats: under the time listened",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cette semaine"
+          }
+        }
+      }
+    },
+    "this week, %@ of it today" : {
+      "comment" : "Stats: under the time listened",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cette semaine, dont %@ aujourd'hui"
           }
         }
       }
@@ -8140,6 +8176,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Narrateurs les plus écoutés"
+          }
+        }
+      }
+    },
+    "Touch and hold the button to change the length." : {
+      "comment" : "Tip message: skip length",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restez appuyé sur le bouton pour changer la durée."
+          }
+        }
+      }
+    },
+    "Touch and hold to change the length." : {
+      "comment" : "Skip buttons: accessibility hint",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restez appuyé pour changer la durée."
           }
         }
       }
@@ -8298,17 +8356,6 @@
         }
       }
     },
-    "Turn on \"Play back to back\" and the next volume starts when this one ends." : {
-      "comment" : "Tip message: collection auto-continue",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez « Lecture enchaînée » et le tome suivant démarre à la fin de celui-ci."
-          }
-        }
-      }
-    },
     "Type a title or author to find a book in your library." : {
       "comment" : "Search empty message",
       "localizations" : {
@@ -8316,6 +8363,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisissez un titre ou un auteur pour trouver un livre dans votre bibliothèque."
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "comment" : "Up Next: put back what was just taken out",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
           }
         }
       }
@@ -8441,6 +8499,17 @@
         }
       }
     },
+    "Violet" : {
+      "comment" : "Violet accent color",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violet"
+          }
+        }
+      }
+    },
     "Volume %@" : {
       "comment" : "Position in a series: 1, or 1.5",
       "localizations" : {
@@ -8448,28 +8517,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tome %@"
-          }
-        }
-      }
-    },
-    "Volumes" : {
-      "comment" : "Collection detail: series books section",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tomes"
-          }
-        }
-      }
-    },
-    "Volumes of one series become a collection that plays back to back." : {
-      "comment" : "Onboarding: series detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les tomes d'une série forment une collection qui s'enchaîne."
           }
         }
       }
@@ -8507,34 +8554,23 @@
         }
       }
     },
+    "Week" : {
+      "comment" : "Stats: period",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semaine"
+          }
+        }
+      }
+    },
     "Week Warrior" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une semaine d'affilée"
-          }
-        }
-      }
-    },
-    "Welcome" : {
-      "comment" : "Onboarding step: welcome",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bienvenue"
-          }
-        }
-      }
-    },
-    "Welcome to %@" : {
-      "comment" : "Onboarding: welcome title, %@ is the app name",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bienvenue dans %@"
           }
         }
       }
@@ -8561,17 +8597,6 @@
         }
       }
     },
-    "What's worth knowing" : {
-      "comment" : "Onboarding step: ready detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce qu’il faut savoir"
-          }
-        }
-      }
-    },
     "What’s New" : {
       "comment" : "Settings: show the highlights of the last update",
       "localizations" : {
@@ -8594,6 +8619,28 @@
         }
       }
     },
+    "Where are your books?" : {
+      "comment" : "Onboarding: import title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où sont vos livres ?"
+          }
+        }
+      }
+    },
+    "Whole collections in Up Next" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des collections entières dans À suivre"
+          }
+        }
+      }
+    },
     "Written by %@" : {
       "comment" : "Book detail: author credit",
       "localizations" : {
@@ -8601,6 +8648,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écrit par %@"
+          }
+        }
+      }
+    },
+    "Year" : {
+      "comment" : "Stats: period",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Année"
           }
         }
       }
@@ -8616,6 +8674,132 @@
         }
       }
     },
+    "Your audiobooks, yours alone" : {
+      "comment" : "Onboarding: welcome title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos livres audio, rien qu'à vous"
+          }
+        }
+      }
+    },
+    "Your best streak: %d days." : {
+      "comment" : "Stats: under the current streak",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your best streak: %d day."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your best streak: %d days."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Votre meilleure série : %d jour."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Votre meilleure série : %d jours."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your color, everywhere" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre couleur, partout"
+          }
+        }
+      }
+    },
+    "Your %d books are here" : {
+      "comment" : "Onboarding: after an import, how many books",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your book is here"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your %d books are here"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Votre livre est là"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vos %d livres sont là"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Your server is connected" : {
+      "comment" : "Onboarding: after signing in",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre serveur est connecté"
+          }
+        }
+      }
+    },
+    "Your Year %@" : {
+      "comment" : "Stats: row and page, %@ is the year",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre année %@"
+          }
+        }
+      }
+    },
     "You're in for a good time" : {
       "comment" : "Transcription loader phrase",
       "localizations" : {
@@ -8627,28 +8811,6 @@
         }
       }
     },
-    "You're set" : {
-      "comment" : "Onboarding: ready title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous êtes prêt"
-          }
-        }
-      }
-    },
-    "Your audiobooks, played your way. Everything stays on your device unless you connect a service yourself." : {
-      "comment" : "Onboarding: welcome body",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos livres audio, à votre façon. Tout reste sur votre appareil, sauf si vous connectez un service vous-même."
-          }
-        }
-      }
-    },
     "Your Book" : {
       "comment" : "Linking audiobooks: the one in the Library",
       "localizations" : {
@@ -8656,17 +8818,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votre livre"
-          }
-        }
-      }
-    },
-    "Your books, on your device" : {
-      "comment" : "Onboarding step: welcome detail",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos livres, sur votre appareil"
           }
         }
       }

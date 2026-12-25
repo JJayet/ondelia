@@ -59,15 +59,10 @@ extension PlayerView {
             if embedded {
                 // The accessory bar below plays and skips; the scrubber is the one thing it
                 // has no room for.
-                ChapterScrubber(
-                    position: currentTime,
-                    duration: duration,
-                    chapters: chapters,
-                    onSeek: { audioManager.seek(to: $0) }
-                )
-                .padding(.horizontal, 24)
-                .padding(.top, 16)
-                .padding(.bottom, 12)
+                ChapterScrubber(chapters: chapters)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 16)
+                    .padding(.bottom, 12)
             } else {
                 transportBar
                     .padding(.top, 16)
@@ -119,7 +114,10 @@ extension PlayerView {
             metaChip(audiobook.duration.hoursMinutesFormatted)
             // The chapter count is in the table's tally. On this device is the normal case and
             // streaming plays anyway; only a book that cannot play is news.
-            if !AudiobookShelfService.shared.canStream(audiobook), !audiobookManager.hasFile(audiobook) {
+            // `isOnDevice` first: it says when that changes, which the disk does not. It is empty
+            // until the library has been read.
+            if !audiobookManager.isOnDevice(audiobook), !audiobookManager.hasFile(audiobook),
+               !AudiobookShelfService.shared.canStream(audiobook) {
                 metaChip(NSLocalizedString("Not on this device", comment: "Missing audio badge"), dot: .secondary)
             }
         }
@@ -136,41 +134,44 @@ extension PlayerView {
 
     /// The accent pill: play/pause plus where the book is, "Chapter 14 · 17:22".
     private var resumePill: some View {
-        Button {
-            withHapticFeedback(.medium) {
-                if audioManager.playbackState != .loading { audioManager.togglePlayback() }
+        let chapters = chapters
+        return AtPlayhead { time in
+            let position = positionLabel(in: chapters, at: time)
+            Button {
+                withHapticFeedback(.medium) {
+                    if audioManager.playbackState != .loading { audioManager.togglePlayback() }
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    PlayPauseIcon(tint: .onAccent)
+                        .controlSize(.small)
+                        .font(.system(size: 14, weight: .bold))
+                    Text(position)
+                        .scaledFont(15, weight: .semibold)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                .foregroundStyle(Color.onAccent)
+                .padding(.horizontal, 22)
+                .frame(height: 44)
+                .background(.tint, in: Capsule(style: .continuous))
             }
-        } label: {
-            HStack(spacing: 10) {
-                PlayPauseIcon(tint: .white)
-                    .controlSize(.small)
-                    .font(.system(size: 14, weight: .bold))
-                Text(positionLabel)
-                    .scaledFont(15, weight: .semibold)
-                    .monospacedDigit()
-                    .lineLimit(1)
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 22)
-            .frame(height: 44)
-            .background(.tint, in: Capsule(style: .continuous))
-            .shadow(color: themeManager.accentColor.color.opacity(0.35), radius: 14, y: 8)
+            .buttonStyle(.plain)
+            .accessibilityLabel(PlayPauseIcon.label(for: audioManager.playbackState))
+            .accessibilityValue(position)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(PlayPauseIcon.label(for: audioManager.playbackState))
-        .accessibilityValue(positionLabel)
     }
 
     /// "Chapter 14 · 17:22": the chapter and the position inside it.
-    private var positionLabel: String {
-        guard let chapter = currentChapter else { return currentTime.clockFormatted }
-        return "\(chapterTitle(chapter)) · \((currentTime - chapter.startTime).clockFormatted)"
+    private func positionLabel(in chapters: [ChapterModel], at time: TimeInterval) -> String {
+        guard let chapter = chapters.current(at: time) else { return time.clockFormatted }
+        return "\(chapter.displayTitle) · \((time - chapter.startTime).clockFormatted)"
     }
 
     // MARK: Chapters
 
     var chapterTable: some View {
-        // Equatable: this body runs on every playback tick, the table must not.
+        // Equatable: the table is not built again with the rest of the player.
         WideChapterListView(audiobook: audiobook).equatable()
     }
 
@@ -180,25 +181,23 @@ extension PlayerView {
     /// and the way out.
     @ViewBuilder
     private var transportBar: some View {
+        let chapters = chapters
         VStack(spacing: 14) {
-            ChapterScrubber(
-                position: currentTime,
-                duration: duration,
-                chapters: chapters,
-                onSeek: { audioManager.seek(to: $0) }
-            )
+            ChapterScrubber(chapters: chapters)
 
             HStack(spacing: 18) {
                 CoverArtView(audiobook: audiobook, size: 50, cornerRadius: 10)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(currentChapter.map(chapterTitle) ?? (audiobook.title ?? AudiobookModel.unknownTitle))
-                        .scaledFont(15.5, weight: .semibold)
-                        .lineLimit(1)
-                    Text(chapterTimes)
-                        .scaledFont(13)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                AtPlayhead { time in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(chapterTitle(in: chapters, at: time))
+                            .scaledFont(15.5, weight: .semibold)
+                            .lineLimit(1)
+                        Text(chapterTimes(in: chapters, at: time))
+                            .scaledFont(13)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .frame(width: 230, alignment: .leading)
 
@@ -224,13 +223,16 @@ extension PlayerView {
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 18)
-        .glassCard(cornerRadius: 26)
+        .card(cornerRadius: 26)
     }
 
     /// "17:22 · -33:38": into the chapter, and left in it.
-    private var chapterTimes: String {
-        guard let chapter = currentChapter else { return currentTime.clockFormatted }
-        let left = String(format: NSLocalizedString("-%@", comment: "Player: time remaining, negative clock format"), max(chapter.endTime - currentTime, 0).clockFormatted)
-        return "\((currentTime - chapter.startTime).clockFormatted) · \(left)"
+    private func chapterTimes(in chapters: [ChapterModel], at time: TimeInterval) -> String {
+        guard let chapter = chapters.current(at: time) else { return time.clockFormatted }
+        let left = String(
+            format: NSLocalizedString("-%@", comment: "Player: time remaining, negative clock format"),
+            max(chapter.endTime - time, 0).clockFormatted
+        )
+        return "\((time - chapter.startTime).clockFormatted) · \(left)"
     }
 }

@@ -5,56 +5,122 @@ extension Color {
     /// Something to link on Hardcover: worth a look, not an error.
     static let hardcoverAmber = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 1, green: 0.77, blue: 0.42, alpha: 1)
-            : UIColor(red: 0.62, green: 0.38, blue: 0, alpha: 1)
+            ? UIColor(red: 1, green: 0.769, blue: 0.42, alpha: 1)
+            : UIColor(red: 0.541, green: 0.353, blue: 0, alpha: 1)
     })
 }
 
-/// One line of an audiobook's page: a name, its value, and a hairline under both. With an
-/// action it is a button and carries a chevron, or the symbol given.
+/// One line of an audiobook's or a collection's page: a name, its value, and a hairline under
+/// both. With an action it is a button and carries a chevron, or the symbol given.
 struct BookPageRow: View {
     let title: String
-    let value: String
+    var value = ""
     var valueStyle = AnyShapeStyle(.secondary)
-    var symbol = "chevron.right"
+    var symbol: String?
+    var symbolStyle = AnyShapeStyle(.tint)
+    /// Something is left to do: the value in amber, behind a dot.
+    var needsAttention = false
     var action: (() -> Void)?
 
     var body: some View {
         if let action {
-            Button { withHapticFeedback { action() } } label: { row(symbol: symbol) }
+            Button { withHapticFeedback { action() } } label: { row }
                 .buttonStyle(.plain)
         } else {
-            row(symbol: nil).accessibilityElement(children: .combine)
+            row.accessibilityElement(children: .combine)
         }
     }
 
-    private func row(symbol: String?) -> some View {
-        HStack(spacing: 10) {
+    private var row: some View {
+        HStack(spacing: 12) {
             Text(title)
-                .scaledFont(15.5)
+                .scaledFont(16, weight: .semibold)
                 .lineLimit(1)
-                .layoutPriority(symbol == nil ? 1 : 0)
-            Spacer(minLength: 8)
+            Spacer(minLength: 0)
+            if needsAttention { Circle().fill(Color.hardcoverAmber).frame(width: 7, height: 7).accessibilityHidden(true) }
             Text(value)
-                .scaledFont(15)
-                .foregroundStyle(valueStyle)
+                .scaledFont(15, weight: needsAttention ? .semibold : .regular)
+                .monospacedDigit()
+                .foregroundStyle(needsAttention ? AnyShapeStyle(Color.hardcoverAmber) : valueStyle)
                 .lineLimit(1)
             if let symbol {
                 Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(symbolStyle)
+            } else if action != nil {
+                RowChevron()
             }
         }
-        .frame(minHeight: 50)
-        .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.1)).frame(height: 0.5) }
+        .frame(minHeight: 54)
+        .overlay(alignment: .bottom) { RowHairline() }
         .contentShape(Rectangle())
     }
+}
+
+/// A fact about the audiobook, under the rows and quieter than them: what it is dim, the answer
+/// plain.
+struct BookDetailLine: View {
+    let title: String
+    let value: String
+    var action: (() -> Void)?
+
+    var body: some View {
+        if let action {
+            Button { withHapticFeedback { action() } } label: { line.frame(minHeight: 44) }
+                .buttonStyle(.plain)
+        } else {
+            line.accessibilityElement(children: .combine)
+        }
+    }
+
+    private var line: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(title).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(value).multilineTextAlignment(.trailing)
+                if action != nil { RowChevron() }
+            }
+        }
+        .scaledFont(14)
+        .padding(.vertical, 7)
+        .contentShape(Rectangle())
+    }
+}
+
+struct RowChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Under each row of those pages.
+struct RowHairline: View {
+    var body: some View { Rectangle().fill(.primary.opacity(0.14)).frame(height: 0.5) }
+}
+
+extension Color {
+    /// Done, linked, on this device: dark enough on a light page to be read.
+    static let okGreen = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.494, green: 0.886, blue: 0.627, alpha: 1)
+            : UIColor(red: 0.11, green: 0.451, blue: 0.251, alpha: 1)
+    })
+
+    /// Deletes, unlinks, takes out: the system's red is too light to be read on a tinted sheet.
+    static let deleteRed = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 1, green: 0.604, blue: 0.565, alpha: 1)
+            : UIColor(red: 0.702, green: 0.149, blue: 0.118, alpha: 1)
+    })
 }
 
 /// "Matt Dinniman · narrated by Jeff Hays + 15"; a tap spells out everyone.
 struct BookCreditsLine: View {
     let audiobook: AudiobookModel
-    @Environment(\.colorScheme) private var colorScheme
     @State private var isExpanded = false
 
     var body: some View {
@@ -77,7 +143,7 @@ struct BookCreditsLine: View {
                         format: NSLocalizedString("%@ · narrated by %@", comment: "Author and narrator credit"), author, first
                     ))
                     if narrators.count > 1 {
-                        Text("\(line) \(Text(verbatim: "+ \(narrators.count - 1)").foregroundStyle(AccentText.color(in: colorScheme)).fontWeight(.semibold))")
+                        Text("\(line) \(Text(verbatim: "+ \(narrators.count - 1)").foregroundStyle(Color.chosenAccent).fontWeight(.semibold))")
                     } else {
                         line
                     }
@@ -137,29 +203,32 @@ struct BookSummaryView: View {
 /// that opens a screen of its own waits for this one to be gone: one sheet at a time.
 struct BookOptionsSheet: View {
     let audiobook: AudiobookModel
+    /// What removing the download would free.
+    var downloadBytes: Int64?
     let actions: BookActions
     @Binding var pending: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            SheetHeader(
+                subtitle: audiobook.title, closeIdentifier: AccessibilityIdentifiers.Library.optionsCloseButton
+            ) {
+                Text(NSLocalizedString("Options", comment: "Book page: the sheet with everything to do to an audiobook"))
+                    .scaledFont(20, weight: .bold)
+                    .accessibilityAddTraits(.isHeader)
+            }
             ScrollView {
                 VStack(spacing: 0) {
-                    BookActionsMenu(audiobook: audiobook, actions: deferred)
+                    BookActionsMenu(audiobook: audiobook, actions: deferred, downloadBytes: downloadBytes)
                 }
                 .buttonStyle(BookOptionStyle { dismiss() })
-                .padding(.horizontal, 20)
-            }
-            .navigationTitle(NSLocalizedString("Options", comment: "Book page: the sheet with everything to do to an audiobook"))
-            .navigationSubtitle(audiobook.title ?? "")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
-                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
             }
         }
         .presentationDetents([.medium, .large])
+        .tintedSheet()
     }
 
     private var deferred: BookActions {
@@ -182,11 +251,22 @@ private struct BookOptionStyle: PrimitiveButtonStyle {
             onDone()
         } label: {
             configuration.label
-                .scaledFont(16)
-                .foregroundStyle(configuration.role == .destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .labelStyle(BookOptionLabelStyle())
+                .scaledFont(16.5, weight: .medium)
+                .foregroundStyle(configuration.role == .destructive ? AnyShapeStyle(Color.deleteRed) : AnyShapeStyle(.primary))
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The symbols in a column of their own, whatever their widths.
+private struct BookOptionLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 16) {
+            configuration.icon.frame(width: 26)
+            configuration.title.frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }

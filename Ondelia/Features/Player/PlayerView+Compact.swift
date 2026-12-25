@@ -14,29 +14,17 @@ extension PlayerView {
             compactCover.padding(.top, 12)
             chapterRow.padding(.top, 18)
 
-            ChapterScrubber(
-                position: currentTime,
-                duration: duration,
-                chapters: chapters,
-                onSeek: { audioManager.seek(to: $0) },
-                showsOnlyTimeLeft: true,
-                rate: Double(playbackRate)
-            )
-            .padding(.horizontal, 12)
-            .padding(.top, 22)
+            ChapterScrubber(chapters: chapters, showsOnlyTimeLeft: true)
+                .padding(.horizontal, 12)
+                .padding(.top, 22)
 
             compactTransport.padding(.top, 20)
             compactActions.padding(.top, 14)
-            compactSlot.padding(.top, 4)
+            PlayerSlot(audiobook: audiobook).padding(.top, 4)
             playerTips
             Spacer(minLength: 8).layoutPriority(-2)
         }
         .frame(maxWidth: 520)
-    }
-
-    /// At the speed chosen, as every time left on this screen.
-    var bookTimeLeft: TimeInterval {
-        max(duration - currentTime, 0) / Double(max(playbackRate, 0.1))
     }
 
     // MARK: Header
@@ -56,14 +44,13 @@ extension PlayerView {
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.closeButton)
 
             VStack(spacing: 2) {
-                Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                    .scaledFont(14.5, weight: .semibold)
-                    // "Dungeon Crawler Carl … Season 3": the volume is at the end.
-                    .truncationMode(.middle)
-                Text(audioManager.playbackNotice ?? bookTimeLeft.timeLeftLabel)
-                    .scaledFont(13)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                PlayerTitle(title: audiobook.title).flies(.title, on: .player, with: playerRouter?.morph)
+                AtPlayhead { time in
+                    Text(audioManager.playbackNotice ?? audioManager.timeLeft(at: time).timeLeftLabel)
+                }
+                .scaledFont(13)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity)
@@ -79,9 +66,12 @@ extension PlayerView {
     private var compactCover: some View {
         GeometryReader { geometry in
             let side = min(geometry.size.width - 36, geometry.size.height)
-            CoverArtView(audiobook: audiobook, size: max(side, 0), cornerRadius: 20)
+            CoverArtView(
+                audiobook: audiobook, size: max(side, 0), cornerRadius: PlayerMorph.Side.player.coverCornerRadius
+            )
                 .id(audiobook.id)
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.coverArt)
+                .flies(.cover, on: .player, showing: audiobook, with: playerRouter?.morph)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minHeight: 90)
@@ -93,7 +83,8 @@ extension PlayerView {
 
     /// The chapter between the two arrows that change it. Its name opens the list.
     private var chapterRow: some View {
-        HStack(spacing: 8) {
+        let chapters = chapters
+        return HStack(spacing: 8) {
             if !chapters.isEmpty {
                 chapterButton(
                     "chevron.left",
@@ -105,23 +96,25 @@ extension PlayerView {
             Button {
                 withHapticFeedback { showingChapterList = true }
             } label: {
-                VStack(spacing: 4) {
-                    HStack(spacing: 7) {
-                        Text(currentChapter?.displayTitle ?? audiobook.title ?? AudiobookModel.unknownTitle)
-                            .scaledFont(20, weight: .bold)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.8)
-                            .multilineTextAlignment(.center)
-                        if !chapters.isEmpty {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.secondary)
+                AtPlayhead { time in
+                    VStack(spacing: 4) {
+                        HStack(spacing: 7) {
+                            Text(chapterTitle(in: chapters, at: time))
+                                .scaledFont(20, weight: .bold)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.8)
+                                .multilineTextAlignment(.center)
+                            if !chapters.isEmpty {
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
                         }
+                        Text(chapterPosition(in: chapters, at: time) ?? credits)
+                            .scaledFont(14)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
-                    Text(chapterPosition ?? credits)
-                        .scaledFont(14)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .contentShape(Rectangle())
@@ -142,8 +135,8 @@ extension PlayerView {
     }
 
     /// "Chapter 14 of 42", nil when there are none to count.
-    private var chapterPosition: String? {
-        guard let index = chapters.currentIndex(at: currentTime) else { return nil }
+    private func chapterPosition(in chapters: [ChapterModel], at time: TimeInterval) -> String? {
+        guard let index = chapters.currentIndex(at: time) else { return nil }
         return String(
             format: NSLocalizedString("Chapter %d of %d", comment: "Player: which chapter is playing, of how many"),
             index + 1,
@@ -161,7 +154,7 @@ extension PlayerView {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.tint)
                 .frame(width: 44, height: 44)
-                .background(.white.opacity(0.13), in: Circle())
+                .background(Color.quietFill, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -173,11 +166,7 @@ extension PlayerView {
 
     private var compactTransport: some View {
         HStack {
-            skipButton(
-                "gobackward.\(themeManager.skipBackInterval.rawValue)",
-                label: NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label"),
-                identifier: AccessibilityIdentifiers.Player.skipBackwardButton
-            ) { audioManager.skipBackward(themeManager.skipBackInterval.seconds) }
+            SkipButton(.backward, label: skipLabel).skipLengthTip()
 
             Spacer(minLength: 8)
 
@@ -186,9 +175,9 @@ extension PlayerView {
                     if audioManager.playbackState != .loading { audioManager.togglePlayback() }
                 }
             } label: {
-                PlayPauseIcon(tint: .black)
+                PlayPauseIcon(tint: .onAccent)
                     .font(.system(size: 36, weight: .bold))
-                    .foregroundStyle(.black.opacity(0.85))
+                    .foregroundStyle(Color.onAccent)
                     // A triangle looks off centre when it is centred.
                     .offset(x: audioManager.playbackState == .paused ? 3 : 0)
                     .frame(width: 94, height: 94)
@@ -202,28 +191,15 @@ extension PlayerView {
 
             Spacer(minLength: 8)
 
-            skipButton(
-                "goforward.\(themeManager.skipForwardInterval.rawValue)",
-                label: NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label"),
-                identifier: AccessibilityIdentifiers.Player.skipForwardButton
-            ) { audioManager.skipForward(themeManager.skipForwardInterval.seconds) }
+            SkipButton(.forward, label: skipLabel)
         }
         .padding(.horizontal, 34)
     }
 
-    private func skipButton(
-        _ systemImage: String, label: String, identifier: String, action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            withHapticFeedback { action() }
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 34, weight: .regular))
-                .frame(width: 64, height: 64)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(identifier)
+    private func skipLabel(_ systemImage: String) -> some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 34, weight: .regular))
+            .frame(width: 64, height: 64)
+            .contentShape(Rectangle())
     }
 }

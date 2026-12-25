@@ -19,6 +19,11 @@ enum WhatsNew {
     static var highlights: [Highlight] {
         [
             Highlight(
+                symbol: "paintpalette",
+                title: NSLocalizedString("Your color, everywhere", comment: "What's New 2.0: title"),
+                detail: NSLocalizedString("Eight colors for the whole app, and seven icons. Choose yours in Settings.", comment: "What's New 2.0: colors and icons")
+            ),
+            Highlight(
                 symbol: "books.vertical",
                 title: NSLocalizedString("A calmer Library", comment: "What's New 2.0: title"),
                 detail: NSLocalizedString("The book you are listening to comes first, then the others in progress.", comment: "What's New 2.0: the Library")
@@ -34,14 +39,9 @@ enum WhatsNew {
                 detail: NSLocalizedString("The player always shows the chapter and its time left. Tap its name for chapters and bookmarks.", comment: "What's New 2.0: the player")
             ),
             Highlight(
-                symbol: "magnifyingglass",
-                title: NSLocalizedString("Search opens the book", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("Tap a result to see its page. Touch and hold it to listen right away.", comment: "What's New 2.0: search")
-            ),
-            Highlight(
-                symbol: "link",
-                title: NSLocalizedString("Hardcover matches", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("Ondelia suggests the Hardcover book for each audiobook not linked yet.", comment: "What's New 2.0: Hardcover")
+                symbol: "text.badge.plus",
+                title: NSLocalizedString("Whole collections in Up Next", comment: "What's New 2.0: title"),
+                detail: NSLocalizedString("Add a collection in one go. It stays together, and you can move it as one.", comment: "What's New 2.0: Up Next")
             )
         ]
     }

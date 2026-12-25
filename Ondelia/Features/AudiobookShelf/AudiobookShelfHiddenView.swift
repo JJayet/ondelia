@@ -80,12 +80,12 @@ struct AudiobookShelfHiddenView: View {
         .task { await load() }
         .navigationTitle(NSLocalizedString("Hidden & Shown", comment: "AudiobookShelf settings: hide or show server entries"))
         .navigationBarTitleDisplayMode(isFoldSplit ? .large : .inline)
-        .scrollContentBackground(.hidden)
-        .background(TintedBackground(intensity: 0.6))
+        .onPageBackground()
     }
 
     private var hiddenOnlyToggle: some View {
         Toggle(NSLocalizedString("Hidden Only", comment: "Hidden & Shown: list only what is hidden"), isOn: $hiddenOnly)
+            .cardRows()
     }
 
     @ViewBuilder private var footer: some View {
@@ -105,7 +105,7 @@ struct AudiobookShelfHiddenView: View {
     }
 
     private var entries: some View {
-        ForEach(shown) { row in toggle(for: row) }
+        ForEach(shown) { row in toggle(for: row) }.cardRows()
     }
 
     @ViewBuilder private var status: some View {
@@ -141,7 +141,7 @@ struct AudiobookShelfHiddenView: View {
             }
             .foregroundStyle(Color.primaryText)
         }
-        .listRowBackground(kind == rowKind ? Color.accentColor.opacity(0.12) : nil)
+        .listRowBackground(kind == rowKind ? Color.chosenAccent.opacity(0.2) : .calmFill)
         .accessibilityAddTraits(kind == rowKind ? .isSelected : [])
     }
 

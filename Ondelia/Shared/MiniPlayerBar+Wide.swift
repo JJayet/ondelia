@@ -8,20 +8,23 @@ extension MiniPlayerBar {
     // chapter and its times, both skips, and the speed and sleep menus.
     @ViewBuilder
     var wideBar: some View {
-        // Once per pass: finding it sorts the chapters, and this bar redraws on every tick.
-        let chapter = currentChapter
+        // Sorted here, once: the position that finds the current one moves four times a second.
+        let chapters = book?.sortedChapters ?? []
         HStack(spacing: 16) {
             CoverArtView(audiobook: book, size: 40, cornerRadius: 9)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(chapterOrTitle(chapter))
-                    .scaledFont(14.5, weight: .semibold)
-                    .lineLimit(1)
-                Text(chapterTimes(chapter))
-                    .scaledFont(12.5)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+            AtPlayhead { time in
+                let chapter = chapters.current(at: time)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(chapterOrTitle(chapter))
+                        .scaledFont(14.5, weight: .semibold)
+                        .lineLimit(1)
+                    Text(chapterTimes(chapter, at: time))
+                        .scaledFont(12.5)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             // Docked, the half has no room for the fixed column nor the menus after the skips.
             .frame(width: docked ? nil : 220, alignment: .leading)
@@ -37,9 +40,9 @@ extension MiniPlayerBar {
                     withHapticFeedback(.medium) { audio.togglePlayback() }
                 }
             } label: {
-                PlayPauseIcon(tint: .white)
+                PlayPauseIcon(tint: .onAccent)
                     .font(.system(size: 18, weight: .heavy))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onAccent)
                     .frame(width: 46, height: 46)
                     .background(.tint, in: Circle())
             }
@@ -53,27 +56,9 @@ extension MiniPlayerBar {
             if !docked {
                 Spacer(minLength: 8)
 
-                Menu {
-                    SpeedMenuItems()
-                } label: {
-                    Text(PlaybackSpeed.displayName(audio.getPlaybackRate()))
-                        .monospacedDigit()
-                        .glassPill(height: 36)
-                }
-                .accessibilityLabel(NSLocalizedString("Playback speed", comment: "Playback speed accessibility label"))
+                SpeedMenu(style: .miniPlayer).equatable()
 
-                SleepTimerMenu {
-                    HStack(spacing: 6) {
-                        Image(systemName: audio.sleepTimeRemaining > 0 ? "moon.fill" : "moon")
-                            .font(.system(size: 14, weight: .medium))
-                        if audio.sleepTimeRemaining > 0 {
-                            Text(audio.sleepTimeRemaining.clockFormatted).monospacedDigit()
-                        }
-                    }
-                    .foregroundStyle(audio.sleepTimeRemaining > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                    .glassPill(height: 36, tinted: audio.sleepTimeRemaining > 0)
-                }
-                .accessibilityLabel(NSLocalizedString("Sleep Timer", comment: "Sleep timer accessibility label"))
+                SleepTimerMenu(style: .miniPlayer).equatable()
             }
         }
         .buttonStyle(.plain)
@@ -92,11 +77,6 @@ extension MiniPlayerBar {
         .accessibilityLabel(label)
     }
 
-    private var currentChapter: ChapterModel? {
-        guard let book else { return nil }
-        return book.sortedChapters.current(at: audio.getCurrentTime())
-    }
-
     private func chapterOrTitle(_ chapter: ChapterModel?) -> String {
         if let chapter {
             return chapter.displayTitle
@@ -105,8 +85,7 @@ extension MiniPlayerBar {
     }
 
     /// "17:22 · -33:38" inside the chapter, or the book's own position and time left.
-    private func chapterTimes(_ chapter: ChapterModel?) -> String {
-        let now = audio.getCurrentTime()
+    private func chapterTimes(_ chapter: ChapterModel?, at now: TimeInterval) -> String {
         let start = chapter?.startTime ?? 0
         let end = chapter?.endTime ?? audio.getDuration()
         let left = String(format: NSLocalizedString("-%@", comment: "Player: time remaining, negative clock format"), max(end - now, 0).clockFormatted)
