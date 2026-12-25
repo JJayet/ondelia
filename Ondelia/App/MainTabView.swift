@@ -169,16 +169,14 @@ struct MainTabView: View {
             }
         }
         .background {
-            PlayerPresenter(
-                presented: playerRouter.presented?.id,
-                morph: playerRouter.morph,
-                zooms: !reduceMotion,
-                onDismiss: { playerRouter.presented = nil }
-            ) { bookID in
+            PlayerPresenter(router: playerRouter, zooms: !reduceMotion) { bookID in
                 PlayerSheetView(bookID: bookID)
                     .environment(\.playerRouter, playerRouter)
                     .tint(themeManager.accentColor.color)
                     .preferredColorScheme(themeManager.currentTheme.colorScheme)
+                    #if DEBUG
+                    .uiTestDynamicTypeSize()
+                    #endif
             }
             .accessibilityHidden(true)
         }

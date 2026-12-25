@@ -32,7 +32,9 @@ final class PlayerMorph {
     func playerCoverFrame(in player: UIViewController) -> CGRect? {
         // Asked for before the player was ever on screen, too.
         player.view.layoutIfNeeded()
-        guard let playerCover, playerCover.isDescendant(of: player.view), !playerCover.bounds.isEmpty else { return nil }
+        guard let playerCover, !playerCover.bounds.isEmpty, playerCover.isDescendant(of: player.view) else {
+            return nil
+        }
         return playerCover.convert(playerCover.bounds, to: player.view)
     }
 }
