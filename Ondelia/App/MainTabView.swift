@@ -421,7 +421,8 @@ private struct SidebarFooterView: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 8)
+        // Under the rows above, which the system insets and this bar it does not.
+        .padding(.horizontal, Platform.isMac ? 8 : 34)
         // The bar sits flush on the window edge on the Mac; without this the import row is cut.
         .padding(.top, 6)
         .padding(.bottom, 14)

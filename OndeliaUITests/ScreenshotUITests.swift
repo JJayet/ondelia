@@ -46,7 +46,8 @@ final class ScreenshotUITests: AudiobookUITestCase {
         if chaptersButton.exists {
             chaptersButton.tap()
             snap("04-chapters")
-            app.buttons[AccessibilityIdentifiers.Player.contentsCloseButton].tap()
+            let closeButton = app.buttons[AccessibilityIdentifiers.Player.contentsCloseButton]
+            if closeButton.waitForExistence(timeout: 2) { closeButton.tap() }
         }
         app.buttons[AccessibilityIdentifiers.Player.closeButton].tap()
         XCTAssertTrue(statisticsTab.waitForExistence(timeout: 5))
