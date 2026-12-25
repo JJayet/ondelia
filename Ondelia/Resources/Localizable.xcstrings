@@ -59,17 +59,6 @@
         }
       }
     },
-    "A calmer Library" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une Bibliothèque plus calme"
-          }
-        }
-      }
-    },
     "A character by %@" : {
       "comment" : "Tidbits: who made the character up",
       "localizations" : {
@@ -88,17 +77,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quelques lignes par chapitre écouté. Rien sur la suite."
-          }
-        }
-      }
-    },
-    "A page for each book" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une page pour chaque livre"
           }
         }
       }
@@ -147,17 +125,6 @@
         }
       }
     },
-    "Add a collection in one go. It stays together, and you can move it as one." : {
-      "comment" : "What's New 2.0: Up Next",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez une collection en une fois. Elle reste groupée et se déplace d'un bloc."
-          }
-        }
-      }
-    },
     "Added on Hardcover, %@" : {
       "comment" : "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"",
       "localizations" : {
@@ -176,6 +143,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Après %d jours"
+          }
+        }
+      }
+    },
+    "After some days away, hear about 30 seconds of the story so far." : {
+      "comment" : "What's New 3.0: the recap",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après quelques jours, écoutez en 30 secondes environ où vous en étiez."
           }
         }
       }
@@ -301,6 +279,17 @@
         }
       }
     },
+    "Ask the Librarian" : {
+      "comment" : "What's New 3.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez au Libraire"
+          }
+        }
+      }
+    },
     "At the end of each chapter, Ondelia keeps a few lines about it. It is all done on this device." : {
       "comment" : "Settings: what the recap is",
       "localizations" : {
@@ -345,6 +334,17 @@
         }
       }
     },
+    "Behind the book" : {
+      "comment" : "What's New 3.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les coulisses du livre"
+          }
+        }
+      }
+    },
     "Book Background" : {
       "comment" : "Appearance setting: what the player and book pages are drawn on",
       "localizations" : {
@@ -378,6 +378,17 @@
         }
       }
     },
+    "Books you want to read" : {
+      "comment" : "What's New 3.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les livres que vous voulez lire"
+          }
+        }
+      }
+    },
     "books.example.com" : {
       "comment" : "Onboarding: example of a server's address",
       "localizations" : {
@@ -396,17 +407,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changer"
-          }
-        }
-      }
-    },
-    "Chapters, summary, series and details, one under the other." : {
-      "comment" : "What's New 2.0: the book page",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chapitres, résumé, série et détails, les uns sous les autres."
           }
         }
       }
@@ -642,13 +642,13 @@
         }
       }
     },
-    "Eight colors for the whole app, and seven icons. Choose yours in Settings." : {
-      "comment" : "What's New 2.0: colors and icons",
+    "Find the thread again" : {
+      "comment" : "What's New 3.0: title",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Huit couleurs pour toute l'app, et sept icônes. Choisissez les vôtres dans les Réglages."
+            "value" : "Reprenez le fil"
           }
         }
       }
@@ -1097,6 +1097,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vient d'arriver"
+          }
+        }
+      }
+    },
+    "Keep them in one list, and Ondelia tells you when one arrives." : {
+      "comment" : "What's New 3.0: Want to Read",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardez-les dans une liste : Ondélie vous dit quand l'un d'eux arrive."
           }
         }
       }
@@ -1779,6 +1790,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sauge"
+          }
+        }
+      }
+    },
+    "Say how you feel. It answers with one audiobook, and why." : {
+      "comment" : "What's New 3.0: the Librarian",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dites comment vous vous sentez. Il répond avec un livre, et pourquoi."
           }
         }
       }
@@ -9040,17 +9062,6 @@
         }
       }
     },
-    "The book you are listening to comes first, then the others in progress." : {
-      "comment" : "What's New 2.0: the Library",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le livre que vous écoutez vient en premier, puis les autres en cours."
-          }
-        }
-      }
-    },
     "The book you wanted is here" : {
       "comment" : "Library: a book of Want to Read came",
       "localizations" : {
@@ -9069,17 +9080,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le chapitre"
-          }
-        }
-      }
-    },
-    "The chapter first" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le chapitre d’abord"
           }
         }
       }
@@ -9190,17 +9190,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le tome suivant démarre à la fin du précédent"
-          }
-        }
-      }
-    },
-    "The player always shows the chapter and its time left. Tap its name for chapters and bookmarks." : {
-      "comment" : "What's New 2.0: the player",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le lecteur affiche toujours le chapitre et son temps restant. Touchez son nom pour les chapitres et les signets."
           }
         }
       }
@@ -9575,6 +9564,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Des anecdotes de Wikipédia sur la page de chaque livre audio. On lui envoie le titre, l'auteur et le narrateur."
+          }
+        }
+      }
+    },
+    "Tidbits on the author, the characters and the narrator, from Wikipedia." : {
+      "comment" : "What's New 3.0: About the Book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des anecdotes de Wikipédia sur l'auteur, les personnages et le narrateur."
           }
         }
       }
@@ -10398,17 +10398,6 @@
         }
       }
     },
-    "Whole collections in Up Next" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des collections entières dans À suivre"
-          }
-        }
-      }
-    },
     "Wikipedia" : {
       "comment" : "Where a tidbit comes from",
       "localizations" : {
@@ -10471,6 +10460,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "avec votre ChatGPT"
+          }
+        }
+      }
+    },
+    "With your ChatGPT, if you like" : {
+      "comment" : "What's New 3.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec votre ChatGPT, si vous voulez"
           }
         }
       }
@@ -10659,17 +10659,6 @@
         }
       }
     },
-    "Your color, everywhere" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre couleur, partout"
-          }
-        }
-      }
-    },
     "Your %d books are here" : {
       "comment" : "Onboarding: after an import, how many books",
       "localizations" : {
@@ -10740,6 +10729,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos messages, vos titres et où vous en êtes partent chez OpenAI. Vos fichiers audio et vos signets restent ici."
+          }
+        }
+      }
+    },
+    "Your own plan answers for the Librarian and writes the recaps. Sign in from Settings." : {
+      "comment" : "What's New 3.0: ChatGPT",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre abonnement répond pour le Libraire et écrit les résumés. Connectez-le dans les Réglages."
           }
         }
       }

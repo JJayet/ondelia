@@ -5,6 +5,100 @@ ready to paste into App Store Connect, in English and French: promotional text (
 subtitle (max 30), keywords (max 100, comma-separated, no spaces, no words already in the name
 or subtitle) and "What's New".
 
+## 3.0.0 (1) — 2026-12-25
+
+### English
+
+Promotional text
+Ask the Librarian for your next book, hear a short recap when you come back to one, and learn what is behind it. With your own ChatGPT if you like.
+
+Subtitle
+Audiobooks & AudiobookShelf
+
+Keywords
+m4b,mp3,player,recap,chatgpt,wikipedia,chapters,sleep,bookmarks,carplay,watch,sso,hardcover,wishlist
+
+What's New
+
+The Librarian
+
+- Say how you feel, or how long the drive is, and the Librarian finds the audiobook for it. Type it, or dictate it.
+- One book at a time, with the reason for it: listen to it now, after the current one, or ask for another.
+- See what it remembers of your tastes, and make it forget any of them. It never keeps your moods.
+
+Previously…
+
+- When you come back to an audiobook after some days, listen to about 30 seconds of what happened so far. It never tells what comes next.
+- The Story So Far, on the audiobook's page, keeps a few lines for each chapter you heard. Correct a name there and it is right everywhere.
+- Offer a Recap After, in Settings, sets how long it waits. With Start It on Its Own, it also plays from your headphones or your car.
+
+About the Book
+
+- Turn it on from an audiobook's page for tidbits from Wikipedia about the book, its author, its characters and its narrator.
+- See the author's other books, the films a character is in, and what else you have by the same narrator.
+- What gives the story away waits until you finish the audiobook.
+
+Want to Read
+
+- A list for the books you do not have yet, in the Library. It follows Want to Read on Hardcover, both ways.
+- When one of them arrives, by import or on your server, Ondelia tells you.
+
+ChatGPT, if you want it
+
+- Sign in with your own account in Settings › Connections, and your plan answers for the Librarian and writes the recaps. The Librarian can then recommend books you do not have.
+- You choose for each, after seeing what goes to OpenAI. Your audio files and your bookmarks stay on your device.
+- Without ChatGPT, it all happens on your device, with Apple Intelligence.
+
+Library
+
+- The narrators named by your server have their page too, and you can filter and search by them.
+
+### Français
+
+Texte promotionnel
+Demandez votre prochain livre au Libraire, écoutez un court résumé quand vous en reprenez un, et découvrez ses coulisses. Avec votre ChatGPT si vous voulez.
+
+Sous-titre
+Livre audio & AudiobookShelf
+
+Mots-clés
+m4b,mp3,lecteur,résumé,chatgpt,wikipédia,chapitre,sommeil,signets,montre,carplay,sso,hardcover
+
+Nouveautés
+
+Le Libraire
+
+- Dites comment vous vous sentez, ou combien de temps dure la route, et le Libraire trouve le livre qu'il vous faut. À l'écrit ou à la voix.
+- Un livre à la fois, avec sa raison : écoutez-le tout de suite, après celui en cours, ou demandez-en un autre.
+- Voyez ce qu'il retient de vos goûts, et faites-lui oublier ce que vous voulez. Il ne garde jamais vos humeurs.
+
+Précédemment…
+
+- Quand vous reprenez un livre après quelques jours, écoutez en 30 secondes environ ce qui s'est passé. Rien sur la suite.
+- Où j'en suis, sur la page du livre, garde quelques lignes par chapitre écouté. Corrigez-y un nom, et il est juste partout.
+- Proposer un résumé après, dans les Réglages, choisit le délai. Avec Le lancer tout seul, il se lance aussi depuis vos écouteurs ou votre voiture.
+
+Autour du livre
+
+- Activez-le sur la page d'un livre pour lire des anecdotes de Wikipédia sur le livre, son auteur, ses personnages et son narrateur.
+- Voyez les autres livres de l'auteur, les films où joue un personnage, et ce que vous avez d'autre par la même voix.
+- Ce qui dévoile l'histoire attend la fin du livre.
+
+À lire
+
+- Une liste pour les livres que vous n'avez pas encore, dans la Bibliothèque. Elle suit celle de Hardcover, dans les deux sens.
+- Quand l'un d'eux arrive, par import ou sur votre serveur, Ondelia vous le dit.
+
+ChatGPT, si vous le voulez
+
+- Connectez votre compte dans Réglages › Connexions : votre abonnement répond pour le Libraire et écrit les résumés. Le Libraire peut alors conseiller des livres que vous n'avez pas.
+- Vous choisissez pour chacun, après avoir vu ce qui part chez OpenAI. Vos fichiers audio et vos signets restent sur votre appareil.
+- Sans ChatGPT, tout se passe sur votre appareil, avec Apple Intelligence.
+
+Bibliothèque
+
+- Les narrateurs indiqués par votre serveur ont leur page aussi, et vous pouvez filtrer et chercher par narrateur.
+
 ## 2.0.0 (1) — 2026-12-24
 
 ### English

@@ -6,7 +6,7 @@ import Foundation
 /// nothing shows. The full list of changes is in `CHANGELOG.md`.
 enum WhatsNew {
     /// The version these highlights present, which may be older than the app's.
-    static let version = "2.0"
+    static let version = "3.0"
     static let seenKey = "whatsNew.seen"
 
     struct Highlight: Identifiable {
@@ -19,29 +19,39 @@ enum WhatsNew {
     static var highlights: [Highlight] {
         [
             Highlight(
-                symbol: "paintpalette",
-                title: NSLocalizedString("Your color, everywhere", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("Eight colors for the whole app, and seven icons. Choose yours in Settings.", comment: "What's New 2.0: colors and icons")
+                symbol: "sparkles",
+                title: NSLocalizedString("Ask the Librarian", comment: "What's New 3.0: title"),
+                detail: NSLocalizedString(
+                    "Say how you feel. It answers with one audiobook, and why.", comment: "What's New 3.0: the Librarian"
+                )
             ),
             Highlight(
-                symbol: "books.vertical",
-                title: NSLocalizedString("A calmer Library", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("The book you are listening to comes first, then the others in progress.", comment: "What's New 2.0: the Library")
+                symbol: "clock.arrow.circlepath",
+                title: NSLocalizedString("Find the thread again", comment: "What's New 3.0: title"),
+                detail: NSLocalizedString(
+                    "After some days away, hear about 30 seconds of the story so far.", comment: "What's New 3.0: the recap"
+                )
             ),
             Highlight(
-                symbol: "book.closed",
-                title: NSLocalizedString("A page for each book", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("Chapters, summary, series and details, one under the other.", comment: "What's New 2.0: the book page")
+                symbol: "text.quote",
+                title: NSLocalizedString("Behind the book", comment: "What's New 3.0: title"),
+                detail: NSLocalizedString(
+                    "Tidbits on the author, the characters and the narrator, from Wikipedia.", comment: "What's New 3.0: About the Book"
+                )
             ),
             Highlight(
-                symbol: "play.circle",
-                title: NSLocalizedString("The chapter first", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("The player always shows the chapter and its time left. Tap its name for chapters and bookmarks.", comment: "What's New 2.0: the player")
+                symbol: "bookmark",
+                title: NSLocalizedString("Books you want to read", comment: "What's New 3.0: title"),
+                detail: NSLocalizedString(
+                    "Keep them in one list, and Ondelia tells you when one arrives.", comment: "What's New 3.0: Want to Read"
+                )
             ),
             Highlight(
-                symbol: "text.badge.plus",
-                title: NSLocalizedString("Whole collections in Up Next", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("Add a collection in one go. It stays together, and you can move it as one.", comment: "What's New 2.0: Up Next")
+                symbol: "person.crop.circle.badge.checkmark",
+                title: NSLocalizedString("With your ChatGPT, if you like", comment: "What's New 3.0: title"),
+                detail: NSLocalizedString(
+                    "Your own plan answers for the Librarian and writes the recaps. Sign in from Settings.", comment: "What's New 3.0: ChatGPT"
+                )
             )
         ]
     }
