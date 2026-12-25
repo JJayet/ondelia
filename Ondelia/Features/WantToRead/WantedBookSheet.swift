@@ -66,7 +66,10 @@ private struct WantedBookSheet: View {
             DocumentPickerView { urls in
                 isImporting = false
                 let id = book.id
-                AudiobookManager.shared.handleImportRequest(urls: urls) { WantedBooks.shared.arrived(id, among: $0) }
+                // Labelled: a trailing closure would be the one told what failed.
+                AudiobookManager.shared.handleImportRequest(
+                    urls: urls, onImported: { WantedBooks.shared.arrived(id, among: $0) }
+                )
                 dismiss()
             }
             .ignoresSafeArea()
