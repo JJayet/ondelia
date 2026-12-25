@@ -52,13 +52,19 @@ struct MiniPlayerBar: View {
     /// The chapter, then the time left in the audiobook: a long chapter name is the one cut.
     /// What the player has to say takes the place of both.
     var details: some View {
-        HStack(spacing: 0) {
+        Group {
             if let notice = audio.playbackNotice {
                 Text(notice)
             } else if let timeLeft = book?.timeLeft {
                 if let chapterTitle {
-                    Text(chapterTitle)
-                    Text(verbatim: " · \(timeLeft.timeLeftInline)").layoutPriority(1)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 0) {
+                            // No room for a readable piece of its name: the time alone, below.
+                            Text(chapterTitle).frame(idealWidth: Self.readableChapter)
+                            Text(verbatim: " · \(timeLeft.timeLeftInline)").layoutPriority(1)
+                        }
+                        Text(timeLeft.timeLeftLabel)
+                    }
                 } else {
                     Text(timeLeft.timeLeftLabel)
                 }
@@ -69,12 +75,22 @@ struct MiniPlayerBar: View {
         .lineLimit(1)
     }
 
+    private static let readableChapter: CGFloat = 56
+    private static let readableTitle: CGFloat = 120
+
+    /// Skip leaves before the title is cut to nothing: the bar is narrow on a folded iPhone Duo.
     private var bar: some View {
+        ViewThatFits(in: .horizontal) {
+            if !isInline { bar(canSkip: true) }
+            bar(canSkip: false)
+        }
+    }
+
+    private func bar(canSkip: Bool) -> some View {
         HStack(spacing: 12) {
             cover(size: isInline ? 28 : 40)
             titleAndDetails
-
-            Spacer(minLength: 8)
+                .frame(minWidth: 0, idealWidth: Self.readableTitle, maxWidth: .infinity, alignment: .leading)
 
             Button {
                 if audio.playbackState != .loading {
@@ -89,7 +105,7 @@ struct MiniPlayerBar: View {
             .accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
             .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
 
-            if !isInline {
+            if canSkip {
                 Button {
                     withHapticFeedback { audio.skipForward() }
                 } label: {
