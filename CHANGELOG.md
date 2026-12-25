@@ -39,6 +39,7 @@ Player
 - Chapters and bookmarks share one sheet. History is no longer next to them; your listening statistics stay.
 - Up Next opens in the same kind of sheet, with the time left in each book.
 - When you start another book, the one you were listening to goes to the top of Up Next.
+- The cover and the book's name fly from the mini player into the player as it opens, and back into place as you close it. Swipe down and they follow your finger. With Reduce Motion on, the player slides up as before.
 - The mini player shows the book's name, then the chapter and the time left.
 - The mini player no longer leaves an empty space in the tab bar.
 
@@ -59,6 +60,7 @@ Fixes
 - With a filter on, a collection still counts all of its books and your progress through them.
 - Swipe down anywhere on the player to close it, even from a button or the progress bar.
 - The player's menus, such as the sleep timer, no longer flicker while a book plays.
+- The book you are listening to can no longer be added to Up Next.
 
 ### Français
 
@@ -92,6 +94,7 @@ Lecteur
 - Les chapitres et les signets partagent un même panneau. L'Historique n'est plus à côté ; vos statistiques d'écoute restent.
 - À suivre s'ouvre dans le même type de panneau, avec le temps restant de chaque livre.
 - Quand vous lancez un autre livre, celui que vous écoutiez passe en tête d'À suivre.
+- La couverture et le nom du livre passent du mini-lecteur au lecteur quand il s'ouvre, et reprennent leur place quand vous le fermez. Balayez vers le bas : ils suivent votre doigt. Avec Réduire les animations, le lecteur monte du bas de l'écran comme avant.
 - Le mini-lecteur affiche le nom du livre, puis le chapitre et le temps restant.
 - Le mini-lecteur ne laisse plus d'espace vide dans la barre d'onglets.
 
@@ -112,6 +115,7 @@ Corrections
 - Avec un filtre actif, une collection compte toujours tous ses livres et votre progression.
 - Balayez le lecteur vers le bas pour le fermer, d'où que vous partiez, même d'un bouton ou de la barre de progression.
 - Les menus du lecteur, comme le minuteur de sommeil, ne clignotent plus pendant la lecture.
+- Le livre que vous écoutez ne peut plus être placé dans À suivre.
 
 
 ## 1.51.0 (1) — 2026-12-22

@@ -38,6 +38,12 @@ final class PlayQueue {
 
     func contains(_ book: AudiobookModel) -> Bool { bookIDs.contains(book.id) }
 
+    /// Whether a menu can offer to add or remove `book`. The one in the player, `current`, is not
+    /// still to come: it can only be taken out.
+    func offers(_ book: AudiobookModel, whilePlaying current: AudiobookModel?) -> Bool {
+        contains(book) || book.id != current?.id
+    }
+
     func append(_ book: AudiobookModel) {
         guard !contains(book) else { return }
         bookIDs.append(book.id)

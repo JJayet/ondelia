@@ -256,6 +256,24 @@ struct GlobalAudioManagerProgressTests {
         #expect(!PlayQueue.shared.contains(next))
     }
 
+    @Test("A book opened with none before it leaves Up Next, except at launch, when it opens by itself")
+    func firstBookLeavesUpNext() {
+        let book = AudiobookModel(title: "Next", duration: 3600)
+        manager.unload()
+        defer {
+            manager.unload()
+            PlayQueue.shared.remove(book)
+        }
+        PlayQueue.shared.append(book)
+
+        manager.loadAudiobook(book, activatesSession: false)
+        #expect(PlayQueue.shared.contains(book))
+
+        manager.unload()
+        manager.loadAudiobook(book)
+        #expect(!PlayQueue.shared.contains(book))
+    }
+
     @Test("Playing a finished book again starts it from the beginning")
     func finishedBookReplaysFromStart() async throws {
         let book = try await loadFixtureBook(into: manager)

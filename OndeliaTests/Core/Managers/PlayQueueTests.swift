@@ -39,6 +39,17 @@ struct PlayQueueTests {
         #expect(queue.bookIDs.isEmpty)
     }
 
+    @Test("The audiobook in the player is not offered for Up Next, only taken out of it")
+    func playingIsNotOffered() {
+        let (playing, other) = (book("Playing"), book("Other"))
+        #expect(!queue.offers(playing, whilePlaying: playing))
+        #expect(queue.offers(other, whilePlaying: playing))
+        #expect(queue.offers(playing, whilePlaying: nil))
+
+        queue.append(playing)
+        #expect(queue.offers(playing, whilePlaying: playing))
+    }
+
     @Test("An audiobook left under way is next again, ahead of the rest")
     func interruptedIsNext() {
         let (left, waiting, started) = (book("Left"), book("Waiting"), book("Started"))
