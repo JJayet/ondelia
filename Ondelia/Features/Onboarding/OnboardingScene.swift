@@ -23,9 +23,13 @@ struct OnboardingScene: View {
     var covers: [OnboardingCover] = []
     /// Where the book is, across the window; its middle when nil.
     var bookCenter: CGFloat?
+    /// Stopped once the last change has played out, to go on from there.
+    var isPaused = false
 
     private let themeManager = ThemeManager.shared
     @State private var motion = SeaMotion()
+    /// The last change has played out, and only the slow swell is left.
+    @State private var isSettled = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -38,7 +42,12 @@ struct OnboardingScene: View {
             let canvas = SeaCanvas(
                 size: geometry.size, center: bookCenter ?? geometry.size.width / 2, isDark: isDark, ink: palette.ink
             )
-            TimelineView(.animation(paused: reduceMotion)) { timeline in
+            // The swell moves a few points a second: half the frames show it as well, and leave the
+            // main thread to the listener's taps.
+            let schedule = AnimationTimelineSchedule(
+                minimumInterval: isSettled ? 1.0 / 30 : nil, paused: reduceMotion || (isPaused && isSettled)
+            )
+            TimelineView(schedule) { timeline in
                 let sea = motion.frame(
                     at: timeline.date, pose: pose, palette: palette, coverCount: covers.count, isStill: reduceMotion
                 )
@@ -55,6 +64,19 @@ struct OnboardingScene: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .task(id: Change(pose: pose, accent: accent, isDark: isDark, coverCount: covers.count)) {
+            isSettled = false
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { isSettled = true }
+        }
+    }
+
+    /// What the sea answers to.
+    private struct Change: Equatable {
+        let pose: SeaPose
+        let accent: AccentColor
+        let isDark: Bool
+        let coverCount: Int
     }
 
     private func book(_ art: String, on sea: SeaFrame, _ canvas: SeaCanvas) -> some View {

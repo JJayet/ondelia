@@ -33,7 +33,10 @@ final class OnboardingLayoutUITests: XCTestCase {
         XCTAssertTrue(address.waitForExistence(timeout: 5))
         let connect = app.buttons["Connecter"]
         XCTAssertFalse(connect.isEnabled, "There is no server to connect to yet.")
-        address.tap()
+        // Above the text but in the box around it: one tap there is enough.
+        address.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: -6)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         address.typeText("livres.example.com")
         XCTAssertTrue(connect.isEnabled)
         XCTAssertTrue(connect.isHittable, "The keyboard must not cover the button.")

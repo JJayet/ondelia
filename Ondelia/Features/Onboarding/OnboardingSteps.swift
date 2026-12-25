@@ -73,6 +73,8 @@ struct OnboardingBooksStep: View {
 
     @Binding var expanded: Source?
     @Binding var address: String
+    /// The screen's to know: the sea stops while the keyboard is up.
+    var isAddressFocused: FocusState<Bool>.Binding
     let onPickFiles: () -> Void
     let onConnect: () -> Void
     let onLater: () -> Void
@@ -147,10 +149,13 @@ struct OnboardingBooksStep: View {
     private var serverForm: some View {
         let label = NSLocalizedString("Server Address", comment: "AudiobookShelf server URL field")
         let isEmpty = address.trimmingCharacters(in: .whitespaces).isEmpty
-        return VStack(alignment: .leading, spacing: 7) {
+        return VStack(alignment: .leading, spacing: 0) {
             Text(label)
                 .scaledFont(14)
                 .foregroundStyle(Color.ink.opacity(0.78))
+                .padding(.bottom, 7)
+                .contentShape(.rect)
+                .onTapGesture { isAddressFocused.wrappedValue = true }
                 .accessibilityHidden(true)
             HStack(spacing: 9) {
                 TextField(
@@ -165,11 +170,19 @@ struct OnboardingBooksStep: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.go)
+                .focused(isAddressFocused)
                 .onSubmit { if !isEmpty { onConnect() } }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(Color.calmFill, in: .rect(cornerRadius: 14))
-                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.ink.opacity(0.34), lineWidth: 0.5) }
+                // The field itself is only as tall as its text: the rest of the box takes the taps
+                // that miss it.
+                .background {
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(Color.calmFill)
+                        .strokeBorder(Color.ink.opacity(0.34), lineWidth: 0.5)
+                        .contentShape(.rect)
+                        .onTapGesture { isAddressFocused.wrappedValue = true }
+                }
                 .accessibilityLabel(label)
 
                 Button {

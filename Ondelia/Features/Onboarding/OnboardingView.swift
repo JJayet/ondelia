@@ -30,6 +30,7 @@ struct OnboardingView: View {
     @State private var address = ""
     @State private var showingImporter = false
     @State private var showingSignIn = false
+    @FocusState private var isAddressFocused: Bool
     /// How many imports there were before this was shown: "Show Welcome Screen" opens it later too.
     @State private var formerImports = AudiobookManager.shared.importedIDs.count
     /// The middle of the left half when a fold divides the window, nil otherwise.
@@ -38,7 +39,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            OnboardingScene(pose: pose, covers: covers, bookCenter: bookCenter)
+            OnboardingScene(pose: pose, covers: covers, bookCenter: bookCenter, isPaused: isBusyElsewhere)
 
             // iPhone Duo: the book on the left, the words and buttons under the right thumb.
             FoldSplit(showsMiniPlayer: false) {
@@ -72,6 +73,11 @@ struct OnboardingView: View {
     }
 
     // MARK: - Steps
+
+    /// Typing, or in a sheet: drawing the sea behind would only slow the keyboard down.
+    private var isBusyElsewhere: Bool {
+        step == .books && (isAddressFocused || showingSignIn || showingImporter)
+    }
 
     private var pose: SeaPose {
         if isDiving { return .diving }
@@ -115,6 +121,7 @@ struct OnboardingView: View {
             OnboardingBooksStep(
                 expanded: $expandedSource,
                 address: $address,
+                isAddressFocused: $isAddressFocused,
                 onPickFiles: { showingImporter = true },
                 onConnect: { showingSignIn = true },
                 onLater: { onFinish(nil) }
