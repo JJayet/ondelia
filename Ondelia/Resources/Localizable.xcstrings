@@ -235,6 +235,17 @@
         }
       }
     },
+    "Connections" : {
+      "comment" : "Settings category: Hardcover, AudiobookShelf and iCloud",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexions"
+          }
+        }
+      }
+    },
     "Coral" : {
       "comment" : "Coral accent color",
       "localizations" : {
@@ -540,6 +551,17 @@
         }
       }
     },
+    "Listening" : {
+      "comment" : "Settings category: playback, goal and Apple Watch",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écoute"
+          }
+        }
+      }
+    },
     "Listening time" : {
       "comment" : "Stats: the chart",
       "localizations" : {
@@ -613,6 +635,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur mon serveur"
+          }
+        }
+      }
+    },
+    "Ondelia is free and open source." : {
+      "comment" : "Settings: under the list of categories",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ondelia est gratuite et open source."
           }
         }
       }
@@ -723,6 +756,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séparer les livres"
+          }
+        }
+      }
+    },
+    "Settings…" : {
+      "comment" : "Mac menu bar: open the Settings window",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages…"
           }
         }
       }

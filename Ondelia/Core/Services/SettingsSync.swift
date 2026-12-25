@@ -43,7 +43,7 @@ enum SettingsSync {
 
     /// "phone", "pad" or "mac" — the suffix a per-family key carries in iCloud.
     static var deviceFamily: String {
-        if ProcessInfo.processInfo.isiOSAppOnMac { return "mac" }
+        if Platform.isMac { return "mac" }
         return UIDevice.current.userInterfaceIdiom == .phone ? "phone" : "pad"
     }
 

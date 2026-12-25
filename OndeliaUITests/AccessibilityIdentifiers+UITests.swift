@@ -86,6 +86,7 @@ enum AccessibilityIdentifiers {
         static let themeToggle = "settings_theme_toggle"
         static let speedSetting = "settings_speed_setting"
         static let skipIntervalSetting = "settings_skip_interval"
+        static let category = "settings_category_"
     }
     
     // MARK: - Widgets

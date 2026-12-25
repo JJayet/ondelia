@@ -88,7 +88,12 @@ struct IsoraApp: App {
             }
         }
         // Hardware keyboard on iPad, menu bar on Mac.
-        .commands { PlaybackMenuCommands() }
+        .commands {
+            PlaybackMenuCommands()
+            SettingsCommands()
+        }
+
+        SettingsWindow()
     }
 
     private func handleAppWillResignActive() {

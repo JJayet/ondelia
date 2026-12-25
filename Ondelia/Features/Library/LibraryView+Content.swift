@@ -216,7 +216,7 @@ extension LibraryView {
             // No swipes on the Mac at all: a trackpad swipe left the row pushed aside under
             // two tall blocks, and the right-click menu already holds every action.
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                if !Self.onMac {
+                if !Platform.isMac {
                     Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
                         withHapticFeedback { activeAlert = .confirmDelete(audiobook) }
                     }
@@ -225,7 +225,7 @@ extension LibraryView {
                 }
             }
             .swipeActions(edge: .leading) {
-                if !Self.onMac {
+                if !Platform.isMac {
                 Button(audiobook.isFinished ? NSLocalizedString("Mark Unread", comment: "Mark as unread") : NSLocalizedString("Mark Read", comment: "Mark as read")) {
                     withHapticFeedback {
                         withAnimation(.easeInOut(duration: 0.3)) {
@@ -247,6 +247,4 @@ extension LibraryView {
                 BookActionsMenu(audiobook: audiobook, actions: bookActions)
             }
     }
-
-    static let onMac = ProcessInfo.processInfo.isiOSAppOnMac
 }

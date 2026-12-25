@@ -100,7 +100,7 @@ extension SettingsView {
                 isOn: $autoSleepTimer
             )
 
-            if !ProcessInfo.processInfo.isiOSAppOnMac {
+            if !Platform.isMac {
                 SettingsDivider()
 
                 // On by default. Listens for the last half minute of a timer and just after.

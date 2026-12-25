@@ -74,6 +74,12 @@ enum AccessibilityIdentifiers {
         static let yearRow = "stats_year_row"
     }
 
+    // MARK: - Settings
+    enum Settings {
+        /// A category of a wide window or of the Mac's Settings window, before its name.
+        static let category = "settings_category_"
+    }
+
     // MARK: - Tab Bar
     enum TabBar {
         static let libraryTab = "tab_bar_library"
