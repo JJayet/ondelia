@@ -42,7 +42,7 @@ struct AudiobookShelfBookRow: View {
                 }
             }
             .padding(16)
-            .glassCard()
+            .card()
         }
         .buttonStyle(.plain)
         .contextMenu { AudiobookShelfItemMenu(item: item, isOnDevice: false, joined: false) }

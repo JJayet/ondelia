@@ -113,7 +113,7 @@ struct CollectionDetailContent: View {
         // Embedded, the Collections screen's backdrop runs under both halves: a second one here
         // drew a seam beside the fold instead of on it.
         .background {
-            if !embedded { TintedBackground(tint: CoverTintCache.tint(for: group.books.first), intensity: 1) }
+            if !embedded { BookBackdrop(audiobook: group.currentBook ?? group.books.first) }
         }
         .scrollContentBackground(.hidden)
     }
@@ -203,7 +203,7 @@ struct CollectionDetailContent: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Color.onAccent)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 52)
                     .background(.tint, in: Capsule())
@@ -230,7 +230,7 @@ struct CollectionDetailContent: View {
             .padding(.top, 16)
         }
         .padding(18)
-        .glassCard(cornerRadius: 28)
+        .card(cornerRadius: 28)
     }
 
     /// One bar per book, as wide as the book is long, with its volume label underneath.

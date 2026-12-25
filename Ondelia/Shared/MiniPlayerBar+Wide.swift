@@ -40,9 +40,9 @@ extension MiniPlayerBar {
                     withHapticFeedback(.medium) { audio.togglePlayback() }
                 }
             } label: {
-                PlayPauseIcon(tint: .white)
+                PlayPauseIcon(tint: .onAccent)
                     .font(.system(size: 18, weight: .heavy))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onAccent)
                     .frame(width: 46, height: 46)
                     .background(.tint, in: Circle())
             }

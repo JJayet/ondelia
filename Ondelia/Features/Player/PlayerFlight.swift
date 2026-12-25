@@ -139,6 +139,7 @@ final class PlayerFlight {
 
     private func draw(_ route: Route, with morph: PlayerMorph, traits: UITraitCollection) {
         let book = morph.book
+        let scheme: ColorScheme = traits.userInterfaceStyle == .dark ? .dark : .light
         let side = route.cover.player.width
         // Read now: drawn before it is there, the cover would fly as a grey square.
         _ = CoverImageCache.image(for: book)
@@ -157,12 +158,12 @@ final class PlayerFlight {
 
         playerTitle.image = Self.image(
             of: PlayerTitle(title: book?.title).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .environment(\.colorScheme, .dark),
+                .environment(\.colorScheme, scheme),
             width: route.title.player.width, traits: traits
         )
         miniTitle.image = Self.image(
             of: PlayerTitle(title: book?.title, isInMiniPlayer: true).dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .environment(\.colorScheme, traits.userInterfaceStyle == .dark ? .dark : .light),
+                .environment(\.colorScheme, scheme),
             width: route.title.miniPlayer.width, traits: traits
         )
         for title in [playerTitle, miniTitle] { title.bounds.size = title.image?.size ?? .zero }

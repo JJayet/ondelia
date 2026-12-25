@@ -107,7 +107,7 @@ private struct WideChapterRows: View, Equatable {
                     }
                 }
             }
-            .glassCard(cornerRadius: 20)
+            .card(cornerRadius: 20)
         }
         .frame(maxHeight: .infinity)
     }
@@ -216,7 +216,7 @@ struct WideChapterRow: View {
             }
             .padding(.horizontal, 20)
             .frame(height: isCurrent ? 64 : 58)
-            .background { if isCurrent { Color.accentColor.opacity(0.1) } }
+            .background { if isCurrent { Color.chosenAccent.opacity(0.14) } }
             .overlay(alignment: .bottom) {
                 if case .current(_, let fraction) = state {
                     ProgressLine(value: fraction, height: 2)

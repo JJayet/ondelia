@@ -96,7 +96,7 @@ extension LibraryView {
             .frame(width: width)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            .glassCard(cornerRadius: 17)
+            .card(cornerRadius: 17)
         }
         .buttonStyle(.plain)
     }
@@ -193,9 +193,9 @@ extension LibraryView {
     /// One alert slot: a series offer waits while another alert is up and is raised again when
     /// that one closes (see `dismissActiveAlert`).
     func offerCollectionPromptIfIdle() {
-        guard let prompt = audiobookManager.collectionPrompt, activeAlert == nil else { return }
+        guard let prompt = collectionPrompt, activeAlert == nil else { return }
         Task { @MainActor in
-            guard audiobookManager.collectionPrompt?.id == prompt.id, activeAlert == nil else { return }
+            guard collectionPrompt?.id == prompt.id, activeAlert == nil else { return }
             activeAlert = .createCollection(prompt)
         }
     }

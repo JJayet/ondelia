@@ -43,6 +43,7 @@ struct LibraryView: View {
     /// Server audiobooks shown beside the Library's own (ADR 0002). Held here so flipping it
     /// redraws the shelf.
     @AppStorage(AudiobookShelfCatalog.enabledKey) var blendsServer = false
+    @AppStorage(OnboardingView.completedKey) var onboardingCompleted = false
     @AppStorage(HardcoverService.Defaults.needsSignIn) var hardcoverNeedsSignIn = false
     /// Whether the Collections screen is pushed, from the strip's See All, and what it opened.
     @State var showsAllCollections = false
@@ -137,14 +138,7 @@ struct LibraryView: View {
     private var libraryContent: some View {
         let shelf = shelf
         return shelfView(shelf)
-        .background {
-            let current = GlobalAudioManager.shared.currentAudiobook
-            if isWide {
-                TintedBackground(tint: CoverTintCache.tint(for: current), intensity: 0.85)
-            } else {
-                CoverBackground(audiobook: current ?? shelf.continueReading.first?.book)
-            }
-        }
+        .background(PageBackground())
         .navigationTitle(screenTitle)
         .navigationBarTitleDisplayMode(.large)
         .toolbar(isWide ? .hidden : .visible, for: .navigationBar)
@@ -247,11 +241,11 @@ struct LibraryView: View {
         .sheet(isPresented: $showingCollectionPicker, onDismiss: { booksForCollectionPicker = [] }) {
             CollectionPickerView(books: booksForCollectionPicker)
         }
-        .onChange(of: audiobookManager.collectionPrompt?.id, initial: true) { _, _ in
+        .onChange(of: collectionPrompt?.id, initial: true) { _, _ in
             offerCollectionPromptIfIdle()
         }
-        .onChange(of: audiobookManager.mergePrompt?.id, initial: true) { _, _ in
-            guard let prompt = audiobookManager.mergePrompt else {
+        .onChange(of: mergePrompt?.id, initial: true) { _, _ in
+            guard let prompt = mergePrompt else {
                 if case .merge = activeAlert { activeAlert = nil }
                 return
             }
@@ -259,11 +253,11 @@ struct LibraryView: View {
             // import overlay and rebuilds the list, and SwiftUI can drop a modal requested inside
             // that. Asking on the next tick lets the view settle first.
             Task { @MainActor in
-                guard audiobookManager.mergePrompt?.id == prompt.id else { return }
+                guard mergePrompt?.id == prompt.id else { return }
                 activeAlert = .merge(prompt)
             }
         }
-        .onChange(of: audiobookManager.importErrorMessage, initial: true) { _, message in
+        .onChange(of: importErrorMessage, initial: true) { _, message in
             if let message {
                 activeAlert = .importFailed(message)
             } else if case .importFailed = activeAlert {

@@ -48,8 +48,8 @@ struct YearlyMixCard: View {
                         .lineLimit(1)
                         .padding(.horizontal, 8)
                         .frame(width: max(width * book.seconds / max(month.total, 1) - (rest > 0 ? 10 : 0), 8), height: 26)
-                        .background(Color.accentColor.opacity(0.85 - 0.22 * Double(index)), in: Capsule())
-                        .foregroundStyle(.black)
+                        .background(Color.chosenAccent.opacity(1 - 0.2 * Double(index)), in: Capsule())
+                        .foregroundStyle(Color.onAccent)
                 }
                 if rest > 0 {
                     Text(verbatim: "+\(rest)")

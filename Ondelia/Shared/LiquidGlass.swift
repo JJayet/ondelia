@@ -4,9 +4,8 @@ import UIKit
 
 // MARK: - Cover tint
 //
-// The design draws every screen on two blurred colour blobs taken from the book's cover. The
-// average colour of a cover is usually muddy, so each sample is pushed back up in saturation
-// and clamped in brightness — otherwise a dark cover paints a black blob on a black background.
+// The average colour of a cover is usually muddy, so each sample is pushed back up in saturation
+// and clamped in brightness before a screen or a missing cover is drawn with it.
 
 /// Two colours sampled from a cover, top-left and bottom-right.
 struct CoverTint: Equatable {
@@ -84,44 +83,7 @@ enum CoverTintCache {
     }
 }
 
-// MARK: - Tinted background
-
-/// The canvas every redesigned screen sits on: a near-black (or system) ground, two blurred
-/// colour blobs from the cover, and a scrim so text keeps its contrast over both.
-struct TintedBackground: View {
-    var tint: CoverTint = .fallback
-    /// Player and book detail push the blobs harder than the library does.
-    var intensity: Double = 1
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var ground: Color {
-        colorScheme == .dark ? Color(red: 0.027, green: 0.031, blue: 0.039) : Color(.systemBackground)
-    }
-
-    var body: some View {
-        ZStack {
-            ground
-            GeometryReader { geometry in
-                let side = geometry.size.width * 1.1
-                BlurredDisc(color: tint.primary, diameter: side, blur: 90)
-                    .opacity(0.5 * intensity)
-                    .offset(x: -side * 0.32, y: -side * 0.34)
-                BlurredDisc(color: tint.secondary, diameter: side, blur: 96)
-                    .opacity(0.38 * intensity)
-                    .offset(x: geometry.size.width - side * 0.62, y: geometry.size.height - side * 0.72)
-            }
-            LinearGradient(
-                colors: [ground.opacity(0.35), ground.opacity(0.86), ground],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        .ignoresSafeArea()
-    }
-}
-
-// MARK: - Glass card
+// MARK: - Cards and pills
 
 /// The rim every glass surface in the design carries: a lit top edge in the dark, a plain
 /// hairline in the light, where a white rim would be invisible.
@@ -141,12 +103,9 @@ private struct GlassRim: ShapeStyle {
 }
 
 extension View {
-    /// The card every panel in the design uses: system glass, a hairline rim, and the inset
-    /// top highlight that makes it read as a lit edge rather than a flat fill.
-    func glassCard(cornerRadius: CGFloat = 26) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        return glassEffect(.regular, in: shape)
-            .overlay { shape.strokeBorder(GlassRim(), lineWidth: 0.5) }
+    /// The card every panel in the design uses: a flat fill, lighter than the colour under it.
+    func card(cornerRadius: CGFloat = 26) -> some View {
+        background(Color.calmFill, in: .rect(cornerRadius: cornerRadius, style: .continuous))
     }
 
     /// Small glass pill: filter chips, speed, sleep timer, transcript.
@@ -162,16 +121,15 @@ extension View {
 
 // MARK: - Type
 
-/// The uppercase, letter-spaced label that opens every section in the design.
+/// The label that opens every section in the design.
 struct SectionLabel: View {
     let text: String
 
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text.uppercased())
-            .scaledFont(12, weight: .semibold)
-            .tracking(1.1)
+        Text(text)
+            .scaledFont(15, weight: .semibold)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

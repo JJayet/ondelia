@@ -54,7 +54,6 @@ struct BookPageRow: View {
 /// "Matt Dinniman · narrated by Jeff Hays + 15"; a tap spells out everyone.
 struct BookCreditsLine: View {
     let audiobook: AudiobookModel
-    @Environment(\.colorScheme) private var colorScheme
     @State private var isExpanded = false
 
     var body: some View {
@@ -77,7 +76,7 @@ struct BookCreditsLine: View {
                         format: NSLocalizedString("%@ · narrated by %@", comment: "Author and narrator credit"), author, first
                     ))
                     if narrators.count > 1 {
-                        Text("\(line) \(Text(verbatim: "+ \(narrators.count - 1)").foregroundStyle(AccentText.color(in: colorScheme)).fontWeight(.semibold))")
+                        Text("\(line) \(Text(verbatim: "+ \(narrators.count - 1)").foregroundStyle(Color.chosenAccent).fontWeight(.semibold))")
                     } else {
                         line
                     }

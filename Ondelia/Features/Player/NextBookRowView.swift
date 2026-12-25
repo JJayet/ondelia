@@ -26,7 +26,6 @@ struct NextBookRowView: View, Equatable {
     private let style: Style
     private let audiobookID: UUID
     @State private var showingQueue = false
-    @Environment(\.colorScheme) private var colorScheme
 
     init(audiobook: AudiobookModel, style: Style = .line) {
         self.audiobook = audiobook
@@ -58,8 +57,6 @@ struct NextBookRowView: View, Equatable {
                     audio.startPlaybackAfterOpeningBook()
                     PlayQueue.shared.remove(book)
                 }
-                // A sheet follows the system otherwise, and the player is always dark.
-                .preferredColorScheme(colorScheme)
             }
         }
     }

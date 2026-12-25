@@ -28,14 +28,7 @@ extension PlayerView {
             Spacer(minLength: 8)
             }
 
-            Button {
-                withHapticFeedback { audioManager.skipBackward(themeManager.skipBackInterval.seconds) }
-            } label: {
-                seekLabel("gobackward.\(themeManager.skipBackInterval.rawValue)")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label"))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.skipBackwardButton)
+            SkipButton(.backward, label: seekLabel).skipLengthTip()
 
             Spacer(minLength: 8)
 
@@ -43,14 +36,7 @@ extension PlayerView {
 
             Spacer(minLength: 8)
 
-            Button {
-                withHapticFeedback { audioManager.skipForward(themeManager.skipForwardInterval.seconds) }
-            } label: {
-                seekLabel("goforward.\(themeManager.skipForwardInterval.rawValue)")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label"))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.skipForwardButton)
+            SkipButton(.forward, label: seekLabel)
 
             if chapterSkips {
             Spacer(minLength: 8)
@@ -72,7 +58,6 @@ extension PlayerView {
         }
     }
 
-    @ViewBuilder
     private func seekLabel(_ systemImage: String) -> some View {
         Image(systemName: systemImage)
             .font(.system(size: 17, weight: .medium))
@@ -91,13 +76,11 @@ extension PlayerView {
         } label: {
             ZStack {
                 Circle()
-                    .fill(themeManager.accentColor.color)
-                    .shadow(color: themeManager.accentColor.color.opacity(0.6), radius: 28)
-                    .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
+                    .fill(.tint)
 
-                PlayPauseIcon(tint: .white)
+                PlayPauseIcon(tint: .onAccent)
                     .font(.system(size: 26, weight: .heavy))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onAccent)
                     // A triangle looks off centre when it is centred.
                     .offset(x: audioManager.playbackState == .paused ? 2 : 0)
             }

@@ -41,7 +41,7 @@ struct BookDetailView: View {
         } fallback: {
             page
         }
-        .background(CoverBackground(audiobook: audiobook))
+        .background(BookBackdrop(audiobook: audiobook))
         // The blurb, genres, moods and content warnings come from Hardcover the first time this
         // screen is opened, and are stored on the link afterwards.
         .task { await HardcoverService.shared.refreshDetails(for: audiobook) }

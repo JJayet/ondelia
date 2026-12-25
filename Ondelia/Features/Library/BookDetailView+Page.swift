@@ -97,7 +97,7 @@ extension BookDetailView {
         Button(action: togglePlayback) {
             HStack(spacing: 9) {
                 if isLoaded {
-                    PlayPauseIcon(tint: .black).font(.system(size: 16, weight: .bold))
+                    PlayPauseIcon(tint: .onAccent).font(.system(size: 16, weight: .bold))
                 } else {
                     Image(systemName: "play.fill").font(.system(size: 16, weight: .bold))
                 }
@@ -105,7 +105,7 @@ extension BookDetailView {
                     .scaledFont(16.5, weight: .semibold)
                     .lineLimit(1)
             }
-            .foregroundStyle(.black.opacity(0.85))
+            .foregroundStyle(Color.onAccent)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 54)
             .background(.tint, in: Capsule())

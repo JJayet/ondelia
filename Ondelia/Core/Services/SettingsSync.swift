@@ -14,7 +14,7 @@ protocol SettingsStore: AnyObject {
 enum SettingsSync {
     /// Same value on every device.
     static let sharedKeys = [
-        "selectedTheme", "accentColor",
+        "selectedTheme", "accentColor", BookBackground.key,
         "skipBackInterval", "skipForwardInterval", TrackButtons.key,
         "globalSpeedEnabled", "globalSpeed", PauseSkip.key, "smartRewindEnabled",
         "playback.autoSleepTimer", SleepShakeMonitor.enabledKey, "playback.deleteOnCompletion",

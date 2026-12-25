@@ -109,10 +109,10 @@ private struct LibraryHeroView: View {
             }
         } label: {
             Group {
-                if isLoaded { PlayPauseIcon(tint: .black) } else { Image(systemName: "play.fill") }
+                if isLoaded { PlayPauseIcon(tint: .onAccent) } else { Image(systemName: "play.fill") }
             }
             .font(.system(size: 21, weight: .bold))
-            .foregroundStyle(.black.opacity(0.85))
+            .foregroundStyle(Color.onAccent)
             .frame(width: 54, height: 54)
             .background(.tint, in: Circle())
             .contentShape(Circle())

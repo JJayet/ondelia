@@ -18,6 +18,7 @@ enum AppTips {
         }
         if UserDefaults.standard.bool(forKey: resetPendingKey) {
             try? Tips.resetDatastore()
+            SkipLengthTip.isDue = true
             UserDefaults.standard.removeObject(forKey: resetPendingKey)
         }
         // At most one tip a day: a feature a day is learned, six in a row are dismissed.

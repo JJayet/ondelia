@@ -57,7 +57,7 @@ extension CollectionDetailContent {
             }
             .padding(14)
             .contentShape(Rectangle())
-            .glassCard(cornerRadius: 22)
+            .card(cornerRadius: 22)
             .overlay {
                 if isCurrent {
                     RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -153,7 +153,7 @@ extension CollectionDetailContent {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
-        .glassCard(cornerRadius: 22)
+        .card(cornerRadius: 22)
         .opacity(0.8)
         .accessibilityElement(children: .combine)
     }

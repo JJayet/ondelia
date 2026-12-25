@@ -224,7 +224,7 @@ struct AudiobookShelfCover: View {
 
     private var placeholder: some View {
         LinearGradient(
-            colors: [Color.accentColor.opacity(0.55), Color.accentColor.opacity(0.2)],
+            colors: [Color.chosenAccent.opacity(0.55), Color.chosenAccent.opacity(0.2)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )

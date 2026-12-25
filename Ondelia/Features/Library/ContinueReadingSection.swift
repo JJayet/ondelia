@@ -120,7 +120,7 @@ private struct ContinueReadingCompactRow: View {
             .padding(.horizontal, 13)
             .frame(minHeight: 53)
             .contentShape(Rectangle())
-            .glassCard(cornerRadius: 14)
+            .card(cornerRadius: 14)
         }
         .buttonStyle(.plain)
     }

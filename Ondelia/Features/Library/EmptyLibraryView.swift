@@ -36,6 +36,7 @@ struct EmptyLibraryView: View {
             Button(NSLocalizedString("Import Audiobook", comment: "Import button title"), systemImage: "plus.circle") {
                 withHapticFeedback { onImport() }
             }
+            .foregroundStyle(Color.onAccent)
             .buttonStyle(.glassProminent)
             // The glass button drops the icon unless asked to keep it.
             .labelStyle(.titleAndIcon)

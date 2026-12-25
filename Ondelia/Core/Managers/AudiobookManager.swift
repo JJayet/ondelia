@@ -29,6 +29,9 @@ final class AudiobookManager {
     private let importRequests: AsyncStream<ImportRequest>.Continuation
     /// True from the moment an import starts until its merge offer has been answered.
     var isImportRunning = false
+    /// The audiobooks each import has ended with since the app opened, oldest first: the first
+    /// launch shows those that arrive while it is up, sent from a Mac as well as picked.
+    var importedIDs: [UUID] = []
     var importRun = ImportRun()
     /// Inbox files already handed to an import, so a second scan does not import them again.
     var inboxHandedOff: Set<String> = []

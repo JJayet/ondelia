@@ -57,9 +57,6 @@ struct PlayerView: View {
         }
         // One screen that never scrolls. Its lists open as sheets, which take any text size.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        // The room is the blurred cover under a black gradient whatever the theme, so the
-        // player's type is always light-on-dark; in the light theme `.secondary` vanished.
-        .environment(\.colorScheme, .dark)
         .onAppear {
             audioManager.loadAudiobook(openedBook)
             Task { await AppTips.playerOpened.donate() }
@@ -71,10 +68,10 @@ struct PlayerView: View {
         .background { NextEntryTipUpdater(audiobook: audiobook).equatable() }
         // Equatable: the lists are not built again with the player.
         .sheet(isPresented: $showingBookmarks) {
-            BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable().preferredColorScheme(.dark)
+            BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable()
         }
         .sheet(isPresented: $showingChapterList) {
-            BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable().preferredColorScheme(.dark)
+            BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
         }
         .sheet(isPresented: $showingTranscription) {
             TranscriptionView(audiobook: audiobook)

@@ -63,7 +63,7 @@ struct AudiobookShelfSeriesCard: View {
             }
             .padding(16)
             .contentShape(Rectangle())
-            .glassCard(cornerRadius: 28)
+            .card(cornerRadius: 28)
         }
         .buttonStyle(.plain)
         .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
@@ -114,7 +114,7 @@ struct AudiobookShelfSeriesView: View {
         } fallback: {
             AudiobookShelfBookGrid(items: books ?? [], showsSequence: !series.isServerCollection)
         }
-        .background(TintedBackground(intensity: 0.6))
+        .background(PageBackground())
             .overlay {
                 if let error, books == nil {
                     ContentUnavailableView(
@@ -200,8 +200,7 @@ struct AudiobookShelfBookGrid: View {
             AudiobookShelfBookGridContent(items: items, showsSequence: showsSequence, onReachEnd: onReachEnd)
                 .padding(16)
         }
-        .scrollContentBackground(.hidden)
-        .background(TintedBackground(intensity: 0.6))
+        .onPageBackground()
         .environment(\.audiobookShelfLibraryBooks, AudiobookShelfService.shared.libraryBooks)
     }
 }

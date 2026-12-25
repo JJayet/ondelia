@@ -44,7 +44,7 @@ struct LinkBooksView: View {
         ContentUnavailableView {
             Label(NSLocalizedString("All Done", comment: "Linking audiobooks: none left"), systemImage: "checkmark.circle")
         } actions: {
-            Button(NSLocalizedString("Done", comment: "Done button")) { dismiss() }.buttonStyle(.borderedProminent)
+            Button(NSLocalizedString("Done", comment: "Done button")) { dismiss() }.foregroundStyle(Color.onAccent).buttonStyle(.borderedProminent)
         }
     }
 
@@ -174,7 +174,7 @@ struct LinkBooksView: View {
         Button { withHapticFeedback(.medium) { action() } } label: {
             Text(title)
                 .scaledFont(16.5, weight: .semibold)
-                .foregroundStyle(isTinted ? AnyShapeStyle(.black.opacity(0.85)) : AnyShapeStyle(.primary))
+                .foregroundStyle(isTinted ? AnyShapeStyle(Color.onAccent) : AnyShapeStyle(.primary))
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(isTinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.16)), in: Capsule())
                 .contentShape(Capsule())

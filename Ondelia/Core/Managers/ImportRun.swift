@@ -48,4 +48,15 @@ struct MergePrompt: Identifiable {
     let bookCount: Int
     /// `true` merges the batch into one audiobook, `false` leaves the books separate.
     let respond: @MainActor (Bool) -> Void
+
+    var message: String {
+        String(
+            format: NSLocalizedString(
+                "Imported %d audio files from '%@'. Merge them into one audiobook with chapters?",
+                comment: "Merge offer alert message"
+            ),
+            bookCount,
+            suggestedTitle
+        )
+    }
 }

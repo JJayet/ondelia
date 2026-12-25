@@ -6,23 +6,17 @@ import UIKit
 extension PlayerView {
     // MARK: - Full Player View
     //
-    // The phone's layout is PlayerView+Compact.swift. The wide ones sit in the blurred cover,
-    // with everything you can touch in one glass panel and the chips under it.
+    // The phone's layout is PlayerView+Compact.swift. The wide ones have
+    // everything you can touch in one panel and the chips under it.
     @ViewBuilder
     func fullPlayerView(geometry: GeometryProxy) -> some View {
         ZStack {
             // Keyed on the book: rolling into the next one cross-fades the backdrop instead of
             // swapping it in one frame. The rest of the screen redraws in place under the same
             // animation, so title and rows settle rather than jump.
-            Group {
-                if horizontalSizeClass == .regular {
-                    PlayerBackdrop(audiobook: audiobook)
-                } else {
-                    CoverBackground(audiobook: audiobook)
-                }
-            }
-            .id(audiobook.id)
-            .transition(.opacity)
+            BookBackdrop(audiobook: audiobook)
+                .id(audiobook.id)
+                .transition(.opacity)
 
             VStack(spacing: 0) {
                 if horizontalSizeClass == .regular {
@@ -97,51 +91,11 @@ extension PlayerView {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 22)
-        .glassCard(cornerRadius: 34)
+        .card(cornerRadius: 34)
     }
 
     /// The chapter at `time`, or the audiobook's name when it has none there.
     func chapterTitle(in chapters: [ChapterModel], at time: TimeInterval) -> String {
         chapters.current(at: time)?.displayTitle ?? audiobook.title ?? AudiobookModel.unknownTitle
-    }
-}
-
-// MARK: - Backdrop
-
-/// The cover, blown up and blurred into the room the player sits in. Books with no artwork fall
-/// back to the tint canvas the rest of the app uses.
-struct PlayerBackdrop: View {
-    let audiobook: AudiobookModel
-
-    var body: some View {
-        ZStack {
-            TintedBackground(tint: CoverTintCache.tint(for: audiobook), intensity: 1.2)
-
-            if let cover = CoverImageCache.image(for: audiobook) {
-                GeometryReader { geometry in
-                    Image(uiImage: cover)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: geometry.size.width, height: geometry.size.height)
-                        // Blurred past the edges: a 70pt blur samples transparency at the
-                        // border and would draw a dark rim without the overscan.
-                        .scaleEffect(1.2)
-                        .blur(radius: 70, opaque: false)
-                        .opacity(0.85)
-                        .clipped()
-                        // Drawn once: a live blur is redone on every playback tick under the glass.
-                        .drawingGroup()
-                }
-                .ignoresSafeArea()
-
-                LinearGradient(
-                    colors: [.black.opacity(0.1), .black.opacity(0.4), .black.opacity(0.8)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
-            }
-        }
-        .accessibilityHidden(true)
     }
 }

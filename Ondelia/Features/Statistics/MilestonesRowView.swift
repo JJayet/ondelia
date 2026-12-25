@@ -27,7 +27,7 @@ struct MilestonesRowView: View {
             }
         }
         .padding(18)
-        .glassCard()
+        .card()
     }
 
     private var badges: some View {
@@ -87,7 +87,7 @@ struct MilestoneToast: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
-        .glassCard(cornerRadius: 22)
+        .card(cornerRadius: 22)
         .padding(.horizontal, 16)
         .onTapGesture(perform: dismiss)
         .task {

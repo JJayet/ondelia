@@ -49,12 +49,7 @@ struct SheetHairline: View {
 extension View {
     /// The ground and the height the player's sheets share.
     func listSheet() -> some View {
-        presentationBackground {
-            Color(uiColor: UIColor { traits in
-                traits.userInterfaceStyle == .dark
-                    ? UIColor(red: 0.094, green: 0.094, blue: 0.11, alpha: 0.97) : .systemBackground
-            })
-        }
+        presentationBackground(Color.sheet)
         .presentationDetents([.fraction(0.7), .large])
     }
 

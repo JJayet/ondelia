@@ -121,7 +121,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
                     prompt: NSLocalizedString("Search Collections", comment: "Collections screen: search field prompt")
                 )
         }
-        .background(TintedBackground(tint: CoverTintCache.tint(for: GlobalAudioManager.shared.currentAudiobook), intensity: 0.85))
+        .background(PageBackground())
         .navigationTitle(NSLocalizedString("Collections", comment: "Section title for collections"))
         .navigationBarTitleDisplayMode(.large)
         // State, not a value link: this screen is a state-driven destination, and a value pushed

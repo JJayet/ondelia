@@ -143,7 +143,7 @@ extension PlayerView {
                 }
             } label: {
                 HStack(spacing: 10) {
-                    PlayPauseIcon(tint: .white)
+                    PlayPauseIcon(tint: .onAccent)
                         .controlSize(.small)
                         .font(.system(size: 14, weight: .bold))
                     Text(position)
@@ -151,11 +151,10 @@ extension PlayerView {
                         .monospacedDigit()
                         .lineLimit(1)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.onAccent)
                 .padding(.horizontal, 22)
                 .frame(height: 44)
                 .background(.tint, in: Capsule(style: .continuous))
-                .shadow(color: themeManager.accentColor.color.opacity(0.35), radius: 14, y: 8)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(PlayPauseIcon.label(for: audioManager.playbackState))
@@ -224,7 +223,7 @@ extension PlayerView {
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 18)
-        .glassCard(cornerRadius: 26)
+        .card(cornerRadius: 26)
     }
 
     /// "17:22 · -33:38": into the chapter, and left in it.

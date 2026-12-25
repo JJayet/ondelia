@@ -154,7 +154,7 @@ extension PlayerView {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.tint)
                 .frame(width: 44, height: 44)
-                .background(.white.opacity(0.13), in: Circle())
+                .background(Color.quietFill, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -166,11 +166,7 @@ extension PlayerView {
 
     private var compactTransport: some View {
         HStack {
-            skipButton(
-                "gobackward.\(themeManager.skipBackInterval.rawValue)",
-                label: NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label"),
-                identifier: AccessibilityIdentifiers.Player.skipBackwardButton
-            ) { audioManager.skipBackward(themeManager.skipBackInterval.seconds) }
+            SkipButton(.backward, label: skipLabel).skipLengthTip()
 
             Spacer(minLength: 8)
 
@@ -179,9 +175,9 @@ extension PlayerView {
                     if audioManager.playbackState != .loading { audioManager.togglePlayback() }
                 }
             } label: {
-                PlayPauseIcon(tint: .black)
+                PlayPauseIcon(tint: .onAccent)
                     .font(.system(size: 36, weight: .bold))
-                    .foregroundStyle(.black.opacity(0.85))
+                    .foregroundStyle(Color.onAccent)
                     // A triangle looks off centre when it is centred.
                     .offset(x: audioManager.playbackState == .paused ? 3 : 0)
                     .frame(width: 94, height: 94)
@@ -195,28 +191,15 @@ extension PlayerView {
 
             Spacer(minLength: 8)
 
-            skipButton(
-                "goforward.\(themeManager.skipForwardInterval.rawValue)",
-                label: NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label"),
-                identifier: AccessibilityIdentifiers.Player.skipForwardButton
-            ) { audioManager.skipForward(themeManager.skipForwardInterval.seconds) }
+            SkipButton(.forward, label: skipLabel)
         }
         .padding(.horizontal, 34)
     }
 
-    private func skipButton(
-        _ systemImage: String, label: String, identifier: String, action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            withHapticFeedback { action() }
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 34, weight: .regular))
-                .frame(width: 64, height: 64)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(identifier)
+    private func skipLabel(_ systemImage: String) -> some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 34, weight: .regular))
+            .frame(width: 64, height: 64)
+            .contentShape(Rectangle())
     }
 }

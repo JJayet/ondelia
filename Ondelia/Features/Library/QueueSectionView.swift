@@ -72,7 +72,7 @@ struct QueueSectionView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(16)
-        .glassCard()
+        .card()
     }
 
     @ViewBuilder

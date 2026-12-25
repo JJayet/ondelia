@@ -245,7 +245,7 @@ struct BookmarkRowView: View {
             }
             .tint(.red)
             Button(NSLocalizedString("Edit", comment: "Edit bookmark button")) { withHapticFeedback { edit() } }
-                .tint(.accentColor)
+                .tint(.chosenAccent)
         }
         .contextMenu {
             Button(NSLocalizedString("Edit", comment: "Edit bookmark button"), systemImage: "pencil") {

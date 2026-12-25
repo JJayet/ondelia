@@ -19,8 +19,7 @@ private struct RoutePicker: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()
         view.prioritizesVideoDevices = false
-        // The player's room is dark whatever the theme.
-        view.tintColor = .white
+        view.tintColor = .label
         return view
     }
 

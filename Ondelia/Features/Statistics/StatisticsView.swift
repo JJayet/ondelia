@@ -42,7 +42,7 @@ struct StatisticsView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .background(TintedBackground(intensity: 0.7))
+            .background(PageBackground())
             .scrollContentBackground(.hidden)
             .navigationTitle(NSLocalizedString("Statistics", comment: "Statistics view title"))
             .navigationBarTitleDisplayMode(.large)
@@ -108,7 +108,7 @@ struct StatisticsView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 26)
         .padding(.horizontal, 18)
-        .glassCard(cornerRadius: 30)
+        .card(cornerRadius: 30)
     }
 
     /// The six-tile grid: what happened this week and what the log looks like overall.
@@ -144,7 +144,7 @@ struct StatisticsView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
-                .glassCard(cornerRadius: 24)
+                .card(cornerRadius: 24)
             }
         }
     }

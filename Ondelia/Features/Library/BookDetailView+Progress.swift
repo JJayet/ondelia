@@ -61,7 +61,7 @@ extension BookDetailView {
                 .padding(.top, 10)
         }
         .padding(18)
-        .glassCard(cornerRadius: 28)
+        .card(cornerRadius: 28)
     }
 
     private var resumeButton: some View {
@@ -78,7 +78,7 @@ extension BookDetailView {
                 )
                 .scaledFont(15.5, weight: .semibold)
             }
-            .foregroundStyle(.black)
+            .foregroundStyle(Color.onAccent)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 52)
             .background(.tint, in: Capsule())
