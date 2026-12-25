@@ -1,0 +1,168 @@
+import SwiftUI
+
+/// Where the listener writes: a few answers to tap, a field, and one button that dictates, sends or stops.
+struct LibrarianComposer: View {
+    @State private var dictation = Dictation()
+    @FocusState private var isFocused: Bool
+    private let conversation = LibrarianConversation.shared
+
+    private var hasDraft: Bool { !conversation.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// Nobody here can answer.
+    private var isSilent: Bool { DeviceLibrarian.unavailability != nil }
+
+    private var suggestions: [String] {
+        if hasDraft || conversation.isThinking || isSilent { return [] }
+        return conversation.turns.isEmpty ? Self.openers : conversation.replies
+    }
+
+    private static var openers: [String] {
+        [
+            NSLocalizedString("Tired", comment: "The Librarian: an answer to tap, to How are you feeling today?"),
+            NSLocalizedString("In the mood to laugh", comment: "The Librarian: an answer to tap, to How are you feeling today?"),
+            NSLocalizedString("Three hours on the road", comment: "The Librarian: an answer to tap, to How are you feeling today?"),
+            NSLocalizedString("Surprise me", comment: "The Librarian: an answer to tap, to How are you feeling today?")
+        ]
+    }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            if !suggestions.isEmpty { chips }
+            field
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .onChange(of: dictation.text) { _, text in
+            if !text.isEmpty { conversation.draft = text }
+        }
+        .onDisappear { dictation.stop(discarding: true) }
+        .alert(
+            NSLocalizedString("I can’t hear you", comment: "The Librarian: dictation did not start"),
+            isPresented: Binding(get: { dictation.problem != nil }, set: { if !$0 { dictation.problem = nil } }),
+            presenting: dictation.problem
+        ) { _ in
+            Button(NSLocalizedString("OK", comment: "OK button"), role: .cancel) {}
+        } message: { problem in
+            Text(problem == .microphoneOff
+                ? NSLocalizedString("Allow the microphone for Ondelia in the Settings app.", comment: "The Librarian: dictation did not start")
+                : NSLocalizedString("Dictation isn’t available right now. You can still write.", comment: "The Librarian: dictation did not start"))
+        }
+    }
+
+    private var chips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(suggestions, id: \.self) { reply in
+                    Button(reply) { send(reply) }
+                        .buttonStyle(.plain)
+                        .scaledFont(14.5, weight: .semibold)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                        .background(.primary.opacity(0.11), in: Capsule())
+                        .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.reply)
+                }
+            }
+        }
+        .scrollClipDisabled()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(NSLocalizedString("Possible answers", comment: "The Librarian: accessibility label of the answers to tap"))
+    }
+
+    private var field: some View {
+        @Bindable var conversation = conversation
+        return HStack(alignment: .bottom, spacing: 6) {
+            TextField(placeholder, text: $conversation.draft, axis: .vertical)
+                .lineLimit(1...4)
+                .scaledFont(16)
+                .submitLabel(.send)
+                .focused($isFocused)
+                .padding(.vertical, 12)
+                .frame(minHeight: 44)
+                .accessibilityLabel(NSLocalizedString("Your message to the Librarian", comment: "The Librarian: accessibility label of the field"))
+                .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.messageField)
+                .onChange(of: conversation.draft) { old, new in keep(new, after: old) }
+            button
+        }
+        .padding(4)
+        .padding(.leading, 14)
+        .background(Color.sheet, in: .rect(cornerRadius: 26, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(isFocused ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.2)), lineWidth: isFocused ? 2 : 0.5)
+        }
+        .shadow(color: .black.opacity(0.12), radius: 10, y: 6)
+        .disabled(isSilent)
+        .opacity(isSilent ? 0.5 : 1)
+    }
+
+    private var placeholder: String {
+        if dictation.isListening { return NSLocalizedString("I’m listening…", comment: "The Librarian: the field while dictating") }
+        return conversation.turns.isEmpty
+            ? NSLocalizedString("Tired, happy, on the road…", comment: "The Librarian: the empty field, before the first message")
+            : NSLocalizedString("Answer me…", comment: "The Librarian: the empty field, once the conversation has begun")
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if conversation.isThinking {
+            roundButton("stop.fill", NSLocalizedString("Stop", comment: "The Librarian: take the message back"), .stopButton) { conversation.stop() }
+        } else if hasDraft {
+            roundButton("arrow.up", NSLocalizedString("Send", comment: "The Librarian: send the message"), .sendButton) { send(conversation.draft) }
+        } else if Dictation.isSupported {
+            Button {
+                withHapticFeedback {
+                    if dictation.isListening {
+                        dictation.stop()
+                    } else {
+                        isFocused = false
+                        dictation.start(in: Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en"))
+                    }
+                }
+            } label: {
+                Image(systemName: dictation.isListening ? "waveform" : "mic")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(.tint)
+                    .symbolEffect(.variableColor.iterative, isActive: dictation.isListening)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(dictation.isListening
+                ? NSLocalizedString("Stop Dictating", comment: "The Librarian: end the dictation")
+                : NSLocalizedString("Dictate", comment: "The Librarian: say the message instead of writing it"))
+            .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.dictateButton)
+        }
+    }
+
+    private enum ButtonID { case sendButton, stopButton }
+
+    private func roundButton(_ symbol: String, _ label: String, _ id: ButtonID, action: @escaping () -> Void) -> some View {
+        Button {
+            withHapticFeedback { action() }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(Color.onAccent)
+                .frame(width: 44, height: 44)
+                .background(.tint, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id == .sendButton ? AccessibilityIdentifiers.Librarian.sendButton : AccessibilityIdentifiers.Librarian.stopButton)
+    }
+
+    private func send(_ text: String) {
+        dictation.stop(discarding: true)
+        withHapticFeedback { conversation.send(text) }
+    }
+
+    /// A field of several lines takes Return as a new one: here it sends.
+    private func keep(_ new: String, after old: String) {
+        if new.count == old.count + 1, new.hasSuffix("\n") {
+            conversation.draft = old
+            if !conversation.isThinking { send(old) }
+        } else if new.count > LibrarianConversation.messageLimit {
+            conversation.draft = String(new.prefix(LibrarianConversation.messageLimit))
+        }
+    }
+}

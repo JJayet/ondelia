@@ -94,3 +94,27 @@ enum LibraryEntry: Identifiable {
         lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
     }
 }
+
+extension LibraryEntry {
+    /// The Library's audiobook with this id; nil while iCloud has not brought it.
+    @MainActor
+    static func inLibrary(_ id: UUID) -> LibraryEntry? {
+        AudiobookManager.shared.audiobooks.first { $0.id == id }.map(LibraryEntry.book)
+    }
+
+    /// The server's audiobook with this id, or the Library's once it has joined.
+    @MainActor
+    static func onServer(_ id: String) -> LibraryEntry? {
+        AudiobookShelfService.shared.libraryBooks[id].map(LibraryEntry.book)
+            ?? AudiobookShelfCatalog.shared.items.first { $0.id == id }.map(LibraryEntry.server)
+    }
+
+    /// The Library's audiobook; a server's joins first, which says why itself when it cannot.
+    @MainActor
+    func joined() async -> AudiobookModel? {
+        switch self {
+        case .book(let book): book
+        case .server(let item): await AudiobookShelfService.shared.streamingBook(for: item)
+        }
+    }
+}

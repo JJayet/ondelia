@@ -16,7 +16,7 @@ final class PlayerRouter {
     @ObservationIgnored let morph = PlayerMorph()
 
     enum Page: Equatable {
-        case book(AudiobookModel), upNext
+        case book(AudiobookModel), upNext, librarian
     }
 
     /// The page the tabs are asked to show; whichever shows it clears this.
@@ -32,6 +32,11 @@ final class PlayerRouter {
     func openUpNext() {
         presented = nil
         requestedPage = .upNext
+    }
+
+    func openLibrarian() {
+        presented = nil
+        requestedPage = .librarian
     }
 
     func present(_ audiobook: AudiobookModel) {

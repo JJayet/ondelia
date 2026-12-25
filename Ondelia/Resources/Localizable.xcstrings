@@ -114,6 +114,28 @@
         }
       }
     },
+    "Allow the microphone for Ondelia in the Settings app." : {
+      "comment" : "The Librarian: dictation did not start",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez le micro pour Ondélie dans l'app Réglages."
+          }
+        }
+      }
+    },
+    "Already Yours" : {
+      "comment" : "The Librarian: over an offered book the listener has",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà à vous"
+          }
+        }
+      }
+    },
     "Amber" : {
       "comment" : "Amber accent color",
       "localizations" : {
@@ -121,6 +143,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ambre"
+          }
+        }
+      }
+    },
+    "An idea for after %@" : {
+      "comment" : "Library: what the Librarian is for; the audiobook in the player",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une idée pour après %@"
+          }
+        }
+      }
+    },
+    "An idea for your next audiobook" : {
+      "comment" : "Library: what the Librarian is for",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une idée pour votre prochain livre audio"
+          }
+        }
+      }
+    },
+    "Answer me…" : {
+      "comment" : "The Librarian: the empty field, once the conversation has begun",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondez-moi…"
+          }
+        }
+      }
+    },
+    "Apple Intelligence is still getting ready. Try again in a while." : {
+      "comment" : "The Librarian cannot answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence se prépare encore. Réessayez dans un moment."
           }
         }
       }
@@ -202,6 +268,17 @@
         }
       }
     },
+    "ChatGPT no longer recognizes you. Connect it again." : {
+      "comment" : "The Librarian cannot answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT ne vous reconnaît plus. Connectez-le de nouveau."
+          }
+        }
+      }
+    },
     "Choose \"Play back to back\" here and the next volume always starts when this one ends." : {
       "comment" : "Tip message: collection auto-continue",
       "localizations" : {
@@ -257,6 +334,17 @@
         }
       }
     },
+    "Conversation with the Librarian" : {
+      "comment" : "The Librarian: accessibility label of the messages",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation avec le Libraire"
+          }
+        }
+      }
+    },
     "Coral" : {
       "comment" : "Coral accent color",
       "localizations" : {
@@ -275,6 +363,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aube"
+          }
+        }
+      }
+    },
+    "Dictate" : {
+      "comment" : "The Librarian: say the message instead of writing it",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dicter"
+          }
+        }
+      }
+    },
+    "Dictation isn’t available right now. You can still write." : {
+      "comment" : "The Librarian: dictation did not start",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dictée n'est pas disponible pour le moment. Vous pouvez toujours écrire."
           }
         }
       }
@@ -323,6 +433,28 @@
         }
       }
     },
+    "Forget" : {
+      "comment" : "The Librarian: drop a taste it noted",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oublier"
+          }
+        }
+      }
+    },
+    "Forget: %@" : {
+      "comment" : "The Librarian: drop a taste it noted, read aloud",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oublier : %@"
+          }
+        }
+      }
+    },
     "Goal: %@ a week" : {
       "comment" : "Stats: the line across the month's bars",
       "localizations" : {
@@ -367,6 +499,50 @@
         }
       }
     },
+    "How are you feeling today?" : {
+      "comment" : "The Librarian's opening question",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment vous sentez-vous aujourd'hui ?"
+          }
+        }
+      }
+    },
+    "I can’t answer that one. Try saying it another way." : {
+      "comment" : "The Librarian cannot answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je ne peux pas répondre à cela. Essayez de le dire autrement."
+          }
+        }
+      }
+    },
+    "I can’t hear you" : {
+      "comment" : "The Librarian: dictation did not start",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je ne vous entends pas"
+          }
+        }
+      }
+    },
+    "I couldn’t answer you." : {
+      "comment" : "The Librarian: no answer came",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n'ai pas pu vous répondre."
+          }
+        }
+      }
+    },
     "I Have This Book, Import It" : {
       "comment" : "Want to Read: pick the files of this very book",
       "localizations" : {
@@ -374,6 +550,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "J'ai ce livre, l'importer"
+          }
+        }
+      }
+    },
+    "I’ll remember: %@" : {
+      "comment" : "The Librarian notes a lasting taste of the listener",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je retiens : %@"
+          }
+        }
+      }
+    },
+    "I’m going through the shelves…" : {
+      "comment" : "The Librarian, when the answer takes its time",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je parcours les rayons…"
+          }
+        }
+      }
+    },
+    "I’m listening…" : {
+      "comment" : "The Librarian: the field while dictating",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je vous écoute…"
+          }
+        }
+      }
+    },
+    "I’m thinking…" : {
+      "comment" : "The Librarian, before the answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je réfléchis…"
           }
         }
       }
@@ -418,6 +638,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans Fichiers ou iCloud Drive"
+          }
+        }
+      }
+    },
+    "In the mood to laugh" : {
+      "comment" : "The Librarian: an answer to tap, to How are you feeling today?",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envie de rire"
+          }
+        }
+      }
+    },
+    "In Want to Read" : {
+      "comment" : "A book the listener does not have was kept",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « À lire »"
           }
         }
       }
@@ -551,6 +793,17 @@
         }
       }
     },
+    "Kept on this device" : {
+      "comment" : "Under In Want to Read: not shared with anything",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardé sur cet appareil"
+          }
+        }
+      }
+    },
     "Kept on your devices." : {
       "comment" : "Want to Read: synced through iCloud, and nowhere else",
       "localizations" : {
@@ -672,6 +925,39 @@
         }
       }
     },
+    "My advice will show here, with a way to listen to it at once." : {
+      "comment" : "The Librarian, on a large screen: where the audiobook will be",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon conseil s'affichera ici, avec de quoi l'écouter tout de suite."
+          }
+        }
+      }
+    },
+    "My answers need Apple Intelligence. Turn it on in the Settings app." : {
+      "comment" : "The Librarian cannot answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il me faut Apple Intelligence pour répondre. Activez-le dans l'app Réglages."
+          }
+        }
+      }
+    },
+    "My answers need Apple Intelligence, which this device does not have." : {
+      "comment" : "The Librarian cannot answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il me faut Apple Intelligence pour répondre, et cet appareil ne l'a pas."
+          }
+        }
+      }
+    },
     "My Color" : {
       "comment" : "Book background choice: the listener's color",
       "localizations" : {
@@ -679,6 +965,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ma couleur"
+          }
+        }
+      }
+    },
+    "New" : {
+      "comment" : "The Librarian: over an offered book the listener does not have",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau"
+          }
+        }
+      }
+    },
+    "New Conversation" : {
+      "comment" : "The Librarian: clear what was said",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle conversation"
           }
         }
       }
@@ -738,6 +1046,17 @@
         }
       }
     },
+    "Nothing for now." : {
+      "comment" : "The Librarian: no taste of the listener was noted",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien pour l'instant."
+          }
+        }
+      }
+    },
     "Nothing to read for now. Ask the Librarian for an idea: what you like ends up here." : {
       "comment" : "Want to Read: the list is empty",
       "localizations" : {
@@ -782,6 +1101,28 @@
         }
       }
     },
+    "on this device" : {
+      "comment" : "Under The Librarian: who writes the answers",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sur cet appareil"
+          }
+        }
+      }
+    },
+    "On your Hardcover too" : {
+      "comment" : "Under In Want to Read: also on the shelf of the account",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aussi sur votre Hardcover"
+          }
+        }
+      }
+    },
     "Ondelia is free and open source." : {
       "comment" : "Settings: under the list of categories",
       "localizations" : {
@@ -789,6 +1130,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ondelia est gratuite et open source."
+          }
+        }
+      }
+    },
+    "Only your tastes, never your moods. All of it stays on this device." : {
+      "comment" : "The Librarian: over the tastes it noted",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement vos goûts, jamais vos humeurs. Tout est gardé sur cet appareil."
           }
         }
       }
@@ -822,6 +1174,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Période"
+          }
+        }
+      }
+    },
+    "Possible answers" : {
+      "comment" : "The Librarian: accessibility label of the answers to tap",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponses possibles"
           }
         }
       }
@@ -870,6 +1233,17 @@
         }
       }
     },
+    "Say it however it comes. I pick from your own books." : {
+      "comment" : "The Librarian's opening, when only this device answers",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dites-le comme ça vous vient. Je choisis parmi vos livres."
+          }
+        }
+      }
+    },
     "See My Library" : {
       "comment" : "Onboarding: leave for the Library",
       "localizations" : {
@@ -910,6 +1284,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vu dans « Autour du livre », le %@"
+          }
+        }
+      }
+    },
+    "Send" : {
+      "comment" : "The Librarian: send the message",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer"
           }
         }
       }
@@ -958,6 +1343,28 @@
         }
       }
     },
+    "Stop" : {
+      "comment" : "The Librarian: take the message back",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter"
+          }
+        }
+      }
+    },
+    "Stop Dictating" : {
+      "comment" : "The Librarian: end the dictation",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la dictée"
+          }
+        }
+      }
+    },
     "Suggested by the Librarian, %@" : {
       "comment" : "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"",
       "localizations" : {
@@ -965,6 +1372,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conseillé par le Libraire, le %@"
+          }
+        }
+      }
+    },
+    "Surprise me" : {
+      "comment" : "The Librarian: an answer to tap, to How are you feeling today?",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surprenez-moi"
           }
         }
       }
@@ -7751,6 +8169,28 @@
         }
       }
     },
+    "The answer came back incomplete." : {
+      "comment" : "The Librarian cannot answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse est arrivée incomplète."
+          }
+        }
+      }
+    },
+    "The answer did not arrive. Check your connection." : {
+      "comment" : "The Librarian cannot answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse n'est pas arrivée. Vérifiez votre connexion."
+          }
+        }
+      }
+    },
     "The audiobook could not be saved: %@" : {
       "comment" : "Import persistence error",
       "localizations" : {
@@ -7868,6 +8308,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le modèle linguistique n’a pas pu être téléchargé"
+          }
+        }
+      }
+    },
+    "The Librarian" : {
+      "comment" : "Who recommends books, in a conversation",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Libraire"
           }
         }
       }
@@ -8114,6 +8565,17 @@
         }
       }
     },
+    "Three hours on the road" : {
+      "comment" : "The Librarian: an answer to tap, to How are you feeling today?",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trois heures de route"
+          }
+        }
+      }
+    },
     "Time of Day" : {
       "comment" : "Statistics card",
       "localizations" : {
@@ -8161,6 +8623,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pourboire"
+          }
+        }
+      }
+    },
+    "Tired" : {
+      "comment" : "The Librarian: an answer to tap, to How are you feeling today?",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatigué"
+          }
+        }
+      }
+    },
+    "Tired, happy, on the road…" : {
+      "comment" : "The Librarian: the empty field, before the first message",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fatigué, joyeux, sur la route…"
           }
         }
       }
@@ -8669,6 +9153,17 @@
         }
       }
     },
+    "What I Remember About You" : {
+      "comment" : "The Librarian: the tastes it noted",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que je retiens de vous"
+          }
+        }
+      }
+    },
     "What plays next" : {
       "comment" : "Tip title: play queue",
       "localizations" : {
@@ -8687,6 +9182,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que fait un toucher sur un livre absent de cet appareil. Un appui long propose l’autre action."
+          }
+        }
+      }
+    },
+    "What you’re telling me matters. Please talk to someone now: a crisis line where you live, or someone close to you. The books can wait." : {
+      "comment" : "The Librarian to a listener who speaks of suicide or of hurting themselves",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous me dites est important. Parlez-en à quelqu'un maintenant : une ligne d'écoute là où vous vivez, ou un proche. Les livres peuvent attendre."
+          }
+        }
+      }
+    },
+    "What you’re telling me matters. Please talk to someone now: call 3114, free, day and night, or someone close to you. The books can wait." : {
+      "comment" : "The Librarian, in France, to a listener who speaks of suicide or of hurting themselves",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous me dites est important. Parlez-en à quelqu'un maintenant : appelez le 3114, gratuit, jour et nuit, ou un proche. Les livres peuvent attendre."
           }
         }
       }
@@ -8853,6 +9370,17 @@
         }
       }
     },
+    "Your ChatGPT plan has reached its limit for now." : {
+      "comment" : "The Librarian cannot answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre abonnement ChatGPT a atteint sa limite pour le moment."
+          }
+        }
+      }
+    },
     "Your color, everywhere" : {
       "comment" : "What's New 2.0: title",
       "localizations" : {
@@ -8901,6 +9429,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Your message to the Librarian" : {
+      "comment" : "The Librarian: accessibility label of the field",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre message au Libraire"
           }
         }
       }

@@ -1,0 +1,160 @@
+import AudiobookShelfClient
+import Foundation
+import LibraryModels
+
+/// An audiobook the Librarian knows of: in the Library, or on a shown server. A value, so what answers can
+/// read it away from the main thread.
+struct ShelfBook: Identifiable, Hashable, Sendable {
+    enum Progress: Hashable, Sendable { case notStarted, underway(Double), finished }
+
+    /// The audiobook's, or the server's for one that has not joined the Library.
+    let id: String
+    var title: String
+    var author: String?
+    var duration: TimeInterval = 0
+    /// Lowercased names, "the expanse": a server lists several for one book.
+    var series: [String] = []
+    var position: Double?
+    var genres: [String] = []
+    var blurb = ""
+    var progress = Progress.notStarted
+    /// Less than half an hour of it says nothing about taste.
+    var isListened = false
+    var lastPlayed = Date.distantPast
+}
+
+/// Every audiobook the listener has, and which of them the Librarian may offer.
+struct LibrarianShelf: Sendable {
+    var books: [ShelfBook]
+    /// In the player.
+    var currentID: String?
+
+    /// How many the on-device model reads: they share its 4,000 tokens with the conversation.
+    static let shortlistSize = 16
+
+    subscript(id: String) -> ShelfBook? { books.first { $0.id == id } }
+
+    /// Heard for real, the last one first.
+    var history: [ShelfBook] { books.filter(\.isListened).sorted { $0.lastPlayed > $1.lastPlayed } }
+
+    /// What can be offered: not the one playing, nothing finished, nothing in `offered`, no other edition
+    /// of any of those, and a series only where the listener is in it.
+    func eligible(offered: Set<String>) -> [ShelfBook] {
+        let closed = books.filter { $0.id == currentID || $0.progress == .finished || offered.contains($0.id) }
+        let closedIDs = Set(closed.map(\.id))
+        let closedTitles = Dictionary(grouping: closed, by: { TitleKey($0.title).words })
+        let bySeries = Dictionary(grouping: books.flatMap { book in book.series.map { ($0, book) } }, by: \.0)
+            .mapValues { $0.map(\.1) }
+        return books.filter { book in
+            guard !closedIDs.contains(book.id), !book.title.isEmpty else { return false }
+            let twins = closedTitles[TitleKey(book.title).words] ?? []
+            guard !twins.contains(where: { BookLikeness($0.identity, book.identity) == .same }) else { return false }
+            return isWithinReach(book, in: book.series.flatMap { bySeries[$0] ?? [] })
+        }
+    }
+
+    /// Begun, its series' first, or the one after a volume the listener finished. An unknown place in a
+    /// series counts as midway.
+    private func isWithinReach(_ book: ShelfBook, in series: [ShelfBook]) -> Bool {
+        if book.series.isEmpty { return true }
+        if case .underway = book.progress { return true }
+        guard let position = book.position else { return false }
+        if position <= 1 { return true }
+        let before = series.compactMap { volume in volume.position.map { (volume, $0) } }.filter { $0.1 < position }
+        guard let last = before.map(\.1).max(), position - last <= 1 else { return false }
+        return before.contains { $0.1 == last && $0.0.progress == .finished }
+    }
+
+    /// The best of what can be offered: those that hold the most of `keywords`, then those that share the
+    /// genres of what was heard. A random nudge as big as two genres, or the same few would always lead a
+    /// large library.
+    func shortlist(
+        matching keywords: [String], offered: Set<String>, limit: Int = shortlistSize,
+        nudge: () -> Double = { .random(in: 0..<2) }
+    ) -> [ShelfBook] {
+        let words = Set(keywords.map(Self.folded).filter { $0.count > 2 })
+        let liked = Set(history.flatMap(\.genres).map(Self.folded))
+        let finishedAuthors = Set(books.filter { $0.progress == .finished }.compactMap { $0.author?.lowercased() })
+        let scored = eligible(offered: offered).map { book -> (book: ShelfBook, score: Double) in
+            let text = Self.folded(([book.title, book.blurb] + book.series + book.genres).joined(separator: " "))
+            let hits = words.filter(text.contains).count
+            let shared = book.genres.filter { liked.contains(Self.folded($0)) }.count
+            let known = finishedAuthors.contains(book.author?.lowercased() ?? "") ? 1 : 0
+            return (book, Double(hits * 3 + shared + known) + nudge())
+        }
+        return scored.sorted { $0.score > $1.score }.prefix(limit).map(\.book)
+    }
+
+    private static func folded(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+}
+
+extension ShelfBook {
+    var identity: BookIdentity { BookIdentity(title: title, author: author, duration: duration) }
+
+    /// `series`: the name of the series Collection that holds it.
+    init(_ audiobook: AudiobookModel, series: String?) {
+        id = audiobook.id.uuidString
+        title = audiobook.title ?? ""
+        author = audiobook.author
+        duration = audiobook.duration
+        self.series = [series ?? audiobook.hardcover?.seriesName].compactMap { $0?.lowercased() }
+        position = audiobook.hardcover?.seriesPosition
+        genres = audiobook.hardcover?.genres ?? []
+        blurb = audiobook.hardcover?.summary ?? ""
+        progress = if audiobook.isFinished {
+            .finished
+        } else if audiobook.currentPosition > 0 {
+            .underway(audiobook.currentPosition / max(audiobook.duration, 1))
+        } else {
+            .notStarted
+        }
+        isListened = audiobook.isFinished || audiobook.currentPosition >= 30 * 60
+        lastPlayed = audiobook.lastPlayed
+    }
+
+    init(_ item: AudiobookShelfAPI.Item) {
+        let metadata = item.media.metadata
+        let names = metadata.seriesName ?? metadata.series?.name ?? ""
+        id = item.id
+        title = item.title
+        author = item.author
+        duration = item.media.duration ?? 0
+        series = Self.seriesNames(names)
+        position = metadata.series?.sequence.flatMap(Double.init) ?? Self.firstPosition(names)
+        genres = metadata.genres ?? []
+        blurb = metadata.description ?? ""
+    }
+
+    /// "The Expanse #2, Other #5": "the expanse" and "other".
+    static func seriesNames(_ list: String) -> [String] {
+        list.split(separator: ",").compactMap {
+            let name = $0.replacing(/\s*#[\d.]+\s*$/, with: "").trimmingCharacters(in: .whitespaces).lowercased()
+            return name.isEmpty ? nil : name
+        }
+    }
+
+    /// "The Expanse #2, Other #5": 2.
+    static func firstPosition(_ list: String) -> Double? {
+        list.firstMatch(of: /#(?<number>\d+(?:\.\d+)?)/).flatMap { Double($0.output.number) }
+    }
+}
+
+extension LibrarianShelf {
+    /// As things are now: what can be played from here, on this device or from a shown server.
+    @MainActor
+    static func current() -> LibrarianShelf {
+        let library = AudiobookManager.shared
+        let service = AudiobookShelfService.shared
+        let catalog = AudiobookShelfCatalog.shared
+        let series = library.collections.filter { $0.isSeries || catalog.seriesByCollection[$0.id] != nil }
+        let seriesOf = Dictionary(series.flatMap { collection in collection.bookIDs.map { ($0, collection.name) } }) { first, _ in first }
+        let books = library.audiobooks
+            // One heard says something about the listener wherever its audio is.
+            .filter { $0.currentPosition > 0 || $0.isFinished || library.isOnDevice($0) || service.canStream($0) }
+            .map { ShelfBook($0, series: seriesOf[$0.id]) }
+        let items = catalog.unjoined(linked: service.libraryBooks).map(ShelfBook.init)
+        return LibrarianShelf(books: books + items, currentID: GlobalAudioManager.shared.currentAudiobook?.id.uuidString)
+    }
+}

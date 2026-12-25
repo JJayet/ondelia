@@ -132,6 +132,24 @@ struct MainTabView: View {
             .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.libraryTab)
 
             if isLargeScreen {
+                Tab(value: "wantToRead") {
+                    WantToReadTabView().reportsSidebar($showsSidebar)
+                } label: {
+                    Label(
+                        NSLocalizedString("Want to Read", comment: "The books the listener wants and does not have yet"),
+                        systemImage: "bookmark.fill"
+                    )
+                }
+                .badge(showsSidebar ? WantedBooks.shared.books.count : 0)
+                .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.wantToReadTab)
+
+                Tab(value: "librarian") {
+                    LibrarianTabView().reportsSidebar($showsSidebar)
+                } label: {
+                    Label(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"), systemImage: "sparkles")
+                }
+                .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.librarianTab)
+
                 Tab(value: "upNext") {
                     UpNextTabView().reportsSidebar($showsSidebar)
                 } label: {
@@ -143,17 +161,6 @@ struct MainTabView: View {
                 // On the bar at the top it would be a red dot.
                 .badge(showsSidebar ? PlayQueue.shared.books(in: audiobookManager.audiobooks).count : 0)
                 .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.upNextTab)
-
-                Tab(value: "wantToRead") {
-                    WantToReadTabView().reportsSidebar($showsSidebar)
-                } label: {
-                    Label(
-                        NSLocalizedString("Want to Read", comment: "The books the listener wants and does not have yet"),
-                        systemImage: "bookmark.fill"
-                    )
-                }
-                .badge(showsSidebar ? WantedBooks.shared.books.count : 0)
-                .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.wantToReadTab)
             }
 
             Tab(value: "statistics") {
@@ -213,19 +220,20 @@ struct MainTabView: View {
         .environment(\.playerRouter, playerRouter)
         .onChange(of: playerRouter.requestedPage) { _, page in
             guard let page else { return }
-            if page == .upNext, isLargeScreen {
-                selectedTab = "upNext"
-                playerRouter.requestedPage = nil
-            } else {
-                // The Library pushes it.
-                selectedTab = "library"
+            let tab: String? = switch page {
+            case .upNext where isLargeScreen: "upNext"
+            case .librarian where isLargeScreen: "librarian"
+            default: nil
             }
+            // Without a tab of its own, the Library pushes it.
+            selectedTab = tab ?? "library"
+            if tab != nil { playerRouter.requestedPage = nil }
         }
         // iPhone Duo folded, or a window made narrow: the tab may be gone.
         .onChange(of: isLargeScreen, initial: true) { _, isLarge in
             let isGone = isLarge
                 ? Platform.isMac && selectedTab == "settings"
-                : ["upNext", "wantToRead"].contains(selectedTab) || (horizontalSizeClass != .regular && selectedTab.hasPrefix("collection:"))
+                : ["upNext", "wantToRead", "librarian"].contains(selectedTab) || (horizontalSizeClass != .regular && selectedTab.hasPrefix("collection:"))
             if isGone { selectedTab = "library" }
         }
         // The covers of the collections in the sidebar.

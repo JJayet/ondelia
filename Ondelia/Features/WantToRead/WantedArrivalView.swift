@@ -41,11 +41,8 @@ struct WantedArrivalView: View {
 
     private func entry(of arrival: WantedArrival) -> LibraryEntry? {
         switch arrival.place {
-        case .library(let id):
-            AudiobookManager.shared.audiobooks.first { $0.id == id }.map(LibraryEntry.book)
-        case .server(let id):
-            AudiobookShelfService.shared.libraryBooks[id].map(LibraryEntry.book)
-                ?? AudiobookShelfCatalog.shared.items.first { $0.id == id }.map(LibraryEntry.server)
+        case .library(let id): .inLibrary(id)
+        case .server(let id): .onServer(id)
         }
     }
 
@@ -54,7 +51,7 @@ struct WantedArrivalView: View {
     private func card(_ arrival: WantedArrival, _ entry: LibraryEntry) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
-                cover(of: entry)
+                EntryCoverView(entry: entry, size: 72, cornerRadius: 11)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(arrival.isSure
                         ? NSLocalizedString("The book you wanted is here", comment: "Library: a book of Want to Read came")
@@ -81,14 +78,6 @@ struct WantedArrivalView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityIdentifiers.WantToRead.arrivalCard)
-    }
-
-    @ViewBuilder
-    private func cover(of entry: LibraryEntry) -> some View {
-        switch entry {
-        case .book(let book): CoverArtView(audiobook: book, size: 72, cornerRadius: 11, shadowOpacity: 0.3)
-        case .server(let item): AudiobookShelfCover(item: item.id, title: item.title, size: 72, cornerRadius: 11)
-        }
     }
 
     @ViewBuilder
@@ -220,12 +209,7 @@ struct WantedArrivalView: View {
         Task {
             isOpening = true
             defer { isOpening = false }
-            let book: AudiobookModel? = switch entry {
-            case .book(let book): book
-            // Says why itself when it cannot.
-            case .server(let item): await AudiobookShelfService.shared.streamingBook(for: item)
-            }
-            guard let book else { return }
+            guard let book = await entry.joined() else { return }
             action(book)
             animated { wanted.dismiss(arrival, as: book) }
         }

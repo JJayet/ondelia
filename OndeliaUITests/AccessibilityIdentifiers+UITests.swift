@@ -49,6 +49,7 @@ enum AccessibilityIdentifiers {
         static let hardcoverSignInButton = "library_hardcover_sign_in"
         static let heroPlayButton = "library_hero_play_button"
         static let upNextRow = "library_up_next_row"
+        static let librarianRow = "library_librarian_row"
         static let collectionsSegment = "library_collections_segment"
         static let seeAllCollections = "library.seeAllCollections"
         static let collectionTitle = "collection_title"
@@ -57,6 +58,22 @@ enum AccessibilityIdentifiers {
     }
     
     // MARK: - Want to Read
+    enum Librarian {
+        static let messageField = "librarian_message_field"
+        static let sendButton = "librarian_send"
+        static let stopButton = "librarian_stop"
+        static let dictateButton = "librarian_dictate"
+        static let retryButton = "librarian_retry"
+        static let reply = "librarian_reply"
+        static let answer = "librarian_answer"
+        static let startButton = "librarian_start"
+        static let listenAfterButton = "librarian_listen_after"
+        static let wantToReadButton = "librarian_want_to_read"
+        static let tastesButton = "librarian_tastes"
+        static let forgetButton = "librarian_forget"
+        static let startOverButton = "librarian_start_over"
+    }
+
     enum WantToRead {
         static let segment = "library_want_to_read_segment"
         static let row = "want_to_read_row"
@@ -90,6 +107,7 @@ enum AccessibilityIdentifiers {
         static let libraryTab = "tab_bar_library"
         static let upNextTab = "tab_bar_up_next"
         static let wantToReadTab = "tab_bar_want_to_read"
+        static let librarianTab = "tab_bar_librarian"
         static let settingsTab = "tab_bar_settings"
     }
     

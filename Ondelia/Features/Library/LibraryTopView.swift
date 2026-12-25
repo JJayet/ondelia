@@ -14,6 +14,7 @@ struct LibraryTopView: View {
     let onOpen: (AudiobookModel) -> Void
     let onPlay: (AudiobookModel) -> Void
     let onShowUpNext: () -> Void
+    let onShowLibrarian: () -> Void
     @State private var width: CGFloat = 900
 
     /// A window made narrow puts them under it again.
@@ -80,6 +81,7 @@ struct LibraryTopView: View {
         VStack(spacing: 0) {
             // Beside the audiobook it is always there, or half the row would be a hole.
             if !queued.isEmpty || isSideBySide { UpNextRow(books: queued, onTap: onShowUpNext) }
+            LibrarianRow(onTap: onShowLibrarian)
             BooksToLinkRow(books: books)
         }
     }
@@ -262,6 +264,31 @@ private struct UpNextRow: View {
             .frame(width: 32, alignment: .leading)
         }
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.upNextRow)
+    }
+}
+
+private struct LibrarianRow: View {
+    let onTap: () -> Void
+
+    private var subtitle: String {
+        guard let title = GlobalAudioManager.shared.currentAudiobook?.title else {
+            return NSLocalizedString("An idea for your next audiobook", comment: "Library: what the Librarian is for")
+        }
+        return String(
+            format: NSLocalizedString("An idea for after %@", comment: "Library: what the Librarian is for; the audiobook in the player"),
+            title
+        )
+    }
+
+    var body: some View {
+        TopRow(
+            title: NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"),
+            subtitle: subtitle,
+            action: onTap
+        ) {
+            LibrarianOrb(size: 22)
+        }
+        .accessibilityIdentifier(AccessibilityIdentifiers.Library.librarianRow)
     }
 }
 

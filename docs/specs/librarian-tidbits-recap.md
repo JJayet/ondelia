@@ -27,7 +27,7 @@ A book the listener wants and does not have yet. It keeps why they wanted it and
 - **Arrival.** A wanted book leaves the list when it is imported, joins from a server, or appears on a shown server.
   It is presented once, at the top of the Library: Start, Play After, or Later.
 - **Doubt.** The same title by the same author, or the same Hardcover book, is it. Anything less is asked about once,
-  and nothing changes before the answer: `WantedMatch`.
+  and nothing changes before the answer: `BookLikeness`.
 
 ## ChatGPT
 

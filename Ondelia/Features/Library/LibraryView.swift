@@ -16,6 +16,7 @@ struct LibraryView: View {
     @State var bookFromCollection: AudiobookModel?
     /// Up Next pushed on the shelf or on a collection, and a book opened from it.
     @State var showsUpNext = false
+    @State var showsLibrarian = false
     @State var upNextFromCollection = false
     @State var bookFromUpNext: AudiobookModel?
     /// One of the sidebar's collections, with the shelf behind it.
@@ -154,6 +155,7 @@ struct LibraryView: View {
         .navigationDestination(item: $audiobookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
         .onChange(of: playerRouter?.requestedPage) { openRequestedPage() }
         .navigationDestination(isPresented: $showsUpNext) { upNext }
+        .navigationDestination(isPresented: $showsLibrarian) { LibrarianView() }
         .navigationDestination(item: $collectionForDetail) { collectionDetail($0) }
         .navigationDestination(isPresented: $showsAllCollections) { allCollections }
         .onChange(of: audiobookManager.audiobooks.count, initial: true) { _, count in

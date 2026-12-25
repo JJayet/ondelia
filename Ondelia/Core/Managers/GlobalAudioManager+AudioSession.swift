@@ -18,6 +18,24 @@ extension GlobalAudioManager {
         }.value
     }
 
+    /// After a dictation, which needed the session for the microphone.
+    func takeBackAudioSession(resuming: Bool) async {
+        hasActivatedAudioSession = false
+        guard resuming else {
+            // As after a launch: the next play turns it on, and other apps' audio plays on until then.
+            audioSessionDeferred = true
+            await Self.releaseSession()
+            return
+        }
+        await activateAudioSession()
+        resumePlayback()
+    }
+
+    @concurrent
+    nonisolated private static func releaseSession() async {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
     nonisolated private static func activateSession() -> Bool {
         let session = AVAudioSession.sharedInstance()
         do {

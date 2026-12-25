@@ -10,7 +10,8 @@ extension LibraryView {
             books: shelf.visible,
             onOpen: { audiobookForDetail = $0 },
             onPlay: playAndPresent,
-            onShowUpNext: { playerRouter?.openUpNext() }
+            onShowUpNext: { playerRouter?.openUpNext() },
+            onShowLibrarian: { playerRouter?.openLibrarian() }
         )
     }
 
@@ -146,22 +147,28 @@ extension LibraryView {
         }
     }
 
-    /// The player asked for its audiobook's page, or for Up Next: over the shelf, whatever was pushed
+    /// The player asked for its audiobook's page, for Up Next or for the Librarian: over the shelf, whatever was pushed
     /// on it.
     func openRequestedPage() {
-        // The sidebar's collections are Libraries too, and Up Next may have a tab of its own.
+        // The sidebar's collections are Libraries too, and on a large screen the other two have a tab of their own.
         guard !opensOnCollection, let page = playerRouter?.requestedPage,
-              page != .upNext || !hasUpNextTab else { return }
+              ![.upNext, .librarian].contains(page) || !hasUpNextTab else { return }
         playerRouter?.requestedPage = nil
         collectionForDetail = nil
         showsAllCollections = false
         switch page {
         case .book(let book):
             showsUpNext = false
+            showsLibrarian = false
             audiobookForDetail = book
         case .upNext:
             audiobookForDetail = nil
+            showsLibrarian = false
             showsUpNext = true
+        case .librarian:
+            audiobookForDetail = nil
+            showsUpNext = false
+            showsLibrarian = true
         }
     }
 }
