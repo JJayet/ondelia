@@ -54,6 +54,7 @@ Fixes
 - A finished book shows as fully listened, wherever you stopped.
 - Moving a paused book close to its end no longer marks it as finished.
 - With a filter on, a collection still counts all of its books and your progress through them.
+- Swipe down anywhere on the player to close it, even from a button or the progress bar.
 
 ### Français
 
@@ -102,6 +103,7 @@ Corrections
 - Un livre terminé s'affiche comme entièrement écouté, où que vous vous soyez arrêté.
 - Avancer un livre en pause jusque près de sa fin ne le marque plus comme terminé.
 - Avec un filtre actif, une collection compte toujours tous ses livres et votre progression.
+- Balayez le lecteur vers le bas pour le fermer, d'où que vous partiez, même d'un bouton ou de la barre de progression.
 
 
 ## 1.51.0 (1) — 2026-12-22

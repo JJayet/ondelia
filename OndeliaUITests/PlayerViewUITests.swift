@@ -94,6 +94,35 @@ final class PlayerViewUITests: PlayerViewUITestCase {
         XCTAssertEqual(speedControl.value as? String, "1.5x", "Speed should follow the chosen rate")
     }
     
+    // MARK: - Closing
+
+    /// The controls fill the lower half of the player: a swipe that sets off on one closes it
+    /// like any other, and does not press, pause or seek on the way.
+    func testSwipeDownClosesFromTheControls() throws {
+        try navigateToPlayer()
+        let playPause = app.buttons[AccessibilityIdentifiers.Player.playPauseButton]
+        let mini = app.otherElements[AccessibilityIdentifiers.MiniPlayer.container]
+        let miniPlayPause = app.buttons[AccessibilityIdentifiers.MiniPlayer.playPauseButton]
+        let controls = [
+            app.sliders[AccessibilityIdentifiers.Player.progressSlider],
+            app.buttons[AccessibilityIdentifiers.Player.chaptersButton],
+            playPause,
+            app.buttons[AccessibilityIdentifiers.Player.skipForwardButton],
+            app.buttons[AccessibilityIdentifiers.Player.speedControl]
+        ]
+
+        for control in controls {
+            XCTAssertTrue(control.waitForExistence(timeout: 5), app.debugDescription)
+            let start = control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 110)))
+
+            XCTAssertTrue(playPause.waitForNonExistence(timeout: 3), "Still open after a swipe from \(control)")
+            XCTAssertTrue(mini.waitForExistence(timeout: 3), app.debugDescription)
+            XCTAssertEqual(miniPlayPause.label, "Pause", "The swipe from \(control) stopped the playback")
+            mini.tap()
+        }
+    }
+
     // MARK: - Mini-Player Functionality Tests
     
     func testMiniPlayerExpandCollapse() throws {

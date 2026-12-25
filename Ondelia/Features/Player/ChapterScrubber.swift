@@ -24,8 +24,7 @@ struct ChapterScrubber: View {
 
     /// Where the finger is, while it is down. The bar and the labels follow this instead of
     /// playback, so a drag is something you can see before you commit to it.
-    /// Gesture state, so it also clears when the system takes the drag away.
-    @GestureState private var dragFraction: Double?
+    @State private var dragFraction: Double?
 
     /// The span of the chapter around `time`, or nil when the book has none there.
     private func chapterRange(at time: TimeInterval) -> ClosedRange<TimeInterval>? {
@@ -140,17 +139,16 @@ struct ChapterScrubber: View {
                 .frame(height: touchHeight, alignment: .center)
                 .contentShape(Rectangle())
                 // A tap is not a seek: the bar is too easy to brush on the way to the
-                // buttons under it. The finger has to travel first.
-                .gesture(
-                    DragGesture(minimumDistance: 8)
-                        .updating($dragFraction) { value, fraction, _ in
-                            fraction = ratio(at: value.location.x, in: geometry.size.width)
-                        }
-                        .onEnded { value in
-                            let target = ratio(at: value.location.x, in: geometry.size.width)
-                            withHapticFeedback { onSeek(range.lowerBound + target * span) }
-                        }
-                )
+                // buttons under it. The finger has to travel first, and sideways: down is the
+                // swipe that closes the player.
+                .gesture(SidewaysPanGesture { x in
+                    dragFraction = ratio(at: x, in: geometry.size.width)
+                } onEnded: { x in
+                    dragFraction = nil
+                    guard let x else { return }
+                    let target = ratio(at: x, in: geometry.size.width)
+                    withHapticFeedback { onSeek(range.lowerBound + target * span) }
+                })
         }
         .frame(height: touchHeight)
         // The bar grew to fit a finger; the layout keeps the spacing it had.

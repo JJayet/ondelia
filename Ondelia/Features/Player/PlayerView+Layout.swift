@@ -42,6 +42,10 @@ extension PlayerView {
             .padding(.horizontal, 16)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: audiobook.id)
+        // The gaps between the controls take the swipe too.
+        .contentShape(Rectangle())
+        // Wide, the player is a pane: there is nothing to close.
+        .gesture(SwipeDownGesture(isEnabled: horizontalSizeClass != .regular) { closePlayer() })
     }
 
     // MARK: - Tips

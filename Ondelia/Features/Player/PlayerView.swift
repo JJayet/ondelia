@@ -31,7 +31,6 @@ struct PlayerView: View {
     @State var showingBookmarks = false
     @State var showingChapterList = false
     @State var showingTranscription = false
-    // Sheet presentation handles dragging/dismiss. No custom drag state needed.
     @Environment(\.dismiss) var dismiss
     @Environment(\.playerRouter) var playerRouter
     @Environment(\.accessibilityReduceMotion) var reduceMotion
