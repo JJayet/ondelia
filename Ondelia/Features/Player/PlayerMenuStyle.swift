@@ -3,8 +3,7 @@ import SwiftUI
 /// Where one of the player's menus is, which is what its button looks like.
 ///
 /// The menus take this and nothing that moves with playback, and are used with `.equatable()`:
-/// the screens they are on run at every playback tick, and a menu that is built again while it
-/// is open fades its rows out and in.
+/// one that is built again while it is open fades its rows out and in.
 enum PlayerMenuStyle {
     /// Under the phone player's transport, with nothing around it.
     case bare

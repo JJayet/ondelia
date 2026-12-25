@@ -82,20 +82,16 @@ extension PlayerView {
     // MARK: - Control panel
     @ViewBuilder
     var controlPanel: some View {
+        let chapters = chapters
         VStack(spacing: 0) {
-            Text(currentChapter.map(chapterTitle) ?? (audiobook.title ?? AudiobookModel.unknownTitle))
+            AtPlayhead { time in Text(chapterTitle(in: chapters, at: time)) }
                 .scaledFont(15, weight: .semibold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, 14)
 
-            ChapterScrubber(
-                position: currentTime,
-                duration: duration,
-                chapters: chapters,
-                onSeek: { audioManager.seek(to: $0) }
-            )
+            ChapterScrubber(chapters: chapters)
 
             playbackControls().padding(.top, 22)
         }
@@ -104,7 +100,10 @@ extension PlayerView {
         .glassCard(cornerRadius: 34)
     }
 
-    func chapterTitle(_ chapter: ChapterModel) -> String { chapter.displayTitle }
+    /// The chapter at `time`, or the audiobook's name when it has none there.
+    func chapterTitle(in chapters: [ChapterModel], at time: TimeInterval) -> String {
+        chapters.current(at: time)?.displayTitle ?? audiobook.title ?? AudiobookModel.unknownTitle
+    }
 }
 
 // MARK: - Backdrop

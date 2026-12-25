@@ -4,27 +4,30 @@ import SwiftUI
 /// The player's scrubber: two lines of time — the book's, the chapter's — over a line that
 /// seeks when it is dragged. The bar spans the chapter or the whole book; tapping the times
 /// switches, and the line the bar is following reads brighter than the other.
+///
+/// It reads the playback position itself, so that the screen around it does not have to.
 struct ChapterScrubber: View {
-    /// Position in the book.
-    let position: TimeInterval
-    let duration: TimeInterval
     let chapters: [ChapterModel]
-    let onSeek: (TimeInterval) -> Void
+    private let audioManager = GlobalAudioManager.shared
 
     /// Whether the bar spans the book. Off — the chapter — by default: a twelve-hour bar never
     /// visibly moves.
     @AppStorage(GlobalAudioManager.scrubsBookKey) private var scrubsBook = false
 
     var height: CGFloat = 6
-    /// The phone's player: the bar with its knob, and under it the one time left, at `rate`.
+    /// The phone's player: the bar with its knob, and under it the one time left, at the speed chosen.
     var showsOnlyTimeLeft = false
-    var rate: Double = 1
     /// Touchable height. The line itself is hairline-thin; a finger is not.
     private let touchHeight: CGFloat = 30
 
     /// Where the finger is, while it is down. The bar and the labels follow this instead of
     /// playback, so a drag is something you can see before you commit to it.
     @State private var dragFraction: Double?
+
+    /// Position in the book.
+    private var position: TimeInterval { audioManager.getCurrentTime() }
+    private var duration: TimeInterval { audioManager.getDuration() }
+    private var rate: Double { Double(audioManager.getPlaybackRate()) }
 
     /// The span of the chapter around `time`, or nil when the book has none there.
     private func chapterRange(at time: TimeInterval) -> ClosedRange<TimeInterval>? {
@@ -66,7 +69,7 @@ struct ChapterScrubber: View {
                 value: Binding(
                     get: { shownFraction },
                     set: { fraction in
-                        withHapticFeedback { onSeek(range.lowerBound + fraction * span) }
+                        withHapticFeedback { audioManager.seek(to: range.lowerBound + fraction * span) }
                     }
                 ),
                 in: 0...1
@@ -115,7 +118,7 @@ struct ChapterScrubber: View {
         .buttonStyle(.plain)
         .disabled(chapters.isEmpty)
         // The lock screen bar follows the same choice.
-        .onChange(of: scrubsBook) { GlobalAudioManager.shared.updateNowPlayingInfo() }
+        .onChange(of: scrubsBook) { audioManager.updateNowPlayingInfo() }
         .accessibilityLabel(NSLocalizedString("Progress bar spans", comment: "Player: what the scrubber covers"))
         .accessibilityValue(
             scrubsBook
@@ -147,7 +150,7 @@ struct ChapterScrubber: View {
                     dragFraction = nil
                     guard let x else { return }
                     let target = ratio(at: x, in: geometry.size.width)
-                    withHapticFeedback { onSeek(range.lowerBound + target * span) }
+                    withHapticFeedback { audioManager.seek(to: range.lowerBound + target * span) }
                 })
         }
         .frame(height: touchHeight)

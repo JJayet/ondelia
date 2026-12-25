@@ -107,6 +107,11 @@ extension GlobalAudioManager {
 
     func getPlaybackRate() -> Float { player?.playbackRate ?? 1 }
 
+    /// The listening time left in the book from `time`, at the speed it plays at.
+    func timeLeft(at time: TimeInterval) -> TimeInterval {
+        max(getDuration() - time, 0) / Double(max(getPlaybackRate(), 0.1))
+    }
+
     func setPlaybackRate(_ rate: Float) {
         rememberSpeed(rate)
         player?.setPlaybackRate(rate)

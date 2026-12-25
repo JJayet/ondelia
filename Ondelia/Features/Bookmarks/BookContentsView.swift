@@ -5,8 +5,8 @@ import TipKit
 /// What there is to look through in an audiobook: its chapters and its bookmarks. The
 /// player and the audiobook's page open the same sheet.
 ///
-/// Equatable on the audiobook, and presented with `.equatable()`: the player's body runs on
-/// every playback tick, and without it each tick rebuilt this sheet under the listener's finger.
+/// Equatable on the audiobook, and presented with `.equatable()`: whatever makes the player's body
+/// run, this sheet is not rebuilt under the listener's finger.
 struct BookContentsView: View, Equatable {
     enum Page { case chapters, bookmarks }
 
