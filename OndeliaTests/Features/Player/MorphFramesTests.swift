@@ -32,7 +32,10 @@ struct MorphFramesTests {
 
         @objc private func tick() {
             guard shots.count(where: { $0.phase == phase }) < 90 else { return stop() }
-            let time = CACurrentMediaTime() - start
+            shoot(phase, at: CACurrentMediaTime() - start)
+        }
+
+        func shoot(_ phase: String, at time: Double = 0) {
             let size = CGSize(width: window.bounds.width / 2, height: window.bounds.height / 2)
             let format = UIGraphicsImageRendererFormat.default()
             format.scale = 1
@@ -65,25 +68,15 @@ struct MorphFramesTests {
 
     private struct Tabs: View {
         let router: PlayerRouter
-        var zoomsWithSwiftUI = false
-        @Namespace private var namespace
         var body: some View {
-            @Bindable var router = router
-            let tabs = TabView {
+            TabView {
                 Tab("Library", systemImage: "books.vertical.fill") {
                     List(0..<40, id: \.self) { Text(verbatim: "Row \($0)") }
                 }
                 Tab("Settings", systemImage: "gear") { Text(verbatim: "Settings") }
             }
-            if zoomsWithSwiftUI {
-                tabs.fullScreenCover(item: $router.presented) { _ in
-                    MorphFramesTests.player(router).navigationTransition(.zoom(sourceID: "BAR", in: namespace))
-                }
-                .tabViewBottomAccessory { MiniPlayerBar().matchedTransitionSource(id: "BAR", in: namespace) }
-            } else {
-                tabs.background { PlayerPresenter(router: router, zooms: true) { _ in MorphFramesTests.player(router) } }
-                    .tabViewBottomAccessory { MiniPlayerBar(morph: router.morph) }
-            }
+            .background { PlayerPresenter(router: router, morphs: true) { _ in MorphFramesTests.player(router) } }
+            .tabViewBottomAccessory { MiniPlayerBar(morph: router.morph) }
         }
     }
 
@@ -119,6 +112,12 @@ struct MorphFramesTests {
         return book
     }
 
+    private func presenter(in controller: UIViewController?) -> PlayerPresenterController? {
+        guard let controller else { return nil }
+        if let found = controller as? PlayerPresenterController { return found }
+        return controller.children.lazy.compactMap { presenter(in: $0) }.first
+    }
+
     @Test("Frames")
     func frames() async throws {
         let scene = try windowScene()
@@ -127,78 +126,54 @@ struct MorphFramesTests {
         let book = loadBook()
         defer { (audio.currentAudiobook, audio.playbackState) = before }
 
-        for (name, usesSwiftUI, speed) in [("A", false, Float(1)), ("S", false, 0.25), ("B", true, 1)] {
-            let router = PlayerRouter()
-            let window = UIWindow(windowScene: scene)
-            window.rootViewController = UIHostingController(rootView: Tabs(router: router, zoomsWithSwiftUI: usesSwiftUI))
-            window.makeKeyAndVisible()
-            defer { window.isHidden = true }
-            try await Task.sleep(for: .seconds(2))
-            var view = router.morph.miniCover
-            while name == "A", let current = view {
-                print("MORPHINFO|chain \(type(of: current)) \(current.convert(current.bounds, to: nil)) alpha \(current.alpha)")
-                view = current.superview
-            }
-
-            let recorder = Recorder(window: window)
-            window.layer.speed = speed
-            recorder.record("\(name)1-open")
-            router.present(book)
-            try await Task.sleep(for: .seconds(speed == 1 ? 2 : 5))
-            print("MORPHINFO|\(name) presented \(String(describing: window.rootViewController?.presentedViewController))")
-            recorder.record("\(name)2-close")
-            router.presented = nil
-            try await Task.sleep(for: .seconds(speed == 1 ? 2 : 5))
-            print("MORPHINFO|\(name) after \(String(describing: window.rootViewController?.presentedViewController))")
-            recorder.stop()
-            recorder.printShots()
-        }
-    }
-
-    /// The whole bar as the source, laid so that its cover falls on the player's.
-    @Test("Frames, from the whole bar")
-    func framesFromTheBar() async throws {
-        let scene = try windowScene()
-        let audio = GlobalAudioManager.shared
-        let before = (audio.currentAudiobook, audio.playbackState)
-        _ = loadBook()
-        defer { (audio.currentAudiobook, audio.playbackState) = before }
-
         let router = PlayerRouter()
+        let morph = router.morph
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: Tabs(router: router))
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
         try await Task.sleep(for: .seconds(2))
-        let mini = try #require(router.morph.miniCover)
-        let bar = try #require(sequence(first: mini as UIView, next: \.superview).first { $0.bounds.width > 250 })
-
-        let player = UIHostingController(rootView: Self.player(router))
-        player.modalPresentationStyle = .fullScreen
-        let options = UIViewController.Transition.ZoomOptions()
-        options.alignmentRectProvider = { context in
-            guard let large = router.morph.playerCoverFrame(in: context.zoomedViewController) else {
-                print("MORPHINFO|C no rect")
-                return nil
-            }
-            let small = mini.convert(mini.bounds, to: bar)
-            let scale = large.width / small.width
-            let rect = CGRect(
-                x: large.minX - small.minX * scale, y: large.minY - small.minY * scale,
-                width: bar.bounds.width * scale, height: bar.bounds.height * scale
-            )
-            print("MORPHINFO|C rect \(rect) large \(large) small \(small)")
-            return rect
-        }
-        player.preferredTransition = .zoom(options: options) { _ in bar }
         let recorder = Recorder(window: window)
-        recorder.record("C1-open")
-        window.rootViewController?.present(player, animated: true)
-        try await Task.sleep(for: .seconds(2))
-        recorder.record("C2-close")
-        player.dismiss(animated: true)
-        try await Task.sleep(for: .seconds(2))
+        func note(_ when: String) {
+            for side in [PlayerMorph.Side.expandedBar, .inlineBar, .player] {
+                for part in [PlayerMorph.Part.bar, .cover, .title] {
+                    guard let frame = morph.frame(of: part, on: side, in: window) else { continue }
+                    print("MORPHINFO|\(when) \(side) \(part) \(frame)")
+                }
+            }
+            print("MORPHINFO|\(when) in sight \(String(describing: morph.barInSight)) flying \(morph.isFlying)")
+        }
+        note("before")
+        recorder.shoot("0-before")
+
+        recorder.record("1-open")
+        router.present(book)
+        try await Task.sleep(for: .seconds(3))
         recorder.stop()
+        recorder.shoot("2-opened")
+        note("opened")
+
+        let pull = try #require(presenter(in: window.rootViewController)?.startPull())
+        for distance in [0, 40, 80, 140, 200, 260, 320, 380, 440, 500, 540] {
+            pull.pull(by: CGFloat(distance))
+            try await Task.sleep(for: .milliseconds(400))
+            if distance == 0 { note("pulled") }
+            recorder.shoot("3-pull-\(String(format: "%03d", distance))")
+        }
+        pull.pull(by: 60)
+        try await Task.sleep(for: .milliseconds(200))
+        recorder.record("4-back")
+        pull.release(velocity: 0)
+        try await Task.sleep(for: .seconds(3))
+        recorder.stop()
+        recorder.shoot("5-back")
+
+        recorder.record("6-close")
+        router.presented = nil
+        try await Task.sleep(for: .seconds(3))
+        recorder.stop()
+        recorder.shoot("7-closed")
+        note("closed")
         recorder.printShots()
     }
 }
