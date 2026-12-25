@@ -1,0 +1,124 @@
+name: TestFlight
+
+# Actions > TestFlight > Run workflow, and pick the branch. AGENTS.md says what it needs.
+on:
+  workflow_dispatch:
+  # A change to the workflow itself is tried up to the signing, which needs the key.
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/testflight.yml
+      - .github/scripts/entitlements.py
+      - Config/TestFlight.plist
+
+concurrency:
+  group: testflight-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Upload to TestFlight' || 'Archive without uploading' }}
+    # The key is a secret of this environment, which waits for approval: a workflow on any branch
+    # can ask for it, and none gets it before that.
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'testflight' || '' }}
+    # The same as ci.yml.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      RUN_NUMBER: ${{ github.run_number }}
+
+    steps:
+      # Before the build, which takes minutes.
+      - name: Check that the key is there
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          HAS_KEY: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' }}
+        run: |
+          if [ "$HAS_KEY" != true ]; then
+            echo '::error::Add ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 to the testflight environment. See AGENTS.md.'
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # No cache here: what is uploaded comes from this checkout and its pinned packages alone.
+      - name: Archive
+        run: |
+          # App Store Connect takes a build number once per version. The first ones are left to Xcode.
+          build=$((RUN_NUMBER + 10))
+          echo "BUILD_NUMBER=$build" >> "$GITHUB_ENV"
+          xcodebuild archive \
+            -project Ondelia.xcodeproj \
+            -scheme Ondelia \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Ondelia.xcarchive" \
+            -derivedDataPath DerivedData \
+            -onlyUsePackageVersionsFromResolvedFile \
+            CURRENT_PROJECT_VERSION="$build" \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Embed the entitlements
+        run: |
+          app="$RUNNER_TEMP/Ondelia.xcarchive/Products/Applications/Ondelia.app"
+          python3 .github/scripts/entitlements.py embed "$app"
+          codesign --verify --deep --strict "$app"
+          codesign --display --entitlements - "$app"
+
+      # Apple keeps the distribution certificate and signs with it, so none is stored here.
+      - name: Sign for the App Store
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/key.p8")
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Ondelia.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist Config/TestFlight.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      # Without its entitlements the app would install, and then not sync, notify or show in CarPlay.
+      - name: Check what was signed
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          ditto -x -k "$RUNNER_TEMP/export/Ondelia.ipa" "$RUNNER_TEMP/signed"
+          python3 .github/scripts/entitlements.py check "$RUNNER_TEMP/signed/Payload/Ondelia.app"
+
+      - name: Upload
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          cp Config/TestFlight.plist "$RUNNER_TEMP/upload.plist"
+          plutil -replace destination -string upload "$RUNNER_TEMP/upload.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Ondelia.xcarchive" \
+            -exportPath "$RUNNER_TEMP/upload" \
+            -exportOptionsPlist "$RUNNER_TEMP/upload.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          version=$(plutil -extract CFBundleShortVersionString raw \
+            "$RUNNER_TEMP/signed/Payload/Ondelia.app/Info.plist")
+          echo "## $version ($BUILD_NUMBER) uploaded" >> "$GITHUB_STEP_SUMMARY"
+          echo "From \`$GITHUB_REF_NAME\` at \`${GITHUB_SHA:0:7}\`. TestFlight shows it once Apple has processed it." \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"
