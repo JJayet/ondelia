@@ -3,8 +3,8 @@ name: Ondelia CI
 on:
   push:
     branches: [main]
+  # Whatever its base: one stacked on another is built too.
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
