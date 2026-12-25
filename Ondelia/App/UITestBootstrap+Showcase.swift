@@ -79,6 +79,8 @@ extension UITestBootstrap {
             }
             context.insert(book)
             seedListening(to: book, index: index, progress: entry.progress, now: now, context: context)
+            // The rest of the series waits after the first volume.
+            if entry.progress == 0 { PlayQueue.shared.append(book) }
         }
         try context.save()
     }

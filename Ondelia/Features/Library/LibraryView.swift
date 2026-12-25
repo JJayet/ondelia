@@ -14,6 +14,12 @@ struct LibraryView: View {
     @State var audiobookForDetail: AudiobookModel?
     @State var collectionForDetail: CollectionModel?
     @State var bookFromCollection: AudiobookModel?
+    /// Up Next pushed on the shelf or on a collection, and a book opened from it.
+    @State var showsUpNext = false
+    @State var upNextFromCollection = false
+    @State var bookFromUpNext: AudiobookModel?
+    /// One of the sidebar's collections, with the shelf behind it.
+    let opensOnCollection: Bool
     @State var audiobookForHardcover: AudiobookModel?
     @State var audiobookForServerLink: AudiobookModel?
     @State var audiobookToEdit: AudiobookModel?
@@ -63,7 +69,7 @@ struct LibraryView: View {
     init(audiobookManager: AudiobookManager, collection: CollectionModel? = nil) {
         self.audiobookManager = audiobookManager
         _libraryShelf = State(initialValue: LibraryShelf(of: audiobookManager))
-        // A sidebar collection entry lands on the collection, with the shelf behind it.
+        opensOnCollection = collection != nil
         _collectionForDetail = State(initialValue: collection)
     }
 
@@ -102,14 +108,6 @@ struct LibraryView: View {
             delete: { activeAlert = .confirmDelete($0) }
         )
     }
-
-    /// A queued book played by hand leaves the queue: it is no longer "next".
-    func playQueued(_ audiobook: AudiobookModel) {
-        PlayQueue.shared.remove(audiobook)
-        playAndPresent(audiobook)
-    }
-
-    var continueReading: [ContinueReadingEntry] { shelf.continueReading }
 
     // MARK: - Import Handler (delegates to manager's queue w/ progress)
     private func handleImport(urls: [URL]) {
@@ -153,7 +151,8 @@ struct LibraryView: View {
             selectedIDs.formIntersection(ids)
         }
         .navigationDestination(item: $audiobookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
-        .onChange(of: playerRouter?.requestedPage?.id) { openRequestedPage() }
+        .onChange(of: playerRouter?.requestedPage) { openRequestedPage() }
+        .navigationDestination(isPresented: $showsUpNext) { upNext }
         .navigationDestination(item: $collectionForDetail) { collectionDetail($0) }
         .navigationDestination(isPresented: $showsAllCollections) { allCollections }
         .onChange(of: audiobookManager.audiobooks.count, initial: true) { _, count in

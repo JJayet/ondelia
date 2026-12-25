@@ -8,6 +8,7 @@ struct CollectionDetailView: View {
     let collection: CollectionModel
     let bookActions: BookActions
     let onSelectBook: (AudiobookModel) -> Void
+    let onShowUpNext: () -> Void
     let onRename: (CollectionModel) -> Void
     let onDelete: (CollectionModel) -> Void
     var embedded = false
@@ -23,6 +24,7 @@ struct CollectionDetailView: View {
             group: CollectionGroup(collection: collection, books: books),
             bookActions: bookActions,
             onSelectBook: onSelectBook,
+            onShowUpNext: onShowUpNext,
             onRename: onRename,
             onDelete: onDelete,
             embedded: embedded
@@ -35,6 +37,7 @@ struct CollectionDetailContent: View {
     let group: CollectionGroup
     let bookActions: BookActions
     let onSelectBook: (AudiobookModel) -> Void
+    let onShowUpNext: () -> Void
     let onRename: (CollectionModel) -> Void
     let onDelete: (CollectionModel) -> Void
     /// The right half of the Collections screen on iPhone Duo (design 10b): the screen's bar
@@ -42,8 +45,8 @@ struct CollectionDetailContent: View {
     var embedded = false
 
     @Environment(\.playerRouter) private var playerRouter
+    @Environment(\.isShortScreen) private var isShortScreen
     @AppStorage(CollectionGroup.showMissingKey) var showMissing = true
-    @State private var showingQueue = false
     let manager = AudiobookManager.shared
     private let audioManager = GlobalAudioManager.shared
 
@@ -64,40 +67,40 @@ struct CollectionDetailContent: View {
     }
 
     private var content: some View {
-        // iPhone Duo around its fold (design 9b): the covers, the button and Up Next on the left,
-        // the books on the right.
+        // The covers, the button and Up Next on the left, the books on the right: either side of
+        // iPhone Duo's fold (design 9b), and on iPad and Mac.
         FoldSplit {
-            ScrollView {
-                VStack(spacing: 0) {
-                    hero
-                    actions
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 30)
+            scroll {
+                hero(coverSize: 180)
+                actions
             }
         } secondary: {
-            ScrollView {
-                booksSection
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 30)
-            }
+            scroll { booksSection }
         } fallback: {
-            ScrollView {
-                VStack(spacing: 0) {
+            WideColumns(leading: 320, spacing: 52) { width in
+                scroll(margin: 0) {
+                    hero(coverSize: min(196, width / 1.4))
+                    actions
+                }
+            } secondary: {
+                scroll(margin: 0) {
+                    booksSection
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 4)
+                        .card()
+                }
+            } narrow: {
+                scroll {
                     if embedded {
                         moreMenu
                             .frame(width: 40, height: 40)
                             .glassEffect(.regular, in: Circle())
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
-                    hero
+                    if isShortScreen { flatHero } else { hero(coverSize: 180) }
                     actions
                     booksSection
                 }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 30)
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
             }
         }
         // Embedded, the Collections screen's backdrop runs under both halves: a second one here
@@ -106,25 +109,26 @@ struct CollectionDetailContent: View {
             if !embedded { BookBackdrop(audiobook: group.currentBook ?? group.books.first) }
         }
         .scrollContentBackground(.hidden)
-        .sheet(isPresented: $showingQueue) {
-            let playing = audioManager.currentAudiobook
-            PlayQueueView(chained: playing.flatMap { manager.nextEntry(after: $0) }, onPlay: play)
+    }
+
+    private func scroll(margin: CGFloat = 24, @ViewBuilder content: () -> some View) -> some View {
+        ScrollView {
+            VStack(spacing: 0) { content() }
+                .padding(.horizontal, margin)
+                .padding(.bottom, 30)
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(margin == 0 ? .hidden : .automatic)
     }
 
     // MARK: - Hero
 
-    private var hero: some View {
+    private func hero(coverSize: CGFloat) -> some View {
         VStack(spacing: 0) {
-            CollectionStack(sources: group.stackSources, size: 180)
+            CollectionStack(sources: group.stackSources, size: coverSize)
                 .padding(.top, 8)
-
-            Text(group.name)
-                .scaledFont(24, weight: .bold)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(AccessibilityIdentifiers.Library.collectionTitle)
-                .padding(.top, 22)
-
+            name.padding(.top, 22)
             Text(summary)
                 .scaledFont(14.5)
                 .foregroundStyle(.secondary)
@@ -133,6 +137,28 @@ struct CollectionDetailContent: View {
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.bottom, 16)
+    }
+
+    /// The covers beside the name, where a screen is hardly taller than wide.
+    private var flatHero: some View {
+        HStack(spacing: 16) {
+            CollectionStack(sources: group.stackSources, size: 104)
+            VStack(alignment: .leading, spacing: 5) {
+                name.lineLimit(3)
+                Text(summary)
+                    .scaledFont(14)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.bottom, 18)
+    }
+
+    private var name: some View {
+        Text(group.name)
+            .scaledFont(24, weight: .bold)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Library.collectionTitle)
     }
 
     /// "5 books · 55h 6m left", or its whole length once there is nothing left.
@@ -188,8 +214,8 @@ struct CollectionDetailContent: View {
         if isInUpNext {
             BookPageRow(
                 title: NSLocalizedString("See Up Next", comment: "Collection page: open Up Next, which it was added to"),
-                value: PlayQueueView.countLabel(PlayQueue.shared.books(in: manager.audiobooks).count)
-            ) { showingQueue = true }
+                value: UpNextView.countLabel(PlayQueue.shared.books(in: manager.audiobooks).count)
+            ) { onShowUpNext() }
                 .accessibilityIdentifier(AccessibilityIdentifiers.Library.collectionUpNextRow)
         }
     }

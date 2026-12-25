@@ -9,22 +9,20 @@ extension LibraryView {
         PlayQueue.shared.books(in: visibleAudiobooks)
     }
 
-    /// The filter, sort and view mode above the shelf, in every mode.
-    var shelfHeader: some View {
-        LibraryHeaderView(
-            viewMode: $viewMode,
-            sortOption: $sortOption,
-            filterOption: $filterOption,
-            gridColumns: $gridColumns,
-            person: $person,
-            onBrowsePeople: { showingPeople = true }
-        )
+    /// How far the shelf stands from the edges.
+    var shelfMargin: CGFloat { hasUpNextTab ? WideLayout.margin : 16 }
+
+    /// The covers of iPad and Mac are larger, for the same choice of density.
+    private var gridColumnsLayout: [GridItem] {
+        [GridItem(
+            .adaptive(minimum: (hasUpNextTab ? 372 : 300) / CGFloat(gridColumns)), spacing: gridSpacing, alignment: .top
+        )]
     }
 
-    var gridSpacing: CGFloat { gridColumns >= 4 ? 10 : 16 }
+    private var gridSpacing: CGFloat { gridColumns >= 4 ? 10 : hasUpNextTab ? 18 : 16 }
 
-    /// The shelf everywhere but either side of the Duo's fold.
-    /// The shelf lists every book, whether or not a collection card also shows it.
+    /// The shelf everywhere but either side of the Duo's fold. It lists every book, whether or not a
+    /// collection card also shows it.
     func fullShelf(_ shelf: LibraryShelf.Content) -> some View {
         VStack(spacing: 0) {
             // Wide: the title row carries the count and the buttons, and the navigation bar
@@ -41,7 +39,7 @@ extension LibraryView {
                     switch viewMode {
                     case .list: listModeContent(shelf)
                     case .grid: gridModeContent(shelf)
-                    case .table: if isWide { tableModeContent(shelf) } else { listModeContent(shelf) }
+                    case .table: listModeContent(shelf, asTable: hasUpNextTab)
                     }
                 }
                 .serverSeriesDestinations(library: AudiobookShelfService.shared.primary?.library ?? "")
@@ -53,21 +51,26 @@ extension LibraryView {
     /// `shelfOnly`: the right half on iPhone Duo, where the sections above the shelf sit on the
     /// left (LibraryView+Fold.swift).
     @ViewBuilder
-    func listModeContent(_ shelf: LibraryShelf.Content, shelfOnly: Bool = false) -> some View {
+    func listModeContent(_ shelf: LibraryShelf.Content, shelfOnly: Bool = false, asTable: Bool = false) -> some View {
         List {
-            if !shelfOnly { listTop(shelf) }
+            if !shelfOnly, !isShelfEmpty {
+                shelfTop(shelf)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 8, leading: shelfMargin, bottom: 8, trailing: shelfMargin))
+            }
 
             TipView(LongPressBookTip())
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 4, leading: shelfMargin, bottom: 4, trailing: shelfMargin))
 
-            Group {
-                if isWide { shelfHeader } else if !isShelfEmpty { shelfBar(shelf) }
+            if !isShelfEmpty {
+                shelfBar(shelf)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 8, leading: shelfMargin, bottom: 8, trailing: shelfMargin))
             }
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
 
             // Library Items
             if isShelfEmpty && !audiobookManager.isImporting
@@ -77,14 +80,24 @@ extension LibraryView {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 40, leading: 0, bottom: 40, trailing: 0))
             } else if listsCollections(shelf) {
-                compactCollections(shelf)
+                shelfCollections(shelf)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 8, leading: shelfMargin, bottom: 8, trailing: shelfMargin))
             } else {
                 LibraryActivityView(manager: audiobookManager)
 
-                ForEach(shelfEntries(shelf.books), content: listRow)
+                if asTable {
+                    LibraryTableHeading(sort: $sortOption)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 0, leading: shelfMargin - 10, bottom: 0, trailing: shelfMargin - 10))
+                    ForEach(Array(shelfEntries(shelf.books).enumerated()), id: \.element.id) { index, entry in
+                        listRow(entry, line: index)
+                    }
+                } else {
+                    ForEach(shelfEntries(shelf.books)) { listRow($0) }
+                }
             }
         }
         .listStyle(PlainListStyle())
@@ -99,22 +112,14 @@ extension LibraryView {
             // than expected had the whole stack laid out again mid-scroll, and the sections above
             // were built anew on the way back up.
             VStack(spacing: 24) {
-                if !shelfOnly { gridTop(shelf) }
+                if !shelfOnly, !isShelfEmpty { shelfTop(shelf).padding(.horizontal, shelfMargin) }
 
                 // Main Library Section
                 VStack(alignment: .leading, spacing: 16) {
-                    if isWide, !isShelfEmpty {
-                        SectionLabel(NSLocalizedString("Library", comment: "Library navigation title"))
-                            .padding(.horizontal)
-                    }
-
                     TipView(LongPressBookTip())
-                        .padding(.horizontal)
+                        .padding(.horizontal, shelfMargin)
 
-                    Group {
-                        if isWide { shelfHeader } else if !isShelfEmpty { shelfBar(shelf) }
-                    }
-                    .padding(.horizontal)
+                    if !isShelfEmpty { shelfBar(shelf).padding(.horizontal, shelfMargin) }
 
                     // Content
                     if isShelfEmpty && !audiobookManager.isImporting
@@ -122,7 +127,7 @@ extension LibraryView {
                         EmptyLibraryView(onImport: { showingImporter = true }, onAudiobookShelf: openServerShelf)
                         .padding(.horizontal)
                     } else if listsCollections(shelf) {
-                        compactCollections(shelf).padding(.horizontal)
+                        shelfCollections(shelf).padding(.horizontal, shelfMargin)
                     } else {
                         VStack(spacing: 16) {
                             LibraryActivityView(manager: audiobookManager, padding: 16)
@@ -130,17 +135,10 @@ extension LibraryView {
                             // The preference sets the density at phone width; a wider window
                             // (iPad, Split View, iPhone Duo open) keeps that cover size and fits
                             // more columns, so the grid follows the space rather than the idiom.
-                            LazyVGrid(
-                                columns: [
-                                    GridItem(
-                                        .adaptive(minimum: 300 / CGFloat(gridColumns)), spacing: gridSpacing, alignment: .top
-                                    )
-                                ],
-                                spacing: gridSpacing
-                            ) {
+                            LazyVGrid(columns: gridColumnsLayout, spacing: hasUpNextTab ? 24 : gridSpacing) {
                                 ForEach(shelfEntries(shelf.books), content: gridCell)
                             }
-                            .padding(.horizontal)
+                            .padding(.horizontal, shelfMargin)
                         }
                     }
                 }
@@ -150,101 +148,95 @@ extension LibraryView {
     }
 }
 
-// MARK: - Above the shelf
-extension LibraryView {
-    @ViewBuilder
-    private func listTop(_ shelf: LibraryShelf.Content) -> some View {
-        Group {
-            if isWide {
-                if !shelf.continueReading.isEmpty {
-                    ContinueReadingSection(entries: shelf.continueReading) { playAndPresent($0) }
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                }
-                if !queuedBooks.isEmpty {
-                    QueueSectionView(books: queuedBooks, horizontalPadding: 0, onSelect: playQueued)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                }
-                // One strip; See All pushes the rest.
-                if hasCollections(shelf.groups) {
-                    collectionsStrip(shelf.recentGroups)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                }
-                if !isShelfEmpty {
-                    SectionLabel(NSLocalizedString("Library", comment: "Library navigation title"))
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 2, trailing: 16))
-                }
-            } else {
-                compactTop(shelf)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-            }
-        }
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-    }
-
-    @ViewBuilder
-    private func gridTop(_ shelf: LibraryShelf.Content) -> some View {
-        if isWide {
-            if !shelf.continueReading.isEmpty {
-                ContinueReadingSection(entries: shelf.continueReading) { playAndPresent($0) }
-                    .padding(.horizontal)
-            }
-            if !queuedBooks.isEmpty {
-                QueueSectionView(books: queuedBooks, horizontalPadding: nil, onSelect: playQueued)
-            }
-            if hasCollections(shelf.groups) { collectionsStrip(shelf.recentGroups) }
-        } else {
-            compactTop(shelf).padding(.horizontal)
-        }
-    }
-}
-
 // MARK: - Row Builders
 extension LibraryView {
-    @ViewBuilder
-    func libraryRow(audiobook: AudiobookModel) -> some View {
-        EnhancedAudiobookRowView(
-            audiobook: audiobook,
-            selection: selecting ? selectedIDs.contains(audiobook.id) : nil
-        ) { tapBook(audiobook) }
-            .accessibilityIdentifier(AccessibilityIdentifiers.Library.audiobookCell)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-            // No full swipe: the gesture would delete the book, its progress and its
-            // bookmarks with nothing to confirm and nothing to undo.
-            // No swipes on the Mac at all: a trackpad swipe left the row pushed aside under
-            // two tall blocks, and the right-click menu already holds every action.
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                if !Platform.isMac {
-                    Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
-                        withHapticFeedback { activeAlert = .confirmDelete(audiobook) }
-                    }
-                    // The app-wide accent tint wins over the destructive role's red without this.
-                    .tint(.red)
-                }
-            }
-            .swipeActions(edge: .leading) {
-                if !Platform.isMac {
-                Button(audiobook.isFinished ? NSLocalizedString("Mark Unread", comment: "Mark as unread") : NSLocalizedString("Mark Read", comment: "Mark as read")) {
-                    withHapticFeedback {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            _ = ListenerState.shared.apply(
-                                audiobook.isFinished ? .unfinish : .finish, to: audiobook, from: .listener
-                            )
-                        }
-                    }
-                }
-                .tint(audiobook.isFinished ? .orange : .green)
+    /// The bands of a table reach a little past the margin, so its titles line up with the rest.
+    func rowInsets(inTable: Bool) -> EdgeInsets {
+        let vertical: CGFloat = inTable ? 0 : 8
+        let side = inTable ? shelfMargin - 10 : shelfMargin
+        return EdgeInsets(top: vertical, leading: side, bottom: vertical, trailing: side)
+    }
 
-                Button(NSLocalizedString("Edit", comment: "Edit bookmark button")) {
-                    withHapticFeedback { audiobookToEdit = audiobook }
+    /// `line`: its place in the table; nil for a card of the list.
+    func libraryRow(audiobook: AudiobookModel, line: Int?) -> some View {
+        Group {
+            if let line {
+                tableLine(audiobook, line: line)
+            } else {
+                EnhancedAudiobookRowView(
+                    audiobook: audiobook,
+                    selection: selecting ? selectedIDs.contains(audiobook.id) : nil
+                ) { tapBook(audiobook) }
+            }
+        }
+        .accessibilityIdentifier(AccessibilityIdentifiers.Library.audiobookCell)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(rowInsets(inTable: line != nil))
+        // No full swipe: the gesture would delete the book, its progress and its
+        // bookmarks with nothing to confirm and nothing to undo.
+        // No swipes on the Mac at all: a trackpad swipe left the row pushed aside under
+        // two tall blocks, and the right-click menu already holds every action.
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if !Platform.isMac {
+                Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
+                    withHapticFeedback { activeAlert = .confirmDelete(audiobook) }
                 }
-                .tint(.blue)
+                // The app-wide accent tint wins over the destructive role's red without this.
+                .tint(.red)
+            }
+        }
+        .swipeActions(edge: .leading) {
+            if !Platform.isMac {
+            Button(audiobook.isFinished ? NSLocalizedString("Mark Unread", comment: "Mark as unread") : NSLocalizedString("Mark Read", comment: "Mark as read")) {
+                withHapticFeedback {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        _ = ListenerState.shared.apply(
+                            audiobook.isFinished ? .unfinish : .finish, to: audiobook, from: .listener
+                        )
+                    }
                 }
             }
-            .contextMenu {
-                BookActionsMenu(audiobook: audiobook, actions: bookActions)
+            .tint(audiobook.isFinished ? .orange : .green)
+
+            Button(NSLocalizedString("Edit", comment: "Edit bookmark button")) {
+                withHapticFeedback { audiobookToEdit = audiobook }
             }
+            .tint(.blue)
+            }
+        }
+        .contextMenu {
+            BookActionsMenu(audiobook: audiobook, actions: bookActions)
+        }
+    }
+
+    private func tableLine(_ audiobook: AudiobookModel, line: Int) -> some View {
+        let isSelected = selecting && selectedIDs.contains(audiobook.id)
+        return Button {
+            withHapticFeedback { tapBook(audiobook) }
+        } label: {
+            LibraryTableLine(
+                title: audiobook.title ?? AudiobookModel.unknownTitle,
+                author: audiobook.author ?? "",
+                progress: audiobook.latestProgress,
+                isFinished: audiobook.isFinished,
+                duration: audiobook.duration,
+                isBanded: line.isMultiple(of: 2)
+            ) {
+                CoverArtView(audiobook: audiobook, size: 36, cornerRadius: 6, shadowOpacity: 0)
+                    .overlay { if selecting { SelectionMark(isSelected: isSelected) } }
+            } marks: {
+                if !audiobookManager.isOnDevice(audiobook) {
+                    Image(systemName: "icloud.and.arrow.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(NSLocalizedString("Not on this device", comment: "Missing audio badge"))
+                }
+                if audiobook.hardcover != nil { HardcoverLinkMark(size: 11) }
+                CreditsScanMark(audiobook: audiobook, size: 11)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
