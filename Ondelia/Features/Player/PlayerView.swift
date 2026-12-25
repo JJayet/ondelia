@@ -14,24 +14,18 @@ struct PlayerView: View {
     var audiobook: AudiobookModel { audioManager.currentAudiobook ?? openedBook }
 
     // The engine is a singleton and the view reads it straight through, as `MiniPlayerBar`
-    // does. Observation tracks the properties these touch, so the player redraws whenever
-    // playback moves — at the engine's own tick rather than a copy on a timer.
+    // does. Observation tracks the properties these touch: never the playback position, which
+    // moves four times a second and would run this whole screen each time. What shows it reads
+    // it on its own: `AtPlayhead`, `ChapterScrubber`, `PlayerSlot`.
     let audioManager = GlobalAudioManager.shared
     let themeManager = ThemeManager.shared
     let audiobookManager = AudiobookManager.shared
 
     var isPlaying: Bool { audioManager.playbackState == .playing }
-    var currentTime: TimeInterval { audioManager.getCurrentTime() }
-    var duration: TimeInterval { audioManager.getDuration() }
-    var playbackRate: Float { audioManager.getPlaybackRate() }
-    var sleepTimeRemaining: TimeInterval { audioManager.sleepTimeRemaining }
-
-    var currentChapter: ChapterModel? { chapters.current(at: currentTime) }
 
     @State var showingBookmarks = false
     @State var showingChapterList = false
     @State var showingTranscription = false
-    // Sheet presentation handles dragging/dismiss. No custom drag state needed.
     @Environment(\.dismiss) var dismiss
     @Environment(\.playerRouter) var playerRouter
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -41,7 +35,7 @@ struct PlayerView: View {
         CoverImageCache.image(for: audiobook)
     }
 
-    /// The audiobook's chapters in order, sorted once per book rather than on every tick.
+    /// The audiobook's chapters in order, sorted once per book.
     @State var sortedChapterCache = SortedChapterCache()
 
     var chapters: [ChapterModel] {
@@ -73,10 +67,9 @@ struct PlayerView: View {
         .onChange(of: SortedChapterCache.Key(audiobook), initial: true) { _, key in
             sortedChapterCache = SortedChapterCache(audiobookID: key.audiobookID, chapters: audiobook.sortedChapters)
         }
-        // Its own view: what plays next takes a pass over the library and its files to work
-        // out, and in this body it was worked out again on every playback tick.
+        // Its own view: what plays next takes a pass over the library and its files to work out.
         .background { NextEntryTipUpdater(audiobook: audiobook).equatable() }
-        // Equatable: this body runs on every playback tick, the lists must not.
+        // Equatable: the lists are not built again with the player.
         .sheet(isPresented: $showingBookmarks) {
             BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable().preferredColorScheme(.dark)
         }
@@ -89,8 +82,8 @@ struct PlayerView: View {
     }
 }
 
-/// The player reads its chapters several times per playback tick; the relationship has no
-/// order of its own, so each read would sort it again.
+/// The player reads its chapters in several places; the relationship has no order of its own, so
+/// each read would sort it again.
 struct SortedChapterCache {
     var audiobookID: UUID?
     var chapters: [ChapterModel] = []

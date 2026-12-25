@@ -4,8 +4,8 @@ import SwiftUI
 /// The chapters of the audiobook the player shows, as the table of the wide layouts (iPad, Mac,
 /// iPhone Duo).
 ///
-/// Equatable on the audiobook, and used with `.equatable()`: the player's body runs on every
-/// playback tick, and each one would rebuild every row.
+/// Equatable on the audiobook, and used with `.equatable()`: whatever makes the player's body run,
+/// the rows are not rebuilt with it.
 struct WideChapterListView: View, Equatable {
     let audiobook: AudiobookModel
     /// The audiobook's id, held as a value so `==` can read it off the main actor.

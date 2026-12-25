@@ -16,13 +16,15 @@ struct BookActionsMenu: View {
     let actions: BookActions
 
     var body: some View {
-        Button {
-            PlayQueue.shared.toggle(audiobook)
-        } label: {
-            if PlayQueue.shared.contains(audiobook) {
-                Label(NSLocalizedString("Remove from Queue", comment: "Remove from queue button"), systemImage: "text.badge.minus")
-            } else {
-                Label(NSLocalizedString("Add to Queue", comment: "Add to queue button"), systemImage: "text.badge.plus")
+        if PlayQueue.shared.offers(audiobook, whilePlaying: GlobalAudioManager.shared.currentAudiobook) {
+            Button {
+                PlayQueue.shared.toggle(audiobook)
+            } label: {
+                if PlayQueue.shared.contains(audiobook) {
+                    Label(NSLocalizedString("Remove from Queue", comment: "Remove from queue button"), systemImage: "text.badge.minus")
+                } else {
+                    Label(NSLocalizedString("Add to Queue", comment: "Add to queue button"), systemImage: "text.badge.plus")
+                }
             }
         }
 

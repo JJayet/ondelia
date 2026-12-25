@@ -39,6 +39,70 @@ struct PlayQueueTests {
         #expect(queue.bookIDs.isEmpty)
     }
 
+    @Test("The audiobook in the player is not offered for Up Next, only taken out of it")
+    func playingIsNotOffered() {
+        let (playing, other) = (book("Playing"), book("Other"))
+        #expect(!queue.offers(playing, whilePlaying: playing))
+        #expect(queue.offers(other, whilePlaying: playing))
+        #expect(queue.offers(playing, whilePlaying: nil))
+
+        queue.append(playing)
+        #expect(queue.offers(playing, whilePlaying: playing))
+    }
+
+    @Test("An audiobook left under way is next again, ahead of the rest")
+    func interruptedIsNext() {
+        let (left, waiting, started) = (book("Left"), book("Waiting"), book("Started"))
+        left.currentPosition = 600
+        for book in [waiting, started, left] { queue.append(book) }
+
+        queue.interrupt(left, with: started)
+        #expect(queue.bookIDs == [left.id, waiting.id])
+
+        // And back: the other one waits in its place.
+        started.currentPosition = 30
+        queue.interrupt(started, with: left)
+        #expect(queue.bookIDs == [started.id, waiting.id])
+    }
+
+    @Test("Only an audiobook under way is put back in Up Next", arguments: [(0.0, false), (3600.0, true)])
+    func interruptedNotUnderWay(position: TimeInterval, isFinished: Bool) {
+        let (left, waiting, started) = (book("Left"), book("Waiting"), book("Started"))
+        left.currentPosition = position
+        left.isFinished = isFinished
+        queue.append(waiting)
+
+        queue.interrupt(left, with: started)
+        #expect(queue.bookIDs == [waiting.id])
+    }
+
+    @Test("An audiobook opened again does not interrupt itself")
+    func reopenedIsNotInterrupted() {
+        let playing = book("Playing")
+        playing.currentPosition = 600
+        queue.interrupt(playing, with: playing)
+        #expect(queue.bookIDs.isEmpty)
+    }
+
+    @Test("Finishing an audiobook takes it out of Up Next")
+    func finishedLeavesUpNext() {
+        let left = book("Left")
+        PlayQueue.shared.append(left)
+        defer { PlayQueue.shared.remove(left) }
+        func report(_ change: ListenerState.Change, finishedChanged: Bool) {
+            ListenerState.Outbound.upNext.notify(
+                .init(change: change, audiobook: left, source: .player, finishedChanged: finishedChanged)
+            )
+        }
+
+        report(.position(600), finishedChanged: false)
+        #expect(PlayQueue.shared.contains(left))
+
+        left.isFinished = true
+        report(.finish, finishedChanged: true)
+        #expect(!PlayQueue.shared.contains(left))
+    }
+
     @Test("move reorders the queue")
     func moveReorders() {
         let books = [book("A"), book("B"), book("C")]

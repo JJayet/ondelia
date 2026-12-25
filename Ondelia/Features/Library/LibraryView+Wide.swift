@@ -101,6 +101,7 @@ extension LibraryView {
 
                 LibraryTableView(
                     groups: shelf.groups,
+                    shown: Set(shelf.books.map(\.id)),
                     uncollected: uncollectedBooks(shelf),
                     server: shelfServerItems,
                     serverSeries: displayOnlyServerCollections,

@@ -16,6 +16,7 @@ enum AccessibilityIdentifiers {
         /// The player's "···": bookmarks, the transcript and the audiobook's page.
         static let moreButton = "player_more_button"
         static let contentsCloseButton = "contents_close_button"
+        static let upNextCloseButton = "up_next_close_button"
         static let addBookmarkButton = "bookmarks_add_button"
         static let closeButton = "player_close_button"
         static let coverArt = "player_cover_art"

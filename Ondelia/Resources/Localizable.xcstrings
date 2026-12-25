@@ -6260,6 +6260,17 @@
         }
       }
     },
+    "Reorder" : {
+      "comment" : "Up Next: move or remove audiobooks",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réorganiser"
+          }
+        }
+      }
+    },
     "Request ch. %lld" : {
       "comment" : "Empty state action: ask the phone to send a specific chapter",
       "localizations" : {

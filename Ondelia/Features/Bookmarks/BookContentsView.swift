@@ -5,8 +5,8 @@ import TipKit
 /// What there is to look through in an audiobook: its chapters and its bookmarks. The
 /// player and the audiobook's page open the same sheet.
 ///
-/// Equatable on the audiobook, and presented with `.equatable()`: the player's body runs on
-/// every playback tick, and without it each tick rebuilt this sheet under the listener's finger.
+/// Equatable on the audiobook, and presented with `.equatable()`: whatever makes the player's body
+/// run, this sheet is not rebuilt under the listener's finger.
 struct BookContentsView: View, Equatable {
     enum Page { case chapters, bookmarks }
 
@@ -84,13 +84,7 @@ struct BookContentsView: View, Equatable {
                 bookmarkFooter
             }
         }
-        .presentationBackground {
-            Color(uiColor: UIColor { traits in
-                traits.userInterfaceStyle == .dark
-                    ? UIColor(red: 0.094, green: 0.094, blue: 0.11, alpha: 0.97) : .systemBackground
-            })
-        }
-        .presentationDetents([.fraction(0.7), .large])
+        .listSheet()
         .sheet(isPresented: $showingAdd) {
             BookmarkFormView(
                 heading: NSLocalizedString("Add Bookmark", comment: "Add bookmark view title"),
@@ -102,42 +96,18 @@ struct BookContentsView: View, Equatable {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 4) {
-                    if !audiobook.chapters.isEmpty {
-                        tab(NSLocalizedString("Chapters", comment: "Chapter list sheet title"), .chapters)
-                    }
-                    tab(
-                        "\(NSLocalizedString("Bookmarks", comment: "Bookmarks view title")) · \(audiobook.bookmarks.count)",
-                        .bookmarks
-                    )
+        SheetHeader(subtitle: subtitle, closeIdentifier: AccessibilityIdentifiers.Player.contentsCloseButton) {
+            HStack(spacing: 4) {
+                if !audiobook.chapters.isEmpty {
+                    tab(NSLocalizedString("Chapters", comment: "Chapter list sheet title"), .chapters)
                 }
-                .padding(.leading, -12)
-                Text(subtitle)
-                    .scaledFont(13)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                tab(
+                    "\(NSLocalizedString("Bookmarks", comment: "Bookmarks view title")) · \(audiobook.bookmarks.count)",
+                    .bookmarks
+                )
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button {
-                withHapticFeedback { dismiss() }
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
-                    .glassEffect(.regular.interactive(), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("Close", comment: "Close button"))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.contentsCloseButton)
+            .padding(.leading, -12)
         }
-        .padding(.leading, 24)
-        .padding(.trailing, 16)
-        .padding(.top, 22)
-        .padding(.bottom, 10)
     }
 
     /// "14 of 42 · 12h 14m left". Not from the player's clock, which ticks too often.
@@ -190,9 +160,7 @@ struct BookContentsView: View, Equatable {
                     onTap: { go(to: bookmark.timestamp) },
                     onDelete: { audiobookManager.deleteBookmark(bookmark) }
                 )
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 9, leading: 24, bottom: 9, trailing: 24))
+                .listSheetRow()
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -227,11 +195,6 @@ struct BookContentsView: View, Equatable {
         .padding(.vertical, 8)
         .overlay(alignment: .top) { SheetHairline() }
     }
-}
-
-/// Over what a sheet keeps at its bottom while its list scrolls.
-struct SheetHairline: View {
-    var body: some View { Rectangle().fill(.primary.opacity(0.14)).frame(height: 0.5).padding(.horizontal, 12) }
 }
 
 struct BookmarkRowView: View {

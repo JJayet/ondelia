@@ -136,14 +136,7 @@ struct LibraryView: View {
     /// modifiers together were more than the type checker would solve inline.
     private var libraryContent: some View {
         let shelf = shelf
-        // iPhone Duo around its fold (design 9a): see LibraryView+Fold.swift.
-        return FoldSplit {
-            foldPicks(shelf)
-        } secondary: {
-            foldShelf(shelf)
-        } fallback: {
-            fullShelf(shelf)
-        }
+        return shelfView(shelf)
         .background {
             let current = GlobalAudioManager.shared.currentAudiobook
             if isWide {
@@ -188,6 +181,18 @@ struct LibraryView: View {
         // Backfill: links made before the series lookup existed have no series on them. Each
         // book is asked about once — `seriesChecked` keeps this from running again.
         .task { await HardcoverService.shared.refreshSeries(for: audiobookManager.audiobooks) }
+    }
+
+    private func shelfView(_ shelf: LibraryShelf.Content) -> some View {
+        // iPhone Duo around its fold (design 9a): see LibraryView+Fold.swift.
+        FoldSplit {
+            foldPicks(shelf)
+        } secondary: {
+            foldShelf(shelf)
+        } fallback: {
+            fullShelf(shelf)
+        }
+        .modifier(LibraryRefresh())
     }
 
     /// The Library's audiobooks and the server's beside them, whatever the filter.
@@ -235,12 +240,6 @@ struct LibraryView: View {
             }
             .ignoresSafeArea()
         }
-        .refreshable {
-            withAnimation(.easeInOut(duration: 0.5)) {
-                audiobookManager.fetchAudiobooks()
-            }
-            await catalog.refresh(force: true)
-        }
         .sheet(item: $audiobookForHardcover) { audiobook in
             HardcoverBookPickerView(audiobook: audiobook)
         }
@@ -281,5 +280,19 @@ struct LibraryView: View {
             actions: alertActions,
             message: alertMessage
         )
+    }
+}
+
+/// Pulling down reads the Library and the servers' audiobooks again. Each list has it for itself:
+/// on the stack, every screen opened from there had it too, and pulling an audiobook's page down
+/// looked like reloading that audiobook.
+struct LibraryRefresh: ViewModifier {
+    func body(content: Content) -> some View {
+        content.refreshable {
+            withAnimation(.easeInOut(duration: 0.5)) {
+                AudiobookManager.shared.fetchAudiobooks()
+            }
+            await AudiobookShelfCatalog.shared.refresh(force: true)
+        }
     }
 }

@@ -115,21 +115,15 @@ extension PlayerView {
     @ViewBuilder
     var chipRow: some View {
         HStack(spacing: 9) {
-            speedMenu { chip(PlaybackSpeed.displayName(playbackRate)) }
+            SpeedMenu(style: .chip).equatable()
+                .accessibilityIdentifier(AccessibilityIdentifiers.Player.speedControl)
 
-            sleepMenu {
-                // A running timer keeps its countdown beside the moon; otherwise the icon alone.
-                iconChip(
-                    sleepTimeRemaining > 0 ? "moon.fill" : "moon",
-                    trailing: sleepTimeRemaining > 0 ? sleepTimeRemaining.clockFormatted : nil,
-                    tinted: sleepTimeRemaining > 0
-                )
-            }
+            SleepTimerMenu(style: .chip).equatable()
 
             Button {
                 withHapticFeedback { showingBookmarks = true }
             } label: {
-                iconChip("bookmark")
+                PlayerChip(systemImage: "bookmark")
             }
             .buttonStyle(.plain)
             .accessibilityLabel(NSLocalizedString("Bookmarks", comment: "Bookmarks button title"))
@@ -138,63 +132,11 @@ extension PlayerView {
             Button {
                 withHapticFeedback { showingTranscription = true }
             } label: {
-                iconChip("text.alignleft")
+                PlayerChip(systemImage: "text.alignleft")
             }
             .buttonStyle(.plain)
             .accessibilityLabel(NSLocalizedString("Transcript", comment: "Transcription button title"))
         }
-    }
-
-    func speedMenu(@ViewBuilder label: () -> some View) -> some View {
-        Menu {
-            SpeedMenuItems()
-        } label: {
-            label()
-        }
-        .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
-        // Plain, like the buttons beside it: a menu label is tinted by default.
-        .buttonStyle(.plain)
-        .accessibilityLabel(NSLocalizedString("Playback speed", comment: "Playback speed accessibility label"))
-        // The chip's own text is the rate; without this the label alone reaches VoiceOver.
-        .accessibilityValue(PlaybackSpeed.displayName(playbackRate))
-        .accessibilityIdentifier(AccessibilityIdentifiers.Player.speedControl)
-    }
-
-    /// A menu, like the speed, so it opens from the button.
-    func sleepMenu(@ViewBuilder label: @escaping () -> some View) -> some View {
-        SleepTimerMenu(label: label)
-            .buttonStyle(.plain)
-            .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
-            .accessibilityLabel(NSLocalizedString("Sleep Timer", comment: "Sleep timer accessibility label"))
-            .accessibilityValue(sleepTimeRemaining > 0 ? sleepTimeRemaining.clockFormatted : "")
-    }
-
-    @ViewBuilder
-    private func chip(_ title: String) -> some View {
-        Text(title)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .foregroundStyle(.primary)
-            .frame(maxWidth: .infinity)
-            .glassPill(height: 44)
-    }
-
-    /// The icon chips: sleep timer, bookmarks, transcript.
-    @ViewBuilder
-    private func iconChip(_ systemImage: String, trailing: String? = nil, tinted: Bool = false) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .medium))
-            if let trailing {
-                Text(trailing)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-        }
-        .foregroundStyle(tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-        .frame(maxWidth: .infinity)
-        .glassPill(height: 44, tinted: tinted)
     }
 
     // MARK: - Helper Methods

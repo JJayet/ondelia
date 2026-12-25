@@ -115,6 +115,7 @@ extension LibraryView {
             menu: collectionMenu,
             detail: { collectionDetail($0.collection, embedded: true) }
         )
+        .modifier(LibraryRefresh())
         // On the screen, not the shelf: two state-driven destinations on the shelf stack in no
         // set order, so the Collection could land under the Collections screen or replace it.
         .navigationDestination(item: $collectionFromAll) { collectionDetail($0) }
@@ -179,6 +180,7 @@ extension LibraryView {
             },
             embedded: embedded
         )
+        .modifier(LibraryRefresh())
         // On the collection's screen, like the Collections screen's own: see `allCollections`.
         .navigationDestination(item: $bookFromCollection) { BookDetailView(audiobook: $0, actions: bookActions) }
     }

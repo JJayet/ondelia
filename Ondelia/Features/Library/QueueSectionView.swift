@@ -27,7 +27,7 @@ struct QueueSectionView: View {
                             .foregroundStyle(.tint)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(NSLocalizedString("Play Queue", comment: "Play queue sheet title"))
+                    .accessibilityLabel(NSLocalizedString("Up Next", comment: "Section title for the play queue"))
                 }
                 .sheet(isPresented: $showingQueue) {
                     PlayQueueView(chained: nil, onPlay: onSelect)

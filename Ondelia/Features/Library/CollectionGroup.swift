@@ -3,7 +3,7 @@ import Foundation
 import LibraryModels
 
 /// One collection as the shelf shows it: the stored collection plus the books it resolves to,
-/// in the collection's order, after the library's filter.
+/// in the collection's order.
 struct CollectionGroup: Identifiable {
     /// Settings key: whether a series card lists the volumes Hardcover knows that the shelf lacks.
     static let showMissingKey = "library.showMissingSeriesBooks"
@@ -123,20 +123,25 @@ struct CollectionGroup: Identifiable {
         return count > 0 ? count : nil
     }
 
-    /// Resolves every collection against the (already filtered and sorted) library. The shelf
-    /// itself keeps every book: a collection is another way in, not a place a book moves to.
-    /// Collections the filter emptied are dropped unless nothing is filtered, so an empty
-    /// hand-made collection still has somewhere to be seen.
+    /// Resolves every collection against the library. The shelf itself keeps every book: a
+    /// collection is another way in, not a place a book moves to.
+    ///
+    /// The library's filter picks the collections, those holding one of the books `matching` it,
+    /// and leaves each one whole: its count, length and progress are those of its own screen.
+    /// Collections with no match are dropped unless nothing is filtered, so an empty hand-made
+    /// collection still has somewhere to be seen.
     static func build(
         collections: [CollectionModel],
         audiobooks: [AudiobookModel],
+        matching: [AudiobookModel]? = nil,
         keepEmpty: Bool
     ) -> [CollectionGroup] {
         let byID = Dictionary(audiobooks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let matches = Set((matching ?? audiobooks).map(\.id))
         var groups: [CollectionGroup] = []
         for collection in collections {
             let books = sorted(collection.bookIDs.compactMap { byID[$0] }, by: collection.sort)
-            if !books.isEmpty || keepEmpty {
+            if keepEmpty || books.contains(where: { matches.contains($0.id) }) {
                 groups.append(CollectionGroup(collection: collection, books: books))
             }
         }

@@ -23,6 +23,8 @@ struct LibraryTableRow: Identifiable {
 /// regular width only; the phone renders the same mode as the list.
 struct LibraryTableView: View {
     let groups: [CollectionGroup]
+    /// The audiobooks the filter lets through: a collection's folder lists only those.
+    let shown: Set<UUID>
     let uncollected: [AudiobookModel]
     var server: [AudiobookShelfAPI.Item] = []
     /// Server series with no Collection yet: a folder each, after the Collections.
@@ -118,7 +120,10 @@ struct LibraryTableView: View {
                 isLocal: false,
                 book: nil,
                 group: group,
-                children: group.books.map { row(for: $0, in: group.name) }.sorted(using: sortOrder)
+                children: group.books
+                    .filter { shown.contains($0.id) }
+                    .map { row(for: $0, in: group.name) }
+                    .sorted(using: sortOrder)
             )
         }
         rows += serverSeries.map { series in

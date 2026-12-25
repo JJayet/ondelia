@@ -15,9 +15,9 @@ extension AudiobookManager {
 /// "Next: <audiobook>", opening Up Next: in the player when the audiobook is about to end, and
 /// under its chapters at any time.
 ///
-/// Equatable on the audiobook and presented with `.equatable()`, so the player's 4 Hz body does
-/// not run this one: it redraws when the Library, the Collections or Up Next change, which is
-/// when the answer can.
+/// Equatable on the audiobook and presented with `.equatable()`, so that `PlayerSlot`, which
+/// follows the playback position, does not run this one: it redraws when the Library, the
+/// Collections or Up Next change, which is when the answer can.
 struct NextBookRowView: View, Equatable {
     /// One centred line under the player's controls, or the last row of the chapters.
     enum Style { case line, footer }
@@ -26,6 +26,7 @@ struct NextBookRowView: View, Equatable {
     private let style: Style
     private let audiobookID: UUID
     @State private var showingQueue = false
+    @Environment(\.colorScheme) private var colorScheme
 
     init(audiobook: AudiobookModel, style: Style = .line) {
         self.audiobook = audiobook
@@ -39,7 +40,7 @@ struct NextBookRowView: View, Equatable {
 
     var body: some View {
         if let next = AudiobookManager.shared.upNextEntry(after: audiobook) {
-            // Opens the whole queue rather than starting the book: one tap would abandon the
+            // Opens the whole list rather than starting the book: one tap would abandon the
             // book playing, with no way to see or reorder what came after.
             Button {
                 withHapticFeedback { showingQueue = true }
@@ -57,6 +58,8 @@ struct NextBookRowView: View, Equatable {
                     audio.startPlaybackAfterOpeningBook()
                     PlayQueue.shared.remove(book)
                 }
+                // A sheet follows the system otherwise, and the player is always dark.
+                .preferredColorScheme(colorScheme)
             }
         }
     }
