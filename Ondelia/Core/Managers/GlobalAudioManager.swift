@@ -67,6 +67,14 @@ final class GlobalAudioManager {
     /// The jump over credits about to start, from the tick that saw them coming.
     var creditsJump: Task<Void, Never>?
     let pauseSkipper = PauseSkipper()
+    /// Ondelia's own volume, on a Mac: other sounds keep theirs. Elsewhere it stays at 1, and the
+    /// device's buttons do it.
+    var volume: Double = UserDefaults.standard.object(forKey: GlobalAudioManager.volumeKey) as? Double ?? 1 {
+        didSet {
+            UserDefaults.standard.set(volume, forKey: Self.volumeKey)
+            player?.volume = Float(volume)
+        }
+    }
 
     // Session and remote controls are process-wide; see `+AudioSession` and `+RemoteCommands`.
     var hasActivatedAudioSession = false
@@ -82,6 +90,7 @@ final class GlobalAudioManager {
     static let deleteOnCompletionKey = "playback.deleteOnCompletion"
     /// Settings key, set from the player: its bar and the lock screen's span the book, not the chapter.
     static let scrubsBookKey = "player.scrubsBook"
+    static let volumeKey = "player.volume"
 
     enum PlaybackState {
         case stopped
@@ -163,6 +172,7 @@ final class GlobalAudioManager {
             }
             guard !Task.isCancelled else { return }
             let newPlayer = AudiobookPlayer()
+            newPlayer.volume = Float(volume)
             // A linked book with no file here plays from the server.
             let loaded = if let streamed = await AudiobookShelfService.shared.streamTracks(for: audiobook) {
                 newPlayer.load(tracks: streamed)
