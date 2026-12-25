@@ -74,7 +74,12 @@ final class ScreenshotUITests: AudiobookUITestCase {
     private func snap(_ name: String) {
         // Let transitions settle; a mid-animation frame is not a screenshot.
         Thread.sleep(forTimeInterval: 1.5)
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screenshot = XCUIScreen.main.screenshot()
+        // On disk at once when a folder is given, so a run cut short leaves what it took.
+        if let folder = ProcessInfo.processInfo.environment["SCREENSHOT_FOLDER"] {
+            try? screenshot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
+        }
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
