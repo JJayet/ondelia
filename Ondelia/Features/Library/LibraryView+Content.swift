@@ -85,7 +85,7 @@ extension LibraryView {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 8, leading: shelfMargin, bottom: 8, trailing: shelfMargin))
             } else {
-                LibraryActivityView(manager: audiobookManager)
+                LibraryActivityView(manager: audiobookManager, margin: shelfMargin, isInList: true)
 
                 if asTable {
                     LibraryTableHeading(sort: $sortOption)
@@ -130,7 +130,7 @@ extension LibraryView {
                         shelfCollections(shelf).padding(.horizontal, shelfMargin)
                     } else {
                         VStack(spacing: 16) {
-                            LibraryActivityView(manager: audiobookManager, padding: 16)
+                            LibraryActivityView(manager: audiobookManager, margin: shelfMargin, isInList: false)
 
                             // The preference sets the density at phone width; a wider window
                             // (iPad, Split View, iPhone Duo open) keeps that cover size and fits
