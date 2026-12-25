@@ -143,6 +143,17 @@ struct MainTabView: View {
                 // On the bar at the top it would be a red dot.
                 .badge(showsSidebar ? PlayQueue.shared.books(in: audiobookManager.audiobooks).count : 0)
                 .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.upNextTab)
+
+                Tab(value: "wantToRead") {
+                    WantToReadTabView().reportsSidebar($showsSidebar)
+                } label: {
+                    Label(
+                        NSLocalizedString("Want to Read", comment: "The books the listener wants and does not have yet"),
+                        systemImage: "bookmark.fill"
+                    )
+                }
+                .badge(showsSidebar ? WantedBooks.shared.books.count : 0)
+                .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.wantToReadTab)
             }
 
             Tab(value: "statistics") {
@@ -214,7 +225,7 @@ struct MainTabView: View {
         .onChange(of: isLargeScreen, initial: true) { _, isLarge in
             let isGone = isLarge
                 ? Platform.isMac && selectedTab == "settings"
-                : selectedTab == "upNext" || (horizontalSizeClass != .regular && selectedTab.hasPrefix("collection:"))
+                : ["upNext", "wantToRead"].contains(selectedTab) || (horizontalSizeClass != .regular && selectedTab.hasPrefix("collection:"))
             if isGone { selectedTab = "library" }
         }
         // The covers of the collections in the sidebar.

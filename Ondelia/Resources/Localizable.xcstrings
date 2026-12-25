@@ -92,6 +92,17 @@
         }
       }
     },
+    "Added on Hardcover, %@" : {
+      "comment" : "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouté sur Hardcover, le %@"
+          }
+        }
+      }
+    },
     "After This Book" : {
       "comment" : "Chapters sheet: over the audiobook that plays next",
       "localizations" : {
@@ -224,6 +235,17 @@
         }
       }
     },
+    "Connect Hardcover" : {
+      "comment" : "Want to Read: share the list with Hardcover",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter Hardcover"
+          }
+        }
+      }
+    },
     "Connections" : {
       "comment" : "Settings category: Hardcover, AudiobookShelf and iCloud",
       "localizations" : {
@@ -345,6 +367,17 @@
         }
       }
     },
+    "I Have This Book, Import It" : {
+      "comment" : "Want to Read: pick the files of this very book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai ce livre, l'importer"
+          }
+        }
+      }
+    },
     "in %@, or %@ a month on average" : {
       "comment" : "Stats: under the time listened, the year then the average",
       "localizations" : {
@@ -422,6 +455,17 @@
         }
       }
     },
+    "Is this the one you wanted?" : {
+      "comment" : "Library: an audiobook that may be a wanted one",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C'est celui que vous vouliez ?"
+          }
+        }
+      }
+    },
     "Its books are in your library, to stream or to download." : {
       "comment" : "Onboarding: after signing in, before the server's books are counted",
       "localizations" : {
@@ -485,6 +529,39 @@
         }
       }
     },
+    "Just arrived" : {
+      "comment" : "Library: an audiobook that may be a wanted one",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vient d'arriver"
+          }
+        }
+      }
+    },
+    "Kept on this device." : {
+      "comment" : "Want to Read: not shared with anything",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardé sur cet appareil."
+          }
+        }
+      }
+    },
+    "Kept on your devices." : {
+      "comment" : "Want to Read: synced through iCloud, and nowhere else",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardé sur vos appareils."
+          }
+        }
+      }
+    },
     "Last listened %@" : {
       "comment" : "Book page: how long ago, as in \\\"12 days ago\\\"",
       "localizations" : {
@@ -514,6 +591,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouter"
+          }
+        }
+      }
+    },
+    "Listen After" : {
+      "comment" : "A book that came: play it after the current one",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écouter après"
           }
         }
       }
@@ -606,6 +694,17 @@
         }
       }
     },
+    "No, Another One" : {
+      "comment" : "The audiobook that came is not the one the listener wanted",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non, un autre"
+          }
+        }
+      }
+    },
     "None" : {
       "comment" : "Book page: the audiobook is in no series",
       "localizations" : {
@@ -635,6 +734,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien pour l'instant"
+          }
+        }
+      }
+    },
+    "Nothing to read for now. Ask the Librarian for an idea: what you like ends up here." : {
+      "comment" : "Want to Read: the list is empty",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à lire pour l'instant. Demandez une idée au Libraire : ce qui vous plaît arrive ici."
           }
         }
       }
@@ -716,6 +826,17 @@
         }
       }
     },
+    "Remove from Want to Read" : {
+      "comment" : "Want to Read: the listener no longer wants this book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de « À lire »"
+          }
+        }
+      }
+    },
     "Right-click your files, then Share, AirDrop and this %1$@. %2$@ opens by itself." : {
       "comment" : "Onboarding: how to AirDrop. %1$@ is iPhone or iPad, %2$@ the app's name",
       "localizations" : {
@@ -760,6 +881,17 @@
         }
       }
     },
+    "See on Hardcover" : {
+      "comment" : "Want to Read: open the book's page on the web",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir sur Hardcover"
+          }
+        }
+      }
+    },
     "See Up Next" : {
       "comment" : "Collection page: open Up Next, which it was added to",
       "localizations" : {
@@ -767,6 +899,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir la file d'attente"
+          }
+        }
+      }
+    },
+    "Seen in “About the Book”, %@" : {
+      "comment" : "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vu dans « Autour du livre », le %@"
           }
         }
       }
@@ -815,6 +958,17 @@
         }
       }
     },
+    "Suggested by the Librarian, %@" : {
+      "comment" : "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseillé par le Libraire, le %@"
+          }
+        }
+      }
+    },
     "Tap a bookmark to go back to it." : {
       "comment" : "Bookmarks sheet: subtitle",
       "localizations" : {
@@ -822,6 +976,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touchez un signet pour y revenir."
+          }
+        }
+      }
+    },
+    "%@ stays in Want to Read" : {
+      "comment" : "The audiobook that came was not the wanted one",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reste dans « À lire »"
+          }
+        }
+      }
+    },
+    "%1$@ will follow %2$@" : {
+      "comment" : "A book that came was put first in Up Next, after the current one",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ suivra %2$@"
           }
         }
       }
@@ -7630,6 +7806,17 @@
         }
       }
     },
+    "The book you wanted is here" : {
+      "comment" : "Library: a book of Want to Read came",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le livre que vous vouliez est là"
+          }
+        }
+      }
+    },
     "The chapter" : {
       "comment" : "Player: scrubber spans the chapter",
       "localizations" : {
@@ -8307,6 +8494,17 @@
         }
       }
     },
+    "Up to date with your Hardcover list." : {
+      "comment" : "Want to Read: in step with the shelf",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À jour avec votre liste Hardcover."
+          }
+        }
+      }
+    },
     "used · Clear" : {
       "comment" : "On-watch storage: bytes used, paired with a button to clear everything",
       "localizations" : {
@@ -8417,6 +8615,17 @@
         }
       }
     },
+    "Waiting for Hardcover." : {
+      "comment" : "Want to Read: the shelf has not been read yet",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de Hardcover."
+          }
+        }
+      }
+    },
     "Waiting for Wi-Fi" : {
       "comment" : "AudiobookShelf download status: kept off mobile data",
       "localizations" : {
@@ -8424,6 +8633,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En attente du Wi-Fi"
+          }
+        }
+      }
+    },
+    "Want to Read" : {
+      "comment" : "The books the listener wants and does not have yet",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À lire"
           }
         }
       }
@@ -8544,6 +8764,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Livres de l'année"
+          }
+        }
+      }
+    },
+    "Yes, That’s It" : {
+      "comment" : "The audiobook that came is the one the listener wanted",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oui, c'est lui"
+          }
+        }
+      }
+    },
+    "You wanted “%@”. The titles look alike." : {
+      "comment" : "Library: why an audiobook may be a wanted one",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous vouliez « %@ ». Les titres se ressemblent."
+          }
+        }
+      }
+    },
+    "You wanted “%@”. This one is by the same author and about as long." : {
+      "comment" : "Library: why an audiobook may be a wanted one, perhaps under a translated title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous vouliez « %@ ». Celui-ci est du même auteur et dure à peu près autant."
           }
         }
       }

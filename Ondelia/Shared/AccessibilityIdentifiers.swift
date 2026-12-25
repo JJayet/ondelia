@@ -60,6 +60,22 @@ enum AccessibilityIdentifiers {
         static let seeAllCollections = "library.seeAllCollections"
     }
     
+    // MARK: - Want to Read
+    enum WantToRead {
+        static let segment = "library_want_to_read_segment"
+        static let row = "want_to_read_row"
+        static let importButton = "want_to_read_import"
+        static let removeButton = "want_to_read_remove"
+        /// The news that a wanted book came, or the question whether it did.
+        static let arrivalCard = "wanted_arrival_card"
+        static let startButton = "wanted_arrival_start"
+        static let listenAfterButton = "wanted_arrival_listen_after"
+        static let laterButton = "wanted_arrival_later"
+        static let confirmButton = "wanted_arrival_confirm"
+        static let declineButton = "wanted_arrival_decline"
+        static let undoButton = "wanted_arrival_undo"
+    }
+
     // MARK: - Mini Player
     enum MiniPlayer {
         static let container = "mini_player_container"
@@ -84,6 +100,7 @@ enum AccessibilityIdentifiers {
     enum TabBar {
         static let libraryTab = "tab_bar_library"
         static let upNextTab = "tab_bar_up_next"
+        static let wantToReadTab = "tab_bar_want_to_read"
         static let statisticsTab = "tab_bar_statistics"
         static let settingsTab = "tab_bar_settings"
     }

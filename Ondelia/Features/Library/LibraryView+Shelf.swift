@@ -14,40 +14,52 @@ extension LibraryView {
         )
     }
 
-    /// The Collections segment is up. Selecting acts on audiobooks, so it goes back to them.
-    func listsCollections(_ shelf: LibraryShelf.Content) -> Bool {
-        showsCollections && !selecting && hasCollections(shelf.groups)
+    /// The segments under what to pick up.
+    enum ShelfSection { case books, collections, wanted }
+
+    /// The one that can be shown: selecting acts on audiobooks, so it goes back to them, and iPad and Mac
+    /// have a tab for Want to Read.
+    func shownSection(_ shelf: LibraryShelf.Content) -> ShelfSection {
+        switch section {
+        case _ where selecting: .books
+        case .collections where !hasCollections(shelf.groups): .books
+        case .wanted where hasUpNextTab: .books
+        case let section: section
+        }
     }
 
-    /// "Books · 24", "Collections · 4" and the sort.
+    /// Books, Collections, "Want to Read · 3" and the sort.
     func shelfBar(_ shelf: LibraryShelf.Content) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
+        let shown = shownSection(shelf)
+        return VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 0) {
-                segment(
-                    NSLocalizedString("Books", comment: "Library segment: the audiobooks"),
-                    count: shelf.books.count + shelfServerItems.count,
-                    isSelected: !listsCollections(shelf)
-                ) { showsCollections = false }
+                segment(NSLocalizedString("Books", comment: "Library segment: the audiobooks"), .books, shown: shown)
                 if hasCollections(shelf.groups) {
-                    segment(
-                        NSLocalizedString("Collections", comment: "Section title for collections"),
-                        count: shelf.groups.count + displayOnlyServerCollections.count,
-                        isSelected: listsCollections(shelf)
-                    ) { showsCollections = true }
+                    segment(NSLocalizedString("Collections", comment: "Section title for collections"), .collections, shown: shown)
                         .accessibilityIdentifier(AccessibilityIdentifiers.Library.collectionsSegment)
                 }
-                Spacer(minLength: 8)
-                if Platform.isMac, hasUpNextTab { viewModeToggle }
-                // The counts keep their room; the sort's name is the one to shrink.
-                LibrarySortMenu(
-                    viewModes: hasUpNextTab ? LibraryView.ViewMode.allCases : [.grid, .list],
-                    viewMode: $viewMode, sortOption: $sortOption, filterOption: $filterOption,
-                    gridColumns: $gridColumns, onBrowsePeople: { showingPeople = true }
-                )
-                .layoutPriority(-1)
+                if !hasUpNextTab {
+                    segment(wantedTitle, .wanted, shown: shown)
+                        .accessibilityIdentifier(AccessibilityIdentifiers.WantToRead.segment)
+                }
+                Spacer(minLength: 0)
+                if shown != .wanted {
+                    if Platform.isMac, hasUpNextTab { viewModeToggle }
+                    LibrarySortMenu(
+                        viewModes: hasUpNextTab ? LibraryView.ViewMode.allCases : [.grid, .list],
+                        viewMode: $viewMode, sortOption: $sortOption, filterOption: $filterOption,
+                        gridColumns: $gridColumns, onBrowsePeople: { showingPeople = true }
+                    )
+                }
             }
-            activeFilters
+            if shown != .wanted { activeFilters }
         }
+    }
+
+    private var wantedTitle: String {
+        let name = NSLocalizedString("Want to Read", comment: "The books the listener wants and does not have yet")
+        let count = WantedBooks.shared.books.count
+        return count == 0 ? name : "\(name) · \(count)"
     }
 
     /// A Mac's shelf as covers or as columns, a click apart.
@@ -69,15 +81,19 @@ extension LibraryView {
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.viewModeToggle)
     }
 
-    private func segment(_ name: String, count: Int, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            withHapticFeedback { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { action() } }
+    private func segment(_ name: String, _ section: ShelfSection, shown: ShelfSection) -> some View {
+        let isSelected = section == shown
+        return Button {
+            withHapticFeedback {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { self.section = section }
+            }
         } label: {
-            Text(verbatim: "\(name) · \(count)")
+            Text(name)
                 .scaledFont(14.5, weight: .semibold)
                 .foregroundStyle(isSelected ? .primary : .secondary)
                 .lineLimit(1)
-                .padding(.horizontal, 14)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 13)
                 .frame(minHeight: 44)
                 .background(isSelected ? Color.calmFill : .clear, in: Capsule())
                 .contentShape(Capsule())
@@ -150,7 +166,7 @@ extension LibraryView {
     }
 }
 
-/// How the shelf is ordered, narrowed and drawn, behind the name of the order.
+/// How the shelf is ordered, narrowed and drawn.
 struct LibrarySortMenu: View {
     let viewModes: [LibraryView.ViewMode]
     @Binding var viewMode: LibraryView.ViewMode
@@ -186,14 +202,11 @@ struct LibrarySortMenu: View {
                 .pickerStyle(.menu)
             }
         } label: {
-            HStack(spacing: 5) {
-                Text(sortOption.displayName).lineLimit(1).minimumScaleFactor(0.7)
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
-            }
-            .scaledFont(14.5, weight: .semibold)
-            .accentText()
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.system(size: 16, weight: .semibold))
+                .accentText()
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(NSLocalizedString("Sort by", comment: "Search sort picker label"))
         .accessibilityValue(sortOption.displayName)

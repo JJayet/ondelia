@@ -29,6 +29,7 @@ struct LibraryTopView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if layout != .phone { WantedArrivalView(insets: EdgeInsets(top: 0, leading: 0, bottom: 18, trailing: 0)) }
             if let hero = entries.first?.book {
                 HStack(spacing: 34) {
                     LibraryHeroView(audiobook: hero, coverSize: coverSize) { onOpen(hero) }
@@ -38,6 +39,7 @@ struct LibraryTopView: View {
                     }
                 }
             }
+            if layout == .phone { WantedArrivalView(insets: EdgeInsets(top: 18, leading: 0, bottom: 0, trailing: 0)) }
             if entries.count > 1 {
                 Text(NSLocalizedString("Also in Progress", comment: "Library: the audiobooks started, after the one in evidence"))
                     .scaledFont(14, weight: .semibold)

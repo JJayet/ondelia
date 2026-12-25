@@ -6,7 +6,6 @@ struct SheetHeader<Title: View>: View {
     var subtitle: String?
     let closeIdentifier: String
     @ViewBuilder let title: Title
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         HStack(spacing: 8) {
@@ -21,23 +20,31 @@ struct SheetHeader<Title: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button {
-                withHapticFeedback { dismiss() }
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
-                    .glassEffect(.regular.interactive(), in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(NSLocalizedString("Close", comment: "Close button"))
-            .accessibilityIdentifier(closeIdentifier)
+            SheetCloseButton().accessibilityIdentifier(closeIdentifier)
         }
         .padding(.leading, 24)
         .padding(.trailing, 16)
         .padding(.top, 22)
         .padding(.bottom, 10)
+    }
+}
+
+/// The round button that closes a sheet.
+struct SheetCloseButton: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button {
+            withHapticFeedback { dismiss() }
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 14, weight: .bold))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+                .glassEffect(.regular.interactive(), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(NSLocalizedString("Close", comment: "Close button"))
     }
 }
 

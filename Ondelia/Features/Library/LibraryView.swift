@@ -54,8 +54,9 @@ struct LibraryView: View {
     /// Whether the Collections screen is pushed, from the strip's See All, and what it opened.
     @State var showsAllCollections = false
     @State var collectionFromAll: CollectionModel?
-    /// The phone's shelf is on its Collections segment.
-    @State var showsCollections = false
+    /// What the phone's shelf was last put on. Read it through `shownSection`.
+    @State var section: ShelfSection = .books
+    @State var openedWanted: WantedBook?
     let catalog = AudiobookShelfCatalog.shared
     /// Selection mode: taps toggle books instead of opening them, and the toolbar offers
     /// mark-read / mark-unread / delete for the whole selection.
@@ -186,6 +187,7 @@ struct LibraryView: View {
             fullShelf(shelf)
         }
         .modifier(LibraryRefresh())
+        .wantedBookSheet($openedWanted)
     }
 
     /// The Library's audiobooks and the server's beside them, whatever the filter.
@@ -286,6 +288,7 @@ struct LibraryRefresh: ViewModifier {
                 AudiobookManager.shared.fetchAudiobooks()
             }
             await AudiobookShelfCatalog.shared.refresh(force: true)
+            await WantedBooks.shared.syncHardcover(force: true)
         }
     }
 }
