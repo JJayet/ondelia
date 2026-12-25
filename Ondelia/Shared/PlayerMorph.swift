@@ -24,12 +24,11 @@ final class PlayerMorph {
         }
     }
 
-    private struct Place: Hashable {
+    private struct Marker {
+        weak var view: UIView?
         let part: Part
         let side: Side
     }
-
-    private struct Marker { weak var view: UIView? }
 
     /// The real cover and name are hidden: their copies are on the way.
     private(set) var isFlying = false
@@ -38,7 +37,9 @@ final class PlayerMorph {
 
     /// The audiobook the player shows.
     @ObservationIgnored weak var book: AudiobookModel?
-    @ObservationIgnored private var markers: [Place: Marker] = [:]
+    /// Several may claim one place: the system makes two copies of the mini player, and the one for
+    /// the minimized tab bar can start out as the other, before it is told where it goes.
+    @ObservationIgnored private var markers: [Marker] = []
 
     func takeOff() {
         isFlying = true
@@ -53,22 +54,30 @@ final class PlayerMorph {
     }
 
     func mark(_ part: Part, on side: Side, with view: UIView) {
-        markers[Place(part: part, side: side)] = Marker(view: view)
+        markers.removeAll { $0.view == nil || $0.view === view }
+        markers.append(Marker(view: view, part: part, side: side))
     }
 
     /// Where a part is, in the coordinates of `view`; nil when it is not on screen.
     func frame(of part: Part, on side: Side, in view: UIView) -> CGRect? {
-        guard let marker = markers[Place(part: part, side: side)]?.view,
-              marker.window != nil, !marker.bounds.isEmpty else { return nil }
-        return marker.convert(marker.bounds, to: view)
+        let marks = views(of: part, on: side)
+        // The player's own are out of sight while it fades.
+        guard let mark = marks.last(where: Self.isInSight) ?? marks.last else { return nil }
+        return mark.convert(mark.bounds, to: view)
     }
 
     /// The mini player in sight. Sent to the other one, the player shrank into the bottom corner.
     var barInSight: Side? {
-        [Side.expandedBar, .inlineBar].first { side in
-            guard let bar = markers[Place(part: .bar, side: side)]?.view, bar.window != nil else { return false }
-            return sequence(first: bar, next: \.superview).allSatisfy { !$0.isHidden && $0.alpha > 0.01 }
-        }
+        [Side.expandedBar, .inlineBar].first { views(of: .bar, on: $0).contains(where: Self.isInSight) }
+    }
+
+    private func views(of part: Part, on side: Side) -> [UIView] {
+        markers.filter { $0.part == part && $0.side == side }.compactMap(\.view)
+            .filter { $0.window != nil && !$0.bounds.isEmpty }
+    }
+
+    private static func isInSight(_ view: UIView) -> Bool {
+        sequence(first: view, next: \.superview).allSatisfy { !$0.isHidden && $0.alpha > 0.01 }
     }
 }
 
