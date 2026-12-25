@@ -40,10 +40,6 @@ final class PlayerMorph {
     /// Several may claim one place: the system makes two copies of the mini player, and the one for
     /// the minimized tab bar can start out as the other, before it is told where it goes.
     @ObservationIgnored private var markers: [Marker] = []
-    #if DEBUG
-    /// TEMPORARY, for `MorphFramesTests`.
-    @ObservationIgnored var onMark: ((Part, Side, UIView) -> Void)?
-    #endif
 
     func takeOff() {
         isFlying = true
@@ -58,9 +54,6 @@ final class PlayerMorph {
     }
 
     func mark(_ part: Part, on side: Side, with view: UIView) {
-        #if DEBUG
-        onMark?(part, side, view)
-        #endif
         markers.removeAll { $0.view == nil || $0.view === view }
         markers.append(Marker(view: view, part: part, side: side))
     }
