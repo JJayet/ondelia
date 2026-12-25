@@ -3,7 +3,8 @@ import LibraryModels
 import SwiftUI
 
 /// Books stacked to be read next. When the playing book ends, `GlobalAudioManager` pops the
-/// head of this queue and plays it.
+/// head of this queue and plays it. The listener stacks them, and so does starting another book:
+/// the one it interrupts waits at the head.
 ///
 /// Only the ids are kept, in `UserDefaults` — the books themselves already live in SwiftData,
 /// so there is nothing here worth a schema of its own. `SettingsSync` carries them between
@@ -48,6 +49,19 @@ final class PlayQueue {
     /// Right after the audiobook playing, ahead of the rest.
     func prepend(_ book: AudiobookModel) {
         bookIDs = [book.id] + bookIDs.filter { $0 != book.id }
+        save()
+    }
+
+    /// `book` takes the player from `interrupted`. Left under way, that one is next again, ahead
+    /// of the rest; and the one now playing is no longer still to come.
+    func interrupt(_ interrupted: AudiobookModel, with book: AudiobookModel) {
+        guard interrupted.id != book.id else { return }
+        var order = bookIDs.filter { $0 != book.id }
+        if interrupted.currentPosition > 0, !interrupted.isFinished {
+            order = [interrupted.id] + order.filter { $0 != interrupted.id }
+        }
+        guard order != bookIDs else { return }
+        bookIDs = order
         save()
     }
 

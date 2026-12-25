@@ -223,13 +223,37 @@ struct GlobalAudioManagerProgressTests {
 
     @Test("Opening another book stops the last one's save timer")
     func loadingAnotherBookStopsSaveTimer() async throws {
-        _ = try await playingBook()
-        defer { manager.unload() }
+        let book = try await playingBook()
+        defer {
+            manager.unload()
+            PlayQueue.shared.remove(book)
+        }
         #expect(manager.progressTimer != nil)
 
         manager.loadAudiobook(AudiobookModel(title: "Next", duration: 3600))
 
         #expect(manager.progressTimer == nil)
+    }
+
+    @Test("The book another one interrupts is first in Up Next, and leaves it when it is opened again")
+    func interruptedBookIsUpNext() async throws {
+        let book = try await playingBook()
+        let next = AudiobookModel(title: "Next", duration: 3600)
+        defer {
+            manager.unload()
+            PlayQueue.shared.remove(book)
+        }
+        // Playing, it is not in its own Up Next. Its position is still only in the player.
+        #expect(!PlayQueue.shared.contains(book))
+        #expect(book.currentPosition == 0)
+
+        manager.loadAudiobook(next)
+        #expect(PlayQueue.shared.next == book.id)
+
+        manager.loadAudiobook(book)
+        #expect(!PlayQueue.shared.contains(book))
+        // Never played.
+        #expect(!PlayQueue.shared.contains(next))
     }
 
     @Test("Playing a finished book again starts it from the beginning")
