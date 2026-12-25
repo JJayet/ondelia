@@ -29,7 +29,7 @@ enum AccentColor: Int, CaseIterable, Sendable {
     }
 
     /// Bright on dark, deep on light: readable as small text on both of its backgrounds.
-    var color: Color { dynamic(\.accent) }
+    var color: Color { roles.accent }
 
     /// How the colour itself is shown where it is chosen, whatever the appearance.
     var swatch: Color { palette(dark: true).accent.color }
@@ -50,10 +50,33 @@ enum AccentColor: Int, CaseIterable, Sendable {
         }
     }
 
-    /// A role of the palette as a colour that answers to light and dark.
-    func dynamic(_ role: KeyPath<Palette, PaletteColor>) -> Color {
-        let (light, dark) = (palette(dark: false)[keyPath: role].uiColor, palette(dark: true)[keyPath: role].uiColor)
-        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    /// The palette as the screens use it.
+    var roles: Roles { Self.allRoles[self] ?? Roles(of: self) }
+
+    /// Made once. Two colours that answer to light and dark are never equal, however alike: made
+    /// anew at each use, they had SwiftUI draw again everything that wore them.
+    private static let allRoles = Dictionary(uniqueKeysWithValues: allCases.map { ($0, Roles(of: $0)) })
+
+    /// The palette's colours, each answering to light and dark.
+    struct Roles: Sendable {
+        let accent: Color
+        let onAccent: Color
+        let background: Color
+        let sheet: Color
+        let ink: Color
+
+        fileprivate init(of accent: AccentColor) {
+            let (lightPalette, darkPalette) = (accent.palette(dark: false), accent.palette(dark: true))
+            func color(_ role: KeyPath<Palette, PaletteColor>) -> Color {
+                let (light, dark) = (lightPalette[keyPath: role].uiColor, darkPalette[keyPath: role].uiColor)
+                return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+            }
+            self.accent = color(\.accent)
+            onAccent = color(\.onAccent)
+            background = color(\.background)
+            sheet = color(\.sheet)
+            ink = color(\.ink)
+        }
     }
 }
 

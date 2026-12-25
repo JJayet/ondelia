@@ -67,13 +67,13 @@ extension Color {
     /// The listener's colour. `Color.accentColor` reads the asset catalogue, not the choice.
     @MainActor static var chosenAccent: Color { ThemeManager.shared.accentColor.color }
     /// Text and symbols on a button filled with it.
-    @MainActor static var onAccent: Color { ThemeManager.shared.accentColor.dynamic(\.onAccent) }
+    @MainActor static var onAccent: Color { ThemeManager.shared.accentColor.roles.onAccent }
     /// Its background, flat.
-    @MainActor static var page: Color { ThemeManager.shared.accentColor.dynamic(\.background) }
+    @MainActor static var page: Color { ThemeManager.shared.accentColor.roles.background }
     /// Text over the sea of the first launch: white, or the colour at its deepest.
-    @MainActor static var ink: Color { ThemeManager.shared.accentColor.dynamic(\.ink) }
+    @MainActor static var ink: Color { ThemeManager.shared.accentColor.roles.ink }
     /// The ground of the sheets that open over that background.
-    @MainActor static var sheet: Color { ThemeManager.shared.accentColor.dynamic(\.sheet) }
+    @MainActor static var sheet: Color { ThemeManager.shared.accentColor.roles.sheet }
 }
 
 /// The accent as small text. Its light-mode colour is deep enough to read.

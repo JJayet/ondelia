@@ -60,6 +60,13 @@ struct AccentColorTests {
         #expect(UIImage(named: accent.bookArt(dark: false)) != nil)
     }
 
+    @Test("A color is the same one each time, so that SwiftUI has nothing to draw again", arguments: AccentColor.allCases)
+    func sameColorEachTime(accent: AccentColor) {
+        #expect(accent.color == accent.color)
+        #expect(accent.roles.background == accent.roles.background)
+        #expect(accent.roles.ink == accent.roles.ink)
+    }
+
     @Test("Each icon can be shown, and iOS knows the ones to change to", arguments: AppIcon.allCases)
     func icon(icon: AppIcon) throws {
         #expect(UIImage(named: icon.preview) != nil)

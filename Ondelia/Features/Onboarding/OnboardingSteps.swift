@@ -73,13 +73,12 @@ struct OnboardingBooksStep: View {
 
     @Binding var expanded: Source?
     @Binding var address: String
-    /// The screen's to know: the sea stops while the keyboard is up.
-    var isAddressFocused: FocusState<Bool>.Binding
     let onPickFiles: () -> Void
     let onConnect: () -> Void
     let onLater: () -> Void
 
     private let manager = AudiobookManager.shared
+    @FocusState private var isAddressFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -155,7 +154,7 @@ struct OnboardingBooksStep: View {
                 .foregroundStyle(Color.ink.opacity(0.78))
                 .padding(.bottom, 7)
                 .contentShape(.rect)
-                .onTapGesture { isAddressFocused.wrappedValue = true }
+                .onTapGesture { isAddressFocused = true }
                 .accessibilityHidden(true)
             HStack(spacing: 9) {
                 TextField(
@@ -170,7 +169,7 @@ struct OnboardingBooksStep: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.go)
-                .focused(isAddressFocused)
+                .focused($isAddressFocused)
                 .onSubmit { if !isEmpty { onConnect() } }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
@@ -181,7 +180,7 @@ struct OnboardingBooksStep: View {
                         .fill(Color.calmFill)
                         .strokeBorder(Color.ink.opacity(0.34), lineWidth: 0.5)
                         .contentShape(.rect)
-                        .onTapGesture { isAddressFocused.wrappedValue = true }
+                        .onTapGesture { isAddressFocused = true }
                 }
                 .accessibilityLabel(label)
 

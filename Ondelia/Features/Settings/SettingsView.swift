@@ -111,7 +111,9 @@ struct SettingsView: View {
 
     private func settingsColumn(maxWidth: CGFloat? = nil, @ViewBuilder _ sections: () -> some View) -> some View {
         ScrollView {
-            VStack(spacing: 22) { sections() }
+            // Lazy: a dozen switches and as many menus, most of them below the screen, held up its
+            // first display.
+            LazyVStack(spacing: 22) { sections() }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
                 .frame(maxWidth: maxWidth)
