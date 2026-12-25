@@ -1,22 +1,23 @@
 import LibraryModels
 import SwiftUI
 
-// MARK: - The phone's player, under the transport
+// MARK: - Under the transport
 extension PlayerView {
-    // MARK: Actions
-
-    /// Speed, sleep timer, AirPlay, and the rest behind "···".
-    var compactActions: some View {
+    /// Speed, sleep timer, AirPlay, and the rest behind "···". The bookmarks are in there unless they
+    /// are already beside the player.
+    func actions(showsBookmarks: Bool) -> some View {
         HStack(spacing: 0) {
             SpeedMenu(style: .bare).equatable()
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.speedControl)
 
             SleepTimerMenu(style: .bare).equatable()
 
-            RoutePickerButton(isBare: true).frame(maxWidth: .infinity)
+            RoutePickerButton().frame(maxWidth: .infinity)
 
             PlayerMoreMenu(
-                audiobook: audiobook, showsBookmarks: $showingBookmarks, showsTranscript: $showingTranscription
+                audiobook: audiobook,
+                showsBookmarks: showsBookmarks ? $showingBookmarks : nil,
+                showsTranscript: $showingTranscription
             )
             .equatable()
         }

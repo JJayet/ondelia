@@ -103,8 +103,6 @@ private struct SleepTimerLabel: View {
             .foregroundStyle(isRunning ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             .frame(maxWidth: .infinity, minHeight: 48)
             .contentShape(Rectangle())
-        case .chip:
-            PlayerChip(systemImage: moon, trailing: countdown, tinted: isRunning)
         case .miniPlayer:
             HStack(spacing: 6) {
                 Image(systemName: moon)

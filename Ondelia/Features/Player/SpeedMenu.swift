@@ -28,13 +28,6 @@ struct SpeedMenu: View, Equatable {
                 .scaledFont(16, weight: .semibold)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .contentShape(Rectangle())
-        case .chip:
-            Text(speed)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundStyle(.primary)
-                .frame(maxWidth: .infinity)
-                .glassPill(height: 44)
         case .miniPlayer:
             Text(speed)
                 .monospacedDigit()

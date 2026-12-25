@@ -4,7 +4,7 @@ import UIKit
 
 struct MiniPlayerBar: View {
     let audio = GlobalAudioManager.shared
-    /// The player grows out of this bar and shrinks back into it. None where it opens as a pane.
+    /// The player grows out of this bar and shrinks back into it.
     var morph: PlayerMorph?
     /// A row of the left half on iPhone Duo (see `FoldSplit`) rather than the tab accessory.
     var docked = false
@@ -13,7 +13,7 @@ struct MiniPlayerBar: View {
     /// That strip is one tab-bar row tall: cover, title and play/pause fit, nothing else does.
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     private var isInline: Bool { placement == .inline }
-    private var side: PlayerMorph.Side { isInline ? .inlineBar : .expandedBar }
+    var side: PlayerMorph.Side { docked ? .dockedBar : isInline ? .inlineBar : .expandedBar }
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -25,13 +25,23 @@ struct MiniPlayerBar: View {
     }
 
     @ViewBuilder private var placedBar: some View {
-        if !isInline, horizontalSizeClass == .regular || docked {
-            // Regular width: the accessory is the pane's transport (MiniPlayerBar+Wide.swift),
-            // and the player opens as a tab rather than flying out of here.
-            wideBar
-        } else {
-            bar
+        Group {
+            if docked {
+                dockedBar
+            } else if !isInline, horizontalSizeClass == .regular {
+                wideBar
+            } else {
+                bar
+            }
         }
+        .buttonStyle(.plain)
+        .frame(maxHeight: .infinity)
+        .flies(.bar, on: side, with: morph)
+        // The accessory is one tap target: without a shape, the gaps between cover, text and
+        // buttons swallow the tap that expands the player.
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.container)
     }
 
     /// Not from the player's clock, which ticks four times a second. See `latestPosition`.
@@ -41,7 +51,7 @@ struct MiniPlayerBar: View {
 
     /// The chapter, then the time left in the audiobook: a long chapter name is the one cut.
     /// What the player has to say takes the place of both.
-    private var details: some View {
+    var details: some View {
         HStack(spacing: 0) {
             if let notice = audio.playbackNotice {
                 Text(notice)
@@ -61,13 +71,8 @@ struct MiniPlayerBar: View {
 
     private var bar: some View {
         HStack(spacing: 12) {
-            CoverArtView(audiobook: book, size: isInline ? 28 : 40, cornerRadius: side.coverCornerRadius)
-                .flies(.cover, on: side, with: morph)
-
-            VStack(alignment: .leading, spacing: 1) {
-                PlayerTitle(title: book?.title, isInMiniPlayer: true).flies(.title, on: side, with: morph)
-                if !isInline { details }
-            }
+            cover(size: isInline ? 28 : 40)
+            titleAndDetails
 
             Spacer(minLength: 8)
 
@@ -96,16 +101,20 @@ struct MiniPlayerBar: View {
             }
         }
         .font(.title3)
-        .buttonStyle(.plain)
         .padding(.leading, 12)
         .padding(.trailing, 4)
-        .frame(maxHeight: .infinity)
-        .flies(.bar, on: side, with: morph)
-        // The accessory is one tap target: without a shape, the gaps between cover, text and
-        // buttons swallow the tap that expands the player.
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.container)
+    }
+
+    func cover(size: CGFloat) -> some View {
+        CoverArtView(audiobook: book, size: size, cornerRadius: side.coverCornerRadius)
+            .flies(.cover, on: side, with: morph)
+    }
+
+    var titleAndDetails: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            PlayerTitle(title: book?.title, isInMiniPlayer: true).flies(.title, on: side, with: morph)
+            if !isInline { details }
+        }
     }
 }
 

@@ -12,7 +12,7 @@ extension AudiobookManager {
     }
 }
 
-/// "Next: <audiobook>", opening Up Next: in the player when the audiobook is about to end, and
+/// "Next: <audiobook>", which leaves for Up Next: in the player when the audiobook is about to end, and
 /// under its chapters at any time.
 ///
 /// Equatable on the audiobook and presented with `.equatable()`, so that `PlayerSlot`, which
@@ -25,7 +25,8 @@ struct NextBookRowView: View, Equatable {
     let audiobook: AudiobookModel
     private let style: Style
     private let audiobookID: UUID
-    @State private var showingQueue = false
+    @Environment(\.playerRouter) private var playerRouter
+    @Environment(\.dismiss) private var dismiss
 
     init(audiobook: AudiobookModel, style: Style = .line) {
         self.audiobook = audiobook
@@ -42,7 +43,7 @@ struct NextBookRowView: View, Equatable {
             // Opens the whole list rather than starting the book: one tap would abandon the
             // book playing, with no way to see or reorder what came after.
             Button {
-                withHapticFeedback { showingQueue = true }
+                withHapticFeedback { showUpNext() }
             } label: {
                 Group {
                     if style == .footer { footer(next) } else { line(next) }
@@ -50,15 +51,13 @@ struct NextBookRowView: View, Equatable {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .sheet(isPresented: $showingQueue) {
-                PlayQueueView(chained: AudiobookManager.shared.nextEntry(after: audiobook)) { book in
-                    let audio = GlobalAudioManager.shared
-                    audio.loadAudiobook(book)
-                    audio.startPlaybackAfterOpeningBook()
-                    PlayQueue.shared.remove(book)
-                }
-            }
         }
+    }
+
+    private func showUpNext() {
+        // Over the player, the chapters go with it.
+        if playerRouter?.presented == nil { dismiss() }
+        playerRouter?.openUpNext()
     }
 }
 

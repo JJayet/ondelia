@@ -52,6 +52,8 @@ struct ChapterListItem: TimelineChapter, Identifiable, Equatable, Sendable {
 /// The chapters of an audiobook, the one being heard marked and scrolled to when they appear.
 struct ChapterListView: View {
     let audiobook: AudiobookModel
+    /// Beside the player for as long as it is open: it keeps the chapter being heard in view.
+    var followsPlayback = false
     let onChapterTap: (ChapterListItem) -> Void
 
     var body: some View {
@@ -59,7 +61,7 @@ struct ChapterListView: View {
         // The credits too: marking a chapter below has to redraw it.
         let credits = CreditsStore.shared.spans(for: audiobook.id)
         let items = audiobook.sortedChapters.map { ChapterListItem($0, credits: credits) }
-        ChapterListClock(audiobook: audiobook, items: items, onTap: onChapterTap)
+        ChapterListClock(audiobook: audiobook, items: items, followsPlayback: followsPlayback, onTap: onChapterTap)
     }
 }
 
@@ -68,6 +70,7 @@ struct ChapterListView: View {
 private struct ChapterListClock: View {
     let audiobook: AudiobookModel
     let items: [ChapterListItem]
+    let followsPlayback: Bool
     let onTap: (ChapterListItem) -> Void
     private let audio = GlobalAudioManager.shared
 
@@ -76,6 +79,7 @@ private struct ChapterListClock: View {
             items: items,
             currentID: items.current(at: audio.position(in: audiobook))?.id,
             isPlaying: audio.currentAudiobook?.id == audiobook.id && audio.playbackState == .playing,
+            followsPlayback: followsPlayback,
             onTap: onTap,
             onMark: { item, kind in
                 let range = item.startTime..<item.endTime
@@ -96,9 +100,11 @@ private struct ChapterRows: View, Equatable {
     let items: [ChapterListItem]
     let currentID: ChapterListItem.ID?
     let isPlaying: Bool
+    let followsPlayback: Bool
     let onTap: (ChapterListItem) -> Void
     /// The listener marks a chapter as opening or closing credits, or, with nil, as neither.
     let onMark: (ChapterListItem, CreditsSpan.Kind?) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.currentID == rhs.currentID && lhs.isPlaying == rhs.isPlaying && lhs.items == rhs.items
@@ -123,6 +129,12 @@ private struct ChapterRows: View, Equatable {
             .onAppear {
                 guard let currentID else { return }
                 proxy.scrollTo(currentID, anchor: .center)
+            }
+            // The position is still 0 as the player opens: the chapter is known once the audiobook
+            // has loaded.
+            .onChange(of: currentID) { _, id in
+                guard followsPlayback, let id else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
             }
         }
     }

@@ -7,14 +7,9 @@ import UIKit.UIGestureRecognizerSubclass
 /// Only with Reduce Motion: otherwise the player follows the finger down (`PlayerPresenter`), and
 /// this one, which asks for more travel, stays out of it.
 struct SwipeDownGesture: UIGestureRecognizerRepresentable {
-    var isEnabled = true
     let action: () -> Void
 
     func makeUIGestureRecognizer(context: Context) -> SwipeDownRecognizer { SwipeDownRecognizer() }
-
-    func updateUIGestureRecognizer(_ recognizer: SwipeDownRecognizer, context: Context) {
-        if recognizer.isEnabled != isEnabled { recognizer.isEnabled = isEnabled }
-    }
 
     func handleUIGestureRecognizerAction(_ recognizer: SwipeDownRecognizer, context: Context) {
         if recognizer.state == .ended { action() }

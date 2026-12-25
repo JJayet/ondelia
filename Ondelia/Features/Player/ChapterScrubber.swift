@@ -1,9 +1,8 @@
 import LibraryModels
 import SwiftUI
 
-/// The player's scrubber: two lines of time — the book's, the chapter's — over a line that
-/// seeks when it is dragged. The bar spans the chapter or the whole book; tapping the times
-/// switches, and the line the bar is following reads brighter than the other.
+/// The player's scrubber: a line that seeks when it is dragged, and under it the time left at the
+/// speed chosen. It spans the chapter, or the whole book for whoever asked for that in Settings.
 ///
 /// It reads the playback position itself, so that the screen around it does not have to.
 struct ChapterScrubber: View {
@@ -14,9 +13,7 @@ struct ChapterScrubber: View {
     /// visibly moves.
     @AppStorage(GlobalAudioManager.scrubsBookKey) private var scrubsBook = false
 
-    var height: CGFloat = 6
-    /// The phone's player: the bar with its knob, and under it the one time left, at the speed chosen.
-    var showsOnlyTimeLeft = false
+    private let height: CGFloat = 6
     /// Touchable height. The line itself is hairline-thin; a finger is not.
     private let touchHeight: CGFloat = 30
 
@@ -46,20 +43,16 @@ struct ChapterScrubber: View {
     private var shownFraction: Double { dragFraction ?? playedFraction }
     /// Position in the book the bar shows.
     private var shownPosition: TimeInterval { range.lowerBound + shownFraction * span }
-    private var showsChapterLine: Bool { !chapters.isEmpty }
 
     var body: some View {
         VStack(spacing: 10) {
-            if !showsOnlyTimeLeft { timesButton }
             bar
-            if showsOnlyTimeLeft {
-                Text(TimeInterval.timeLeftLabel((max(range.upperBound - shownPosition, 0) / max(rate, 0.1)).clockFormatted))
-                    .scaledFont(13.5, weight: .medium)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.top, 2)
-            }
+            Text(TimeInterval.timeLeftLabel((max(range.upperBound - shownPosition, 0) / max(rate, 0.1)).clockFormatted))
+                .scaledFont(13.5, weight: .medium)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.top, 2)
         }
         // VoiceOver — and the UI suite — reach this as the playback slider it stands in for.
         // The value has to be spelled out: a `Slider` inside a representation reports none of
@@ -80,64 +73,15 @@ struct ChapterScrubber: View {
         }
     }
 
-    private var timesButton: some View {
-        Button {
-            withHapticFeedback { scrubsBook.toggle() }
-        } label: {
-            VStack(spacing: 4) {
-                timeLine(
-                    shownPosition.clockFormatted,
-                    String(
-                        format: NSLocalizedString("%@ left in the book", comment: "Player: time left in the book"),
-                        max(duration - shownPosition, 0).clockFormatted
-                    ),
-                    active: scrubsBook || !showsChapterLine
-                )
-                // Follows the finger across chapters when the bar spans the book.
-                if showsChapterLine, let chapter = chapterRange(at: shownPosition) {
-                    timeLine(
-                        String(
-                            format: NSLocalizedString(
-                                "%@ into the chapter",
-                                comment: "Player: elapsed time within the current chapter"
-                            ),
-                            max(shownPosition - chapter.lowerBound, 0).clockFormatted
-                        ),
-                        String(
-                            format: NSLocalizedString("%@ left", comment: "Player: time left in the chapter"),
-                            max(chapter.upperBound - shownPosition, 0).clockFormatted
-                        ),
-                        active: !scrubsBook
-                    )
-                }
-            }
-            .scaledFont(12)
-            .monospacedDigit()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(chapters.isEmpty)
-        // The lock screen bar follows the same choice.
-        .onChange(of: scrubsBook) { audioManager.updateNowPlayingInfo() }
-        .accessibilityLabel(NSLocalizedString("Progress bar spans", comment: "Player: what the scrubber covers"))
-        .accessibilityValue(
-            scrubsBook
-                ? NSLocalizedString("The book", comment: "Player: scrubber spans the book")
-                : NSLocalizedString("The chapter", comment: "Player: scrubber spans the chapter")
-        )
-    }
-
     private var bar: some View {
         GeometryReader { geometry in
             ProgressLine(value: shownFraction, height: height)
                 .overlay(alignment: .leading) {
-                    if showsOnlyTimeLeft {
-                        Circle()
-                            .fill(.white)
-                            .shadow(color: .black.opacity(0.45), radius: 2.5, y: 1)
-                            .frame(width: 16, height: 16)
-                            .offset(x: geometry.size.width * shownFraction - 8)
-                    }
+                    Circle()
+                        .fill(.white)
+                        .shadow(color: .black.opacity(0.45), radius: 2.5, y: 1)
+                        .frame(width: 16, height: 16)
+                        .offset(x: geometry.size.width * shownFraction - 8)
                 }
                 .frame(height: touchHeight, alignment: .center)
                 .contentShape(Rectangle())
@@ -177,15 +121,5 @@ struct ChapterScrubber: View {
     private func ratio(at x: CGFloat, in width: CGFloat) -> Double {
         guard width > 0 else { return 0 }
         return min(max(Double(x / width), 0), 1)
-    }
-
-    @ViewBuilder
-    private func timeLine(_ leading: String, _ trailing: String, active: Bool) -> some View {
-        HStack(spacing: 8) {
-            Text(leading)
-            Spacer(minLength: 0)
-            Text(trailing)
-        }
-        .foregroundStyle(active ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
     }
 }

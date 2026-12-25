@@ -2,93 +2,98 @@ import LibraryModels
 import SwiftUI
 
 extension MiniPlayerBar {
-    // MARK: - Wide accessory (design 6a / 7a)
-    //
-    // Regular width: the accessory is the transport for the Now Playing pane, so it carries the
-    // chapter and its times, both skips, and the speed and sleep menus.
-    @ViewBuilder
+    /// iPad and Mac: what is playing, the transport, how far into the audiobook it is, and what one
+    /// changes without opening the player.
     var wideBar: some View {
-        // Sorted here, once: the position that finds the current one moves four times a second.
-        let chapters = book?.sortedChapters ?? []
         HStack(spacing: 16) {
-            CoverArtView(audiobook: book, size: 40, cornerRadius: 9)
+            cover(size: 40)
+            titleAndDetails
+                .frame(minWidth: 120, idealWidth: 220, maxWidth: 220, alignment: .leading)
 
-            AtPlayhead { time in
-                let chapter = chapters.current(at: time)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(chapterOrTitle(chapter))
-                        .scaledFont(14.5, weight: .semibold)
-                        .lineLimit(1)
-                    Text(chapterTimes(chapter, at: time))
-                        .scaledFont(12.5)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            // Docked, the half has no room for the fixed column nor the menus after the skips.
-            .frame(width: docked ? nil : 220, alignment: .leading)
-
-            Spacer(minLength: 8)
-
-            transportButton("gobackward.\(ThemeManager.shared.skipBackInterval.rawValue)", label: NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label")) {
-                audio.skipBackward()
+            HStack(spacing: 4) {
+                skipButton(.backward)
+                playButton
+                skipButton(.forward)
             }
 
-            Button {
-                if audio.playbackState != .loading {
-                    withHapticFeedback(.medium) { audio.togglePlayback() }
-                }
-            } label: {
-                PlayPauseIcon(tint: .onAccent)
-                    .font(.system(size: 18, weight: .heavy))
-                    .foregroundStyle(Color.onAccent)
-                    .frame(width: 46, height: 46)
-                    .background(.tint, in: Circle())
-            }
-            .accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
-            .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
+            ProgressLine(value: book?.latestProgress ?? 0, height: 5)
+                .frame(minWidth: 40, maxWidth: .infinity)
+                .layoutPriority(-1)
+                .accessibilityHidden(true)
 
-            transportButton("goforward.\(ThemeManager.shared.skipForwardInterval.rawValue)", label: NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label")) {
-                audio.skipForward()
-            }
+            SpeedMenu(style: .miniPlayer).equatable()
 
-            if !docked {
-                Spacer(minLength: 8)
-
-                SpeedMenu(style: .miniPlayer).equatable()
-
+            // A Mac's keys change every sound at once.
+            if Platform.isMac {
+                VolumeSlider()
+            } else {
                 SleepTimerMenu(style: .miniPlayer).equatable()
             }
         }
-        .buttonStyle(.plain)
         .padding(.horizontal, 14)
     }
 
-    private func transportButton(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
+    /// The row of the left half on iPhone Duo, half a screen wide.
+    var dockedBar: some View {
+        HStack(spacing: 4) {
+            cover(size: 42)
+            titleAndDetails
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 8)
+            skipButton(.backward)
+            playButton
+        }
+        .padding(.leading, 9)
+        .padding(.trailing, 7)
+    }
+
+    private var playButton: some View {
         Button {
-            withHapticFeedback { action() }
+            if audio.playbackState != .loading {
+                withHapticFeedback(.medium) { audio.togglePlayback() }
+            }
         } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .medium))
-                .frame(width: 40, height: 40)
-                .glassEffect(.regular, in: Circle())
+            PlayPauseIcon(tint: .onAccent)
+                .font(.system(size: 18, weight: .heavy))
+                .foregroundStyle(Color.onAccent)
+                .frame(width: 46, height: 46)
+                .background(.tint, in: Circle())
         }
-        .accessibilityLabel(label)
+        .accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
+        .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
     }
 
-    private func chapterOrTitle(_ chapter: ChapterModel?) -> String {
-        if let chapter {
-            return chapter.displayTitle
+    private func skipButton(_ direction: SkipButton<EmptyView>.Direction) -> some View {
+        let isBackward = direction == .backward
+        let theme = ThemeManager.shared
+        let seconds = (isBackward ? theme.skipBackInterval : theme.skipForwardInterval).rawValue
+        return Button {
+            withHapticFeedback { isBackward ? audio.skipBackward() : audio.skipForward() }
+        } label: {
+            Image(systemName: "\(isBackward ? "gobackward" : "goforward").\(seconds)")
+                .font(.system(size: 20, weight: .medium))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
-        return book?.title ?? NSLocalizedString("Unknown Title", comment: "Default title for audiobooks without title")
+        .accessibilityLabel(isBackward
+            ? NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label")
+            : NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label"))
     }
+}
 
-    /// "17:22 · -33:38" inside the chapter, or the book's own position and time left.
-    private func chapterTimes(_ chapter: ChapterModel?, at now: TimeInterval) -> String {
-        let start = chapter?.startTime ?? 0
-        let end = chapter?.endTime ?? audio.getDuration()
-        let left = String(format: NSLocalizedString("-%@", comment: "Player: time remaining, negative clock format"), max(end - now, 0).clockFormatted)
-        return "\((now - start).clockFormatted) · \(left)"
+/// How loud Ondelia is, apart from the Mac's own volume.
+private struct VolumeSlider: View {
+    private let audio = GlobalAudioManager.shared
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "speaker.wave.2.fill", variableValue: audio.volume)
+                .font(.system(size: 14, weight: .medium))
+                .accessibilityHidden(true)
+            Slider(value: Binding(get: { audio.volume }, set: { audio.volume = $0 }), in: 0...1)
+                .controlSize(.small)
+                .frame(width: 92)
+                .accessibilityLabel(NSLocalizedString("Volume", comment: "Mac: how loud the audiobook plays"))
+        }
     }
 }

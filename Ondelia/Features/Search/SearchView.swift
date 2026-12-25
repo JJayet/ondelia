@@ -5,7 +5,7 @@ import UIKit
 
 struct SearchView: View {
     @Binding var query: String
-    /// Changes when the Search tab is tapped again: the field takes focus.
+    /// Changes when the field is to take focus: the Search tab was tapped again, or in the sidebar.
     var focusRequest = 0
     @FocusState var isSearchFocused: Bool
     private let audiobookManager = AudiobookManager.shared
@@ -96,7 +96,10 @@ struct SearchView: View {
             }
         }
         // Outside the branches so the fold's own field (in `+Fold`) gets it too.
-        .onChange(of: focusRequest) { isSearchFocused = true }
+        // Asked for as the tab is first shown, too: the sidebar's Search goes straight to the field.
+        .onChange(of: focusRequest, initial: true) { _, request in
+            if request > 0 { isSearchFocused = true }
+        }
     }
 
     private var stack: some View {
@@ -151,28 +154,7 @@ struct SearchView: View {
                     self.pickedAuthor = nil
                 }
             }
-            .navigationDestination(item: $bookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
-            .sheet(item: $actionSheet) { $0.content }
-            .alert(
-                NSLocalizedString("Delete Audiobook", comment: "Delete confirmation alert title"),
-                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
-                presenting: pendingDelete
-            ) { audiobook in
-                Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
-                Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
-                    // Not left on the page of a book that no longer exists.
-                    if bookForDetail?.id == audiobook.id { bookForDetail = nil }
-                    audiobookManager.deleteAudiobook(audiobook)
-                }
-            } message: { audiobook in
-                Text(String(
-                    format: NSLocalizedString(
-                        "'%@', its progress and its bookmarks will be removed. This cannot be undone.",
-                        comment: "Delete confirmation alert message"
-                    ),
-                    audiobook.title ?? AudiobookModel.unknownTitle
-                ))
-            }
+            .bookPage($bookForDetail, sheet: $actionSheet, deleting: $pendingDelete)
         }
     }
 

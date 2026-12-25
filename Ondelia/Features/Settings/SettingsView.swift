@@ -95,7 +95,7 @@ struct SettingsView: View {
             } secondary: {
                 chosenCategory
             } fallback: {
-                WideColumns(leading: 260) {
+                WideColumns(leading: 260) { _ in
                     // The names line up with the title of the other screens, not the shape under one.
                     categories.padding(.leading, -14)
                 } secondary: {

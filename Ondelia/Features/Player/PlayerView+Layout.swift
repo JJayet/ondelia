@@ -6,8 +6,7 @@ import UIKit
 extension PlayerView {
     // MARK: - Full Player View
     //
-    // The phone's layout is PlayerView+Compact.swift. The wide ones have
-    // everything you can touch in one panel and the chips under it.
+    // The phone's layout is PlayerView+Compact.swift, the larger ones PlayerView+Wide.swift.
     @ViewBuilder
     func fullPlayerView(geometry: GeometryProxy) -> some View {
         ZStack {
@@ -18,28 +17,36 @@ extension PlayerView {
                 .id(audiobook.id)
                 .transition(.opacity)
 
-            VStack(spacing: 0) {
+            Group {
                 if horizontalSizeClass == .regular {
-                    // Wide window (iPad, Mac, iPhone Duo open): see PlayerView+Wide.swift, and
-                    // PlayerView+Fold.swift for the halves either side of the Duo's fold.
                     FoldSplit(showsMiniPlayer: false) {
-                        foldControls
+                        foldCover
                     } secondary: {
-                        foldChapters
+                        foldControls
                     } fallback: {
-                        wideLayout
+                        // A window made very narrow is a phone's.
+                        if geometry.size.width >= WideLayout.minimumWidth {
+                            wideLayout(in: geometry.size)
+                        } else {
+                            swipedCompactLayout
+                        }
                     }
                 } else {
-                    compactLayout.fadesInFlight(with: playerRouter?.morph)
+                    swipedCompactLayout
                 }
             }
-            .padding(.horizontal, 16)
+            .fadesInFlight(with: playerRouter?.morph)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: audiobook.id)
-        // The gaps between the controls take the swipe too.
-        .contentShape(Rectangle())
-        // Wide, the player is a pane: there is nothing to close.
-        .gesture(SwipeDownGesture(isEnabled: horizontalSizeClass != .regular) { closePlayer() })
+    }
+
+    private var swipedCompactLayout: some View {
+        compactLayout
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            // The gaps between the controls take the swipe too.
+            .contentShape(Rectangle())
+            .gesture(SwipeDownGesture { closePlayer() })
     }
 
     // MARK: - Tips
@@ -71,27 +78,6 @@ extension PlayerView {
             author,
             narrator
         )
-    }
-
-    // MARK: - Control panel
-    @ViewBuilder
-    var controlPanel: some View {
-        let chapters = chapters
-        VStack(spacing: 0) {
-            AtPlayhead { time in Text(chapterTitle(in: chapters, at: time)) }
-                .scaledFont(15, weight: .semibold)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 14)
-
-            ChapterScrubber(chapters: chapters)
-
-            playbackControls().padding(.top, 22)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 22)
-        .card(cornerRadius: 34)
     }
 
     /// The chapter at `time`, or the audiobook's name when it has none there.

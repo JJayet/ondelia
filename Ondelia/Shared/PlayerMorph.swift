@@ -11,14 +11,16 @@ import UIKit
 final class PlayerMorph {
     enum Part { case bar, cover, title }
 
-    /// The mini player exists twice: above the tab bar, and inside it once it is minimized.
+    /// The mini player exists twice: above the tab bar, and inside it once it is minimized. Around
+    /// iPhone Duo's fold it is a row of the left half.
     enum Side {
-        case expandedBar, inlineBar, player
+        case expandedBar, inlineBar, dockedBar, player
 
         var coverCornerRadius: CGFloat {
             switch self {
             case .expandedBar: 8
             case .inlineBar: 7
+            case .dockedBar: 21
             case .player: 20
             }
         }
@@ -68,7 +70,7 @@ final class PlayerMorph {
 
     /// The mini player in sight. Sent to the other one, the player shrank into the bottom corner.
     var barInSight: Side? {
-        [Side.expandedBar, .inlineBar].first { views(of: .bar, on: $0).contains(where: Self.isInSight) }
+        [Side.expandedBar, .inlineBar, .dockedBar].first { views(of: .bar, on: $0).contains(where: Self.isInSight) }
     }
 
     private func views(of part: Part, on side: Side) -> [UIView] {
