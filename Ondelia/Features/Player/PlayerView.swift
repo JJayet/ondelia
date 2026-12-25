@@ -24,7 +24,6 @@ struct PlayerView: View {
     var currentTime: TimeInterval { audioManager.getCurrentTime() }
     var duration: TimeInterval { audioManager.getDuration() }
     var playbackRate: Float { audioManager.getPlaybackRate() }
-    var sleepTimeRemaining: TimeInterval { audioManager.sleepTimeRemaining }
 
     var currentChapter: ChapterModel? { chapters.current(at: currentTime) }
 

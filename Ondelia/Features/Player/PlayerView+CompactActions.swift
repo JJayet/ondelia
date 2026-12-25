@@ -8,80 +8,18 @@ extension PlayerView {
     /// Speed, sleep timer, AirPlay, and the rest behind "···".
     var compactActions: some View {
         HStack(spacing: 0) {
-            speedMenu {
-                Text(PlaybackSpeed.displayName(playbackRate))
-                    .scaledFont(16, weight: .semibold)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
-            }
+            SpeedMenu(style: .bare).equatable()
+                .accessibilityIdentifier(AccessibilityIdentifiers.Player.speedControl)
 
-            sleepMenu {
-                HStack(spacing: 6) {
-                    Image(systemName: sleepTimeRemaining > 0 ? "moon.fill" : "moon")
-                        .font(.system(size: 19, weight: .medium))
-                    // A running timer keeps its countdown beside the moon.
-                    if sleepTimeRemaining > 0 {
-                        Text(sleepTimeRemaining.clockFormatted)
-                            .scaledFont(14, weight: .semibold)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                }
-                .foregroundStyle(sleepTimeRemaining > 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .contentShape(Rectangle())
-            }
+            SleepTimerMenu(style: .bare).equatable()
 
             RoutePickerButton(isBare: true).frame(maxWidth: .infinity)
 
-            moreMenu
+            PlayerMoreMenu(
+                audiobook: audiobook, showsBookmarks: $showingBookmarks, showsTranscript: $showingTranscription
+            )
+            .equatable()
         }
-    }
-
-    private var moreMenu: some View {
-        Menu {
-            Button {
-                withHapticFeedback {
-                    let time = currentTime
-                    audiobookManager.createBookmark(
-                        for: audiobook, at: time, title: BookmarkModel.defaultTitle(at: time), note: nil
-                    )
-                }
-            } label: {
-                Label(NSLocalizedString("Add Bookmark", comment: "Add bookmark button title"), systemImage: "bookmark.fill")
-            }
-            Button {
-                withHapticFeedback { showingBookmarks = true }
-            } label: {
-                Label {
-                    Text(verbatim: "\(NSLocalizedString("Bookmarks", comment: "Bookmarks button title")) · \(audiobook.bookmarks.count)")
-                } icon: {
-                    Image(systemName: "bookmark")
-                }
-            }
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.bookmarksButton)
-            Button {
-                withHapticFeedback { showingTranscription = true }
-            } label: {
-                Label(NSLocalizedString("Transcript", comment: "Transcription button title"), systemImage: "text.alignleft")
-            }
-            if let playerRouter {
-                Button {
-                    withHapticFeedback { playerRouter.openPage(of: audiobook) }
-                } label: {
-                    Label(NSLocalizedString("Book Page", comment: "Player: open the audiobook's page in the Library"), systemImage: "book")
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 20, weight: .bold))
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(NSLocalizedString("More", comment: "Book actions menu"))
-        .accessibilityIdentifier(AccessibilityIdentifiers.Player.moreButton)
     }
 
     // MARK: Slot
