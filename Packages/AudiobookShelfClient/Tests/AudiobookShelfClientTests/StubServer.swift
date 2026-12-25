@@ -47,11 +47,10 @@ final class StubServer: Sendable {
     var paths: [String] { requests.compactMap { $0.url?.path() } }
 
     @discardableResult
-    func run<T>(
-        isolation: isolated (any Actor)? = #isolation,
-        _ operation: () async throws -> T
+    nonisolated(nonsending) func run<T>(
+        _ operation: nonisolated(nonsending) () async throws -> T
     ) async rethrows -> T {
-        try await HTTPSession.$current.withValue(session, operation: operation, isolation: isolation)
+        try await HTTPSession.$current.withValue(session, operation: operation)
     }
 }
 

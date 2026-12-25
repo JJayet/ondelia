@@ -147,10 +147,12 @@ struct CollectionGroupTests {
 
     @Test("Publication date: oldest first, undated last; Hardcover's day string parses as UTC")
     func releaseDateOrder() throws {
+        let oldDate: Date = try #require(HardcoverAPI.releaseDate(from: "1965-08-01"))
+        let recentDate: Date = try #require(HardcoverAPI.releaseDate(from: "2021-03-15"))
         let old = book("Old", series: "Saga", position: 2)
-        old.hardcover?.releaseDate = try #require(HardcoverAPI.releaseDate(from: "1965-08-01"))
+        old.hardcover?.releaseDate = oldDate
         let recent = book("Recent", series: "Saga", position: 1)
-        recent.hardcover?.releaseDate = try #require(HardcoverAPI.releaseDate(from: "2021-03-15"))
+        recent.hardcover?.releaseDate = recentDate
         let undated = book("Undated", series: "Saga", position: 3)
 
         let sorted = CollectionGroup.sorted([undated, recent, old], by: .releaseDate)

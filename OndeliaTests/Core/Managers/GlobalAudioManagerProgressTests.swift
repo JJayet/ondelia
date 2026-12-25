@@ -16,7 +16,8 @@ struct GlobalAudioManagerProgressTests {
         await AudiobookManager.shared.swiftDataController.whenLoaded()
         let book = try await loadFixtureBook(into: manager)
         manager.resumePlayback()
-        try #require(await waitUntil { manager.isPlaying() })
+        let isPlaying = await waitUntil { manager.isPlaying() }
+        try #require(isPlaying)
         // On the player itself: the manager would write the position as it seeks.
         try #require(manager.player).seek(to: 1.3)
         return book
