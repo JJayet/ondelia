@@ -8,6 +8,8 @@ struct ChatGPTConsentSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var isSigningIn = false
+    /// They said yes for the first time: the sheet stays to say what that changes.
+    @State private var isWelcoming = false
     @State private var errorMessage: String?
     private let account = ChatGPTAccount.shared
 
@@ -16,51 +18,16 @@ struct ChatGPTConsentSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(closeIdentifier: AccessibilityIdentifiers.ChatGPT.closeButton) {
-                Text(title).scaledFont(22, weight: .bold).accessibilityAddTraits(.isHeader)
+                Text(isWelcoming
+                    ? NSLocalizedString("You’re Using Your ChatGPT Plan", comment: "ChatGPT: title, once, after the first sign-in")
+                    : title)
+                    .scaledFont(22, weight: .bold)
+                    .accessibilityAddTraits(.isHeader)
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(points, id: \.title) { point in
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(point.title).scaledFont(16, weight: .semibold)
-                            Text(point.text).scaledFont(14.5).foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 13)
-                        .accessibilityElement(children: .combine)
-                        .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.16)).frame(height: 0.5) }
-                    }
-                    Text(NSLocalizedString(
-                        "It uses your ChatGPT plan, which you manage in ChatGPT’s settings. Ondelia stays free.",
-                        comment: "ChatGPT consent: who pays"
-                    ))
-                    .scaledFont(14.5)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 13)
-                    .padding(.bottom, 16)
-
-                    Button {
-                        withHapticFeedback {}
-                        Task { await accept() }
-                    } label: {
-                        ZStack {
-                            Text(NSLocalizedString("Continue with ChatGPT", comment: "ChatGPT consent: accept, and sign in"))
-                                .opacity(isSigningIn ? 0 : 1)
-                            if isSigningIn { ProgressView().tint(Color.onAccent) }
-                        }
-                    }
-                    .buttonStyle(.capsule(height: 52))
-                    .disabled(isSigningIn)
-                    .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.continueButton)
-
-                    Button(refusal) { withHapticFeedback { dismiss() } }
-                        .buttonStyle(.plain)
-                        .scaledFont(16, weight: .semibold)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .padding(.top, 4)
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 28)
+                Group { if isWelcoming { welcome } else { consent } }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 28)
             }
         }
         .tintedSheet()
@@ -76,6 +43,76 @@ struct ChatGPTConsentSheet: View {
         }
     }
 
+    private var consent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(points, id: \.title) { point in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(point.title).scaledFont(16, weight: .semibold)
+                    Text(point.text).scaledFont(14.5).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 13)
+                .accessibilityElement(children: .combine)
+                .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.16)).frame(height: 0.5) }
+            }
+            Text(NSLocalizedString(
+                "It uses your ChatGPT plan, which you manage in ChatGPT’s settings. Ondelia stays free.",
+                comment: "ChatGPT consent: who pays"
+            ))
+            .scaledFont(14.5)
+            .foregroundStyle(.secondary)
+            .padding(.top, 13)
+            .padding(.bottom, 16)
+
+            Button {
+                withHapticFeedback {}
+                Task { await accept() }
+            } label: {
+                ZStack {
+                    Text(NSLocalizedString("Continue with ChatGPT", comment: "ChatGPT consent: accept, and sign in"))
+                        .opacity(isSigningIn ? 0 : 1)
+                    if isSigningIn { ProgressView().tint(Color.onAccent) }
+                }
+            }
+            .buttonStyle(.capsule(height: 52))
+            .disabled(isSigningIn)
+            .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.continueButton)
+
+            Button(refusal) { withHapticFeedback { dismiss() } }
+                .buttonStyle(.plain)
+                .scaledFont(16, weight: .semibold)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .padding(.top, 4)
+        }
+    }
+
+    /// Said once, on the first yes.
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(NSLocalizedString(
+                "What you ask of ChatGPT in Ondelia counts towards your plan. In ChatGPT’s settings, you can see what it uses and set a limit.",
+                comment: "ChatGPT: said once, after the first sign-in"
+            ))
+            .scaledFont(16)
+            .foregroundStyle(.secondary)
+            .padding(.top, 6)
+            .padding(.bottom, 22)
+            Button(NSLocalizedString("Got It", comment: "Dismiss the skip length tip")) { withHapticFeedback { dismiss() } }
+                .buttonStyle(.capsule(height: 52))
+                .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.gotItButton)
+            if let usage = ChatGPTAccount.usageURL {
+                Link(destination: usage) {
+                    Text(ChatGPTAccountRow.usageTitle)
+                        .scaledFont(16, weight: .semibold)
+                        .foregroundStyle(Color.primary)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
     private func accept() async {
         isSigningIn = true
         defer { isSigningIn = false }
@@ -86,7 +123,7 @@ struct ChatGPTConsentSheet: View {
                 }
             }
             account.setAnswers(true, for: use)
-            dismiss()
+            if account.takeWelcome() { withAnimation { isWelcoming = true } } else { dismiss() }
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
             // The listener closed the page: not an error worth an alert.
         } catch is CancellationError {

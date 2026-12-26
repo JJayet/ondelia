@@ -9,6 +9,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
         // iCloud off: the store must be local so the seed is what the screen shows.
         var arguments = ["--reset-state", "--seed-showcase", "-sync.iCloud", "NO"]
         if name.contains("LeftAside") { arguments.append("--seed-left-aside") }
+        if name.contains("WithChatGPT") { arguments.append("--chatgpt-signed-in") }
         if ProcessInfo.processInfo.environment["SCREENSHOT_DARK"] == "1" { arguments += ["-selectedTheme", "2"] }
         // Streamed books are only on the shelf with their server; the last value of a key wins.
         if extraLaunchEnvironment["SHOWCASE_SERVER"]?.isEmpty == false { arguments += ["-audiobookshelf.showInLibrary", "YES"] }
@@ -135,6 +136,31 @@ final class ScreenshotUITests: AudiobookUITestCase {
         snap("20-connections")
         accountRow.tap()
         snap("21-chatgpt")
+    }
+
+    /// The Librarian once ChatGPT answers for it, from the first yes on.
+    func testCaptureLeftAsideWithChatGPT() throws {
+        libraryTab.tap()
+        let librarianRow = app.buttons[AccessibilityIdentifiers.Library.librarianRow]
+        XCTAssertTrue(librarianRow.waitForExistence(timeout: 20), app.debugDescription)
+        let librarianTab = app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.librarianTab].firstMatch
+        if librarianTab.exists { librarianTab.tap() } else { librarianRow.tap() }
+
+        // Under the opening question, above what was said since.
+        let connectButton = app.buttons[AccessibilityIdentifiers.ChatGPT.connectButton]
+        XCTAssertTrue(connectButton.waitForExistence(timeout: 5), app.debugDescription)
+        scroll(to: connectButton, down: false)
+        connectButton.tap()
+        let continueButton = app.buttons[AccessibilityIdentifiers.ChatGPT.continueButton]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 5), app.debugDescription)
+        snap("22-consent")
+        continueButton.tap()
+        let gotItButton = app.buttons[AccessibilityIdentifiers.ChatGPT.gotItButton]
+        XCTAssertTrue(gotItButton.waitForExistence(timeout: 5), app.debugDescription)
+        snap("23-plan-in-use")
+        gotItButton.tap()
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.ChatGPT.usageLink].waitForExistence(timeout: 5))
+        snap("24-librarian-chatgpt")
     }
 
     /// The first button of the bar may be the sidebar's, on iPad.

@@ -44,6 +44,8 @@ The listener signs in with their own account and the app uses their plan, as Ope
 - **Asking** (`ChatGPTAPI`): the Responses API, streamed and with nothing stored. The model is the first the plan lists.
   JSON is asked for by schema and in words: when a model refuses the schema, the words are enough, and text that is not
   JSON is still what the Librarian says.
+- **The plan is in sight**, as OpenAI asks: the first yes ends on "You're Using Your ChatGPT Plan", once per device, and
+  "Using your ChatGPT plan · Manage Usage" stays under the Librarian's field while ChatGPT answers.
 - **At the plan's limit** the way to ChatGPT's settings comes first. Nothing falls back to this device in silence.
 
 OpenAI documents this for open-source tools in general, not for iOS by name; paid apps have a waitlist of their own.

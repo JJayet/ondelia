@@ -82,8 +82,12 @@ enum AccessibilityIdentifiers {
 
     // MARK: - ChatGPT
     enum ChatGPT {
+        static let connectButton = "chatgpt_connect"
+        static let continueButton = "chatgpt_continue"
         static let accountRow = "settings_chatgpt_row"
         static let closeButton = "chatgpt_close"
+        static let gotItButton = "chatgpt_got_it"
+        static let usageLink = "chatgpt_usage"
     }
 
     // MARK: - Recap

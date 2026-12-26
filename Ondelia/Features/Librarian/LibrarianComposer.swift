@@ -30,9 +30,10 @@ struct LibrarianComposer: View {
         VStack(spacing: 10) {
             if !suggestions.isEmpty { chips }
             field
+            if LibrarianConversation.hasChatGPT { plan }
         }
         .padding(.top, 8)
-        .padding(.bottom, 12)
+        .padding(.bottom, LibrarianConversation.hasChatGPT ? 0 : 12)
         .onChange(of: dictation.text) { _, text in
             if !text.isEmpty { conversation.draft = text }
         }
@@ -48,6 +49,31 @@ struct LibrarianComposer: View {
                 ? NSLocalizedString("Allow the microphone for Ondelia in the Settings app.", comment: "The Librarian: dictation did not start")
                 : NSLocalizedString("Dictation isn’t available right now. You can still write.", comment: "The Librarian: dictation did not start"))
         }
+    }
+
+    /// Whose plan the answers use, and where to see what is left of it: OpenAI asks for both, by the field.
+    private var plan: some View {
+        HStack(spacing: 6) {
+            Text(NSLocalizedString("Using your ChatGPT plan", comment: "The Librarian: under the field, when ChatGPT answers"))
+                .foregroundStyle(.secondary)
+            if let usage = ChatGPTAccount.usageURL {
+                Text(verbatim: "·").foregroundStyle(.secondary).accessibilityHidden(true)
+                Link(destination: usage) {
+                    Text(ChatGPTAccountRow.usageTitle)
+                        .fontWeight(.semibold)
+                        .accentText()
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.usageLink)
+            }
+        }
+        .scaledFont(12.5)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        // Tall enough to tap, and close to the field all the same.
+        .padding(.top, -10)
     }
 
     private var chips: some View {

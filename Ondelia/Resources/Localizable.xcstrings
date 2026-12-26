@@ -10091,6 +10091,17 @@
         }
       }
     },
+    "Using your ChatGPT plan" : {
+      "comment" : "The Librarian: under the field, when ChatGPT answers",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec votre abonnement ChatGPT"
+          }
+        }
+      }
+    },
     "Value" : {
       "comment" : "AudiobookShelf custom header: value field",
       "localizations" : {
@@ -10306,6 +10317,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que fait un toucher sur un livre absent de cet appareil. Un appui long propose l’autre action."
+          }
+        }
+      }
+    },
+    "What you ask of ChatGPT in Ondelia counts towards your plan. In ChatGPT’s settings, you can see what it uses and set a limit." : {
+      "comment" : "ChatGPT: said once, after the first sign-in",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous demandez à ChatGPT dans Ondélie compte dans votre abonnement. Dans les réglages de ChatGPT, vous voyez ce qui est utilisé et vous pouvez fixer une limite."
           }
         }
       }
@@ -10872,6 +10894,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les livres de votre serveur sont dans Bibliothèque, sous AudiobookShelf. Touchez-en un pour le télécharger ; les livres téléchargés s’écoutent hors ligne."
+          }
+        }
+      }
+    },
+    "You’re Using Your ChatGPT Plan" : {
+      "comment" : "ChatGPT: title, once, after the first sign-in",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous utilisez votre abonnement ChatGPT"
           }
         }
       }

@@ -28,6 +28,7 @@ final class ChatGPTAccount {
 
     private static let sessionKey = "chatgpt.session"
     private static let registrationKey = "chatgpt.registration"
+    private static let welcomedKey = "chatgpt.wasWelcomed"
 
     private var session: ChatGPTAuth.Session?
     private var uses: Set<Use>
@@ -57,6 +58,22 @@ final class ChatGPTAccount {
         if isOn { uses.insert(use) } else { uses.remove(use) }
         defaults.set(isOn, forKey: use.key)
     }
+
+    /// True once on this device: OpenAI asks that the listener be told, the first time, that their plan is in use.
+    func takeWelcome() -> Bool {
+        guard isConnected, !defaults.bool(forKey: Self.welcomedKey) else { return false }
+        defaults.set(true, forKey: Self.welcomedKey)
+        return true
+    }
+
+    #if DEBUG
+    /// For UI tests: as if the listener had just signed in, and said yes to nothing yet.
+    func pretendSignedIn() {
+        session = ChatGPTAuth.Session(clientID: "", accessToken: "", refreshToken: "", expiresAt: .distantFuture)
+        for use in Use.allCases { setAnswers(false, for: use) }
+        defaults.removeObject(forKey: Self.welcomedKey)
+    }
+    #endif
 
     // MARK: - Signing in and out
 

@@ -244,6 +244,20 @@ struct ChatGPTAccountTests {
         }
     }
 
+    @Test("The listener is told once that their plan is in use, whatever they sign into later")
+    func welcome() async throws {
+        let account = account()
+        try await #require(openAI.stub).run {
+            #expect(!account.takeWelcome())
+            try await signIn(account)
+            #expect(account.takeWelcome())
+            #expect(!account.takeWelcome())
+            #expect(await account.signOut())
+            try await signIn(account, clientID: "client")
+            #expect(!account.takeWelcome())
+        }
+    }
+
     @Test("Signed in without sharing the plan is not signed in")
     func withoutThePlan() async throws {
         let account = account()

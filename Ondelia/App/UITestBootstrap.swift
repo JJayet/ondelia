@@ -32,6 +32,8 @@ enum UITestBootstrap {
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains("--uitesting") else { return }
 
+        if arguments.contains("--chatgpt-signed-in") { ChatGPTAccount.shared.pretendSignedIn() }
+
         let context = container.mainContext
         if arguments.contains("--reset-state") {
             // Deleting the children first threw "Batch delete failed due to mandatory OTO
