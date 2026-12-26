@@ -96,6 +96,7 @@ jobs:
 
       # Temporary: the screens of 3.0, as pictures in this log.
       - name: Draw the screens of 3.0
+        if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 32
         env:
