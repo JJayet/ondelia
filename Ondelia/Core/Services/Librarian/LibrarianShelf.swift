@@ -28,6 +28,9 @@ struct LibrarianShelf: Sendable {
     var books: [ShelfBook]
     /// In the player.
     var currentID: String?
+    /// Finished, then deleted. Apart from `books`, which ChatGPT is told of: the yes it was given is for the
+    /// audiobooks the listener has.
+    var gone: [BookIdentity] = []
 
     /// How many the on-device model reads: they share its 4,000 tokens with the conversation.
     static let shortlistSize = 16
@@ -42,13 +45,13 @@ struct LibrarianShelf: Sendable {
     func eligible(offered: Set<String>) -> [ShelfBook] {
         let closed = books.filter { isDone($0, offered: offered) }
         let closedIDs = Set(closed.map(\.id))
-        let closedTitles = Dictionary(grouping: closed, by: { TitleKey.of($0.title).words })
+        let closedTitles = Dictionary(grouping: closed.map(\.identity) + gone, by: { TitleKey.of($0.title).words })
         let bySeries = Dictionary(grouping: books.flatMap { book in book.series.map { ($0, book) } }, by: \.0)
             .mapValues { $0.map(\.1) }
         return books.filter { book in
             guard !closedIDs.contains(book.id), !book.title.isEmpty else { return false }
             let twins = closedTitles[TitleKey.of(book.title).words] ?? []
-            guard !twins.contains(where: { BookLikeness($0.identity, book.identity) == .same }) else { return false }
+            guard !twins.contains(where: { Self.isNamed(book.identity, $0) }) else { return false }
             return isWithinReach(book, in: book.series.flatMap { bySeries[$0] ?? [] })
         }
     }
@@ -56,8 +59,23 @@ struct LibrarianShelf: Sendable {
     /// Whether `book`, or another edition of it, is playing, finished or in `offered`: whoever answers, it is not
     /// offered.
     func isClosed(_ book: ShelfBook, offered: Set<String>) -> Bool {
-        books.contains {
-            isDone($0, offered: offered) && ($0.id == book.id || BookLikeness($0.identity, book.identity) == .same)
+        isDone(book, offered: offered) || isClosed(book.identity, offered: offered)
+    }
+
+    func isClosed(_ book: BookIdentity, offered: Set<String>) -> Bool {
+        gone.contains { Self.isNamed(book, $0) }
+            || books.contains { isDone($0, offered: offered) && Self.isNamed(book, $0.identity) }
+    }
+
+    /// Whether `book` is `done`, or only leaves out what `done` says: its volume, its subtitle or its author. One that
+    /// says more is another: "Mistborn, Book 2" after "Mistborn".
+    private static func isNamed(_ book: BookIdentity, _ done: BookIdentity) -> Bool {
+        switch BookLikeness(done, book) {
+        case .same: return true
+        case .different: return false
+        case .maybe:
+            let title = TitleKey.of(book.title)
+            return title.words == TitleKey.of(done.title).words && title.volume == nil && title.subtitle.isEmpty
         }
     }
 
@@ -105,8 +123,9 @@ struct LibrarianShelf: Sendable {
 extension ShelfBook {
     var identity: BookIdentity { BookIdentity(title: title, author: author, duration: duration) }
 
-    /// `series`: the name of the series Collection that holds it.
-    init(_ audiobook: AudiobookModel, series: String?) {
+    /// `series`: the name of the series Collection that holds it. `isFinished`: its server says so, which the Library
+    /// only hears of when the audiobook is opened.
+    init(_ audiobook: AudiobookModel, series: String?, isFinished: Bool = false) {
         id = audiobook.id.uuidString
         title = audiobook.title ?? ""
         author = audiobook.author
@@ -115,18 +134,21 @@ extension ShelfBook {
         position = audiobook.hardcover?.seriesPosition
         genres = audiobook.hardcover?.genres ?? []
         blurb = audiobook.hardcover?.summary ?? ""
-        progress = if audiobook.isFinished {
+        let left = audiobook.duration - audiobook.currentPosition
+        // Stopped in the closing credits, it is not marked finished, and is no next audiobook either.
+        let isHeard = audiobook.currentPosition > 0 && audiobook.duration > 0 && left <= min(300, audiobook.duration / 10)
+        progress = if isFinished || audiobook.isFinished || isHeard {
             .finished
         } else if audiobook.currentPosition > 0 {
             .underway(audiobook.currentPosition / max(audiobook.duration, 1))
         } else {
             .notStarted
         }
-        isListened = audiobook.isFinished || audiobook.currentPosition >= 30 * 60
+        isListened = isFinished || audiobook.isFinished || audiobook.currentPosition >= 30 * 60
         lastPlayed = audiobook.lastPlayed
     }
 
-    init(_ item: AudiobookShelfAPI.Item) {
+    init(_ item: AudiobookShelfAPI.Item, isFinished: Bool = false) {
         let metadata = item.media.metadata
         let names = metadata.seriesName ?? metadata.series?.name ?? ""
         id = item.id
@@ -137,6 +159,7 @@ extension ShelfBook {
         position = metadata.series?.sequence.flatMap(Double.init) ?? Self.firstPosition(names)
         genres = metadata.genres ?? []
         blurb = metadata.description ?? ""
+        if isFinished { (progress, isListened) = (.finished, true) }
     }
 
     /// "The Expanse #2, Other #5": "the expanse" and "other".
@@ -165,8 +188,21 @@ extension LibrarianShelf {
         let books = library.audiobooks
             // One heard says something about the listener wherever its audio is.
             .filter { $0.currentPosition > 0 || $0.isFinished || library.isOnDevice($0) || service.canStream($0) }
-            .map { ShelfBook($0, series: seriesOf[$0.id]) }
-        let items = catalog.unjoined(linked: service.libraryBooks).map(ShelfBook.init)
-        return LibrarianShelf(books: books + items, currentID: GlobalAudioManager.shared.currentAudiobook?.id.uuidString)
+            .map { book in
+                let isFinished = service.itemID(for: book).map(service.isFinished) ?? false
+                return ShelfBook(book, series: seriesOf[book.id], isFinished: isFinished)
+            }
+        let items = catalog.unjoined(linked: service.libraryBooks)
+            .map { ShelfBook($0, isFinished: service.isFinished($0.id)) }
+        return LibrarianShelf(
+            books: books + items, currentID: GlobalAudioManager.shared.currentAudiobook?.id.uuidString,
+            gone: gone(from: ReadingStatistics.shared.sessions, library: Set(library.audiobooks.map(\.id)))
+        )
+    }
+
+    /// The listening log keeps a Finish after its audiobook is deleted.
+    static func gone(from log: [ListeningSessionModel], library: Set<UUID>) -> [BookIdentity] {
+        log.filter { $0.finishedBook && !library.contains($0.bookID) }
+            .map { BookIdentity(title: $0.title, author: $0.author) }
     }
 }

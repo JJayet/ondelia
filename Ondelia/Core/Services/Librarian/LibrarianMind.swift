@@ -111,8 +111,8 @@ extension LibrarianAnswer {
         return answer
     }
 
-    /// Nil for the audiobook playing, a finished one, and one offered before, in whatever edition. A book the
-    /// listener has is offered as theirs, whatever title it was given.
+    /// Nil for the audiobook playing, a finished one, deleted since or not, and one offered before, in whatever
+    /// edition. A book the listener has is offered as theirs, whatever title it was given.
     private func checkedBook(for request: LibrarianRequest) -> Book? {
         switch book {
         case nil:
@@ -128,7 +128,8 @@ extension LibrarianAnswer {
             if let owned = request.shelf.books.first(where: { BookLikeness($0.identity, identity) == .same }) {
                 return LibrarianAnswer(say: say, book: .shelf(owned.id)).checkedBook(for: request)
             }
-            guard !request.offeredElsewhere.contains(where: { BookLikeness($0, identity) == .same }) else { return nil }
+            guard !request.shelf.isClosed(identity, offered: request.offered),
+                  !request.offeredElsewhere.contains(where: { BookLikeness($0, identity) == .same }) else { return nil }
             return .elsewhere(title: title, author: author, duration: duration)
         }
     }

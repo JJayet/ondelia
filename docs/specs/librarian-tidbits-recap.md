@@ -63,7 +63,9 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 - On this device: only audiobooks of the Library and of the shown servers, picked by number from a shortlist, so it
   cannot make one up. With ChatGPT: any book. One the listener has is offered as theirs; another goes to Want to Read.
 - It never offers the audiobook playing, a finished one, or one already offered or refused in the conversation, nor
-  another edition of these. The app checks it, whoever answered.
+  another edition of these. The app checks it, whoever answered. Stopped within five minutes of its end counts as
+  finished, and so does one its server says is, whoever played it. One finished and then deleted is still refused, from
+  the listening log; ChatGPT is not told of those.
 - **What it remembers**: tastes the listener stated, seven words at most, each shown as it is noted and removable. Never
   moods, health or private life: that is asked of the model and cannot be checked, so the page says what it is meant for
   and lets the listener drop the rest. On this device only.

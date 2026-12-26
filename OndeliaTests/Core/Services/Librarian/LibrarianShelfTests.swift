@@ -32,6 +32,71 @@ struct LibrarianShelfTests {
         #expect(offered(books, playing: "Dune", already: ["Persuasion"]) == ["Piranesi"])
     }
 
+    @Test("One finished and then deleted is not offered, by its name or from a server, and ChatGPT is not told of it")
+    @MainActor
+    func deletedSinceFinished() async throws {
+        let (gone, kept) = (AudiobookModel(title: "Circe", author: "Madeline Miller", duration: 100), AudiobookModel(title: "Emma", duration: 100))
+        let log = [
+            ListeningSessionModel(book: gone, finishedBook: true), ListeningSessionModel(book: kept, finishedBook: true),
+            ListeningSessionModel(book: AudiobookModel(title: "Piranesi", duration: 100), seconds: 60)
+        ]
+        let identities = LibrarianShelf.gone(from: log, library: [kept.id])
+        #expect(identities == [BookIdentity(title: "Circe", author: "Madeline Miller")])
+
+        let shelf = LibrarianShelf(books: [book("Circe", by: "Madeline Miller"), book("Dune")], gone: identities)
+        #expect(shelf.eligible(offered: []).map(\.id) == ["Dune"])
+        let elsewhere = LibrarianAnswer.Book.elsewhere(title: "Circe: A Novel", author: "Madeline Miller", duration: 0)
+        for (offer, books) in [(elsewhere, []), (elsewhere, shelf.books), (.shelf("Circe"), shelf.books)] {
+            let request = LibrarianRequest(message: "Tired", shelf: LibrarianShelf(books: books, gone: identities))
+            #expect(try LibrarianAnswer(say: "Here.", book: offer).checked(for: request).book == nil)
+        }
+
+        let request = LibrarianRequest(message: "Tired", shelf: LibrarianShelf(books: [book("Dune")], gone: identities))
+        _ = try await ChatGPTLibrarian(language: "French") { question in
+            #expect(question.instructions.contains("Dune"))
+            #expect(!question.instructions.contains("Circe"))
+            return "Rest."
+        }.answer(request)
+    }
+
+    @Test("A finished one is recognized without its volume, its subtitle or its author; the next volume is not it", arguments: [
+        ("This Inevitable Ruin (Book 7)", "Matt Dinniman", "This Inevitable Ruin", true),
+        ("Red Rising: Golden Son", "Pierce Brown", "Red Rising", true),
+        ("Circe", nil, "Circe", true),
+        ("Red Rising", "Pierce Brown", "Red Rising: Golden Son", false),
+        ("Mistborn", "Brandon Sanderson", "Mistborn, Book 2", false),
+        ("Dune", "Frank Herbert", "Dune Messiah", false)
+    ])
+    func finishedByAnotherName(finished: String, author: String?, title: String, isRefused: Bool) throws {
+        let shelf = LibrarianShelf(books: [book(finished, by: author, progress: .finished)])
+        let request = LibrarianRequest(message: "Tired", shelf: shelf)
+        let offer = LibrarianAnswer.Book.elsewhere(title: title, author: author ?? "Madeline Miller", duration: 0)
+        #expect(try (LibrarianAnswer(say: "Here.", book: offer).checked(for: request).book == nil) == isRefused)
+    }
+
+    @Test("Stopped in the closing credits is as good as finished", arguments: [
+        (35_760.0, ShelfBook.Progress.finished), (18_000, .underway(0.5)), (0, .notStarted)
+    ])
+    @MainActor
+    func stoppedInCredits(position: Double, progress: ShelfBook.Progress) {
+        let audiobook = AudiobookModel(title: "Dune", duration: 36_000)
+        audiobook.currentPosition = position
+        #expect(ShelfBook(audiobook, series: nil).progress == progress)
+    }
+
+    @Test("One its server says is finished is, in the Library or not", arguments: [true, false])
+    @MainActor
+    func finishedOnServer(isFinished: Bool) throws {
+        let json = #"{"id": "1", "media": {"metadata": {"title": "Dune"}, "duration": 36000}}"#
+        let item = try JSONDecoder().decode(AudiobookShelfAPI.Item.self, from: Data(json.utf8))
+        let books = [
+            ShelfBook(item, isFinished: isFinished),
+            ShelfBook(AudiobookModel(title: "Emma", duration: 36_000), series: nil, isFinished: isFinished)
+        ]
+        #expect(books.map(\.progress) == Array(repeating: isFinished ? .finished : .notStarted, count: 2))
+        #expect(books.allSatisfy { $0.isListened == isFinished })
+    }
+
     @Test("A series is entered at its first volume, and followed from the last one finished")
     func series() {
         let books = [
