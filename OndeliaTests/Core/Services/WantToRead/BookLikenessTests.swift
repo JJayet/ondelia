@@ -63,6 +63,28 @@ struct BookLikenessTests {
         #expect(likeness("", "Martha Wells", vs: "", "Martha Wells") == .different)
     }
 
+    @Test("Looked for in an index, a book finds the same ones as compared with each, in the same order")
+    func index() {
+        let authors = ["Martha Wells", "Wells, Martha", "Frank Herbert", nil, "Jane Austen and Martha Wells"]
+        let titles = [
+            "All Systems Red", "All Systems Red: Book 1", "Dune", "Dune Messiah", "Emma", "", "Dune (Tome 2)", "Red Systems"
+        ]
+        let books = authors.enumerated().flatMap { place, author in
+            titles.enumerated().map { number, title in
+                BookIdentity(
+                    title: title, author: author, duration: number.isMultiple(of: 2) ? 10_000 : 0,
+                    hardcoverID: (place + number).isMultiple(of: 7) ? number : nil
+                )
+            }
+        }
+        let index = BookIndex(books, by: { $0 })
+        for book in books {
+            let found = index.near(book).filter { BookLikeness(book, $0) != .different }
+            #expect(found == books.filter { BookLikeness(book, $0) != .different })
+        }
+        #expect(index.near(BookIdentity(title: "Piranesi", author: "Susanna Clarke")).isEmpty)
+    }
+
     @Test("Hardcover's id settles it")
     func hardcoverID() {
         #expect(BookLikeness(

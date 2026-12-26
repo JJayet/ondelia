@@ -12,19 +12,35 @@ import SwiftData
 final class WantedBooks {
     static let shared = WantedBooks()
 
-    /// Newest first. One that may have come stays until the listener says so.
-    private(set) var books: [WantedBook] = []
+    /// Newest first. One that may have come stays until the listener says so, and so does one that came to a server
+    /// and is not there any more, or not for now: there is nothing to present.
+    var books: [WantedBook] {
+        let lost = arrivals.filter { $0.isSure && !isHere($0.place) }.map(\.wanted)
+        return lost.isEmpty ? waiting : (waiting + lost).sorted { $0.addedAt > $1.addedAt }
+    }
+
+    private var waiting: [WantedBook] = []
     /// What came and has not been seen, oldest first.
     private(set) var arrivals: [WantedArrival] = []
 
     @ObservationIgnored let store: SwiftDataController
+    @ObservationIgnored let defaults: UserDefaults
+    /// Whether what came can be shown.
+    @ObservationIgnored var isHere: @MainActor (WantedArrival.Place) -> Bool = { place in
+        // iCloud can bring the news before the audiobook, and a server's audiobooks take a moment at launch.
+        guard case .server(let id) = place, !AudiobookShelfCatalog.shared.isStarting else { return true }
+        return LibraryEntry.onServer(id) != nil
+    }
     /// Hardcover was asked about these since the app opened; see `+Hardcover`.
     @ObservationIgnored var asked: Set<UUID> = []
     @ObservationIgnored var syncing: Task<Void, Never>?
     /// When the list was last brought in line with Hardcover's; nil until it has been.
     var lastSync: Date?
 
-    init(store: SwiftDataController = .shared) { self.store = store }
+    init(store: SwiftDataController = .shared, defaults: UserDefaults = .standard) {
+        self.store = store
+        self.defaults = defaults
+    }
 
     var context: ModelContext? { store.isLoaded ? store.context : nil }
 
@@ -49,18 +65,21 @@ final class WantedBooks {
 
     /// Two devices can each make a record of one book. Every device keeps the same one, the oldest.
     private func fold() {
-        var kept: [WantedBookModel] = []
+        var kept = BookIndex<WantedBookModel>()
         var isChanged = false
         for record in records().sorted(by: { ($0.addedAt, $0.id.uuidString) < ($1.addedAt, $1.id.uuidString) }) {
-            guard let twin = kept.first(where: { BookLikeness(WantedBook($0).identity, WantedBook(record).identity) == .same })
+            let identity = WantedBook(record).identity
+            guard let twin = kept.near(identity).first(where: { BookLikeness(WantedBook($0).identity, identity) == .same })
             else {
-                kept.append(record)
+                kept.insert(record, as: identity)
                 continue
             }
             twin.reason = twin.reason ?? record.reason
             twin.coverURL = twin.coverURL ?? record.coverURL
             twin.hardcoverID = twin.hardcoverID ?? record.hardcoverID
             twin.hardcoverRowID = twin.hardcoverRowID ?? record.hardcoverRowID
+            // Again, for the Hardcover id it may just have got.
+            kept.insert(twin, as: WantedBook(twin).identity)
             context?.delete(record)
             isChanged = true
         }
@@ -70,7 +89,7 @@ final class WantedBooks {
     func publish() {
         let records = records()
         let next = records.filter { !$0.isArrivalSure }.map(WantedBook.init)
-        if next != books { books = next }
+        if next != waiting { waiting = next }
         let came = records
             .filter { $0.arrivedAt != nil }
             .sorted { ($0.arrivedAt ?? .distantPast) < ($1.arrivedAt ?? .distantPast) }
@@ -132,14 +151,19 @@ final class WantedBooks {
     /// Only what came after the listener wanted the book is news. One that was there already leaves the
     /// list without a word, and one that merely looks like it is not asked about.
     func look(in library: [AudiobookModel], on server: [AudiobookShelfAPI.Item]) {
-        let waiting = records().filter { $0.arrivedAt == nil }
+        // One that came to a server and left it is looked for again: it may be in the Library by now.
+        let waiting = records().filter { record in
+            record.arrivedAt == nil || Self.arrival(record).map { !isHere($0.place) } ?? true
+        }
         guard !waiting.isEmpty else { return }
         // The Library first: an audiobook that is in both plays from here.
-        let candidates = library.map(Candidate.init) + server.map(Candidate.init)
+        let candidates = BookIndex(library.map(Candidate.init) + server.map(Candidate.init), by: \.identity)
         var isChanged = false
         for record in waiting {
             let wanted = WantedBook(record)
-            guard let (candidate, isSure) = Self.find(wanted, declined: record.declinedIDs, among: candidates) else { continue }
+            guard let (candidate, isSure) = Self.find(
+                wanted, declined: record.declinedIDs, among: candidates.near(wanted.identity)
+            ) else { continue }
             if candidate.isNews(for: wanted) {
                 settle(record, at: candidate.place, isSure: isSure)
             } else {

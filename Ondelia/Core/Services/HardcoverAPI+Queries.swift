@@ -61,6 +61,7 @@ extension HardcoverAPI {
     static let wantToReadQuery = """
         query WantToRead($limit: Int!, $offset: Int!) {
           me {
+            id
             user_books(where: {status_id: {_eq: 1}}, order_by: {id: asc}, limit: $limit, offset: $offset) {
               id
               date_added

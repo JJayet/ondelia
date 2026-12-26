@@ -76,6 +76,31 @@ final class PlayQueue {
         save()
     }
 
+    /// Where a book waits, for `putBack` once `prepend` moved it; nowhere, for one that does not.
+    struct Place {
+        fileprivate let index: Int?
+        fileprivate let group: UUID?
+    }
+
+    func place(of book: AudiobookModel) -> Place {
+        Place(index: bookIDs.firstIndex(of: book.id), group: groups.first { $0.bookIDs.contains(book.id) }?.id)
+    }
+
+    /// Undoes a `prepend`, around whatever changed since: the book waits where it did, or no more. One that was
+    /// played meanwhile stays out.
+    func putBack(_ book: AudiobookModel, at place: Place) {
+        guard let current = bookIDs.firstIndex(of: book.id) else { return }
+        bookIDs.remove(at: current)
+        if let index = place.index {
+            bookIDs.insert(book.id, at: min(index, bookIDs.count))
+            if let group = groups.firstIndex(where: { $0.id == place.group }) {
+                leaveGroups([book.id])
+                groups[group].bookIDs.append(book.id)
+            }
+        }
+        save()
+    }
+
     /// `book` takes the player from `interrupted`. Left under way, that one is next again, ahead
     /// of the rest; and the one now playing is no longer still to come.
     func interrupt(_ interrupted: AudiobookModel, with book: AudiobookModel) {

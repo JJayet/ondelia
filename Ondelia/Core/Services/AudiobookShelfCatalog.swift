@@ -92,6 +92,11 @@ final class AudiobookShelfCatalog {
     /// Some server's catalogue is in, so Collections can be reconciled against it.
     var isReady: Bool { statuses.values.contains(.ready) }
 
+    /// Some shown server's catalogue is still on its way, so an audiobook that is not there may yet be.
+    var isStarting: Bool {
+        shownAccounts.contains { parts[$0.id] == nil && !isOut($0) }
+    }
+
     /// Series and collections, each one a Collection once the Library holds one of its books.
     var groups: [AudiobookShelfAPI.Series] { series + collections }
 

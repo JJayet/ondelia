@@ -17,6 +17,9 @@ struct WantedBook: Identifiable, Hashable {
     var source: Source
     var addedAt = Date()
     var hardcoverID: Int?
+    /// See `WantedBookModel`: carried for a record taken out to come back whole.
+    var hardcoverRowID: Int?
+    var declinedIDs: [String] = []
 
     var identity: BookIdentity {
         BookIdentity(title: title, author: author, duration: duration, hardcoverID: hardcoverID)
@@ -45,6 +48,8 @@ extension WantedBook {
         source = Source(rawValue: record.source) ?? .hardcover
         addedAt = record.addedAt
         hardcoverID = record.hardcoverID
+        hardcoverRowID = record.hardcoverRowID
+        declinedIDs = record.declinedIDs
     }
 }
 
@@ -53,8 +58,9 @@ extension WantedBookModel {
         self.init(
             id: book.id, title: book.title, author: book.author, duration: book.duration,
             coverURL: book.coverURL?.absoluteString, reason: book.reason, source: book.source,
-            addedAt: book.addedAt, hardcoverID: book.hardcoverID
+            addedAt: book.addedAt, hardcoverID: book.hardcoverID, hardcoverRowID: book.hardcoverRowID
         )
+        declinedIDs = book.declinedIDs
     }
 }
 

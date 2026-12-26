@@ -10,6 +10,21 @@ extension WantedBooks {
         set { UserDefaults.standard.set(newValue, forKey: "wantToRead.leaving") }
     }
 
+    /// The shelf as this device last read it. Only a book that was on it can have been taken off: one put there since
+    /// the reading began, or that is on another reader's shelf, says nothing by not being on this one.
+    struct KnownShelf: Codable, Equatable {
+        var reader: Int?
+        var rows: Set<Int> = []
+    }
+
+    var knownShelf: KnownShelf {
+        get {
+            let data = defaults.data(forKey: "wantToRead.shelf")
+            return data.flatMap { try? JSONDecoder().decode(KnownShelf.self, from: $0) } ?? KnownShelf()
+        }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "wantToRead.shelf") }
+    }
+
     /// How long the shelf stays good.
     private static let maxAge: TimeInterval = 15 * 60
 
@@ -28,21 +43,31 @@ extension WantedBooks {
     private func sync() async {
         await leaveShelf()
         guard let token = await HardcoverService.shared.validToken() else { return }
-        let shelf: [HardcoverAPI.WantedRow]
+        guard await follow({ try await HardcoverAPI.wantToRead(token: token) }) else { return }
+        let unshelved = records().filter { $0.hardcoverRowID == nil && $0.arrivedAt == nil }.map(\.id)
+        for id in unshelved { await shelve(id) }
+    }
+
+    /// Brings the list in line with the shelf `read` comes back with. Books come and go here meanwhile.
+    func follow(_ read: () async throws -> HardcoverAPI.WantedShelf) async -> Bool {
+        let before = knownShelf
+        let shelf: HardcoverAPI.WantedShelf
         do {
-            shelf = try await HardcoverAPI.wantToRead(token: token)
+            shelf = try await read()
         } catch {
             // Nothing changes on a shelf half read.
             Log.hardcover.error("Failed to read the Want to Read shelf: \(error.localizedDescription)")
-            return
+            return false
         }
         lastSync = Date()
 
         let held = records()
         let library = AudiobookManager.shared.audiobooks.map(BookIdentity.init)
         let server = AudiobookShelfCatalog.shared.unjoined(linked: AudiobookShelfService.shared.libraryBooks)
+        let leaving = Set(Self.leaving.values)
         let changes = Self.changes(
-            shelf: shelf.filter { Self.leaving[String($0.bookID)] == nil },
+            shelf: shelf.rows.filter { !leaving.contains($0.id) },
+            before: before.reader == shelf.reader ? before.rows : [],
             held: held.map { Held(id: $0.id, identity: WantedBook($0).identity, row: $0.hardcoverRowID, hasArrived: $0.arrivedAt != nil) },
             library: library + server.map(BookIdentity.init)
         )
@@ -63,8 +88,10 @@ extension WantedBooks {
         }
         store.save()
         publish()
-        let unshelved = records().filter { $0.hardcoverRowID == nil && $0.arrivedAt == nil }.map(\.id)
-        for id in unshelved { await shelve(id) }
+        // What was put there while it was read is known too.
+        let since = knownShelf.reader == shelf.reader ? knownShelf.rows.subtracting(before.rows) : []
+        knownShelf = KnownShelf(reader: shelf.reader, rows: since.union(shelf.rows.map(\.id)))
+        return true
     }
 
     // MARK: - What a sync changes
@@ -85,19 +112,22 @@ extension WantedBooks {
     }
 
     /// Pure. A book of the shelf that is in the Library or on a shown server is not wanted any more:
-    /// linking an audiobook puts it on that shelf by itself.
-    nonisolated static func changes(shelf: [HardcoverAPI.WantedRow], held: [Held], library: [BookIdentity]) -> Changes {
+    /// linking an audiobook puts it on that shelf by itself. `before`: the rows of the same reader's shelf the last time.
+    nonisolated static func changes(
+        shelf: [HardcoverAPI.WantedRow], before: Set<Int>, held: [Held], library: [BookIdentity]
+    ) -> Changes {
         var changes = Changes()
+        let (wanted, here) = (BookIndex(held, by: \.identity), BookIndex(library, by: { $0 }))
         for row in shelf {
             let identity = BookIdentity(title: row.title, author: row.author, hardcoverID: row.bookID)
-            if let book = held.first(where: { BookLikeness($0.identity, identity) == .same }) {
+            if let book = wanted.near(identity).first(where: { BookLikeness($0.identity, identity) == .same }) {
                 changes.matched[book.id] = row
-            } else if !library.contains(where: { BookLikeness(identity, $0) == .same }) {
+            } else if !here.near(identity).contains(where: { BookLikeness(identity, $0) == .same }) {
                 changes.added.append(row)
             }
         }
-        for book in held where book.row != nil && changes.matched[book.id] == nil && !book.hasArrived {
-            changes.removed.insert(book.id)
+        for book in held where changes.matched[book.id] == nil && !book.hasArrived {
+            if let row = book.row, before.contains(row) { changes.removed.insert(book.id) }
         }
         return changes
     }
@@ -109,6 +139,7 @@ extension WantedBooks {
         guard !asked.contains(id), let token = await HardcoverService.shared.validToken(),
               let wanted = record(id).map(WantedBook.init) else { return }
         asked.insert(id)
+        let reader = knownShelf.reader
         do {
             var bookID = wanted.hardcoverID
             var cover: URL?
@@ -130,6 +161,8 @@ extension WantedBooks {
             } else {
                 row = try await HardcoverAPI.setStatus(bookID: bookID, status: .wantToRead, token: token)
             }
+            // Unless another reader signed in since.
+            if let row, reader != nil, knownShelf.reader == reader { knownShelf.rows.insert(row) }
             guard let record = record(id) else {
                 // Removed while the request was out.
                 if shelved == nil, let row {
@@ -183,6 +216,12 @@ extension WantedBooks {
 
 // MARK: - Requests
 extension HardcoverAPI {
+    /// The Want to Read shelf, and whose it is.
+    struct WantedShelf: Equatable, Sendable {
+        let reader: Int
+        var rows: [WantedRow] = []
+    }
+
     /// One row of the reader's Want to Read shelf.
     struct WantedRow: Equatable, Sendable {
         let id: Int
@@ -197,8 +236,12 @@ extension HardcoverAPI {
         let me: [Reader]
 
         struct Reader: Decodable {
+            let id: Int
             let userBooks: [Row]
-            enum CodingKeys: String, CodingKey { case userBooks = "user_books" }
+            enum CodingKeys: String, CodingKey {
+                case id
+                case userBooks = "user_books"
+            }
         }
         struct Row: Decodable {
             let id: Int
@@ -220,7 +263,7 @@ extension HardcoverAPI {
     }
 
     /// The whole shelf, or an error: with a page missing, its books would look removed.
-    static func wantToRead(token: String) async throws -> [WantedRow] {
+    static func wantToRead(token: String) async throws -> WantedShelf {
         let pageSize = 100
         var rows: [WantedRow] = []
         while true {
@@ -228,7 +271,8 @@ extension HardcoverAPI {
                 query: wantToReadQuery, variables: ["limit": pageSize, "offset": rows.count],
                 token: token, as: WantToReadResponse.self
             )
-            guard let page = response.me.first?.userBooks else { throw Failure.noData }
+            guard let reader = response.me.first else { throw Failure.noData }
+            let page = reader.userBooks
             rows += page.map { row in
                 WantedRow(
                     id: row.id, bookID: row.book.id, title: row.book.title,
@@ -236,7 +280,7 @@ extension HardcoverAPI {
                     coverURL: row.book.image?.url, addedAt: row.dateAdded.flatMap { releaseDate(from: String($0.prefix(10))) }
                 )
             }
-            if page.count < pageSize { return rows }
+            if page.count < pageSize { return WantedShelf(reader: reader.id, rows: rows) }
         }
     }
 }

@@ -12,7 +12,9 @@ struct WantedBooksTests {
     private let wanted: WantedBooks
     private let yesterday = Date(timeIntervalSinceNow: -24 * 3600)
 
-    init() { wanted = WantedBooks(store: controller) }
+    init() throws {
+        wanted = WantedBooks(store: controller, defaults: try #require(UserDefaults(suiteName: "wanted-\(UUID().uuidString)")))
+    }
 
     private func murderbot(source: WantedBook.Source = .librarian) -> WantedBook {
         WantedBook(
@@ -25,6 +27,13 @@ struct WantedBooksTests {
         let book = AudiobookModel(title: title, author: author, duration: duration, dateAdded: added)
         controller.context.insert(book)
         return book
+    }
+
+    /// `murderbot`, put on a server just now.
+    private func onServer() throws -> AudiobookShelfAPI.Item {
+        let added = Date().timeIntervalSince1970 * 1000
+        let json = #"{"id": "li_1", "addedAt": \#(added), "media": {"metadata": {"title": "All Systems Red", "authorName": "Martha Wells"}}}"#
+        return try JSONDecoder().decode(AudiobookShelfAPI.Item.self, from: Data(json.utf8))
     }
 
     @Test("A book is added once, however it is written")
@@ -107,12 +116,48 @@ struct WantedBooksTests {
     func sureFirst() throws {
         wanted.add(murderbot())
         let alike = audiobook("All Systems Red and Artificial Condition", by: "Martha Wells")
-        let added = Date().timeIntervalSince1970 * 1000
-        let json = #"{"id": "li_1", "addedAt": \#(added), "media": {"metadata": {"title": "All Systems Red", "authorName": "Martha Wells"}}}"#
-        let item = try JSONDecoder().decode(AudiobookShelfAPI.Item.self, from: Data(json.utf8))
-        wanted.look(in: [alike], on: [item])
+        wanted.look(in: [alike], on: [try onServer()])
         #expect(wanted.arrivals.first?.place == .server("li_1"))
         #expect(wanted.arrivals.first?.isSure == true)
+    }
+
+    @Test("Gone from its server before it was seen, a book is wanted again, and found if it is imported")
+    func serverLosesIt() throws {
+        var isOnServer = true
+        wanted.isHere = { place in
+            if case .server = place { isOnServer } else { true }
+        }
+        wanted.add(murderbot())
+        wanted.look(in: [], on: [try onServer()])
+        #expect(wanted.books.isEmpty)
+        #expect(wanted.arrivals.first?.place == .server("li_1"))
+
+        isOnServer = false
+        #expect(wanted.books.map(\.title) == ["All Systems Red"])
+        // Nothing was written: a server that is only out brings its audiobook back.
+        wanted.look(in: [], on: [])
+        #expect(wanted.arrivals.first?.place == .server("li_1"))
+
+        let imported = audiobook("All Systems Red", by: "Martha Wells")
+        wanted.look(in: [imported], on: [])
+        #expect(wanted.arrivals.map(\.place) == [.library(imported.id)])
+        #expect(wanted.books.isEmpty)
+    }
+
+    @Test("A dismissal taken back brings back what Hardcover and the listener had said of the book")
+    func restoresWhole() throws {
+        var book = murderbot()
+        book.hardcoverRowID = 5
+        book.declinedIDs = ["li_9"]
+        wanted.add(book)
+        let came = audiobook("All Systems Red", by: "Martha Wells")
+        wanted.look(in: [came], on: [])
+        let arrival = try #require(wanted.arrivals.first)
+        wanted.dismiss(arrival, as: nil)
+        wanted.restore(arrival)
+        let record = try #require(wanted.record(book.id))
+        #expect(record.hardcoverRowID == 5)
+        #expect(record.declinedIDs == ["li_9"])
     }
 
     @Test("Files picked for a wanted book are that book, whatever they are called")
@@ -175,7 +220,7 @@ struct WantedBooksTests {
         let (dune, emma, known) = (row(1, "Dune", "Frank Herbert"), row(2, "Emma", "Jane Austen"), row(3, "Witch King", "Martha Wells"))
         let local = held("Witch King", "Martha Wells")
         let changes = WantedBooks.changes(
-            shelf: [dune, emma, known], held: [local],
+            shelf: [dune, emma, known], before: [], held: [local],
             library: [BookIdentity(title: "Emma", author: "Jane Austen")]
         )
         #expect(changes.added == [dune])
@@ -187,10 +232,66 @@ struct WantedBooksTests {
     func syncRemoves() {
         let gone = held("Dune", "Frank Herbert", row: 1)
         let changes = WantedBooks.changes(
-            shelf: [],
-            held: [gone, held("Emma", "Jane Austen"), held("Witch King", "Martha Wells", row: 3, hasArrived: true)],
+            shelf: [], before: [1, 3],
+            held: [
+                gone, held("Emma", "Jane Austen"), held("Witch King", "Martha Wells", row: 3, hasArrived: true),
+                // Never read there: another reader's, or put there since.
+                held("Piranesi", "Susanna Clarke", row: 4)
+            ],
             library: []
         )
         #expect(changes.removed == [gone.id])
+    }
+
+    /// A wanted book that is on somebody's shelf.
+    private func shelved(_ title: String, row: Int) -> WantedBook {
+        WantedBook(
+            title: title, author: "Martha Wells", reason: "Dry.", source: .librarian,
+            hardcoverID: row * 10, hardcoverRowID: row
+        )
+    }
+
+    @Test("Another reader's shelf takes nothing off the list, and the first one's still does once they are back")
+    func otherReader() async {
+        let (mine, gone) = (wanted.add(shelved("Zyx One", row: 1)), wanted.add(shelved("Zyx Two", row: 2)))
+        _ = await wanted.follow { .init(reader: 1, rows: [row(1, "Zyx One", "Martha Wells"), row(2, "Zyx Two", "Martha Wells")]) }
+        #expect(Set(wanted.books.map(\.id)) == [mine.id, gone.id])
+
+        _ = await wanted.follow { .init(reader: 2) }
+        #expect(Set(wanted.books.map(\.id)) == [mine.id, gone.id])
+        #expect(wanted.books.allSatisfy { $0.reason == "Dry." })
+
+        _ = await wanted.follow { .init(reader: 1, rows: [row(1, "Zyx One", "Martha Wells"), row(2, "Zyx Two", "Martha Wells")]) }
+        _ = await wanted.follow { .init(reader: 1, rows: [row(1, "Zyx One", "Martha Wells")]) }
+        #expect(wanted.books.map(\.id) == [mine.id])
+    }
+
+    @Test("A book put on the shelf while it was read is not taken for one that left it")
+    func addedMeanwhile() async throws {
+        _ = await wanted.follow { .init(reader: 1) }
+        let book = shelved("Zyx Three", row: 3)
+        _ = await wanted.follow {
+            wanted.add(book)
+            wanted.knownShelf.rows.insert(3)
+            return .init(reader: 1)
+        }
+        let kept = try #require(wanted.books.first)
+        #expect(kept.id == book.id)
+        #expect(kept.reason == "Dry.")
+        #expect(kept.hardcoverRowID == 3)
+
+        // Known from then on: gone from the next reading, it was taken off.
+        _ = await wanted.follow { .init(reader: 1) }
+        #expect(wanted.books.isEmpty)
+    }
+
+    @Test("A shelf that cannot be read changes nothing")
+    func unreadable() async {
+        wanted.add(shelved("Zyx Four", row: 4))
+        wanted.knownShelf = .init(reader: 1, rows: [4])
+        let isRead = await wanted.follow { throw URLError(.timedOut) }
+        #expect(!isRead)
+        #expect(wanted.books.count == 1)
+        #expect(wanted.knownShelf.rows == [4])
     }
 }

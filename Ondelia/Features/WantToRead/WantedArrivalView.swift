@@ -15,7 +15,7 @@ struct WantedArrivalView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Note {
-        case queued(WantedArrival, AudiobookModel, after: String)
+        case queued(WantedArrival, AudiobookModel, after: String, from: PlayQueue.Place)
         case declined(WantedArrival)
     }
 
@@ -101,8 +101,10 @@ struct WantedArrivalView: View {
             if let current = audio.currentAudiobook, current.id != entry.book?.id {
                 Button(NSLocalizedString("Listen After", comment: "A book that came: play it after the current one")) {
                     open(arrival, entry) { book in
+                        // It may have been waiting further down.
+                        let place = PlayQueue.shared.place(of: book)
                         PlayQueue.shared.prepend(book)
-                        show(.queued(arrival, book, after: current.title ?? AudiobookModel.unknownTitle))
+                        show(.queued(arrival, book, after: current.title ?? AudiobookModel.unknownTitle, from: place))
                     }
                 }
                 .buttonStyle(.capsule(.quiet, height: 46))
@@ -169,7 +171,7 @@ struct WantedArrivalView: View {
 
     private func noteCard(_ note: Note) -> some View {
         let text = switch note {
-        case .queued(_, let book, let current):
+        case .queued(_, let book, let current, _):
             String(
                 format: NSLocalizedString("%1$@ will follow %2$@", comment: "A book that came was put first in Up Next, after the current one"),
                 book.title ?? AudiobookModel.unknownTitle, current
@@ -220,8 +222,8 @@ struct WantedArrivalView: View {
     private func undo(_ note: Note) {
         animated {
             switch note {
-            case .queued(let arrival, let book, _):
-                PlayQueue.shared.remove(book)
+            case .queued(let arrival, let book, _, let place):
+                PlayQueue.shared.putBack(book, at: place)
                 wanted.restore(arrival)
             case .declined(let arrival):
                 wanted.undoDecline(arrival)
