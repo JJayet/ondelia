@@ -44,7 +44,10 @@ extension GlobalAudioManager {
         // The tick a pause overtook has nothing left to write.
         if playbackState == .playing, let book = currentAudiobook {
             let position = getCurrentTime()
-            let entersChapter = book.sortedChapters.currentIndex(at: position) != savedChapter
+            let chapter = book.sortedChapters.currentIndex(at: position)
+            let entersChapter = chapter != savedChapter
+            let leavesChapter = chapter != reachedChapter
+            reachedChapter = chapter
             // Playing into the last seconds is a Finish, which the library has to hear about.
             let finishes = hasPlayedToPosition && !book.isFinished && ListenerState.isAtEnd(position, of: book)
             if finishes || Self.isProgressSaveDue(lastSave: lastProgressSave, atEvent: entersChapter, now: now) {
@@ -52,8 +55,9 @@ extension GlobalAudioManager {
             } else {
                 writeCheckpoint(of: book, at: position, now: now)
             }
-            // Played through, not jumped out of: there is a note to write on the one behind.
-            if entersChapter, hasPlayedToPosition { ChapterNotes.shared.chapterEnded(in: book) }
+            // Played through, not jumped out of: there is a note to write on the one behind. Told once, while the
+            // write above can wait for several ticks.
+            if leavesChapter, hasPlayedToPosition { ChapterNotes.shared.chapterEnded(in: book) }
             WatchSyncService.shared.phoneIsPlaying(book, at: position)
             AudiobookShelfService.shared.downloadNextIfDue(after: book, at: position)
         }
@@ -145,6 +149,7 @@ extension GlobalAudioManager {
         let time = getCurrentTime()
         lastProgressSave = now
         savedChapter = audiobook.sortedChapters.currentIndex(at: time)
+        reachedChapter = savedChapter
         ListenerState.shared.apply(hasPlayedToPosition ? .position(time) : .seek(time), to: audiobook, from: .player)
         PlaybackCheckpoint.clear()
         unsavedPosition = nil

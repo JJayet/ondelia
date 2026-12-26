@@ -105,6 +105,41 @@ struct GlobalAudioManagerProgressTests {
         #expect(book.currentPosition == 1.2)
     }
 
+    @MainActor
+    private final class Count {
+        var value = 0
+    }
+
+    @Test("A chapter played to its end is told once, though its position is saved up to a minute later")
+    func chapterEndsOnce() async throws {
+        let book = try await playingBook()
+        defer { manager.unload() }
+        book.chapters = [
+            ChapterModel(title: "1", chapterNumber: 1, startTime: 0, endTime: 1),
+            ChapterModel(title: "2", chapterNumber: 2, startTime: 1, endTime: 2)
+        ]
+        // Asked who writes each time a chapter ends.
+        let (notes, asked) = (ChapterNotes.shared, Count())
+        let mind = notes.mind
+        defer { notes.mind = mind }
+        notes.mind = {
+            asked.value += 1
+            return nil
+        }
+        let player = try #require(manager.player)
+        let start = Date()
+        manager.lastProgressSave = .distantPast
+        player.seek(to: 0.5)
+        manager.progressTick(now: start)
+        manager.hasPlayedToPosition = true
+        asked.value = 0
+
+        player.seek(to: 1.2)
+        for seconds in [5.0, 10, 15] { manager.progressTick(now: start.addingTimeInterval(seconds)) }
+        #expect(asked.value == 1)
+        #expect(book.currentPosition == 0.5)
+    }
+
     @Test("Leaving or opening the app saves a playing book, and not a paused one again")
     func appPhaseSavesOnlyWhilePlaying() async throws {
         let book = try await playingBook()

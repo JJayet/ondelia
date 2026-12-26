@@ -34,6 +34,8 @@ final class GlobalAudioManager {
     /// When the position was last written to the library, and the chapter it was in.
     @ObservationIgnored var lastProgressSave = Date.distantPast
     @ObservationIgnored var savedChapter: Int?
+    /// The chapter playback was in at the last tick. The one saved can be a minute behind.
+    @ObservationIgnored var reachedChapter: Int?
     /// Where the playing book has got to since that write, as of the last tick. Nil when the
     /// library is up to date. See `AudiobookModel.latestPosition`.
     var unsavedPosition: TimeInterval?
