@@ -5,7 +5,7 @@ from an [AudiobookShelf](https://www.audiobookshelf.org) server.
 
 ## Build
 
-Requires Xcode with the iOS 26 SDK.
+Requires Xcode 27.1, the version CI builds with. The app runs on iOS 26 and later.
 
 ```sh
 open Ondelia.xcodeproj
