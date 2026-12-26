@@ -1,0 +1,102 @@
+import SwiftUI
+
+extension View {
+    /// What can be done with a book of Want to Read.
+    func wantedBookSheet(_ book: Binding<WantedBook?>) -> some View {
+        sheet(item: book) { WantedBookSheet(book: $0) }
+    }
+}
+
+private struct WantedBookSheet: View {
+    let book: WantedBook
+    @State private var isImporting = false
+    @State private var isOpeningHardcover = false
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 16) {
+                    WantedCoverView(book: book, size: 92, cornerRadius: 13)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(book.title).scaledFont(20, weight: .bold).accessibilityAddTraits(.isHeader)
+                        if let meta = book.meta { Text(meta).scaledFont(14).foregroundStyle(.secondary) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                // The close button's.
+                .padding(.trailing, 44)
+
+                if let reason = book.reason {
+                    Text(reason).scaledFont(16, weight: .medium).padding(.top, 16)
+                }
+                Text(book.origin).scaledFont(13.5).foregroundStyle(.secondary).padding(.top, book.reason == nil ? 16 : 5)
+
+                Button(NSLocalizedString("I Have This Book, Import It", comment: "Want to Read: pick the files of this very book")) {
+                    withHapticFeedback { isImporting = true }
+                }
+                .buttonStyle(.capsule())
+                .padding(.top, 18)
+                .accessibilityIdentifier(AccessibilityIdentifiers.WantToRead.importButton)
+
+                if let id = book.hardcoverID, HardcoverService.shared.isLinked { hardcoverButton(id) }
+
+                Button(
+                    NSLocalizedString("Remove from Want to Read", comment: "Want to Read: the listener no longer wants this book"),
+                    role: .destructive
+                ) {
+                    withHapticFeedback {
+                        WantedBooks.shared.remove(book.id)
+                        dismiss()
+                    }
+                }
+                .buttonStyle(.plain)
+                .scaledFont(15.5, weight: .semibold)
+                .foregroundStyle(.red)
+                .frame(minHeight: 48)
+                .accessibilityIdentifier(AccessibilityIdentifiers.WantToRead.removeButton)
+            }
+            .padding(24)
+        }
+        .overlay(alignment: .topTrailing) { SheetCloseButton().padding(16) }
+        .tintedSheet()
+        .presentationDetents([.medium, .large])
+        .sheet(isPresented: $isImporting) {
+            DocumentPickerView { urls in
+                isImporting = false
+                let id = book.id
+                // Labelled: a trailing closure would be the one told what failed.
+                AudiobookManager.shared.handleImportRequest(
+                    urls: urls, onImported: { WantedBooks.shared.arrived(id, among: $0) }
+                )
+                dismiss()
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    private func hardcoverButton(_ id: Int) -> some View {
+        Button {
+            withHapticFeedback {}
+            Task {
+                isOpeningHardcover = true
+                defer { isOpeningHardcover = false }
+                if let url = await HardcoverService.shared.page(ofBook: id) { openURL(url) }
+            }
+        } label: {
+            HStack {
+                Text(NSLocalizedString("See on Hardcover", comment: "Want to Read: open the book's page on the web"))
+                    .scaledFont(15.5, weight: .semibold)
+                Spacer()
+                if isOpeningHardcover { ProgressView() }
+            }
+            .frame(minHeight: 52)
+            .overlay(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.1)).frame(height: 0.5) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isOpeningHardcover)
+        .padding(.top, 6)
+    }
+}

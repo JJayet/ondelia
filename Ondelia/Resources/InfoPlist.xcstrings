@@ -53,6 +53,24 @@
         }
       }
     },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Privacy - Microphone Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ondelia listens only while you dictate a message to the Librarian. Your voice stays on this device."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ondélie n'écoute que pendant que vous dictez un message au Libraire. Votre voix reste sur cet appareil."
+          }
+        }
+      }
+    },
     "NSPhotoLibraryUsageDescription" : {
       "comment" : "Privacy - Photo Library Usage Description",
       "extractionState" : "extracted_with_value",
@@ -61,6 +79,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "This app needs access to your photo library to let you choose cover images for your audiobooks."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette app a besoin d'accéder à votre photothèque pour vous laisser choisir la couverture de vos livres audio."
           }
         }
       }

@@ -1,5 +1,5 @@
 // Project-wide build settings, for every target. Committed.
 
 // The App Store version, with a section of its own in CHANGELOG.md, and the build number.
-MARKETING_VERSION = 2.0.0
+MARKETING_VERSION = 3.0.0
 CURRENT_PROJECT_VERSION = 1

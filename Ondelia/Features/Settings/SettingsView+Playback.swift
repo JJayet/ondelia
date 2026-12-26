@@ -61,6 +61,16 @@ extension SettingsView {
                     set: { themeManager.setSmartRewindEnabled($0) }
                 )
             )
+
+            SettingsDivider()
+
+            Button {
+                withHapticFeedback { showingRecap = true }
+            } label: {
+                SettingsRow(title: RecapButton.title) { SettingsValue(text: RecapSettingsView.name(of: recapDays)) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Recap.settingsRow)
         }
     }
 

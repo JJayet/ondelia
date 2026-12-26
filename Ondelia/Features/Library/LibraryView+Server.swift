@@ -13,7 +13,7 @@ extension LibraryView {
         guard !selecting, filterOption == .all || filterOption == .notStarted else { return [] }
         let items = catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks, sortedFor: sortOption)
         guard let person else { return items }
-        return items.filter { person.matches(author: $0.author, narrator: nil) }
+        return items.filter { person.matches(author: $0.author, narrator: $0.narrator) }
     }
 
     /// The shelf: the Library's books with the server audiobooks woven in.

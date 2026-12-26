@@ -52,6 +52,7 @@ enum AccessibilityIdentifiers {
         static let hardcoverSignInButton = "library_hardcover_sign_in"
         static let heroPlayButton = "library_hero_play_button"
         static let upNextRow = "library_up_next_row"
+        static let librarianRow = "library_librarian_row"
         static let collectionsSegment = "library_collections_segment"
         static let seeAllCollections = "library.seeAllCollections"
         static let collectionTitle = "collection_title"
@@ -59,6 +60,71 @@ enum AccessibilityIdentifiers {
         static let collectionUpNextRow = "collection_up_next_row"
     }
     
+    // MARK: - The Librarian
+    enum Librarian {
+        static let messageField = "librarian_message_field"
+        static let sendButton = "librarian_send"
+        static let stopButton = "librarian_stop"
+        static let dictateButton = "librarian_dictate"
+        static let retryButton = "librarian_retry"
+        static let reply = "librarian_reply"
+        static let answer = "librarian_answer"
+        static let startButton = "librarian_start"
+        static let listenAfterButton = "librarian_listen_after"
+        static let wantToReadButton = "librarian_want_to_read"
+        static let tastesButton = "librarian_tastes"
+        static let forgetButton = "librarian_forget"
+        static let startOverButton = "librarian_start_over"
+        static let settingsToggle = "settings_librarian_toggle"
+    }
+
+    // MARK: - About the Book
+    enum Tidbits {
+        static let closeButton = "tidbits_close"
+        static func personRow(_ id: String) -> String { "tidbits_person_\(id)" }
+    }
+
+    // MARK: - ChatGPT
+    enum ChatGPT {
+        static let connectButton = "chatgpt_connect"
+        static let continueButton = "chatgpt_continue"
+        static let accountRow = "settings_chatgpt_row"
+        static let closeButton = "chatgpt_close"
+        static let gotItButton = "chatgpt_got_it"
+        static let usageLink = "chatgpt_usage"
+    }
+
+    // MARK: - Recap
+    enum Recap {
+        static let startButton = "recap_start"
+        static let playPauseButton = "recap_play_pause"
+        static let skipButton = "recap_skip"
+        static let closeButton = "recap_close"
+        /// The audiobook page's row for the chapter notes, and what the notes offer.
+        static let notesRow = "chapter_notes_row"
+        static let fixNameButton = "chapter_notes_fix_name"
+        static let nameField = "chapter_notes_name_field"
+        static let prepareButton = "chapter_notes_prepare"
+        static let settingsRow = "settings_recap_row"
+        static let settingsCloseButton = "settings_recap_close"
+    }
+
+    // MARK: - Want to Read
+    enum WantToRead {
+        static let segment = "library_want_to_read_segment"
+        static let row = "want_to_read_row"
+        static let importButton = "want_to_read_import"
+        static let removeButton = "want_to_read_remove"
+        /// The news that a wanted book came, or the question whether it did.
+        static let arrivalCard = "wanted_arrival_card"
+        static let startButton = "wanted_arrival_start"
+        static let listenAfterButton = "wanted_arrival_listen_after"
+        static let laterButton = "wanted_arrival_later"
+        static let confirmButton = "wanted_arrival_confirm"
+        static let declineButton = "wanted_arrival_decline"
+        static let undoButton = "wanted_arrival_undo"
+    }
+
     // MARK: - Mini Player
     enum MiniPlayer {
         static let container = "mini_player_container"
@@ -76,6 +142,8 @@ enum AccessibilityIdentifiers {
     enum TabBar {
         static let libraryTab = "tab_bar_library"
         static let upNextTab = "tab_bar_up_next"
+        static let wantToReadTab = "tab_bar_want_to_read"
+        static let librarianTab = "tab_bar_librarian"
         static let settingsTab = "tab_bar_settings"
     }
     

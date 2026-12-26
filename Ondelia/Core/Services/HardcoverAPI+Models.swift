@@ -202,6 +202,9 @@ extension HardcoverAPI {
         /// started, so listening moves the book on and nothing else does.
         var status: HardcoverLink.Status { HardcoverLink.Status(rawValue: statusID) ?? .wantToRead }
 
+        /// On the Want to Read shelf itself, not merely shelved and not started.
+        var isWanted: Bool { statusID == HardcoverLink.Status.wantToRead.rawValue }
+
         enum CodingKeys: String, CodingKey {
             case id
             case statusID = "status_id"

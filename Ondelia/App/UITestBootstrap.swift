@@ -32,8 +32,11 @@ enum UITestBootstrap {
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains("--uitesting") else { return }
 
+        if arguments.contains("--chatgpt-signed-in") { ChatGPTAccount.shared.pretendSignedIn() }
+
         let context = container.mainContext
         if arguments.contains("--reset-state") {
+            UserDefaults.standard.removeObject(forKey: LibrarianConversation.isOnKey)
             // Deleting the children first threw "Batch delete failed due to mandatory OTO
             // nullify inverse on ChapterModel/audiobook", and that throw surfaced as the
             // "Library unavailable" screen — every UI test then failed at launch. Books are
@@ -51,6 +54,7 @@ enum UITestBootstrap {
                 Task { await seedShowcase(from: account) }
             } else {
                 try seedShowcase(context: context)
+                if arguments.contains("--seed-left-aside") { try seedBookLeftAside(context: context) }
             }
             return
         }

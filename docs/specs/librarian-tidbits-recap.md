@@ -1,0 +1,126 @@
+# Spec: the Librarian, tidbits, the recap and Want to Read (3.0)
+
+Status: in progress · 2026-12-25. See ADR 0007. Design: "iOS audiobook player design", sections 4 and 5 of
+"Premiers pas et couleurs", 3 and 9 of "Toutes les tailles", all of "Autour du livre".
+
+## Decisions taken
+
+| Topic | Decision |
+|---|---|
+| Scope | Want to Read, ChatGPT, the Librarian, tidbits and the recap all ship in 3.0. |
+| Who writes | This device by default, the listener's ChatGPT once connected. Settings say which. |
+| Tidbits | Facts from Wikipedia, with the credit and a link to the article. Models pick and translate. With the listener's ChatGPT, also from the web, each with a link to its page. |
+| Narrators | A page like the author's: their other audiobooks in the Library and on the servers, then Wikipedia when there is an article. |
+| Characters | A page only when the character has an article of their own. |
+| Spoilers | What tells the rest of the story stays folded until the audiobook is finished. "Show anyway" opens it. |
+| Recap | Written from the transcript, chapter by chapter, never past the listener's position. |
+| French | The app says "vous" throughout, also where the design of the tidbits says "tu". |
+
+## Want to Read
+
+A book the listener wants and does not have yet. It keeps why they wanted it and where the idea came from.
+
+- `WantedBookModel` (synced): title, author, length, cover address, why, source, Hardcover ids, and once it arrived,
+  the audiobook or server audiobook it arrived as.
+- In step with the listener's Want to Read shelf on Hardcover when an account is linked: what is added or removed on
+  one side is on the other. Kept on the devices otherwise. A book of that shelf already in the Library is not listed.
+- Only a book this device has read on that very shelf can leave the list by leaving the shelf. Another account's shelf,
+  or one read just before a book was put there, takes nothing away.
+- **Arrival.** A wanted book leaves the list when it is imported, joins from a server, or appears on a shown server.
+  It is presented once, at the top of the Library: Start, Play After, or Later. Gone from the server before that, or
+  while the server is out, it is on the list again.
+- **Doubt.** The same title by the same author, or the same Hardcover book, is it. Anything less is asked about once,
+  and nothing changes before the answer: `BookLikeness`.
+
+## ChatGPT
+
+The listener signs in with their own account and the app uses their plan, as OpenAI lets
+[open-source apps](https://developers.openai.com/siwc/token-sharing-open-source) that run on the user's device do.
+
+- **Sign-in** (`ChatGPTAuth`): OAuth with PKCE and no client ID in the source. The installation registers itself the first
+  time, and keeps the ID it is given. The only redirect OpenAI takes is `http://127.0.0.1:<port>/auth/callback`, so
+  `LoopbackRedirect` answers there while the sheet is up, and sends it on to `ondelia://`, which closes it.
+- **Session** (`ChatGPTAccount`): in the keychain of this device. A refresh token works once, so one renewal serves
+  everyone who waits. Access taken back at OpenAI's signs out here; signing out here ends the session there.
+- **One yes per use**: the Librarian and the recap each have their consent sheet, saying what goes and what stays. Going
+  back to this device takes that yes back, also for the work under way. A new sign-in starts without a yes.
+- **Asking** (`ChatGPTAPI`): the Responses API, streamed and with nothing stored. The model is the first the plan lists.
+  JSON is asked for by schema and in words: when a model refuses the schema, the words are enough, and text that is not
+  JSON is still what the Librarian says.
+- **The plan is in sight**, as OpenAI asks: the first yes ends on "You're Using Your ChatGPT Plan", once per device, and
+  "Using your ChatGPT plan · Manage Usage" stays under the Librarian's field while ChatGPT answers.
+- **The logo** (`ChatGPTLogo`) is OpenAI's file, unaltered, on "Continue with ChatGPT" and in that first message. The
+  button is black on a light page and white on a dark one, the two looks OpenAI allows.
+- **At the plan's limit** the way to ChatGPT's settings comes first. Nothing falls back to this device in silence.
+
+OpenAI documents this for open-source tools in general, not for iOS by name; paid apps have a waitlist of their own.
+
+## The Librarian
+
+- A conversation. It asks how the listener feels, reacts, and recommends one book at a time, with a reason.
+- On this device: only audiobooks of the Library and of the shown servers, picked by number from a shortlist, so it
+  cannot make one up. With ChatGPT: any book. One the listener has is offered as theirs; another goes to Want to Read.
+- It never offers the audiobook playing, a finished one, or one already offered or refused in the conversation, nor
+  another edition of these. The app checks it, whoever answered.
+- **What it remembers**: tastes the listener stated, seven words at most, each shown as it is noted and removable. Never
+  moods, health or private life: that is asked of the model and cannot be checked, so the page says what it is meant for
+  and lets the listener drop the rest. On this device only.
+- **Settings > The Librarian** switches it off: no row in the Library, no tab, nothing sent. What it remembers is kept for
+  when it comes back. The tidbits have their own switch, and keep ChatGPT if they had it.
+- Someone who is not well gets no recommendation, but a word and, in France, the 3114. The app says it by itself. What
+  they said is shown to no model later in the conversation, which is told to be gentle and not to push a book.
+
+## Tidbits
+
+- Off until the listener switches them on, from the audiobook's page. Settings > Connections turns them on and off
+  again; off forgets what was found.
+- Found through the author on Wikidata: a book counts only among what that person wrote, so a title alone never settles
+  it. When the book is not known there, its author is, if another audiobook of theirs is. A doubt means no tidbits.
+- Wikidata gives the author's books, the characters, their films and who plays them. A character needs an article of
+  their own; real people do not count. Two at most, the best known first.
+- Wikidata is asked which things there are, then what it knows of them. Both at once takes it a minute, and it gives up.
+- Wikipedia gives the lines, in the listener's language, else in English and translated. Sections that tell the story
+  are never read, and in a character's article nor is their life; except for their past, which stays folded until the
+  end of the book.
+- This device's model picks the lines, or ChatGPT when it answers for the Librarian, whose consent already covers the
+  titles. It is given numbered sentences and says which ones each line comes from. A line with a number, or in the same
+  language a name, that is not in them is dropped. Without either model there are names, films and books, and no lines.
+- Narrators: the listener's other audiobooks they read come first, from the Library and the shown servers. Wikipedia
+  adds lines when exactly one narrator by trade, or else one actor, bears the name.
+- **On the web** (`TidbitSearch`): once ChatGPT answers for the Librarian, it searches after Wikipedia was read, in one
+  question per audiobook. It adds up to eight lines in all on the book, two on its author and on each narrator when
+  Wikipedia has none, the author's books when Wikidata has none, and what else each narrator reads: played when the
+  listener has it, otherwise kept in Want to Read. Not characters: what the web says of them is mostly the story.
+- It gives the address of the page each thing is on. OpenAI says which pages were opened, and what is on none of them is
+  dropped. The site is named under each line, and links to the page.
+- A plan that allows no search gives Wikipedia alone. At the plan's limit, it is asked again after an hour.
+- Once the audiobook is finished, its page leads to "Now we can talk about it".
+- Kept in a cache on this device, not synced. Looked up again after 90 days, or 14 when nothing was found.
+- Sent: the title, the author and up to two narrators, by an app that names itself, as Wikimedia asks. ChatGPT also gets
+  the lines Wikipedia gave, not to repeat them. The titles of other audiobooks are compared on this device.
+
+## The recap
+
+- Offered after a pause of 3 or 7 days, or never; 7 by default. Under Resume, about 30 seconds, then the audiobook goes
+  on from where it was.
+- It never tells what comes after the listener's place, the step back on resuming aside: gone back while it is
+  written, they get another.
+- `ChapterNoteModel` (synced): a few lines per chapter listened to. A chapter that failed says so and is left out.
+- `NameFixModel` (synced): a name the transcript got wrong, put right everywhere in that audiobook.
+- "Start on its own" plays it first from headphones, the car or the lock screen, as a track that can be skipped. Off by
+  default.
+- An audiobook already started has its past chapters prepared in one go, when the listener asks.
+
+## Storage (schema V9)
+
+Three new entities, `WantedBookModel`, `ChapterNoteModel` and `NameFixModel`; nothing released changes. They must be
+deployed to the CloudKit production schema before a release that contains them.
+
+## Order of work
+
+1. Storage and Want to Read.
+2. ChatGPT.
+3. The Librarian.
+4. Tidbits.
+5. The recap.
+6. Release notes, What's New, version 3.0.0.

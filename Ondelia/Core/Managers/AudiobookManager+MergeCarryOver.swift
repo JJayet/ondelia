@@ -47,6 +47,7 @@ extension AudiobookManager {
     /// its own way, and may still hold the sources.
     func replaceInCollectionsAndQueue(_ sources: [AudiobookModel], with merged: AudiobookModel) {
         let sourceIDs = Set(sources.map(\.id))
+        WantedBooks.shared.moveArrivals(from: sourceIDs, to: merged.id)
         var changed = false
         for collection in collections {
             let replaced = collection.bookIDs.replacingSources(sourceIDs, with: merged.id)

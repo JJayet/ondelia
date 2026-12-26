@@ -88,6 +88,36 @@ _Avoid_: Queue, play queue, playlist
 A Collection setting under which, when one of its audiobooks ends, the next unfinished one in the Collection plays. It takes precedence over Up Next, which resumes once the Collection has nothing left.
 _Avoid_: Chaining, autoplay
 
+**Want to Read**:
+The books the listener wants and does not have yet, each with why they wanted it. One list, shared across the listener's devices, and in step with their shelf of that name on Hardcover when an account is linked.
+_Avoid_: Wishlist, envies, reading list
+
+**Wanted book**:
+A book in Want to Read. It is not an audiobook: it has no audio, no position and no page.
+_Avoid_: Placeholder, missing book
+
+**Arrival**:
+A wanted book's audiobook reaching the Library or a shown server. The book leaves Want to Read and is presented once. When Ondelia is not sure it is the one, it asks first.
+_Avoid_: Match, fulfilment
+
+### Companions
+
+**Librarian**:
+Who the listener talks to for their next audiobook. It recommends one book at a time.
+_Avoid_: Assistant, AI, chatbot, recommendations
+
+**Tidbit**:
+One true thing about a book, its author, its narrator or a character, taken from Wikipedia, or from a page the listener's ChatGPT opened. It always says where from.
+_Avoid_: Fact, trivia, anecdote
+
+**Recap**:
+What happened so far in an audiobook, told in about 30 seconds to a listener coming back after a while. It never goes past their position.
+_Avoid_: Summary, "previously"
+
+**Chapter note**:
+The few lines kept about one chapter the listener heard, from which a recap is made.
+_Avoid_: Summary
+
 ### Timeline
 
 **Pause**:

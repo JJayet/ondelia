@@ -17,6 +17,8 @@ struct LibraryView: View {
     /// Up Next as a phone's sheet, or pushed on the shelf or on a collection, and a book opened from it.
     @State var showingUpNextSheet = false
     @State var showsUpNext = false
+    @State var showsLibrarian = false
+    @AppStorage(LibrarianConversation.isOnKey) private var isLibrarianOn = true
     @State var upNextFromCollection = false
     @State var bookFromUpNext: AudiobookModel?
     /// One of the sidebar's collections, with the shelf behind it.
@@ -55,8 +57,9 @@ struct LibraryView: View {
     /// Whether the Collections screen is pushed, from the strip's See All, and what it opened.
     @State var showsAllCollections = false
     @State var collectionFromAll: CollectionModel?
-    /// The phone's shelf is on its Collections segment.
-    @State var showsCollections = false
+    /// What the phone's shelf was last put on. Read it through `shownSection`.
+    @State var section: ShelfSection = .books
+    @State var openedWanted: WantedBook?
     let catalog = AudiobookShelfCatalog.shared
     /// Selection mode: taps toggle books instead of opening them, and the toolbar offers
     /// mark-read / mark-unread / delete for the whole selection.
@@ -154,6 +157,9 @@ struct LibraryView: View {
         .navigationDestination(item: $audiobookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
         .onChange(of: playerRouter?.requestedPage) { openRequestedPage() }
         .navigationDestination(isPresented: $showsUpNext) { upNext }
+        .navigationDestination(isPresented: $showsLibrarian) { LibrarianView() }
+        // Switched off in Settings while its page was open here.
+        .onChange(of: isLibrarianOn) { _, isOn in if !isOn { showsLibrarian = false } }
         .navigationDestination(item: $collectionForDetail) { collectionDetail($0) }
         .navigationDestination(isPresented: $showsAllCollections) { allCollections }
         .onChange(of: audiobookManager.audiobooks.count, initial: true) { _, count in
@@ -187,6 +193,7 @@ struct LibraryView: View {
             fullShelf(shelf)
         }
         .modifier(LibraryRefresh())
+        .wantedBookSheet($openedWanted)
     }
 
     /// The Library's audiobooks and the server's beside them, whatever the filter.
@@ -288,6 +295,7 @@ struct LibraryRefresh: ViewModifier {
                 AudiobookManager.shared.fetchAudiobooks()
             }
             await AudiobookShelfCatalog.shared.refresh(force: true)
+            await WantedBooks.shared.syncHardcover(force: true)
         }
     }
 }

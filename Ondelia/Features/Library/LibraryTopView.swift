@@ -14,6 +14,8 @@ struct LibraryTopView: View {
     let onOpen: (AudiobookModel) -> Void
     let onPlay: (AudiobookModel) -> Void
     let onShowUpNext: () -> Void
+    let onShowLibrarian: () -> Void
+    @AppStorage(LibrarianConversation.isOnKey) private var isLibrarianOn = true
     @State private var width: CGFloat = 900
 
     /// A window made narrow puts them under it again.
@@ -29,6 +31,7 @@ struct LibraryTopView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if layout != .phone { WantedArrivalView(insets: EdgeInsets(top: 0, leading: 0, bottom: 18, trailing: 0)) }
             if let hero = entries.first?.book {
                 HStack(spacing: 34) {
                     LibraryHeroView(audiobook: hero, coverSize: coverSize) { onOpen(hero) }
@@ -38,6 +41,7 @@ struct LibraryTopView: View {
                     }
                 }
             }
+            if layout == .phone { WantedArrivalView(insets: EdgeInsets(top: 18, leading: 0, bottom: 0, trailing: 0)) }
             if entries.count > 1 {
                 Text(NSLocalizedString("Also in Progress", comment: "Library: the audiobooks started, after the one in evidence"))
                     .scaledFont(14, weight: .semibold)
@@ -78,6 +82,7 @@ struct LibraryTopView: View {
         VStack(spacing: 0) {
             // Beside the audiobook it is always there, or half the row would be a hole.
             if !queued.isEmpty || isSideBySide { UpNextRow(books: queued, onTap: onShowUpNext) }
+            if isLibrarianOn { LibrarianRow(onTap: onShowLibrarian) }
             BooksToLinkRow(books: books)
         }
     }
@@ -260,6 +265,31 @@ private struct UpNextRow: View {
             .frame(width: 32, alignment: .leading)
         }
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.upNextRow)
+    }
+}
+
+private struct LibrarianRow: View {
+    let onTap: () -> Void
+
+    private var subtitle: String {
+        guard let title = GlobalAudioManager.shared.currentAudiobook?.title else {
+            return NSLocalizedString("An idea for your next audiobook", comment: "Library: what the Librarian is for")
+        }
+        return String(
+            format: NSLocalizedString("An idea for after %@", comment: "Library: what the Librarian is for; the audiobook in the player"),
+            title
+        )
+    }
+
+    var body: some View {
+        TopRow(
+            title: NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"),
+            subtitle: subtitle,
+            action: onTap
+        ) {
+            LibrarianOrb(size: 22)
+        }
+        .accessibilityIdentifier(AccessibilityIdentifiers.Library.librarianRow)
     }
 }
 

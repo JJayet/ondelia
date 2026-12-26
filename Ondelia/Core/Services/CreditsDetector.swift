@@ -208,14 +208,14 @@ final class CreditsDetector {
     }
 
     /// Unasked work waits for a device that is neither saving power nor hot.
-    private static var deviceIsWilling: Bool {
+    static var deviceIsWilling: Bool {
         let process = ProcessInfo.processInfo
         guard !process.isLowPowerModeEnabled else { return false }
         return process.thermalState == .nominal || process.thermalState == .fair
     }
 
     /// Unit tests load audiobooks all the time; none of them should start the recogniser.
-    private static var isUnderTest: Bool {
+    static var isUnderTest: Bool {
         NSClassFromString("XCTestCase") != nil
     }
 

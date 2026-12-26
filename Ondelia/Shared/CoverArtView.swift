@@ -60,23 +60,40 @@ struct CoverArtView: View {
         )
     }
 
-    /// Placeholder text is dropped below 44pt: at that size it is unreadable and reads as noise.
-    @ViewBuilder
     private func placeholder(side: CGFloat) -> some View {
-        let tint = CoverTintCache.tint(for: audiobook)
+        CoverPlaceholder(
+            title: audiobook?.title ?? AudiobookModel.unknownTitle,
+            author: audiobook?.author ?? AudiobookModel.unknownAuthor,
+            tint: CoverTintCache.tint(for: audiobook),
+            side: side
+        )
+    }
+}
+
+/// The typographic cover of a book that has none. The text is dropped below 44pt: at that size it is
+/// unreadable and reads as noise.
+struct CoverPlaceholder: View {
+    let title: String
+    let author: String?
+    let tint: CoverTint
+    let side: CGFloat
+
+    var body: some View {
         LinearGradient(colors: [tint.primary, tint.secondary], startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay(alignment: .topLeading) {
                 if side >= 44 {
                     VStack(alignment: .leading) {
-                        Text(audiobook?.title ?? AudiobookModel.unknownTitle)
+                        Text(title)
                             .font(.system(size: side * 0.115, weight: .bold))
                             .lineLimit(3)
                         Spacer(minLength: 0)
-                        Text((audiobook?.author ?? AudiobookModel.unknownAuthor).uppercased())
-                            .font(.system(size: side * 0.055, weight: .semibold))
-                            .tracking(side * 0.007)
-                            .lineLimit(1)
-                            .opacity(0.75)
+                        if let author {
+                            Text(author.uppercased())
+                                .font(.system(size: side * 0.055, weight: .semibold))
+                                .tracking(side * 0.007)
+                                .lineLimit(1)
+                                .opacity(0.75)
+                        }
                     }
                     .foregroundStyle(.white)
                     .padding(side * 0.075)

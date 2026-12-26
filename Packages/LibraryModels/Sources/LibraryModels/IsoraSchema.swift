@@ -99,13 +99,23 @@ public enum IsoraSchemaV8: VersionedSchema {
     }
 }
 
+/// Version 9 adds Want to Read and what a recap is made of. Only new entities: the classes it shares
+/// with version 8 must stay as they are, or be frozen first.
+public enum IsoraSchemaV9: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(9, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] {
+        IsoraSchemaV8.models + [WantedBookModel.self, ChapterNoteModel.self, NameFixModel.self]
+    }
+}
+
 /// The schema every store (phone, watch, tests) is built from.
-public typealias IsoraCurrentSchema = IsoraSchemaV8
+public typealias IsoraCurrentSchema = IsoraSchemaV9
 
 public enum IsoraMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
         [IsoraSchemaV1.self, IsoraSchemaV2.self, IsoraSchemaV3.self, IsoraSchemaV4.self, IsoraSchemaV5.self,
-         IsoraSchemaV6.self, IsoraSchemaV7.self, IsoraSchemaV8.self]
+         IsoraSchemaV6.self, IsoraSchemaV7.self, IsoraSchemaV8.self, IsoraSchemaV9.self]
     }
     public static var stages: [MigrationStage] {
         [
@@ -115,7 +125,8 @@ public enum IsoraMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: IsoraSchemaV4.self, toVersion: IsoraSchemaV5.self),
             .lightweight(fromVersion: IsoraSchemaV5.self, toVersion: IsoraSchemaV6.self),
             .lightweight(fromVersion: IsoraSchemaV6.self, toVersion: IsoraSchemaV7.self),
-            .lightweight(fromVersion: IsoraSchemaV7.self, toVersion: IsoraSchemaV8.self)
+            .lightweight(fromVersion: IsoraSchemaV7.self, toVersion: IsoraSchemaV8.self),
+            .lightweight(fromVersion: IsoraSchemaV8.self, toVersion: IsoraSchemaV9.self)
         ]
     }
 }

@@ -14,12 +14,12 @@ struct PlaybackMenuCommands: Commands {
             .keyboardShortcut(.space, modifiers: [])
 
             Button(NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label")) {
-                audio.skipBackward()
+                Task { await PlaybackCommands.perform(.skipBackward) }
             }
             .keyboardShortcut(.leftArrow, modifiers: [])
 
             Button(NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label")) {
-                audio.skipForward()
+                Task { await PlaybackCommands.perform(.skipForward) }
             }
             .keyboardShortcut(.rightArrow, modifiers: [])
 

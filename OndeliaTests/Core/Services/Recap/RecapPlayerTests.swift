@@ -1,0 +1,162 @@
+import Foundation
+@testable import Isora
+import LibraryModels
+import MediaPlayer
+import SwiftData
+import Testing
+
+@Suite("Playing the recap")
+@MainActor
+struct RecapPlayerTests {
+    private final class Stage: RecapStage {
+        var currentAudiobook: AudiobookModel?
+        var plays = 0
+
+        func openForRecap(_ audiobook: AudiobookModel) { currentAudiobook = audiobook }
+        func activateAudioSession() async {}
+        func startPlaybackAfterOpeningBook() { plays += 1 }
+        func recapDidChange() {}
+    }
+
+    /// Says a sentence for as long as the test wants.
+    private final class Voice: RecapVoice {
+        var said: [String] = []
+        var isPaused = false
+        private var onEnd: (@MainActor () -> Void)?
+
+        func say(_ sentence: String, in language: String, onEnd: @escaping @MainActor () -> Void) {
+            said.append(sentence)
+            isPaused = false
+            self.onEnd = onEnd
+        }
+
+        func pause() { isPaused = true }
+        func resume() { isPaused = false }
+        func stop() { onEnd = nil }
+
+        func finish() {
+            let ended = onEnd
+            onEnd = nil
+            ended?()
+        }
+    }
+
+    private struct Scribe: RecapMind {
+        let writer = ChapterNoteModel.Writer.device
+        let version = 1
+        func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String { "Nemo dives." }
+        func recap(of notes: [String], in book: RecapBook) async throws -> String { "Nemo dives. Ned plots. The sea is calm." }
+    }
+
+    private let controller = SwiftDataController.inMemory()
+    private let stage = Stage()
+    private let voice = Voice()
+    private let audiobook = AudiobookModel(title: "Vingt mille lieues", duration: 1_200, currentPosition: 600)
+    private let notes: ChapterNotes
+    private let player: RecapPlayer
+
+    init() {
+        notes = ChapterNotes(store: controller, files: .temporaryDirectory.appending(path: "recaps-\(UUID().uuidString)"))
+        controller.context.insert(audiobook)
+        audiobook.chapters = [
+            ChapterModel(title: "One", chapterNumber: 0, startTime: 0, endTime: 600),
+            ChapterModel(title: "Two", chapterNumber: 1, startTime: 600, endTime: 1_200)
+        ]
+        controller.context.insert(ChapterNoteModel(
+            audiobookID: audiobook.id, start: 0, end: 600, text: "Nemo dives.", language: "en", writer: .device, writerVersion: 1
+        ))
+        notes.audio = { _ in nil }
+        notes.mind = { Scribe() }
+        player = RecapPlayer(audio: stage, notes: notes, voice: voice)
+    }
+
+    private func started() async throws {
+        player.start(audiobook)
+        for _ in 0..<300 where player.state == .preparing { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(player.state == .speaking)
+    }
+
+    @Test("Every sentence in turn, then the audiobook")
+    func playsThrough() async throws {
+        try await started()
+        #expect(player.fraction == 0)
+        voice.finish()
+        voice.finish()
+        #expect(voice.said == ["Nemo dives.", "Ned plots.", "The sea is calm."])
+        #expect(stage.plays == 0)
+        voice.finish()
+        #expect(stage.plays == 1)
+        #expect(!player.isActive)
+        #expect(player.wentOn)
+        #expect(player.replayable == audiobook.id)
+    }
+
+    @Test("A sentence tapped is said again; pausing keeps the place")
+    func controls() async throws {
+        try await started()
+        player.go(to: 2)
+        #expect(player.index == 2)
+        player.back()
+        #expect(voice.said.last == "Ned plots.")
+        player.toggle()
+        #expect(player.state == .paused && voice.isPaused)
+        player.toggle()
+        #expect(player.state == .speaking && !voice.isPaused)
+        player.back()
+        player.back()
+        #expect(player.index == 0)
+    }
+
+    @Test("Skipped, it can be heard again; closed, the audiobook stays quiet")
+    func skipAndClose() async throws {
+        try await started()
+        player.goOnWithBook()
+        #expect(stage.plays == 1)
+        #expect(player.isPreviousTrack)
+        player.replay()
+        for _ in 0..<300 where player.state == .preparing { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(player.isActive(for: audiobook))
+        #expect(voice.said == ["Nemo dives.", "Nemo dives."])
+        player.end()
+        #expect(stage.plays == 1)
+        #expect(!player.wentOn)
+        #expect(player.replayable == nil)
+    }
+
+    @Test("A call pauses it and it comes back; headphones pulled out only pause it")
+    func interruptions() async throws {
+        try await started()
+        #expect(player.interrupt(resumes: true))
+        #expect(player.state == .paused)
+        player.interruptionEnded()
+        #expect(player.state == .speaking)
+        #expect(player.interrupt(resumes: false))
+        player.interruptionEnded()
+        #expect(player.state == .paused)
+        player.end()
+        #expect(!player.interrupt(resumes: true))
+    }
+
+    @Test("The lock screen shows it as a track")
+    func nowPlaying() async throws {
+        #expect(player.nowPlayingInfo == nil)
+        try await started()
+        voice.finish()
+        let info = try #require(player.nowPlayingInfo)
+        #expect(info[MPMediaItemPropertyArtist] as? String == "Vingt mille lieues")
+        #expect(info[MPNowPlayingInfoPropertyPlaybackRate] as? Double == 1)
+        let elapsed = try #require(info[MPNowPlayingInfoPropertyElapsedPlaybackTime] as? Double)
+        #expect(abs(elapsed - Recap.seconds(toSay: "Nemo dives.")) < 0.001)
+    }
+
+    @Test("Nobody to write it: it says so, and the audiobook is one tap away")
+    func fails() async throws {
+        notes.mind = { nil }
+        player.start(audiobook)
+        for _ in 0..<300 where player.state == .preparing { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(player.state == .failed(.unavailable))
+        player.goOnWithBook()
+        #expect(stage.plays == 1)
+        #expect(player.replayable == nil)
+    }
+}

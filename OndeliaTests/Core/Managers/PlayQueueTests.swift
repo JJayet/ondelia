@@ -293,6 +293,36 @@ struct PlayQueueTests {
         #expect(shown(library) == ["Dune", "Saga: 1, 2", "Emma"])
     }
 
+    @Test("Put first, then taken back, a book waits where it did: nowhere, further down, or with its group")
+    func prependIsUndone() {
+        let (dune, emma, circe) = (book("Dune"), book("Emma"), book("Circe"))
+        let volumes = [book("1"), book("2"), book("3")]
+        let library = [dune, emma, circe] + volumes
+        queue.append(dune)
+        queue.append(emma)
+        queue.add(volumes, of: saga, named: "Saga", next: false)
+        let before = shown(library)
+
+        for book in [circe, emma, volumes[1]] {
+            let place = queue.place(of: book)
+            queue.prepend(book)
+            #expect(queue.next == book.id)
+            queue.putBack(book, at: place)
+            #expect(shown(library) == before)
+        }
+
+        // Around what changed since; and one that was played is not brought back.
+        let place = queue.place(of: emma)
+        queue.prepend(emma)
+        queue.append(circe)
+        queue.putBack(emma, at: place)
+        #expect(shown(library) == before + ["Circe"])
+        queue.prepend(emma)
+        queue.remove(emma)
+        queue.putBack(emma, at: place)
+        #expect(!queue.contains(emma))
+    }
+
     @Test("Volumes that ended up apart are not shown as together")
     func scatteredGroup() throws {
         let dune = book("Dune")

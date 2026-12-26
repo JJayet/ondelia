@@ -21,6 +21,9 @@ extension LibraryView {
 
     private var gridSpacing: CGFloat { gridColumns >= 4 ? 10 : hasUpNextTab ? 18 : 16 }
 
+    /// An empty Library can still have books wanted.
+    private var showsShelfBar: Bool { !isShelfEmpty || (!hasUpNextTab && !WantedBooks.shared.books.isEmpty) }
+
     /// The shelf everywhere but either side of the Duo's fold. It lists every book, whether or not a
     /// collection card also shows it.
     func fullShelf(_ shelf: LibraryShelf.Content) -> some View {
@@ -65,7 +68,7 @@ extension LibraryView {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: shelfMargin, bottom: 4, trailing: shelfMargin))
 
-            if !isShelfEmpty {
+            if showsShelfBar {
                 shelfBar(shelf)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -73,13 +76,21 @@ extension LibraryView {
             }
 
             // Library Items
-            if isShelfEmpty && !audiobookManager.isImporting
+            if shownSection(shelf) == .wanted {
+                Group {
+                    ForEach(WantedBooks.shared.books) { book in WantedBookRow(book: book) { openedWanted = book } }
+                    WantToReadFooter()
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 0, leading: shelfMargin, bottom: 0, trailing: shelfMargin))
+            } else if isShelfEmpty && !audiobookManager.isImporting
                 && AudiobookShelfService.shared.downloads.isEmpty {
                 EmptyLibraryView(onImport: { showingImporter = true }, onAudiobookShelf: openServerShelf)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 40, leading: 0, bottom: 40, trailing: 0))
-            } else if listsCollections(shelf) {
+            } else if shownSection(shelf) == .collections {
                 shelfCollections(shelf)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -119,14 +130,20 @@ extension LibraryView {
                     TipView(LongPressBookTip())
                         .padding(.horizontal, shelfMargin)
 
-                    if !isShelfEmpty { shelfBar(shelf).padding(.horizontal, shelfMargin) }
+                    if showsShelfBar { shelfBar(shelf).padding(.horizontal, shelfMargin) }
 
                     // Content
-                    if isShelfEmpty && !audiobookManager.isImporting
+                    if shownSection(shelf) == .wanted {
+                        LazyVStack(spacing: 0) {
+                            ForEach(WantedBooks.shared.books) { book in WantedBookRow(book: book) { openedWanted = book } }
+                            WantToReadFooter()
+                        }
+                        .padding(.horizontal, shelfMargin)
+                    } else if isShelfEmpty && !audiobookManager.isImporting
                         && AudiobookShelfService.shared.downloads.isEmpty {
                         EmptyLibraryView(onImport: { showingImporter = true }, onAudiobookShelf: openServerShelf)
                         .padding(.horizontal)
-                    } else if listsCollections(shelf) {
+                    } else if shownSection(shelf) == .collections {
                         shelfCollections(shelf).padding(.horizontal, shelfMargin)
                     } else {
                         VStack(spacing: 16) {

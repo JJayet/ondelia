@@ -27,7 +27,10 @@ enum LibraryEntry: Identifiable {
     }
 
     var narrator: String {
-        if case .book(let book) = self { book.narrator ?? "" } else { "" }
+        switch self {
+        case .book(let book): book.narrator ?? ""
+        case .server(let item): item.narrator ?? ""
+        }
     }
 
     var title: String {
@@ -92,5 +95,55 @@ enum LibraryEntry: Identifiable {
 
     private static func byTitle(_ lhs: LibraryEntry, _ rhs: LibraryEntry) -> Bool {
         lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+    }
+}
+
+extension LibraryEntry {
+    /// The Library's audiobook with this id; nil while iCloud has not brought it.
+    @MainActor
+    static func inLibrary(_ id: UUID) -> LibraryEntry? {
+        AudiobookManager.shared.audiobooks.first { $0.id == id }.map(LibraryEntry.book)
+    }
+
+    /// The server's audiobook with this id, or the Library's once it has joined.
+    @MainActor
+    static func onServer(_ id: String) -> LibraryEntry? {
+        AudiobookShelfService.shared.libraryBooks[id].map(LibraryEntry.book)
+            ?? AudiobookShelfCatalog.shared.items.first { $0.id == id }.map(LibraryEntry.server)
+    }
+
+    /// The Library's audiobook; a server's joins first, which says why itself when it cannot.
+    @MainActor
+    func joined() async -> AudiobookModel? {
+        switch self {
+        case .book(let book): book
+        case .server(let item): await AudiobookShelfService.shared.streamingBook(for: item)
+        }
+    }
+}
+
+extension LibraryEntry {
+    /// The other audiobooks of any of `people`, in the Library and on the shown servers, by title. Another
+    /// edition of this one is not another audiobook.
+    @MainActor
+    static func others(by people: [LibraryPerson], than audiobook: AudiobookModel) -> [LibraryEntry] {
+        let linked = AudiobookShelfService.shared.libraryBooks
+        let catalog = AudiobookShelfCatalog.shared
+        let this = BookIdentity(audiobook)
+        func isAnother(_ entry: LibraryEntry) -> Bool {
+            people.contains { $0.matches(author: entry.author, narrator: entry.narrator) } && BookLikeness(entry.identity, this) != .same
+        }
+        // Narrowed first: what is visible is asked of the disk, one audiobook at a time.
+        let books = AudiobookManager.shared.audiobooks.filter { $0.id != audiobook.id && isAnother(.book($0)) }
+        let items = catalog.unjoined(linked: linked).map(LibraryEntry.server).filter(isAnother)
+        return (catalog.visible(books, linked: linked).map(LibraryEntry.book) + items)
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    var identity: BookIdentity {
+        switch self {
+        case .book(let book): BookIdentity(book)
+        case .server(let item): BookIdentity(item)
+        }
     }
 }

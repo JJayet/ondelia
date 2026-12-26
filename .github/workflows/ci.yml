@@ -102,6 +102,8 @@ jobs:
             | jq -r '[.devices | to_entries[] | select(.key | contains("watchOS")) | .value[]][-1].udid // empty')
           test -n "$id" || { xcrun simctl list; exit 1; }
           echo "WATCH_ID=$id" >> "$GITHUB_ENV"
+          # Still starting up, it may refuse to launch the app: "Busy".
+          perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl bootstatus "$id" -b | tail -3 || true
 
       - name: Run watch tests
         if: ${{ !cancelled() }}

@@ -12,6 +12,7 @@ struct MainTabView: View {
     private let audiobookManager = AudiobookManager.shared
     @State private var playerRouter = PlayerRouter()
     @State private var selectedTab = "library"
+    @AppStorage(LibrarianConversation.isOnKey) private var isLibrarianOn = true
     @State private var searchText: String = ""
     /// Bumped when the Search tab is tapped while already shown; the search field takes focus.
     @State private var searchFocusRequest = 0
@@ -32,6 +33,7 @@ struct MainTabView: View {
         // other view sets them.
         themedTabs
             .presentsWhatsNew()
+            .presentsRecap(over: playerRouter)
             .onGeometryChange(for: Bool.self) { FoldDivision.band(in: $0) != nil } action: { isFoldSplit = $0 }
             .environment(\.isFoldSplit, isFoldSplit)
             .onGeometryChange(for: Bool.self) { $0.isShortScreen } action: { isShortScreen = $0 }
@@ -132,6 +134,26 @@ struct MainTabView: View {
             .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.libraryTab)
 
             if isLargeScreen {
+                Tab(value: "wantToRead") {
+                    WantToReadTabView().reportsSidebar($showsSidebar)
+                } label: {
+                    Label(
+                        NSLocalizedString("Want to Read", comment: "The books the listener wants and does not have yet"),
+                        systemImage: "bookmark.fill"
+                    )
+                }
+                .badge(showsSidebar ? WantedBooks.shared.books.count : 0)
+                .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.wantToReadTab)
+
+                if isLibrarianOn {
+                    Tab(value: "librarian") {
+                        LibrarianTabView().reportsSidebar($showsSidebar)
+                    } label: {
+                        Label(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"), systemImage: "sparkles")
+                    }
+                    .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.librarianTab)
+                }
+
                 Tab(value: "upNext") {
                     UpNextTabView().reportsSidebar($showsSidebar)
                 } label: {
@@ -202,13 +224,14 @@ struct MainTabView: View {
         .environment(\.playerRouter, playerRouter)
         .onChange(of: playerRouter.requestedPage) { _, page in
             guard let page else { return }
-            if page == .upNext, isLargeScreen {
-                selectedTab = "upNext"
-                playerRouter.requestedPage = nil
-            } else {
-                // The Library pushes it.
-                selectedTab = "library"
+            let tab: String? = switch page {
+            case .upNext where isLargeScreen: "upNext"
+            case .librarian where isLargeScreen: "librarian"
+            default: nil
             }
+            // Without a tab of its own, the Library pushes it.
+            selectedTab = tab ?? "library"
+            if tab != nil { playerRouter.requestedPage = nil }
         }
         .onChange(of: isLargeScreen || isFoldSplit, initial: true) { _, hasPage in
             playerRouter.hasUpNextPage = hasPage
@@ -217,8 +240,12 @@ struct MainTabView: View {
         .onChange(of: isLargeScreen, initial: true) { _, isLarge in
             let isGone = isLarge
                 ? Platform.isMac && selectedTab == "settings"
-                : selectedTab == "upNext" || (horizontalSizeClass != .regular && selectedTab.hasPrefix("collection:"))
+                : ["upNext", "wantToRead", "librarian"].contains(selectedTab) || (horizontalSizeClass != .regular && selectedTab.hasPrefix("collection:"))
             if isGone { selectedTab = "library" }
+        }
+        // Switched off in the Mac's Settings window, or on another device.
+        .onChange(of: isLibrarianOn) { _, isOn in
+            if !isOn, selectedTab == "librarian" { selectedTab = "library" }
         }
         // The covers of the collections in the sidebar.
         .task(id: sidebarCoversKey) {
