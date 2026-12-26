@@ -1,26 +1,17 @@
 import SwiftUI
 
-// MARK: - Either side of the fold (design 9a)
+// MARK: - Either side of the fold
 //
-// iPhone Duo: what to pick up on the left — resume, the queue, four collections — and the
-// shelf on the right, each half a screen of its own.
+// iPhone Duo: what to pick up on the left and the shelf on the right, each half a screen of its own.
 extension LibraryView {
     func foldPicks(_ shelf: LibraryShelf.Content) -> some View {
         VStack(spacing: 0) {
             wideHeader(shelf.books)
             if AudiobookShelfService.shared.isSignedIn, !blendsServer { sourcePicker }
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    if !continueReading.isEmpty {
-                        ContinueReadingSection(entries: continueReading, stacked: true) { playAndPresent($0) }
-                            .padding(.horizontal)
-                    }
-                    if !queuedBooks.isEmpty {
-                        QueueSectionView(books: queuedBooks, horizontalPadding: nil, onSelect: playQueued)
-                    }
-                    if hasCollections(shelf.groups) { collectionsGrid(shelf.recentGroups) }
-                }
-                .padding(.vertical)
+                shelfTop(shelf)
+                    .padding(.horizontal, shelfMargin)
+                    .padding(.vertical, 12)
             }
         }
     }

@@ -103,6 +103,60 @@ extension BookDetailView {
         )
     }
 
+    /// iPad and Mac have room for the chapters around the one to resume, each a tap from playing. The
+    /// others are in the sheet the last line opens.
+    @ViewBuilder
+    var chapterCard: some View {
+        if !chapters.isEmpty {
+            let items = chapters.map { ChapterListItem($0) }
+            let current = audiobook.currentPosition > 0 ? items.currentIndex(at: audiobook.latestPosition) : nil
+            let shown = items.window(around: current ?? 0, limit: 6, before: 3)
+            HStack {
+                Text(NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text(chaptersValue).monospacedDigit()
+            }
+            .scaledFont(14, weight: .semibold)
+            .foregroundStyle(.secondary)
+            .padding(.top, 12)
+            .padding(.bottom, 9)
+            VStack(spacing: 0) {
+                ForEach(shown, id: \.self) { index in
+                    BookChapterLine(
+                        chapter: items[index],
+                        isHeard: audiobook.isFinished || index < (current ?? 0),
+                        isCurrent: index == current && !audiobook.isFinished
+                    ) { play(from: items[index].startTime) }
+                    if index + 1 < items.endIndex { RowHairline() }
+                }
+                if shown.count < items.count {
+                    Button(NSLocalizedString("See All", comment: "Library: open the Collections screen")) {
+                        withHapticFeedback { showingChapters = true }
+                    }
+                    .buttonStyle(.plain)
+                    .scaledFont(14.5, weight: .semibold)
+                    .accentText()
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
+                    .accessibilityIdentifier(AccessibilityIdentifiers.Library.chaptersRow)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 2)
+            .card()
+            .padding(.bottom, 12)
+        }
+    }
+
+    /// The place belongs to this audiobook, which is not necessarily the one playing.
+    private func play(from time: TimeInterval) {
+        interrupted = !isLoaded && audioManager.playbackState == .playing ? audioManager.currentAudiobook : interrupted
+        audioManager.loadAudiobook(audiobook)
+        audioManager.seek(to: time)
+        audioManager.startPlaybackAfterOpeningBook()
+    }
+
     var bookmarksRow: some View {
         BookPageRow(
             title: NSLocalizedString("Bookmarks", comment: "Bookmarks button title"),
@@ -181,5 +235,48 @@ extension BookDetailView {
                 isPresented: $showingSeriesPicker,
                 titleVisibility: .visible
             ) { seriesPickerButtons }
+    }
+}
+
+/// A chapter on the audiobook's page: heard, being heard, or still to come.
+private struct BookChapterLine: View {
+    let chapter: ChapterListItem
+    let isHeard: Bool
+    let isCurrent: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        Button {
+            withHapticFeedback { onTap() }
+        } label: {
+            HStack(spacing: 14) {
+                Text(verbatim: "\(chapter.number)")
+                    .scaledFont(13.5)
+                    .monospacedDigit()
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(Color.chosenAccent) : AnyShapeStyle(.secondary))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(width: 26, alignment: .trailing)
+                Text(chapter.displayTitle)
+                    .scaledFont(15, weight: isCurrent ? .bold : .medium)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if isCurrent {
+                    Text(NSLocalizedString("In Progress", comment: "Filter: books in progress"))
+                        .scaledFont(13, weight: .semibold)
+                } else if isHeard {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(NSLocalizedString("Listened", comment: "Book page: a chapter already heard"))
+                }
+            }
+            .foregroundStyle(isCurrent ? AnyShapeStyle(Color.chosenAccent) : AnyShapeStyle(.primary))
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 }

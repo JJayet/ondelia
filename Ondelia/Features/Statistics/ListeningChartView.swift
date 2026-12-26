@@ -5,12 +5,12 @@ import SwiftUI
 struct ListeningChartView: View {
     let stats: ListeningStats
     let monthlyGoal: TimeInterval
+    var barsHeight: CGFloat = 138
+    var totalSize: CGFloat = 42
 
     @State private var period = ListeningStats.Period.week
     @State private var selected: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let barsHeight: CGFloat = 138
 
     var body: some View {
         let bars = stats.bars(for: period)
@@ -25,6 +25,7 @@ struct ListeningChartView: View {
                     selected = nil
                 }
             )
+            .frame(maxWidth: totalSize > 50 ? 360 : .infinity)
 
             VStack(alignment: .leading, spacing: 14) {
                 total(bars)
@@ -42,7 +43,7 @@ struct ListeningChartView: View {
         let seconds = bar?.seconds ?? bars.reduce(0) { $0 + $1.seconds }
         return VStack(alignment: .leading, spacing: 5) {
             Text(seconds.hoursMinutesFormatted)
-                .scaledFont(42, weight: .bold)
+                .scaledFont(totalSize, weight: .bold)
                 .tracking(-1.5)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -91,7 +92,7 @@ struct ListeningChartView: View {
             .overlay(alignment: .bottom) {
                 if pace > 0, peak > 0 {
                     goalLine
-                        .padding(.bottom, Self.labelHeight + Self.barsHeight * CGFloat(pace / peak))
+                        .padding(.bottom, Self.labelHeight + barsHeight * CGFloat(pace / peak))
                         .allowsHitTesting(false)
                 }
             }
@@ -105,7 +106,7 @@ struct ListeningChartView: View {
 
     private func column(_ bar: ListeningStats.Bar, peak: TimeInterval) -> some View {
         let isSelected = selected == bar.id
-        let height = bar.seconds > 0 && peak > 0 ? max(4, Self.barsHeight * CGFloat(bar.seconds / peak)) : 0
+        let height = bar.seconds > 0 && peak > 0 ? max(4, barsHeight * CGFloat(bar.seconds / peak)) : 0
         return Button {
             withHapticFeedback { selected = isSelected ? nil : bar.id }
         } label: {
@@ -114,7 +115,7 @@ struct ListeningChartView: View {
                 UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4)
                     .fill(.tint)
                     .opacity(selected == nil || isSelected ? 1 : 0.38)
-                    .frame(width: period.barWidth, height: height)
+                    .frame(width: period.barWidth * (totalSize > 50 ? 1.5 : 1), height: height)
                 Rectangle().fill(.primary.opacity(0.28)).frame(height: 1)
                 Text(period.label(of: bar))
                     .scaledFont(12.5, weight: isSelected ? .bold : .medium)
@@ -125,7 +126,7 @@ struct ListeningChartView: View {
                     .frame(height: Self.labelHeight - 1, alignment: .bottom)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: Self.barsHeight + Self.labelHeight + 10)
+            .frame(height: barsHeight + Self.labelHeight + 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

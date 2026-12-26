@@ -4,6 +4,7 @@ import SwiftUI
 struct MilestonesGridView: View {
     let statistics: ReadingStatistics
     let stats: ListeningStats
+    var columns = 3
 
     private struct Badge: Identifiable {
         let milestone: Milestone
@@ -43,7 +44,7 @@ struct MilestonesGridView: View {
             .padding(.horizontal, 6)
 
             LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 20
+                columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: columns), spacing: 20
             ) {
                 ForEach(all) { cell($0) }
             }

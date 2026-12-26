@@ -16,7 +16,10 @@ enum AccessibilityIdentifiers {
         /// The player's "···": bookmarks, the transcript and the audiobook's page.
         static let moreButton = "player_more_button"
         static let contentsCloseButton = "contents_close_button"
+        /// "Next: …", in the player and under its chapters.
+        static let nextBookRow = "player_next_book_row"
         static let upNextCloseButton = "up_next_close_button"
+        static let upNextRemoveBook = "up_next_remove_book"
         /// A collection added whole, in Up Next, and what it offers once open.
         static let upNextGroup = "up_next_group"
         static let upNextSeparate = "up_next_separate"
@@ -74,9 +77,16 @@ enum AccessibilityIdentifiers {
         static let yearRow = "stats_year_row"
     }
 
+    // MARK: - Settings
+    enum Settings {
+        /// A category of a wide window or of the Mac's Settings window, before its name.
+        static let category = "settings_category_"
+    }
+
     // MARK: - Tab Bar
     enum TabBar {
         static let libraryTab = "tab_bar_library"
+        static let upNextTab = "tab_bar_up_next"
         static let statisticsTab = "tab_bar_statistics"
         static let settingsTab = "tab_bar_settings"
     }

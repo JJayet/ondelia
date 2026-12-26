@@ -121,6 +121,7 @@ extension Color {
 /// "Matt Dinniman · narrated by Jeff Hays + 15"; a tap spells out everyone.
 struct BookCreditsLine: View {
     let audiobook: AudiobookModel
+    var alignment = HorizontalAlignment.center
     @State private var isExpanded = false
 
     var body: some View {
@@ -131,7 +132,7 @@ struct BookCreditsLine: View {
         } label: {
             Group {
                 if isExpanded {
-                    VStack(spacing: 4) {
+                    VStack(alignment: alignment, spacing: 4) {
                         Text(String(format: NSLocalizedString("Written by %@", comment: "Book detail: author credit"), author))
                         Text(String(
                             format: NSLocalizedString("Narrated by %@", comment: "Book detail: narrator credit"),
@@ -153,7 +154,7 @@ struct BookCreditsLine: View {
             }
             .scaledFont(14)
             .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(alignment == .leading ? .leading : .center)
             .frame(minHeight: 32)
             .contentShape(Rectangle())
         }
@@ -166,13 +167,14 @@ struct BookCreditsLine: View {
 struct BookSummaryView: View {
     let text: String
     let isClamped: Bool
+    var size: CGFloat = 14.5
     @State private var isExpanded = false
 
     var body: some View {
         if !text.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
                 Text(text)
-                    .scaledFont(14.5)
+                    .scaledFont(size)
                     .lineSpacing(4)
                     .foregroundStyle(.secondary)
                     .lineLimit(isClamped && !isExpanded ? 3 : nil)

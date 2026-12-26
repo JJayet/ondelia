@@ -1,3 +1,4 @@
+import CoreGraphics
 import LibraryModels
 import Observation
 import Testing
@@ -44,7 +45,7 @@ struct PlayerRedrawTests {
         let player = PlayerView(openedBook: book)
         let compact = followsPosition { _ = player.compactLayout }
         #expect(!compact)
-        let wide = followsPosition { _ = player.wideLayout }
+        let wide = followsPosition { _ = player.wideLayout(in: CGSize(width: 1000, height: 700)) }
         #expect(!wide)
         let fold = followsPosition { _ = player.foldControls }
         #expect(!fold)

@@ -78,8 +78,8 @@ private struct FoldMiniPlayer: View {
 
     var body: some View {
         if let book = audio.currentAudiobook, audio.showMiniPlayer {
-            MiniPlayerBar(docked: true)
-                .frame(height: 68)
+            MiniPlayerBar(morph: playerRouter?.morph, docked: true)
+                .frame(height: 60)
                 .glassEffect(.regular, in: Capsule())
                 // The gaps between cover, text and buttons would swallow the tap otherwise.
                 .contentShape(Capsule())

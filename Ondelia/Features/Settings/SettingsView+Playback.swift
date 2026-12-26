@@ -66,7 +66,7 @@ extension SettingsView {
 
     private var progressBarSection: some View {
         SettingsSection(title: NSLocalizedString("Progress Bar", comment: "Settings section: Progress Bar")) {
-            // The same choice as tapping the times in the player; the lock screen bar follows it.
+            // The lock screen bar follows it.
             SettingsPicker(
                 title: NSLocalizedString("The Bar Shows", comment: "Setting: what the progress bar covers, the chapter or the book"),
                 selection: $scrubsBook,
@@ -100,7 +100,7 @@ extension SettingsView {
                 isOn: $autoSleepTimer
             )
 
-            if !ProcessInfo.processInfo.isiOSAppOnMac {
+            if !Platform.isMac {
                 SettingsDivider()
 
                 // On by default. Listens for the last half minute of a timer and just after.

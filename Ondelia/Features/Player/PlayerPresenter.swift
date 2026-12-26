@@ -73,8 +73,7 @@ final class PlayerPresenterController: UIViewController {
         }
         // On its way in or out: it says when it has arrived.
         guard !isClosing, pull == nil, !player.isBeingPresented, !player.isBeingDismissed else { return }
-        // Unfolded, the player is a pane. The tabs see to that once they are back.
-        guard let id = router.presented?.id, player.traitCollection.horizontalSizeClass != .regular else {
+        guard let id = router.presented?.id else {
             isClosing = true
             player.presentingViewController?.dismiss(animated: true)
             return
@@ -86,8 +85,7 @@ final class PlayerPresenterController: UIViewController {
     }
 
     private func present(_ id: UUID) {
-        guard let root = viewIfLoaded?.window?.rootViewController,
-              root.traitCollection.horizontalSizeClass != .regular else { return }
+        guard let root = viewIfLoaded?.window?.rootViewController else { return }
         // A menu or a sheet still closing: UIKit would drop the player. It waits its turn.
         guard root.presentedViewController == nil else {
             retry?.cancel()
@@ -109,10 +107,6 @@ final class PlayerPresenterController: UIViewController {
         player.onAppear = { [weak self] in self?.settle() }
         player.onDismiss = { [weak self] in self?.playerIsGone() }
         player.onEscape = { [weak self] in self?.router.presented = nil }
-        player.registerForTraitChanges([UITraitHorizontalSizeClass.self]) {
-            [weak self] (_: PlayerHostingController, _: UITraitCollection) in
-            self?.settle()
-        }
         self.player = player
         playing = id
         root.present(player, animated: true)
@@ -173,10 +167,14 @@ extension PlayerPresenterController: UIViewControllerTransitioningDelegate {
 }
 
 extension PlayerPresenterController: UIGestureRecognizerDelegate {
-    /// The player does not scroll: any drag that sets off downwards is this one.
+    /// Any drag that sets off downwards is this one, but over the lists beside the wide player, which
+    /// scroll.
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard let velocity = (recognizer as? UIPanGestureRecognizer)?.velocity(in: nil) else { return true }
-        return velocity.y > abs(velocity.x)
+        guard velocity.y > abs(velocity.x) else { return false }
+        guard let player = recognizer.view,
+              let touched = player.hitTest(recognizer.location(in: player), with: nil) else { return true }
+        return !sequence(first: touched, next: \.superview).contains { $0 is UIScrollView }
     }
 }
 

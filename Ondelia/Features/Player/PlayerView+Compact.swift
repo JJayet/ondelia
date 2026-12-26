@@ -11,15 +11,17 @@ extension PlayerView {
     var compactLayout: some View {
         VStack(spacing: 0) {
             compactHeader
-            compactCover.padding(.top, 12)
-            chapterRow.padding(.top, 18)
+            flexibleCover().padding(.top, 12)
+            chapterRow(opensList: true).padding(.top, 18)
 
-            ChapterScrubber(chapters: chapters, showsOnlyTimeLeft: true)
+            ChapterScrubber(chapters: chapters)
                 .padding(.horizontal, 12)
                 .padding(.top, 22)
 
-            compactTransport.padding(.top, 20)
-            compactActions.padding(.top, 14)
+            transport(playSize: 94)
+                .padding(.horizontal, 34)
+                .padding(.top, 20)
+            actions(showsBookmarks: true).padding(.top, 14)
             PlayerSlot(audiobook: audiobook).padding(.top, 4)
             playerTips
             Spacer(minLength: 8).layoutPriority(-2)
@@ -43,18 +45,7 @@ extension PlayerView {
             .accessibilityLabel(NSLocalizedString("Close Player", comment: "Close player accessibility label"))
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.closeButton)
 
-            VStack(spacing: 2) {
-                PlayerTitle(title: audiobook.title).flies(.title, on: .player, with: playerRouter?.morph)
-                AtPlayhead { time in
-                    Text(audioManager.playbackNotice ?? audioManager.timeLeft(at: time).timeLeftLabel)
-                }
-                .scaledFont(13)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
+            titleAndTimeLeft
 
             // As wide as the close button, so the title stays centred.
             Color.clear.frame(width: 44, height: 44)
@@ -62,27 +53,47 @@ extension PlayerView {
         .padding(.top, 4)
     }
 
-    /// As large as the width allows, and the first thing to shrink on a short screen.
-    private var compactCover: some View {
+    var titleAndTimeLeft: some View {
+        VStack(spacing: 2) {
+            PlayerTitle(title: audiobook.title).flies(.title, on: .player, with: playerRouter?.morph)
+            AtPlayhead { time in
+                Text(audioManager.playbackNotice ?? audioManager.timeLeft(at: time).timeLeftLabel)
+            }
+            .scaledFont(13)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Cover
+
+    /// As large as the width allows, up to `maxSide`, and the first thing to shrink on a short screen.
+    func flexibleCover(maxSide: CGFloat = .infinity) -> some View {
         GeometryReader { geometry in
-            let side = min(geometry.size.width - 36, geometry.size.height)
-            CoverArtView(
-                audiobook: audiobook, size: max(side, 0), cornerRadius: PlayerMorph.Side.player.coverCornerRadius
-            )
-                .id(audiobook.id)
-                .accessibilityIdentifier(AccessibilityIdentifiers.Player.coverArt)
-                .flies(.cover, on: .player, showing: audiobook, with: playerRouter?.morph)
+            flyingCover(side: max(min(geometry.size.width - 36, geometry.size.height, maxSide), 0))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minHeight: 90)
+        .frame(minHeight: 90, maxHeight: maxSide)
         .aspectRatio(1, contentMode: .fit)
         .layoutPriority(-1)
     }
 
+    /// The cover the mini player's grows into.
+    func flyingCover(side: CGFloat) -> some View {
+        CoverArtView(audiobook: audiobook, size: side, cornerRadius: PlayerMorph.Side.player.coverCornerRadius)
+            .id(audiobook.id)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Player.coverArt)
+            .flies(.cover, on: .player, showing: audiobook, with: playerRouter?.morph)
+    }
+
     // MARK: Chapter
 
-    /// The chapter between the two arrows that change it. Its name opens the list.
-    private var chapterRow: some View {
+    /// The chapter between the two arrows that change it. Its name opens the list, where the list is
+    /// not already beside it.
+    func chapterRow(opensList: Bool) -> some View {
         let chapters = chapters
         return HStack(spacing: 8) {
             if !chapters.isEmpty {
@@ -104,7 +115,7 @@ extension PlayerView {
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.8)
                                 .multilineTextAlignment(.center)
-                            if !chapters.isEmpty {
+                            if opensList, !chapters.isEmpty {
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(.secondary)
@@ -120,8 +131,10 @@ extension PlayerView {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .allowsHitTesting(!chapters.isEmpty)
-            .accessibilityHint(chapters.isEmpty ? "" : NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
+            .allowsHitTesting(opensList && !chapters.isEmpty)
+            .accessibilityHint(
+                opensList && !chapters.isEmpty ? NSLocalizedString("Chapters", comment: "Chapter list sheet title") : ""
+            )
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.chaptersButton)
 
             if !chapters.isEmpty {
@@ -164,7 +177,7 @@ extension PlayerView {
 
     // MARK: Transport
 
-    private var compactTransport: some View {
+    func transport(playSize: CGFloat) -> some View {
         HStack {
             SkipButton(.backward, label: skipLabel).skipLengthTip()
 
@@ -176,11 +189,11 @@ extension PlayerView {
                 }
             } label: {
                 PlayPauseIcon(tint: .onAccent)
-                    .font(.system(size: 36, weight: .bold))
+                    .font(.system(size: playSize * 0.38, weight: .bold))
                     .foregroundStyle(Color.onAccent)
                     // A triangle looks off centre when it is centred.
                     .offset(x: audioManager.playbackState == .paused ? 3 : 0)
-                    .frame(width: 94, height: 94)
+                    .frame(width: playSize, height: playSize)
                     .background(.tint, in: Circle())
                     .contentShape(Circle())
             }
@@ -193,7 +206,6 @@ extension PlayerView {
 
             SkipButton(.forward, label: skipLabel)
         }
-        .padding(.horizontal, 34)
     }
 
     private func skipLabel(_ systemImage: String) -> some View {

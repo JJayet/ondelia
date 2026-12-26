@@ -48,17 +48,6 @@
         }
       }
     },
-    "-%@" : {
-      "comment" : "Player: time remaining, negative clock format",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "-%@"
-          }
-        }
-      }
-    },
     "A calmer Library" : {
       "comment" : "What's New 2.0: title",
       "localizations" : {
@@ -235,6 +224,17 @@
         }
       }
     },
+    "Connections" : {
+      "comment" : "Settings category: Hardcover, AudiobookShelf and iCloud",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexions"
+          }
+        }
+      }
+    },
     "Coral" : {
       "comment" : "Coral accent color",
       "localizations" : {
@@ -253,6 +253,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aube"
+          }
+        }
+      }
+    },
+    "Drag the handles to change the order. A Collection moves as one." : {
+      "comment" : "Up Next, beside the list",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser les poignées pour changer l'ordre. Une collection se déplace d'un bloc."
           }
         }
       }
@@ -540,6 +551,17 @@
         }
       }
     },
+    "Listening" : {
+      "comment" : "Settings category: playback, goal and Apple Watch",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écoute"
+          }
+        }
+      }
+    },
     "Listening time" : {
       "comment" : "Stats: the chart",
       "localizations" : {
@@ -595,6 +617,39 @@
         }
       }
     },
+    "Nothing after this book." : {
+      "comment" : "Up Next: the list is empty",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien après ce livre."
+          }
+        }
+      }
+    },
+    "Nothing for now" : {
+      "comment" : "Library, Up Next: the list is empty",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien pour l'instant"
+          }
+        }
+      }
+    },
+    "Now" : {
+      "comment" : "Up Next: over the audiobook in the player",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En ce moment"
+          }
+        }
+      }
+    },
     "On my Mac" : {
       "comment" : "Onboarding: import source",
       "localizations" : {
@@ -613,6 +668,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sur mon serveur"
+          }
+        }
+      }
+    },
+    "Ondelia is free and open source." : {
+      "comment" : "Settings: under the list of categories",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ondelia est gratuite et open source."
           }
         }
       }
@@ -723,6 +789,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Séparer les livres"
+          }
+        }
+      }
+    },
+    "Settings…" : {
+      "comment" : "Mac menu bar: open the Settings window",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages…"
           }
         }
       }
@@ -993,17 +1070,6 @@
         }
       }
     },
-    "%@ into the chapter" : {
-      "comment" : "Player: elapsed time within the current chapter",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ dans le chapitre"
-          }
-        }
-      }
-    },
     "%@ left" : {
       "comment" : "Player: time left in the chapter\nRemaining listening time",
       "localizations" : {
@@ -1011,17 +1077,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "il reste %@"
-          }
-        }
-      }
-    },
-    "%@ left in the book" : {
-      "comment" : "Player: time left in the book",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "il reste %@ dans le livre"
           }
         }
       }
@@ -1750,65 +1805,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%d masqués"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%d listened · %d left" : {
-      "comment" : "Player: chapters heard and remaining",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$d listened · %2$d left"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@heard@ · %#@left@"
-          },
-          "substitutions" : {
-            "heard" : {
-              "argNum" : 1,
-              "formatSpecifier" : "d",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg écouté"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg écoutés"
-                    }
-                  }
-                }
-              }
-            },
-            "left" : {
-              "argNum" : 2,
-              "formatSpecifier" : "d",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg restant"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg restants"
-                    }
-                  }
                 }
               }
             }
@@ -3205,17 +3201,6 @@
         }
       }
     },
-    "Collection" : {
-      "comment" : "Collection detail header: hand-made\nTable column: collection",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collection"
-          }
-        }
-      }
-    },
     "Collection · server" : {
       "comment" : "Collections screen row: a server collection\nCollections screen: a collection from an AudiobookShelf server",
       "localizations" : {
@@ -3412,18 +3397,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprendre"
-          }
-        }
-      }
-    },
-    "Continue Reading" : {
-      "comment" : "Section title for books in progress",
-      "extractionState" : "stale",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuer l'écoute"
           }
         }
       }
@@ -4516,17 +4489,6 @@
         }
       }
     },
-    "in progress · -%@" : {
-      "comment" : "Chapter table: playing row, time left in the chapter",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en cours · -%@"
-          }
-        }
-      }
-    },
     "in progress · %@ left" : {
       "comment" : "Remaining listening time",
       "localizations" : {
@@ -4545,17 +4507,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans les 30 dernières secondes, ou juste après l’arrêt."
-          }
-        }
-      }
-    },
-    "In the Series" : {
-      "comment" : "Book detail: the other books of its collection",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans la série"
           }
         }
       }
@@ -4798,17 +4749,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement…"
-          }
-        }
-      }
-    },
-    "Local" : {
-      "comment" : "Table column: file is downloaded",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local"
           }
         }
       }
@@ -5503,17 +5443,6 @@
         }
       }
     },
-    "Nothing queued" : {
-      "comment" : "Play queue: empty state",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien dans la file d'attente"
-          }
-        }
-      }
-    },
     "Nothing yet" : {
       "comment" : "Statistics: empty list",
       "localizations" : {
@@ -5713,17 +5642,6 @@
         }
       }
     },
-    "Other books" : {
-      "comment" : "Table group: books in no collection",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hors collection"
-          }
-        }
-      }
-    },
     "Other files" : {
       "comment" : "Storage row: library files no book uses",
       "localizations" : {
@@ -5828,28 +5746,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En pause"
-          }
-        }
-      }
-    },
-    "paused · -%@" : {
-      "comment" : "Chapter table: current row while paused, time left in the chapter",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "en pause · -%@"
-          }
-        }
-      }
-    },
-    "Pick a book in the library to start listening." : {
-      "comment" : "Now Playing pane: hint when no book is loaded",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez un livre dans la bibliothèque pour commencer l’écoute."
           }
         }
       }
@@ -6097,17 +5993,6 @@
         }
       }
     },
-    "Progress bar spans" : {
-      "comment" : "Player: what the scrubber covers",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Portée de la barre de progression"
-          }
-        }
-      }
-    },
     "Progress, bookmarks and book details sync through iCloud. Audio stays on each device. Takes effect the next time the app starts." : {
       "comment" : "iCloud sync explanation",
       "localizations" : {
@@ -6137,17 +6022,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publié"
-          }
-        }
-      }
-    },
-    "Published %@" : {
-      "comment" : "Book detail: first publication date",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Publié le %@"
           }
         }
       }
@@ -6532,17 +6406,6 @@
         }
       }
     },
-    "Resume at %@" : {
-      "comment" : "Resume playback at a timestamp",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprendre à %@"
-          }
-        }
-      }
-    },
     "Resume Download" : {
       "comment" : "AudiobookShelf: go on with a paused download",
       "localizations" : {
@@ -6550,17 +6413,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprendre le téléchargement"
-          }
-        }
-      }
-    },
-    "resume here · %@" : {
-      "comment" : "Book detail: the chapter playback resumes in, and where",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "reprise ici · %@"
           }
         }
       }
@@ -7932,6 +7784,17 @@
         }
       }
     },
+    "Then %@, %@" : {
+      "comment" : "Up Next: number of audiobooks after the one playing, and their length",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puis %@, %@"
+          }
+        }
+      }
+    },
     "There is not enough space on this device: %1$@ needed, %2$@ available." : {
       "comment" : "Import failure: sizes needed and available",
       "localizations" : {
@@ -8422,6 +8285,17 @@
         }
       }
     },
+    "Up Next is empty. Add a book or a Collection from its page." : {
+      "comment" : "Up Next: empty state",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La file est vide. Ajoutez un livre ou une collection depuis leur fiche."
+          }
+        }
+      }
+    },
     "Up to 30 seconds, depending on how long you paused." : {
       "comment" : "Settings: explains Step Back a Little on Play",
       "localizations" : {
@@ -8510,13 +8384,13 @@
         }
       }
     },
-    "Volume %@" : {
-      "comment" : "Position in a series: 1, or 1.5",
+    "Volume" : {
+      "comment" : "Mac: how loud the audiobook plays",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tome %@"
+            "value" : "Volume"
           }
         }
       }

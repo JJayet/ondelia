@@ -89,7 +89,7 @@ struct OnboardingBooksStep: View {
             .risesIn(after: 0.1)
 
         // On a Mac, they are in its files already: dragged here, or chosen.
-        if OnboardingView.isOnMac {
+        if Platform.isMac {
             OnboardingDropZone(isTargeted: isDropTargeted, action: onPickFiles)
                 .padding(.top, 8)
                 .padding(.bottom, 6)
@@ -293,5 +293,5 @@ struct OnboardingServerStep: View {
 
 extension UIDevice {
     /// What the listener calls it. An iPad app on a Mac answers iPad.
-    var kindName: String { OnboardingView.isOnMac ? "Mac" : model }
+    var kindName: String { Platform.isMac ? "Mac" : model }
 }

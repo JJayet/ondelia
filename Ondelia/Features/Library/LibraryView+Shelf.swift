@@ -1,24 +1,25 @@
 import SwiftUI
 
-// MARK: - The phone's shelf (design 19)
+// MARK: - Over the shelf, and its two segments (design 19)
 extension LibraryView {
-    func compactTop(_ shelf: LibraryShelf.Content) -> some View {
+    func shelfTop(_ shelf: LibraryShelf.Content) -> some View {
         LibraryTopView(
+            layout: isFoldSplit ? .fold : isWide ? .wide : .phone,
             entries: shelf.continueReading,
             queued: queuedBooks,
             books: shelf.visible,
             onOpen: { audiobookForDetail = $0 },
             onPlay: playAndPresent,
-            onPlayQueued: playQueued
+            onShowUpNext: { showUpNext() }
         )
     }
 
     /// The Collections segment is up. Selecting acts on audiobooks, so it goes back to them.
     func listsCollections(_ shelf: LibraryShelf.Content) -> Bool {
-        !isWide && showsCollections && !selecting && hasCollections(shelf.groups)
+        showsCollections && !selecting && hasCollections(shelf.groups)
     }
 
-    /// "Books · 24", "Collections · 4" and the sort, in place of the wide shelf's chips.
+    /// "Books · 24", "Collections · 4" and the sort.
     func shelfBar(_ shelf: LibraryShelf.Content) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 0) {
@@ -36,8 +37,10 @@ extension LibraryView {
                         .accessibilityIdentifier(AccessibilityIdentifiers.Library.collectionsSegment)
                 }
                 Spacer(minLength: 8)
+                if Platform.isMac, hasUpNextTab { viewModeToggle }
                 // The counts keep their room; the sort's name is the one to shrink.
                 LibrarySortMenu(
+                    viewModes: hasUpNextTab ? LibraryView.ViewMode.allCases : [.grid, .list],
                     viewMode: $viewMode, sortOption: $sortOption, filterOption: $filterOption,
                     gridColumns: $gridColumns, onBrowsePeople: { showingPeople = true }
                 )
@@ -45,6 +48,25 @@ extension LibraryView {
             }
             activeFilters
         }
+    }
+
+    /// A Mac's shelf as covers or as columns, a click apart.
+    private var viewModeToggle: some View {
+        let other: ViewMode = viewMode == .grid ? .table : .grid
+        return Button {
+            withHapticFeedback { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { viewMode = other } }
+        } label: {
+            Image(systemName: other.icon)
+                .font(.system(size: 16, weight: .semibold))
+                .accentText()
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(
+            format: NSLocalizedString("Show %@", comment: "Switch library view; argument is the mode name"), other.displayName
+        ))
+        .accessibilityIdentifier(AccessibilityIdentifiers.Library.viewModeToggle)
     }
 
     private func segment(_ name: String, count: Int, isSelected: Bool, action: @escaping () -> Void) -> some View {
@@ -83,10 +105,14 @@ extension LibraryView {
         }
     }
 
-    /// Two tiles a row, and at the end the way to the screen that manages them all.
-    func compactCollections(_ shelf: LibraryShelf.Content) -> some View {
-        VStack(spacing: 14) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+    /// Two tiles a row, or as many as fit on iPad and Mac, and at the end the way to the screen that
+    /// manages them all.
+    func shelfCollections(_ shelf: LibraryShelf.Content) -> some View {
+        let columns = hasUpNextTab
+            ? [GridItem(.adaptive(minimum: 180), spacing: 14)]
+            : [GridItem(.flexible(), spacing: 12), GridItem(.flexible())]
+        return VStack(spacing: 14) {
+            LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(shelf.recentGroups) { group in
                     CollectionTileView(group: group, onOpen: { collectionForDetail = group.collection }, width: nil)
                         .contextMenu { collectionMenu(group) }
@@ -104,18 +130,29 @@ extension LibraryView {
         }
     }
 
-    /// The player asked for its audiobook's page: over the shelf, whatever was pushed on it.
+    /// The player asked for its audiobook's page, or for Up Next: over the shelf, whatever was pushed
+    /// on it.
     func openRequestedPage() {
-        guard let book = playerRouter?.requestedPage else { return }
+        // The sidebar's collections are Libraries too, and Up Next may have a tab of its own.
+        guard !opensOnCollection, let page = playerRouter?.requestedPage,
+              page != .upNext || !hasUpNextTab else { return }
         playerRouter?.requestedPage = nil
         collectionForDetail = nil
         showsAllCollections = false
-        audiobookForDetail = book
+        switch page {
+        case .book(let book):
+            showsUpNext = false
+            audiobookForDetail = book
+        case .upNext:
+            audiobookForDetail = nil
+            showsUpNext = true
+        }
     }
 }
 
-/// How the phone's shelf is ordered, narrowed and drawn, behind the name of the order.
+/// How the shelf is ordered, narrowed and drawn, behind the name of the order.
 struct LibrarySortMenu: View {
+    let viewModes: [LibraryView.ViewMode]
     @Binding var viewMode: LibraryView.ViewMode
     @Binding var sortOption: LibraryView.SortOption
     @Binding var filterOption: LibraryView.FilterOption
@@ -139,7 +176,7 @@ struct LibrarySortMenu: View {
             )
             Divider()
             Picker(NSLocalizedString("View", comment: "Collections screen: list or grid"), selection: $viewMode) {
-                ForEach([LibraryView.ViewMode.grid, .list], id: \.self) { Label($0.displayName, systemImage: $0.icon) }
+                ForEach(viewModes, id: \.self) { Label($0.displayName, systemImage: $0.icon) }
             }
             .pickerStyle(.menu)
             if viewMode == .grid {

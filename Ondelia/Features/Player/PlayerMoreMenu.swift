@@ -1,25 +1,26 @@
 import LibraryModels
 import SwiftUI
 
-/// "···" on the phone's player: what there is no room for beside it. Used with `.equatable()`:
+/// "···" on the player: what there is no room for beside it. Used with `.equatable()`:
 /// see `PlayerMenuStyle`.
 struct PlayerMoreMenu: View, Equatable {
     let audiobook: AudiobookModel
-    @Binding var showsBookmarks: Bool
+    /// None where the bookmarks are already in sight.
+    let showsBookmarks: Binding<Bool>?
     @Binding var showsTranscript: Bool
     /// The audiobook's id, held as a value so `==` can read it off the main actor.
     private let audiobookID: UUID
     @Environment(\.playerRouter) private var playerRouter
 
-    init(audiobook: AudiobookModel, showsBookmarks: Binding<Bool>, showsTranscript: Binding<Bool>) {
+    init(audiobook: AudiobookModel, showsBookmarks: Binding<Bool>?, showsTranscript: Binding<Bool>) {
         self.audiobook = audiobook
         self.audiobookID = audiobook.id
-        _showsBookmarks = showsBookmarks
+        self.showsBookmarks = showsBookmarks
         _showsTranscript = showsTranscript
     }
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.audiobookID == rhs.audiobookID
+        lhs.audiobookID == rhs.audiobookID && (lhs.showsBookmarks == nil) == (rhs.showsBookmarks == nil)
     }
 
     var body: some View {
@@ -34,16 +35,18 @@ struct PlayerMoreMenu: View, Equatable {
             } label: {
                 Label(NSLocalizedString("Add Bookmark", comment: "Add bookmark button title"), systemImage: "bookmark.fill")
             }
-            Button {
-                withHapticFeedback { showsBookmarks = true }
-            } label: {
-                Label {
-                    Text(verbatim: "\(NSLocalizedString("Bookmarks", comment: "Bookmarks button title")) · \(audiobook.bookmarks.count)")
-                } icon: {
-                    Image(systemName: "bookmark")
+            if let showsBookmarks {
+                Button {
+                    withHapticFeedback { showsBookmarks.wrappedValue = true }
+                } label: {
+                    Label {
+                        Text(verbatim: "\(NSLocalizedString("Bookmarks", comment: "Bookmarks button title")) · \(audiobook.bookmarks.count)")
+                    } icon: {
+                        Image(systemName: "bookmark")
+                    }
                 }
+                .accessibilityIdentifier(AccessibilityIdentifiers.Player.bookmarksButton)
             }
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.bookmarksButton)
             Button {
                 withHapticFeedback { showsTranscript = true }
             } label: {

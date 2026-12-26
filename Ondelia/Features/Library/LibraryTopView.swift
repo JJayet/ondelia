@@ -1,45 +1,85 @@
 import LibraryModels
 import SwiftUI
 
-/// What to pick up, over the phone's shelf (design 19a): the audiobook in progress in evidence,
-/// the others as cards, then Up Next and the audiobooks to link. Whatever is empty is not there.
+/// What to pick up, over the shelf (design 19a): the audiobook in progress in evidence, the others as
+/// cards, then Up Next and the audiobooks to link. Whatever is empty is not there.
 struct LibraryTopView: View {
+    /// A phone, half of iPhone Duo open, or iPad and Mac, which put the links beside the audiobook.
+    enum Layout { case phone, fold, wide }
+
+    let layout: Layout
     let entries: [ContinueReadingEntry]
     let queued: [AudiobookModel]
     let books: [AudiobookModel]
     let onOpen: (AudiobookModel) -> Void
     let onPlay: (AudiobookModel) -> Void
-    let onPlayQueued: (AudiobookModel) -> Void
+    let onShowUpNext: () -> Void
+    @State private var width: CGFloat = 900
+
+    /// A window made narrow puts them under it again.
+    private var isSideBySide: Bool { layout == .wide && !entries.isEmpty && width >= 560 }
+
+    private var coverSize: CGFloat {
+        switch layout {
+        case .phone: 132
+        case .fold: 136
+        case .wide: width >= 820 ? 176 : 150
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let hero = entries.first?.book {
-                LibraryHeroView(audiobook: hero) { onOpen(hero) }
+                HStack(spacing: 34) {
+                    LibraryHeroView(audiobook: hero, coverSize: coverSize) { onOpen(hero) }
+                        .frame(maxWidth: .infinity)
+                    if isSideBySide {
+                        links.frame(width: (width - 34) * 0.45)
+                    }
+                }
             }
             if entries.count > 1 {
                 Text(NSLocalizedString("Also in Progress", comment: "Library: the audiobooks started, after the one in evidence"))
                     .scaledFont(14, weight: .semibold)
                     .foregroundStyle(.secondary)
                     .padding(.top, 20)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(entries.dropFirst()) { entry in
-                            ContinueCardView(audiobook: entry.book) { onPlay(entry.book) }
-                        }
-                    }
-                }
-                .scrollClipDisabled()
-                // Clipped to the safe width: on iPhone Duo closed the sides hold the toolbar.
-                .clipShape(SidesClip())
-                .padding(.top, 9)
+                cards.padding(.top, 9)
             }
-            VStack(spacing: 0) {
-                if !queued.isEmpty { UpNextRow(books: queued, onPlay: onPlayQueued) }
-                BooksToLinkRow(books: books)
-            }
-            .padding(.top, 10)
+            if !isSideBySide { links.padding(.top, 10) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    @ViewBuilder
+    private var cards: some View {
+        if layout == .phone {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(entries.dropFirst().prefix(2)) { entry in
+                        ContinueCardView(audiobook: entry.book) { onPlay(entry.book) }.frame(width: 214)
+                    }
+                }
+            }
+            .scrollClipDisabled()
+            // Clipped to the safe width: on iPhone Duo closed the sides hold the toolbar.
+            .clipShape(SidesClip())
+        } else {
+            // Nothing scrolls sideways into the fold, and a large window has room for them all.
+            HStack(spacing: 10) {
+                ForEach(entries.dropFirst().prefix(isSideBySide ? 3 : 2)) { entry in
+                    ContinueCardView(audiobook: entry.book) { onPlay(entry.book) }.frame(maxWidth: 340)
+                }
+            }
+        }
+    }
+
+    private var links: some View {
+        VStack(spacing: 0) {
+            // Beside the audiobook it is always there, or half the row would be a hole.
+            if !queued.isEmpty || isSideBySide { UpNextRow(books: queued, onTap: onShowUpNext) }
+            BooksToLinkRow(books: books)
+        }
     }
 }
 
@@ -49,23 +89,24 @@ private struct SidesClip: Shape {
 }
 
 /// The audiobook in progress: a tap on it opens its page, the button plays it in place.
-private struct LibraryHeroView: View {
+struct LibraryHeroView: View {
     let audiobook: AudiobookModel
+    var coverSize: CGFloat = 132
     let onOpen: () -> Void
     private let audio = GlobalAudioManager.shared
 
     private var isLoaded: Bool { audio.currentAudiobook?.id == audiobook.id }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 12) {
+        ZStack(alignment: .bottomTrailing) {
             Button {
                 withHapticFeedback { onOpen() }
             } label: {
                 HStack(spacing: 16) {
-                    CoverArtView(audiobook: audiobook, size: 132, cornerRadius: 16)
+                    CoverArtView(audiobook: audiobook, size: coverSize, cornerRadius: 16)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                            .scaledFont(17, weight: .bold)
+                            .scaledFont(coverSize > 140 ? 21 : 17, weight: .bold)
                             .lineLimit(2)
                             .truncationMode(.middle)
                             .multilineTextAlignment(.leading)
@@ -76,17 +117,21 @@ private struct LibraryHeroView: View {
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 4)
-                        ProgressLine(value: audiobook.latestProgress, height: 5)
-                        Text(audiobook.timeLeft.timeLeftLabel)
-                            .scaledFont(13)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        VStack(alignment: .leading, spacing: 5) {
+                            ProgressLine(value: audiobook.latestProgress, height: 5)
+                            Text(audiobook.timeLeft.timeLeftLabel)
+                                .scaledFont(13)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        // The button beside them.
+                        .padding(.trailing, 66)
                     }
                     .padding(.vertical, 4)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(minHeight: 132)
+                .frame(minHeight: coverSize)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -144,7 +189,6 @@ private struct ContinueCardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(8)
-            .frame(width: 214)
             .background(Color.calmFill, in: .rect(cornerRadius: 18))
             .contentShape(Rectangle())
         }
@@ -153,7 +197,7 @@ private struct ContinueCardView: View {
     }
 }
 
-/// One line that opens a sheet.
+/// One line that opens something else.
 private struct TopRow<Leading: View>: View {
     let title: String
     var subtitle: String?
@@ -186,11 +230,13 @@ private struct TopRow<Leading: View>: View {
 
 private struct UpNextRow: View {
     let books: [AudiobookModel]
-    let onPlay: (AudiobookModel) -> Void
-    @State private var showingQueue = false
+    let onTap: () -> Void
 
     private var summary: String {
-        let first = books.first?.title ?? AudiobookModel.unknownTitle
+        guard let book = books.first else {
+            return NSLocalizedString("Nothing for now", comment: "Library, Up Next: the list is empty")
+        }
+        let first = book.title ?? AudiobookModel.unknownTitle
         guard books.count > 1 else { return first }
         return String(
             format: NSLocalizedString("%@, then %d more", comment: "Library, Up Next: the first audiobook, and how many follow"),
@@ -201,11 +247,11 @@ private struct UpNextRow: View {
     var body: some View {
         TopRow(
             title: NSLocalizedString("Up Next", comment: "Section title for the play queue"),
-            subtitle: summary
+            subtitle: summary,
+            action: onTap
         ) {
-            showingQueue = true
-        } leading: {
             ZStack(alignment: .leading) {
+                if books.isEmpty { Image(systemName: "text.line.first.and.arrowtriangle.forward").foregroundStyle(.tint) }
                 ForEach(Array(books.prefix(3).enumerated().reversed()), id: \.element.id) { index, book in
                     CoverArtView(audiobook: book, size: 24, cornerRadius: 5, shadowOpacity: 0.3)
                         .offset(x: CGFloat(index) * 4)
@@ -214,7 +260,6 @@ private struct UpNextRow: View {
             .frame(width: 32, alignment: .leading)
         }
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.upNextRow)
-        .sheet(isPresented: $showingQueue) { PlayQueueView(chained: nil, onPlay: onPlay) }
     }
 }
 

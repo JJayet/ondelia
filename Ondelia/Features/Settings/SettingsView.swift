@@ -33,46 +33,14 @@ struct SettingsView: View {
     @AppStorage(OnboardingView.completedKey) var onboardingCompleted = false
     @AppStorage(AppTips.resetPendingKey) var tipsResetPending = false
 
+    /// The Mac's Settings window: its categories are tabs across the top.
+    var isWindow = false
+    /// What a wide window's right column shows.
+    @State private var category = SettingsCategory.appearance
+
     var body: some View {
         NavigationStack {
-            // iPhone Duo around its fold (design 10a): two columns starting level, each group
-            // whole on one side.
-            FoldSplit {
-                settingsColumn {
-                    appearanceSection
-                    iconSection
-                    librarySection
-                    goalsSection
-                    dataSection
-                }
-            } secondary: {
-                settingsColumn {
-                    playbackSections
-                    integrationsSection
-                    WatchSettingsSection()
-                    aboutSection
-                    #if DEBUG
-                    debugSection
-                    #endif
-                }
-            } fallback: {
-                // One column everywhere else; a wide window centres it instead of stretching rows.
-                settingsColumn(maxWidth: 640) {
-                    appearanceSection
-                    iconSection
-                    librarySection
-                    playbackSections
-                    goalsSection
-                    integrationsSection
-                    WatchSettingsSection()
-                    dataSection
-                    // TipJarSection() // Hidden until the products exist in App Store Connect.
-                    aboutSection
-                    #if DEBUG
-                    debugSection
-                    #endif
-                }
-            }
+            layout
             .navigationTitle(NSLocalizedString("Settings", comment: "Settings view title"))
             .navigationBarTitleDisplayMode(.large)
             .alert(NSLocalizedString("Monthly Goal", comment: "Monthly goal alert title"), isPresented: $showingGoalEditor) {
@@ -109,7 +77,74 @@ struct SettingsView: View {
         }
     }
 
-    private func settingsColumn(maxWidth: CGFloat? = nil, @ViewBuilder _ sections: () -> some View) -> some View {
+    @ViewBuilder
+    private var layout: some View {
+        if isWindow {
+            VStack(spacing: 0) {
+                SettingsTabStrip(selection: $category)
+                Divider()
+                settingsColumn { sections(of: category) }
+                    .id(category)
+                    .padding(.top, 18)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        } else {
+            // Both sides of iPhone Duo's fold, and a wide window: the categories on the left.
+            FoldSplit {
+                categories.padding(.horizontal, 12)
+            } secondary: {
+                chosenCategory
+            } fallback: {
+                WideColumns(leading: 260) { _ in
+                    // The names line up with the title of the other screens, not the shape under one.
+                    categories.padding(.leading, -14)
+                } secondary: {
+                    chosenCategory
+                } narrow: {
+                    settingsColumn(maxWidth: 640) {
+                        appearanceSections
+                        listeningSections
+                        connectionSections
+                        aboutSections
+                    }
+                }
+            }
+        }
+    }
+
+    private var categories: some View {
+        SettingsCategoryList(selection: $category)
+            // The column has the title.
+            .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var chosenCategory: some View {
+        settingsColumn(maxWidth: 592, alignment: .leading) {
+            Text(category.title)
+                .scaledFont(20, weight: .bold)
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 6)
+                .padding(.top, 28)
+            sections(of: category)
+        }
+        // Another category starts from its top.
+        .id(category)
+    }
+
+    @ViewBuilder
+    private func sections(of category: SettingsCategory) -> some View {
+        switch category {
+        case .appearance: appearanceSections
+        case .listening: listeningSections
+        case .connections: connectionSections
+        case .about: aboutSections
+        }
+    }
+
+    private func settingsColumn(
+        maxWidth: CGFloat? = nil, alignment: Alignment = .center, @ViewBuilder _ sections: () -> some View
+    ) -> some View {
         ScrollView {
             // Lazy: a dozen switches and as many menus, most of them below the screen, held up its
             // first display.
@@ -117,7 +152,7 @@ struct SettingsView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
                 .frame(maxWidth: maxWidth)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: alignment)
         }
     }
 }

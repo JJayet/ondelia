@@ -3,7 +3,8 @@ import SwiftUI
 import TipKit
 
 /// What there is to look through in an audiobook: its chapters and its bookmarks. The
-/// player and the audiobook's page open the same sheet.
+/// player and the audiobook's page open the same sheet; on iPad and Mac the player keeps it in sight,
+/// as a panel.
 ///
 /// Equatable on the audiobook, and presented with `.equatable()`: whatever makes the player's body
 /// run, this sheet is not rebuilt under the listener's finger.
@@ -11,6 +12,8 @@ struct BookContentsView: View, Equatable {
     enum Page { case chapters, bookmarks }
 
     let audiobook: AudiobookModel
+    /// Beside the player rather than over it: there is nothing to close.
+    let isPanel: Bool
     /// The audiobook's id, held as a value so `==` can read it off the main actor.
     private let audiobookID: UUID
     private let globalAudioManager = GlobalAudioManager.shared
@@ -23,8 +26,9 @@ struct BookContentsView: View, Equatable {
     /// Where the listener was when they tapped +, not where they finish typing.
     @State private var newTime: TimeInterval = 0
     
-    init(audiobook: AudiobookModel, opensOn page: Page) {
+    init(audiobook: AudiobookModel, opensOn page: Page, isPanel: Bool = false) {
         self.audiobook = audiobook
+        self.isPanel = isPanel
         self.audiobookID = audiobook.id
         _page = State(initialValue: page)
     }
@@ -32,6 +36,9 @@ struct BookContentsView: View, Equatable {
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.audiobookID == rhs.audiobookID
     }
+
+    /// The panel stays as audiobooks go by, and one may have no chapters.
+    private var shownPage: Page { isPanel && audiobook.chapters.isEmpty ? .bookmarks : page }
 
     private var bookmarks: [BookmarkModel] {
         audiobook.bookmarks.sorted { $0.timestamp < $1.timestamp }
@@ -62,15 +69,26 @@ struct BookContentsView: View, Equatable {
     private func go(to time: TimeInterval) {
         globalAudioManager.loadAudiobook(audiobook)
         globalAudioManager.seek(to: time)
-        dismiss()
+        if !isPanel { dismiss() }
     }
 
     var body: some View {
+        if isPanel {
+            contents
+                .scrollContentBackground(.hidden)
+                .background(Color.calmFill)
+                .clipShape(.rect(cornerRadius: 24, style: .continuous))
+        } else {
+            contents.listSheet()
+        }
+    }
+
+    private var contents: some View {
         VStack(spacing: 0) {
             header
-            switch page {
+            switch shownPage {
             case .chapters:
-                ChapterListView(audiobook: audiobook) { chapter in
+                ChapterListView(audiobook: audiobook, followsPlayback: isPanel) { chapter in
                     go(to: chapter.startTime)
                     globalAudioManager.startPlaybackAfterOpeningBook()
                 }
@@ -84,7 +102,6 @@ struct BookContentsView: View, Equatable {
                 bookmarkFooter
             }
         }
-        .listSheet()
         .sheet(isPresented: $showingAdd) {
             BookmarkFormView(
                 heading: NSLocalizedString("Add Bookmark", comment: "Add bookmark view title"),
@@ -95,18 +112,29 @@ struct BookContentsView: View, Equatable {
 
     // MARK: Header
 
+    @ViewBuilder
     private var header: some View {
-        SheetHeader(subtitle: subtitle, closeIdentifier: AccessibilityIdentifiers.Player.contentsCloseButton) {
-            HStack(spacing: 4) {
-                if !audiobook.chapters.isEmpty {
-                    tab(NSLocalizedString("Chapters", comment: "Chapter list sheet title"), .chapters)
-                }
-                tab(
-                    "\(NSLocalizedString("Bookmarks", comment: "Bookmarks view title")) · \(audiobook.bookmarks.count)",
-                    .bookmarks
-                )
+        if isPanel {
+            tabs
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding([.horizontal, .top], 12)
+                .padding(.bottom, 4)
+        } else {
+            SheetHeader(subtitle: subtitle, closeIdentifier: AccessibilityIdentifiers.Player.contentsCloseButton) {
+                tabs.padding(.leading, -12)
             }
-            .padding(.leading, -12)
+        }
+    }
+
+    private var tabs: some View {
+        HStack(spacing: 4) {
+            if !audiobook.chapters.isEmpty {
+                tab(NSLocalizedString("Chapters", comment: "Chapter list sheet title"), .chapters)
+            }
+            tab(
+                "\(NSLocalizedString("Bookmarks", comment: "Bookmarks view title")) · \(audiobook.bookmarks.count)",
+                .bookmarks
+            )
         }
     }
 
@@ -132,15 +160,15 @@ struct BookContentsView: View, Equatable {
         } label: {
             Text(title)
                 .scaledFont(15.5, weight: .semibold)
-                .foregroundStyle(page == target ? .primary : .secondary)
+                .foregroundStyle(shownPage == target ? .primary : .secondary)
                 .lineLimit(1)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(.primary.opacity(page == target ? 0.12 : 0), in: Capsule())
+                .background(.primary.opacity(shownPage == target ? 0.12 : 0), in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(page == target ? .isSelected : [])
+        .accessibilityAddTraits(shownPage == target ? .isSelected : [])
     }
 
     // MARK: Bookmarks

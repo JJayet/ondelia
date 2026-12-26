@@ -3,104 +3,6 @@ import SwiftUI
 
 // MARK: - Collections on the shelf
 extension LibraryView {
-    /// The strip holds this many: the rest wait behind See All.
-    static let stripLimit = 8
-
-    /// One row of Collection tiles, from `LibraryShelf.Content.recentGroups`, and See All to the
-    /// Collections screen. Server collections and series with no Collection yet fill what room
-    /// is left: they have never been played.
-    func collectionsStrip(_ collectionGroups: [CollectionGroup]) -> some View {
-        let groups = collectionGroups.prefix(Self.stripLimit)
-        let serverCollections = displayOnlyServerCollections
-        let server = serverCollections.prefix(Self.stripLimit - groups.count)
-        let total = collectionGroups.count + serverCollections.count
-        let tileWidth: CGFloat = 200
-        let padding: CGFloat = 24
-        return VStack(alignment: .leading, spacing: 12) {
-            collectionsHeader(total: total)
-                .padding(.horizontal, padding)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                // Not lazy: at most nine tiles, and the last one takes the others' height.
-                HStack(spacing: 11) {
-                    ForEach(groups) { group in
-                        CollectionTileView(group: group, onOpen: { collectionForDetail = group.collection }, width: tileWidth)
-                            .contextMenu { collectionMenu(group) }
-                    }
-                    ForEach(server) { AudiobookShelfSeriesTile(series: $0, width: tileWidth) }
-                    if total > groups.count + server.count {
-                        seeAllTile(total: total, width: tileWidth)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, padding)
-            }
-            // The glass casts a shadow past the tiles; cut off, it drew a grey band across a light screen.
-            .scrollClipDisabled()
-        }
-    }
-
-    /// iPhone Duo's left half: the strip's first four in a 2 × 2 grid, since a row scrolling
-    /// sideways would run into the fold. See All, as on the strip, opens the rest.
-    func collectionsGrid(_ collectionGroups: [CollectionGroup]) -> some View {
-        let groups = collectionGroups.prefix(4)
-        let serverCollections = displayOnlyServerCollections
-        let server = serverCollections.prefix(4 - groups.count)
-        return VStack(alignment: .leading, spacing: 12) {
-            collectionsHeader(total: collectionGroups.count + serverCollections.count)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                ForEach(groups) { group in
-                    CollectionTileView(group: group, onOpen: { collectionForDetail = group.collection }, width: nil)
-                        .contextMenu { collectionMenu(group) }
-                }
-                ForEach(server) { AudiobookShelfSeriesTile(series: $0, width: nil) }
-            }
-        }
-        .padding(.horizontal)
-    }
-
-    /// "Collections 12", and See All to the Collections screen.
-    private func collectionsHeader(total: Int) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
-            Text(NSLocalizedString("Collections", comment: "Section title for collections"))
-                .scaledFont(19, weight: .bold)
-            Text(verbatim: "\(total)")
-                .scaledFont(13)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-            Button(NSLocalizedString("See All", comment: "Library: open the Collections screen")) {
-                withHapticFeedback { showsAllCollections = true }
-            }
-            .scaledFont(14, weight: .medium)
-            .foregroundStyle(.tint)
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(AccessibilityIdentifiers.Library.seeAllCollections)
-        }
-    }
-
-    /// The strip's last tile, for whoever scrolls to its end: the same way in as See All.
-    private func seeAllTile(total: Int, width: CGFloat) -> some View {
-        Button {
-            withHapticFeedback { showsAllCollections = true }
-        } label: {
-            VStack(spacing: 8) {
-                Image(systemName: "square.grid.2x2")
-                    .font(.system(size: 22, weight: .semibold))
-                Text(NSLocalizedString("See All", comment: "Library: open the Collections screen"))
-                    .scaledFont(14.5, weight: .semibold)
-                Text(verbatim: "\(total)")
-                    .scaledFont(12.5)
-                    .foregroundStyle(.secondary)
-            }
-            .foregroundStyle(.tint)
-            .frame(width: width)
-            .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .card(cornerRadius: 17)
-        }
-        .buttonStyle(.plain)
-    }
-
     /// The Collections screen: every Collection, unfiltered, and every server collection and
     /// series with none yet.
     var allCollections: some View {
@@ -169,6 +71,7 @@ extension LibraryView {
             collection: collection,
             bookActions: bookActions,
             onSelectBook: { bookFromCollection = $0 },
+            onShowUpNext: { showUpNext(fromCollection: true) },
             onRename: { collection in
                 collectionToRename = collection
                 newCollectionName = collection.name
@@ -184,6 +87,25 @@ extension LibraryView {
         .modifier(LibraryRefresh())
         // On the collection's screen, like the Collections screen's own: see `allCollections`.
         .navigationDestination(item: $bookFromCollection) { BookDetailView(audiobook: $0, actions: bookActions) }
+        .navigationDestination(isPresented: $upNextFromCollection) { upNext }
+    }
+
+    /// Its sheet on a phone; its tab on iPad and Mac, and on iPhone Duo open its page, over the shelf or
+    /// the collection it was asked from.
+    func showUpNext(fromCollection: Bool = false) {
+        if playerRouter?.hasUpNextPage != true {
+            showingUpNextSheet = true
+        } else if fromCollection, !hasUpNextTab {
+            upNextFromCollection = true
+        } else {
+            playerRouter?.openUpNext()
+        }
+    }
+
+    /// Up Next as a page, where it has no tab of its own.
+    var upNext: some View {
+        UpNextView { bookFromUpNext = $0 }
+            .navigationDestination(item: $bookFromUpNext) { BookDetailView(audiobook: $0, actions: bookActions) }
     }
 
     func openCollectionPicker(for books: [AudiobookModel]) {

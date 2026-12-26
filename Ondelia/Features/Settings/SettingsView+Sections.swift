@@ -5,6 +5,33 @@ import SwiftUI
 // Each section is one card of hairline-separated rows. Pickers keep the `.menu` style:
 // its value reads as the design's tinted "Système ⌄" on the right of the row.
 extension SettingsView {
+    // MARK: Categories
+
+    @ViewBuilder var appearanceSections: some View {
+        appearanceSection
+        iconSection
+        librarySection
+    }
+
+    @ViewBuilder var listeningSections: some View {
+        playbackSections
+        goalsSection
+        WatchSettingsSection()
+    }
+
+    @ViewBuilder var connectionSections: some View {
+        integrationsSection
+        iCloudSection
+    }
+
+    @ViewBuilder var aboutSections: some View {
+        dataSection
+        // TipJarSection() // Hidden until the products exist in App Store Connect.
+        aboutSection
+    }
+
+    // MARK: Sections
+
     var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -156,8 +183,8 @@ extension SettingsView {
         }
     }
 
-    var dataSection: some View {
-        SettingsSection(title: NSLocalizedString("Data", comment: "Settings section: Data management")) {
+    var iCloudSection: some View {
+        SettingsSection(title: "iCloud") {
             SettingsToggle(
                 title: NSLocalizedString("iCloud Sync", comment: "iCloud sync toggle"),
                 isOn: $iCloudSync
@@ -172,9 +199,11 @@ extension SettingsView {
             .padding(.horizontal, 18)
             .padding(.bottom, 14)
             .padding(.top, -8)
+        }
+    }
 
-            SettingsDivider()
-
+    var dataSection: some View {
+        SettingsSection(title: NSLocalizedString("Data", comment: "Settings section: Data management")) {
             Button {
                 withHapticFeedback { showingStorage = true }
             } label: {

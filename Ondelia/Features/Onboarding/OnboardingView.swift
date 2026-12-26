@@ -16,8 +16,6 @@ struct OnboardingView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Ondelia"
     }
 
-    static let isOnMac = ProcessInfo.processInfo.isiOSAppOnMac
-
     /// Given the audiobook to start with, or nil to show the Library.
     let onFinish: (AudiobookModel?) -> Void
 
@@ -87,7 +85,7 @@ struct OnboardingView: View {
     }
 
     /// On a Mac, once it asks where the books are. An iPad's are picked in Files.
-    private var takesDrops: Bool { Self.isOnMac && step == .books && !manager.isImporting }
+    private var takesDrops: Bool { Platform.isMac && step == .books && !manager.isImporting }
 
     private var pose: SeaPose {
         if isDiving { return .diving }

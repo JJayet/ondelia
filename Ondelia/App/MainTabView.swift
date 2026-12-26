@@ -18,8 +18,13 @@ struct MainTabView: View {
     @State private var showingImporter = false
     /// iPhone Duo laid out around its fold: the mini player is a row of the left half then.
     @State private var isFoldSplit = false
+    @State private var isShortScreen = false
+    /// iPad's tabs are a sidebar, as opposed to a bar at the top.
+    @State private var showsSidebar = false
+    @State private var sidebarCovers = SidebarCovers()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(OnboardingView.completedKey) private var onboardingCompleted = false
 
     var body: some View {
@@ -29,6 +34,8 @@ struct MainTabView: View {
             .presentsWhatsNew()
             .onGeometryChange(for: Bool.self) { FoldDivision.band(in: $0) != nil } action: { isFoldSplit = $0 }
             .environment(\.isFoldSplit, isFoldSplit)
+            .onGeometryChange(for: Bool.self) { $0.isShortScreen } action: { isShortScreen = $0 }
+            .environment(\.isShortScreen, isShortScreen)
             .preferredColorScheme(themeManager.currentTheme.colorScheme)
             .tint(themeManager.accentColor.color)
             .overlay(alignment: .top) {
@@ -66,11 +73,9 @@ struct MainTabView: View {
         globalAudioManager.loadAudiobook(book)
         globalAudioManager.startPlaybackAfterOpeningBook()
         playerRouter.present(book)
-        // The player comes up over the sea, which goes once out of sight. Where the player is a
-        // pane of the tabs, the sea clears to show it.
-        let delay: Duration = playerRouter.showPane == nil ? .seconds(1) : .zero
+        // The player comes up over the sea, which goes once out of sight.
         Task {
-            try? await Task.sleep(for: delay)
+            try? await Task.sleep(for: .seconds(1))
             onboardingCompleted = true
         }
     }
@@ -106,65 +111,72 @@ struct MainTabView: View {
         }
     }
 
+    /// iPad and Mac, whose tabs are or can be a sidebar: Search comes first there, Settings last, and
+    /// Up Next has a tab of its own.
+    private var isLargeScreen: Bool { horizontalSizeClass == .regular && !isFoldSplit }
+
     /// Note for UI tests: a tab bar button surfaces only its localized label, whether the
     /// identifier is set here on the `Tab` or inside its `Label` — so the tests match on the
     /// label and launch the app in English.
-    @ViewBuilder
-    private var tabs: some View {
-        // A custom binding: its setter also runs for a tap on the tab already selected.
-        TabView(selection: Binding(get: { selectedTab }, set: { tab in
-            if tab == selectedTab, tab == "search" { searchFocusRequest += 1 }
-            selectedTab = tab
-        })) {
-            // No TabSection: on iPad's floating tab bar a section collapses to one entry that
-            // only opens the sidebar, which hid Statistics.
-            // Sidebar only (iPad landscape, Mac): the player as a pane, design 6a. Built in
-            // regular width only: `.sidebarOnly` still surfaced the tab on the iPhone. No
-            // badge: on the floating tab bar it would be a red dot.
-            if horizontalSizeClass == .regular {
-                Tab(value: "inProgress") {
-                    NowPlayingView()
-                } label: {
-                    Label(NSLocalizedString("In Progress", comment: "Filter: books in progress"), systemImage: "play.fill")
-                }
-                .tabPlacement(.sidebarOnly)
-            }
+    private var tabView: some View {
+        TabView(selection: tabSelection) {
+            // No TabSection around these: on iPad's floating tab bar a section collapses to one
+            // entry that only opens the sidebar, which hid Statistics.
+            if isLargeScreen { searchTab }
 
             Tab(value: "library") {
-                LibraryView()
+                LibraryView().reportsSidebar($showsSidebar)
             } label: {
                 Label(NSLocalizedString("Library", comment: "Library tab title"), systemImage: "books.vertical.fill")
             }
             .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.libraryTab)
 
+            if isLargeScreen {
+                Tab(value: "upNext") {
+                    UpNextTabView().reportsSidebar($showsSidebar)
+                } label: {
+                    Label(
+                        NSLocalizedString("Up Next", comment: "Section title for the play queue"),
+                        systemImage: "text.line.first.and.arrowtriangle.forward"
+                    )
+                }
+                // On the bar at the top it would be a red dot.
+                .badge(showsSidebar ? PlayQueue.shared.books(in: audiobookManager.audiobooks).count : 0)
+                .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.upNextTab)
+            }
+
             Tab(value: "statistics") {
-                StatisticsView(statistics: statistics)
+                StatisticsView(statistics: statistics).reportsSidebar($showsSidebar)
             } label: {
                 Label(NSLocalizedString("Statistics", comment: "Statistics view title"), systemImage: "chart.bar.fill")
             }
             .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.statisticsTab)
 
-            Tab(value: "settings") {
-                SettingsView()
-            } label: {
-                Label(NSLocalizedString("Settings", comment: "Settings tab title"), systemImage: "gear")
-            }
-            .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.settingsTab)
-
-            Tab(
-                NSLocalizedString("Search", comment: "Search book"),
-                systemImage: "magnifyingglass",
-                value: "search",
-                role: .search
-            ) {
-                // Searchable inside: around the iPhone Duo's fold the view draws its own field.
-                SearchView(query: $searchText, focusRequest: searchFocusRequest)
+            if !isLargeScreen {
+                settingsTab
+                searchTab
             }
 
             // One sidebar entry per collection, opening straight onto it.
             if horizontalSizeClass == .regular { collectionTabs }
+
+            // A Mac has a window for them: see `SidebarFooterView`.
+            if isLargeScreen, !Platform.isMac { settingsTab }
         }
         .tabViewStyle(.sidebarAdaptable)
+    }
+
+    /// A binding of its own: its setter also runs for a tap on the tab already selected.
+    private var tabSelection: Binding<String> {
+        Binding(get: { selectedTab }, set: { tab in
+            // In the sidebar, Search stands for the field at the top of other apps' sidebars.
+            if tab == "search", tab == selectedTab || showsSidebar { searchFocusRequest += 1 }
+            selectedTab = tab
+        })
+    }
+
+    private var tabs: some View {
+        tabView
         // Minimized, the bar leaves the middle to the mini player: with none there it was a hole.
         .tabBarMinimizeBehavior(globalAudioManager.showMiniPlayer ? .onScrollDown : .never)
         // The design's sidebar (iPad landscape, Mac): the app's name up top, import at the
@@ -174,7 +186,12 @@ struct MainTabView: View {
                 .scaledFont(25, weight: .bold)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .tabViewSidebarBottomBar { SidebarFooterView { showingImporter = true } }
+        .tabViewSidebarBottomBar {
+            SidebarFooterView(
+                onImport: { showingImporter = true },
+                onSettings: Platform.isMac ? { openWindow.settings() } : nil
+            )
+        }
         .sheet(isPresented: $showingImporter) {
             DocumentPickerView { urls in
                 showingImporter = false
@@ -183,16 +200,29 @@ struct MainTabView: View {
             .ignoresSafeArea()
         }
         .environment(\.playerRouter, playerRouter)
-        .onChange(of: playerRouter.requestedPage?.id) { _, id in
-            if id != nil { selectedTab = "library" }
-        }
-        // Regular width shows the player as the Now Playing pane instead of a cover.
-        .onChange(of: horizontalSizeClass, initial: true) { _, sizeClass in
-            playerRouter.showPane = sizeClass == .regular ? { selectedTab = "inProgress" } : nil
-            if sizeClass == .regular, playerRouter.presented != nil {
-                playerRouter.presented = nil
-                selectedTab = "inProgress"
+        .onChange(of: playerRouter.requestedPage) { _, page in
+            guard let page else { return }
+            if page == .upNext, isLargeScreen {
+                selectedTab = "upNext"
+                playerRouter.requestedPage = nil
+            } else {
+                // The Library pushes it.
+                selectedTab = "library"
             }
+        }
+        .onChange(of: isLargeScreen || isFoldSplit, initial: true) { _, hasPage in
+            playerRouter.hasUpNextPage = hasPage
+        }
+        // iPhone Duo folded, or a window made narrow: the tab may be gone.
+        .onChange(of: isLargeScreen, initial: true) { _, isLarge in
+            let isGone = isLarge
+                ? Platform.isMac && selectedTab == "settings"
+                : selectedTab == "upNext" || (horizontalSizeClass != .regular && selectedTab.hasPrefix("collection:"))
+            if isGone { selectedTab = "library" }
+        }
+        // The covers of the collections in the sidebar.
+        .task(id: sidebarCoversKey) {
+            if horizontalSizeClass == .regular { await sidebarCovers.draw(audiobookManager.collections) }
         }
         .background {
             PlayerPresenter(router: playerRouter, morphs: !reduceMotion) { bookID in
@@ -221,6 +251,32 @@ struct MainTabView: View {
         }
     }
 
+    private var searchTab: some TabContent<String> {
+        Tab(
+            NSLocalizedString("Search", comment: "Search book"),
+            systemImage: "magnifyingglass",
+            value: "search",
+            role: .search
+        ) {
+            // Searchable inside: around the iPhone Duo's fold the view draws its own field.
+            SearchView(query: $searchText, focusRequest: searchFocusRequest).reportsSidebar($showsSidebar)
+        }
+    }
+
+    private var settingsTab: some TabContent<String> {
+        Tab(value: "settings") {
+            SettingsView().reportsSidebar($showsSidebar)
+        } label: {
+            Label(NSLocalizedString("Settings", comment: "Settings tab title"), systemImage: "gear")
+        }
+        .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.settingsTab)
+    }
+
+    /// What the covers in the sidebar depend on.
+    private var sidebarCoversKey: [Int] {
+        [audiobookManager.libraryVersion, CoverRevision.shared.value, horizontalSizeClass == .regular ? 1 : 0]
+    }
+
     @TabContentBuilder<String>
     private var collectionTabs: some TabContent<String> {
         TabSection(NSLocalizedString("Collections", comment: "Section title for collections")) {
@@ -229,9 +285,13 @@ struct MainTabView: View {
                 // Library's: one joined book of sixteen reads as 16.
                 let server = AudiobookShelfCatalog.shared.seriesByCollection[collection.id]
                 Tab(value: "collection:\(collection.id.uuidString)") {
-                    LibraryView(collection: collection)
+                    LibraryView(collection: collection).reportsSidebar($showsSidebar)
                 } label: {
-                    Label(collection.name, systemImage: Self.sidebarIcon(collection, server: server))
+                    if let cover = sidebarCovers[collection] {
+                        Label { Text(collection.name) } icon: { Image(uiImage: cover) }
+                    } else {
+                        Label(collection.name, systemImage: Self.sidebarIcon(collection, server: server))
+                    }
                 }
                 .badge(max(collection.bookIDs.count, server?.books?.count ?? 0))
             }
@@ -300,9 +360,26 @@ enum WatchHandoff {
     }
 }
 
-/// Under the sidebar's tabs: the Hardcover sync state and the import button.
+private extension View {
+    /// Whether the tabs are a sidebar at the moment, which only what a tab shows can tell.
+    func reportsSidebar(_ isSidebar: Binding<Bool>) -> some View { modifier(SidebarReader(isSidebar: isSidebar)) }
+}
+
+private struct SidebarReader: ViewModifier {
+    @Binding var isSidebar: Bool
+    @Environment(\.tabBarPlacement) private var placement
+
+    func body(content: Content) -> some View {
+        content.onChange(of: placement, initial: true) { _, placement in
+            isSidebar = placement == .sidebar
+        }
+    }
+}
+
+/// Under the sidebar's tabs: the Hardcover sync state, the import button and, on a Mac, Settings.
 private struct SidebarFooterView: View {
     let onImport: () -> Void
+    let onSettings: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -316,11 +393,19 @@ private struct SidebarFooterView: View {
                 Label(NSLocalizedString("Import Files", comment: "Sidebar: import audiobook files"), systemImage: "square.and.arrow.down")
                     .scaledFont(13.5, weight: .medium)
             }
-            .buttonStyle(.plain)
             .foregroundStyle(.secondary)
+            if let onSettings {
+                Button(action: onSettings) {
+                    Label(NSLocalizedString("Settings", comment: "Settings tab title"), systemImage: "gear")
+                        .scaledFont(13.5, weight: .medium)
+                }
+                .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.settingsTab)
+            }
         }
+        .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 8)
+        // Under the rows above, which the system insets and this bar it does not.
+        .padding(.horizontal, Platform.isMac ? 8 : 34)
         // The bar sits flush on the window edge on the Mac; without this the import row is cut.
         .padding(.top, 6)
         .padding(.bottom, 14)

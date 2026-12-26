@@ -18,7 +18,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
         ProcessInfo.processInfo.environment.filter { $0.key.hasPrefix("SHOWCASE_") }
     }
 
-    /// App Store iPad shots are landscape: the sidebar layout is the point of the pane.
+    /// App Store iPad shots are landscape: the sidebar and the two columns are the point there.
     override func setUp() async throws {
         if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
         try await super.setUp()
@@ -40,15 +40,15 @@ final class ScreenshotUITests: AudiobookUITestCase {
         XCTAssertTrue(openPlayerFromDetail())
         snap("03-player")
 
-        // Regular width lists the chapters in the player itself and has no close button:
-        // the player is the Now Playing pane, and the sidebar tabs stay reachable.
+        // Beside the controls on iPad, a sheet elsewhere.
         let chaptersButton = app.buttons[AccessibilityIdentifiers.Player.chaptersButton]
         if chaptersButton.exists {
             chaptersButton.tap()
             snap("04-chapters")
-            app.buttons[AccessibilityIdentifiers.Player.contentsCloseButton].tap()
-            app.buttons[AccessibilityIdentifiers.Player.closeButton].tap()
+            let closeButton = app.buttons[AccessibilityIdentifiers.Player.contentsCloseButton]
+            if closeButton.waitForExistence(timeout: 2) { closeButton.tap() }
         }
+        app.buttons[AccessibilityIdentifiers.Player.closeButton].tap()
         XCTAssertTrue(statisticsTab.waitForExistence(timeout: 5))
 
         statisticsTab.tap()
@@ -56,12 +56,31 @@ final class ScreenshotUITests: AudiobookUITestCase {
 
         settingsTab.tap()
         snap("06-settings")
+
+        // A tab of its own on iPad, a row of the Library elsewhere.
+        let upNextTab = app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.upNextTab].firstMatch
+        if upNextTab.exists {
+            upNextTab.tap()
+        } else {
+            libraryTab.tap()
+            // The Library is still on the audiobook's page: a second tap goes back to the shelf.
+            let row = app.buttons[AccessibilityIdentifiers.Library.upNextRow]
+            if !row.waitForExistence(timeout: 2) { libraryTab.tap() }
+            XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+            row.tap()
+        }
+        snap("07-up-next")
     }
 
     private func snap(_ name: String) {
         // Let transitions settle; a mid-animation frame is not a screenshot.
         Thread.sleep(forTimeInterval: 1.5)
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screenshot = XCUIScreen.main.screenshot()
+        // On disk at once when a folder is given, so a run cut short leaves what it took.
+        if let folder = ProcessInfo.processInfo.environment["SCREENSHOT_FOLDER"] {
+            try? screenshot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
+        }
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

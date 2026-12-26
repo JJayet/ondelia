@@ -4,6 +4,8 @@ import SwiftUI
 /// badges. The other ways of slicing the log are behind "Your Year".
 struct StatisticsView: View {
     let statistics: ReadingStatistics
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.isShortScreen) private var isShortScreen
 
     var body: some View {
         // Computed once per body: every part below slices the same sessions.
@@ -12,39 +14,66 @@ struct StatisticsView: View {
             // iPhone Duo around its fold: the time listened on the left, the rest on the right.
             FoldSplit {
                 ScrollView {
-                    VStack(spacing: 22) {
-                        ListeningChartView(stats: stats, monthlyGoal: statistics.monthlyGoal)
-                        streakCard
-                    }
-                    .padding(16)
+                    chart(stats, barsHeight: 210, totalSize: 44).padding(16)
                 }
             } secondary: {
                 ScrollView {
                     VStack(spacing: 22) {
-                        rows(stats)
+                        cards(stats)
                         MilestonesGridView(statistics: statistics, stats: stats)
                     }
                     .padding(16)
                 }
             } fallback: {
-                ScrollView {
-                    VStack(spacing: 22) {
-                        ListeningChartView(stats: stats, monthlyGoal: statistics.monthlyGoal)
-                        VStack(spacing: 12) {
-                            streakCard
-                            rows(stats)
+                GeometryReader { geometry in
+                    ScrollView {
+                        if horizontalSizeClass == .regular, geometry.size.width >= WideLayout.minimumWidth {
+                            wide(stats, width: geometry.size.width)
+                        } else {
+                            VStack(spacing: 22) {
+                                chart(stats, barsHeight: isShortScreen ? 118 : 138, totalSize: 42)
+                                cards(stats)
+                                MilestonesGridView(statistics: statistics, stats: stats)
+                            }
+                            .padding(16)
+                            .frame(maxWidth: 640)
+                            .frame(maxWidth: .infinity)
                         }
-                        MilestonesGridView(statistics: statistics, stats: stats)
                     }
-                    .padding(16)
-                    .frame(maxWidth: 640)
-                    .frame(maxWidth: .infinity)
                 }
             }
             .background(PageBackground())
             .scrollContentBackground(.hidden)
             .navigationTitle(NSLocalizedString("Statistics", comment: "Statistics view title"))
             .navigationBarTitleDisplayMode(.large)
+        }
+    }
+
+    /// iPad and Mac: all of it on one screen, the badges six to a row.
+    private func wide(_ stats: ListeningStats, width: CGFloat) -> some View {
+        VStack(spacing: 26) {
+            HStack(alignment: .bottom, spacing: WideLayout.spacing(48, in: width)) {
+                chart(stats, barsHeight: 220, totalSize: 54)
+                cards(stats).frame(width: WideLayout.leading(360, in: width))
+            }
+            MilestonesGridView(statistics: statistics, stats: stats, columns: 6)
+        }
+        .padding(.horizontal, WideLayout.margin)
+        .padding(.vertical, 16)
+        .frame(maxWidth: 1200)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func chart(_ stats: ListeningStats, barsHeight: CGFloat, totalSize: CGFloat) -> some View {
+        ListeningChartView(
+            stats: stats, monthlyGoal: statistics.monthlyGoal, barsHeight: barsHeight, totalSize: totalSize
+        )
+    }
+
+    private func cards(_ stats: ListeningStats) -> some View {
+        VStack(spacing: 12) {
+            streakCard
+            rows(stats)
         }
     }
 

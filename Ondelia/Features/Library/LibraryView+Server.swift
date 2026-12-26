@@ -70,7 +70,7 @@ extension LibraryView {
             Text(verbatim: "AudiobookShelf").tag(LibrarySource.audiobookShelf)
         }
         .pickerStyle(.segmented)
-        .padding(.horizontal, isWide ? 24 : 16)
+        .padding(.horizontal, shelfMargin)
         .padding(.vertical, 8)
         .onChange(of: source) { withHapticFeedback {} }
     }
@@ -124,15 +124,15 @@ extension LibraryView {
     }
 
     @ViewBuilder
-    func listRow(_ entry: LibraryEntry) -> some View {
+    func listRow(_ entry: LibraryEntry, line: Int? = nil) -> some View {
         switch entry {
         case .book(let book):
-            libraryRow(audiobook: book)
+            libraryRow(audiobook: book, line: line)
         case .server(let item):
-            AudiobookShelfBookRow(item: item)
+            AudiobookShelfBookRow(item: item, line: line)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .listRowInsets(rowInsets(inTable: line != nil))
         }
     }
 

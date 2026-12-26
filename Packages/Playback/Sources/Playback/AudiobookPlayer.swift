@@ -280,9 +280,18 @@ public final class AudiobookPlayer {
         seek(to: currentTime - seconds)
     }
 
-    /// Used by the sleep timer's fade-out. Reset to 1 whenever the timer is cancelled.
-    public func setVolume(_ volume: Float) {
-        player.volume = min(max(volume, 0), 1)
+    /// The listener's own volume, between 0 and 1: this app's, not the device's.
+    public var volume: Float = 1 { didSet { applyVolume() } }
+    /// How much of it is left as the sleep timer runs out. 1 whenever none is.
+    private var fade: Float = 1
+
+    public func fade(to fade: Float) {
+        self.fade = fade
+        applyVolume()
+    }
+
+    private func applyVolume() {
+        player.volume = min(max(volume, 0), 1) * min(max(fade, 0), 1)
     }
 
     public func setPlaybackRate(_ rate: Float) {
