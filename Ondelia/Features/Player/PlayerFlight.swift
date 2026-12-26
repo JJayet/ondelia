@@ -48,7 +48,8 @@ final class PlayerFlight {
 
         window.backgroundColor = .black
         window.layer.cornerCurve = .continuous
-        player.mask = window
+        // Not `player.mask`, which adds the view to SwiftUI's: its layer alone does.
+        player.layer.mask = window.layer
         draw(route, with: morph, traits: container.traitCollection)
         for copy in [shadow, cover, playerTitle, miniTitle] { container.addSubview(copy) }
     }
@@ -77,7 +78,7 @@ final class PlayerFlight {
     /// Takes the copies away and leaves the player whole.
     func end() {
         for copy in [shadow, cover, playerTitle, miniTitle] { copy.removeFromSuperview() }
-        player.mask = nil
+        player.layer.mask = nil
         player.alpha = 1
         player.transform = .identity
     }

@@ -73,7 +73,8 @@ struct PlayerPresenterTests {
     private func isOpen() async -> Bool {
         await waitUntil(timeout: 10) {
             guard let player, let view = player.viewIfLoaded, view.window != nil else { return false }
-            return !player.isBeingPresented && !player.isBeingDismissed && view.mask == nil && !router.morph.isFlying
+            return !player.isBeingPresented && !player.isBeingDismissed
+                && view.layer.mask == nil && !router.morph.isFlying
         }
     }
 
@@ -139,6 +140,25 @@ struct PlayerPresenterTests {
 
         router.present(book)
         #expect(await isOpen())
+    }
+
+    @Test("Under a finger, the player is cut down without a view of ours inside SwiftUI's")
+    func cutDown() async throws {
+        defer { window.isHidden = true }
+        showTabs()
+        router.present(book)
+        #expect(await isOpen())
+        let view = try #require(player?.view)
+
+        let pull = try #require(presenter?.startPull())
+        pull.pull(by: 60)
+        #expect(await waitUntil(timeout: 10) {
+            guard let shown = view.layer.mask?.presentation() else { return false }
+            return shown.frame.height < view.bounds.height - 1
+        })
+        #expect((view.layer.mask?.delegate as? UIView)?.superview == nil)
+        pull.release(velocity: 900)
+        #expect(await isGone())
     }
 
     @Test("Pulled a little and let go, the player goes back up and can be pulled again")
