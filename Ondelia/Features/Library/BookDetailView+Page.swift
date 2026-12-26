@@ -29,14 +29,16 @@ extension BookDetailView {
     private func scroll(
         margin: CGFloat = 24, titleHeight: CGFloat? = nil, @ViewBuilder content: () -> some View
     ) -> some View {
-        ScrollView {
+        let bleed = margin == 0 ? WideLayout.bleed : 0
+        return ScrollView {
             VStack(spacing: 0) { content() }
-                .padding(.horizontal, margin)
+                .padding(.horizontal, margin + bleed)
                 .padding(.top, 4)
                 .padding(.bottom, 30)
-                .frame(maxWidth: 760)
+                .frame(maxWidth: 760 + bleed * 2)
                 .frame(maxWidth: .infinity)
         }
+        .padding(.horizontal, -bleed)
         .scrollIndicators(margin == 0 ? .hidden : .automatic)
         .onScrollGeometryChange(for: Bool.self) { geometry in
             guard let titleHeight else { return false }
@@ -179,7 +181,8 @@ extension BookDetailView {
         let last = audiobook.lastPlayed
         guard !isLoaded, audiobook.currentPosition > 0, !audiobook.isFinished,
               last > .distantPast, last.timeIntervalSinceNow < -24 * 3600 else { return nil }
-        return last.formatted(.relative(presentation: .numeric))
+        // "12 days ago", not "1 week ago".
+        return last.formatted(Date.RelativeFormatStyle(allowedFields: [.year, .month, .day], presentation: .numeric))
     }
 
     // MARK: Playback

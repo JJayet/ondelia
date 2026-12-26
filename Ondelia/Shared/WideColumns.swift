@@ -5,6 +5,8 @@ enum WideLayout {
     /// Below this, a second column would be too narrow to read: the usual single one.
     static let minimumWidth: CGFloat = 640
     static let margin: CGFloat = 28
+    /// How far a column that scrolls goes past its sides: it would cut the shadow of a cover there.
+    static let bleed: CGFloat = 24
 
     /// The left column: its full width in a large window, about a third of a smaller one.
     static func leading(_ full: CGFloat, in width: CGFloat) -> CGFloat {

@@ -112,13 +112,15 @@ struct CollectionDetailContent: View {
     }
 
     private func scroll(margin: CGFloat = 24, @ViewBuilder content: () -> some View) -> some View {
-        ScrollView {
+        let bleed = margin == 0 ? WideLayout.bleed : 0
+        return ScrollView {
             VStack(spacing: 0) { content() }
-                .padding(.horizontal, margin)
+                .padding(.horizontal, margin + bleed)
                 .padding(.bottom, 30)
-                .frame(maxWidth: 640)
+                .frame(maxWidth: 640 + bleed * 2)
                 .frame(maxWidth: .infinity)
         }
+        .padding(.horizontal, -bleed)
         .scrollIndicators(margin == 0 ? .hidden : .automatic)
     }
 
