@@ -206,7 +206,7 @@ extension UITestBootstrap {
         return Tidbits(
             lines: [
                 line(
-                    "« Vingt mille lieues », c'est la distance parcourue, pas la profondeur : environ 80 000 km.",
+                    "« Vingt mille lieues », c'est la distance parcourue, pas la profondeur : environ 80\u{202F}000 km.",
                     "“Twenty thousand leagues” is the distance travelled, not the depth: about 80,000 km.", novel
                 ),
                 line(

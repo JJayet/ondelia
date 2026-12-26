@@ -63,6 +63,12 @@ struct TidbitMindTests {
         ])
     }
 
+    @Test("A figure is not cut at the end of a line")
+    func figures() {
+        let picks = TidbitPick.all(in: "4 | Environ 80 000 km, ou 1 080 000 pas, en 1870.")
+        #expect(picks.map(\.text) == ["Environ 80\u{202F}000 km, ou 1\u{202F}080\u{202F}000 pas, en 1870."])
+    }
+
     @Test("What is not in the article does not pass")
     func invented() {
         let sentence = "Le Nautilus reprend le nom du sous-marin de Robert Fulton, mis au point en 1797."

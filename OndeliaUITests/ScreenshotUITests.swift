@@ -123,7 +123,8 @@ final class ScreenshotUITests: AudiobookUITestCase {
         snap("18-previously")
         // Beside the audiobook on a large screen, a screen of its own elsewhere.
         let closeButton = app.buttons[AccessibilityIdentifiers.Recap.closeButton]
-        if closeButton.exists { closeButton.tap() }
+        let skipButton = app.buttons[AccessibilityIdentifiers.Recap.skipButton]
+        if closeButton.waitForExistence(timeout: 5) { closeButton.tap() } else { skipButton.tap() }
 
         settingsTab.tap()
         let accountRow = app.buttons[AccessibilityIdentifiers.ChatGPT.accountRow]
@@ -133,11 +134,19 @@ final class ScreenshotUITests: AudiobookUITestCase {
         snap("20-chatgpt")
     }
 
-    private func goBack() { app.navigationBars.buttons.element(boundBy: 0).tap() }
+    /// The first button of the bar may be the sidebar's, on iPad.
+    private func goBack() {
+        let backButton = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(backButton.waitForExistence(timeout: 5), app.debugDescription)
+        backButton.tap()
+    }
 
     private func scroll(to element: XCUIElement, down: Bool = true) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) {
-            if down { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+        // Right of the middle: with two columns, that one has the rows.
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.72))
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.36))
+        for _ in 0..<10 where !(element.exists && element.isHittable) {
+            (down ? low : high).press(forDuration: 0.05, thenDragTo: down ? high : low)
         }
     }
 

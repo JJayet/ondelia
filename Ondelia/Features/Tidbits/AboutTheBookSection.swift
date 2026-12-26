@@ -256,7 +256,8 @@ struct TidbitSourceLink: View {
             Link(destination: url) {
                 Text(line.origin)
                     .scaledFont(13)
-                    .foregroundStyle(.secondary)
+                    // `.secondary` alone would be a paler accent, in a link.
+                    .foregroundStyle(Color.secondary)
                     .multilineTextAlignment(.leading)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())

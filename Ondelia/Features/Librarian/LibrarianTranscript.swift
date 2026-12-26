@@ -4,6 +4,7 @@ import SwiftUI
 struct LibrarianTranscript: View {
     /// The offered audiobook is beside it: here, only what was said and the older offers.
     let isBeside: Bool
+    let margin: CGFloat
     let shownTurn: UUID?
     let onPick: (UUID) -> Void
     @State private var height: CGFloat = 0
@@ -16,12 +17,16 @@ struct LibrarianTranscript: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    LibrarianOpening().frame(minHeight: conversation.turns.isEmpty || !isBeside ? height : 0, alignment: .top)
+                    LibrarianOpening()
+                        // At its own height: words are cut short to fit in the screen's otherwise.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: conversation.turns.isEmpty || !isBeside ? height : 0, alignment: .top)
                     ForEach(conversation.turns) { turn in
                         LibrarianTurnView(
                             turn: turn, isLast: turn.id == conversation.turns.last?.id,
                             isBeside: isBeside, isShown: turn.id == shownTurn, onPick: onPick
                         )
+                        .fixedSize(horizontal: false, vertical: true)
                         // The last turn starts at the top of the screen, with the earlier ones above it.
                         .frame(minHeight: !isBeside && turn.id == conversation.turns.last?.id ? height : 0, alignment: .top)
                         .id(turn.id)
@@ -29,6 +34,7 @@ struct LibrarianTranscript: View {
                     Color.clear.frame(height: 1).id(Self.bottom)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, margin)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)

@@ -121,6 +121,8 @@ struct TidbitPick: Equatable {
             guard let match = line.firstMatch(of: /^[\s\-•*]*\[?(\d+(?:[\s,;&\[\]]+\d+)*)\]?\s*\|\s*(.+)$/) else { return nil }
             let numbers = match.output.1.split { !$0.isNumber }.compactMap { Int($0) }
             let text = RecapText.tidy(String(match.output.2))
+                // "80 000" is never cut at the end of a line.
+                .replacing(/(\d) (?=\d{3}(?!\d))/) { "\($0.output.1)\u{202F}" }
             return text.isEmpty ? nil : TidbitPick(numbers: numbers, text: text)
         }
     }

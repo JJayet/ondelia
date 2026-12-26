@@ -20,7 +20,7 @@ struct LibrarianView: View {
 
     var body: some View {
         FoldSplit {
-            talk(isBeside: true).padding(.horizontal, 20)
+            talk(isBeside: true, margin: 20)
         } secondary: {
             side(coverSize: 204).padding(.horizontal, 16)
         } fallback: {
@@ -28,14 +28,15 @@ struct LibrarianView: View {
                 let width = geometry.size.width
                 if horizontalSizeClass == .regular, width >= WideLayout.minimumWidth {
                     HStack(alignment: .top, spacing: width >= 900 ? 56 : 34) {
-                        talk(isBeside: true)
-                            .frame(maxWidth: 620)
+                        talk(isBeside: true, margin: WideLayout.bleed)
+                            .frame(maxWidth: 620 + WideLayout.bleed * 2)
+                            .padding(.horizontal, -WideLayout.bleed)
                             .frame(maxWidth: .infinity)
                         side(coverSize: 216).frame(width: width >= 900 ? 330 : 290)
                     }
                     .padding(.horizontal, WideLayout.margin)
                 } else {
-                    talk(isBeside: false).padding(.horizontal, 20)
+                    talk(isBeside: false, margin: 20)
                 }
             }
         }
@@ -62,10 +63,11 @@ struct LibrarianView: View {
         .onChange(of: conversation.turns.last?.id) { pickedTurn = nil }
     }
 
-    private func talk(isBeside: Bool) -> some View {
+    /// `margin` is inside what scrolls, which cuts at its edges the light of the orb and the bar over it.
+    private func talk(isBeside: Bool, margin: CGFloat) -> some View {
         VStack(spacing: 0) {
-            LibrarianTranscript(isBeside: isBeside, shownTurn: shown?.turn) { pickedTurn = $0 }
-            LibrarianComposer()
+            LibrarianTranscript(isBeside: isBeside, margin: margin, shownTurn: shown?.turn) { pickedTurn = $0 }
+            LibrarianComposer().padding(.horizontal, margin)
         }
     }
 
