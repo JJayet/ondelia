@@ -127,6 +127,9 @@ final class ScreenshotUITests: AudiobookUITestCase {
         if closeButton.waitForExistence(timeout: 5) { closeButton.tap() } else { skipButton.tap() }
 
         settingsTab.tap()
+        // One category at a time beside the list of them, on a large screen.
+        let connections = app.buttons[AccessibilityIdentifiers.Settings.category + "connections"]
+        if connections.waitForExistence(timeout: 2) { connections.tap() }
         let accountRow = app.buttons[AccessibilityIdentifiers.ChatGPT.accountRow]
         scroll(to: accountRow)
         snap("19-connections")
