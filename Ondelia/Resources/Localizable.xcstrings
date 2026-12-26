@@ -3676,6 +3676,17 @@
         }
       }
     },
+    "Detecting…" : {
+      "comment" : "Book page: the credits scan is running",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détection…"
+          }
+        }
+      }
+    },
     "Detecting credits…" : {
       "comment" : "An audiobook is being scanned for its credits",
       "localizations" : {
