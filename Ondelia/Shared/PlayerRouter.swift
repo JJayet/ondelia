@@ -22,8 +22,8 @@ final class PlayerRouter {
     /// The page the tabs are asked to show; whichever shows it clears this.
     var requestedPage: Page?
 
-    /// iPad, Mac and iPhone Duo have a page for Up Next. A phone shows it as a sheet, over whichever
-    /// screen asked for it.
+    /// iPad, Mac and iPhone Duo open have a page for Up Next. A phone, and iPhone Duo closed, show it as
+    /// a sheet over whichever screen asked for it.
     var hasUpNextPage = false
 
     /// Closes the player on the audiobook's page.
