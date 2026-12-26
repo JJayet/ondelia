@@ -16,6 +16,9 @@ enum AccessibilityIdentifiers {
         /// The player's "···": bookmarks, the transcript and the audiobook's page.
         static let moreButton = "player_more_button"
         static let contentsCloseButton = "contents_close_button"
+        /// "Next: …", in the player and under its chapters.
+        static let nextBookRow = "player_next_book_row"
+        static let upNextCloseButton = "up_next_close_button"
         static let upNextRemoveBook = "up_next_remove_book"
         /// A collection added whole, in Up Next, and what it offers once open.
         static let upNextGroup = "up_next_group"

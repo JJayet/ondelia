@@ -10,7 +10,7 @@ extension LibraryView {
             books: shelf.visible,
             onOpen: { audiobookForDetail = $0 },
             onPlay: playAndPresent,
-            onShowUpNext: { playerRouter?.openUpNext() }
+            onShowUpNext: { showUpNext() }
         )
     }
 

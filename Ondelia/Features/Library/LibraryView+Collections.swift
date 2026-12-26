@@ -71,9 +71,7 @@ extension LibraryView {
             collection: collection,
             bookActions: bookActions,
             onSelectBook: { bookFromCollection = $0 },
-            onShowUpNext: {
-                if hasUpNextTab { playerRouter?.openUpNext() } else { upNextFromCollection = true }
-            },
+            onShowUpNext: { showUpNext(fromCollection: true) },
             onRename: { collection in
                 collectionToRename = collection
                 newCollectionName = collection.name
@@ -92,7 +90,19 @@ extension LibraryView {
         .navigationDestination(isPresented: $upNextFromCollection) { upNext }
     }
 
-    /// Up Next, where it has no tab of its own.
+    /// Its sheet on a phone; its tab on iPad and Mac, and on iPhone Duo its page, over the shelf or the
+    /// collection it was asked from.
+    func showUpNext(fromCollection: Bool = false) {
+        if playerRouter?.hasUpNextPage != true {
+            showingUpNextSheet = true
+        } else if fromCollection, !hasUpNextTab {
+            upNextFromCollection = true
+        } else {
+            playerRouter?.openUpNext()
+        }
+    }
+
+    /// Up Next as a page, where it has no tab of its own.
     var upNext: some View {
         UpNextView { bookFromUpNext = $0 }
             .navigationDestination(item: $bookFromUpNext) { BookDetailView(audiobook: $0, actions: bookActions) }
