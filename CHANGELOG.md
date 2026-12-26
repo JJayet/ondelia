@@ -48,6 +48,7 @@ Want to Read
 ChatGPT, if you want it
 
 - Sign in with your own account in Settings, and your plan answers for the Librarian, finds more tidbits and writes the recaps. The Librarian can then recommend books you do not have.
+- It can also tell the opening and closing credits from the story: see Who Detects Credits in Settings › Speed and Credits.
 - You choose for each, after seeing what goes to OpenAI. Your audio files and your bookmarks stay on your device.
 - Without ChatGPT, it all happens on your device, with Apple Intelligence.
 
@@ -96,6 +97,7 @@ Autour du livre
 ChatGPT, si vous le voulez
 
 - Connectez votre compte dans les Réglages : votre abonnement répond pour le Libraire, trouve plus d'anecdotes et écrit les résumés. Le Libraire peut alors conseiller des livres que vous n'avez pas.
+- Il peut aussi distinguer les génériques de l'histoire : voyez Qui détecte les génériques dans Réglages › Vitesse et génériques.
 - Vous choisissez pour chacun, après avoir vu ce qui part chez OpenAI. Vos fichiers audio et vos signets restent sur votre appareil.
 - Sans ChatGPT, tout se passe sur votre appareil, avec Apple Intelligence.
 

@@ -11,7 +11,7 @@ final class ChatGPTAccount {
 
     /// What ChatGPT can do here. Each sends something else to OpenAI, so each has its own yes.
     enum Use: String, CaseIterable {
-        case librarian, recap
+        case librarian, recap, credits
 
         var key: String { "chatgpt.\(rawValue)" }
     }

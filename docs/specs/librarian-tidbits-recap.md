@@ -42,7 +42,7 @@ The listener signs in with their own account and the app uses their plan, as Ope
   `LoopbackRedirect` answers there while the sheet is up, and sends it on to `ondelia://`, which closes it.
 - **Session** (`ChatGPTAccount`): in the keychain of this device. A refresh token works once, so one renewal serves
   everyone who waits. Access taken back at OpenAI's signs out here; signing out here ends the session there.
-- **One yes per use**: the Librarian and the recap each have their consent sheet, saying what goes and what stays. Going
+- **One yes per use**: the Librarian, the recap and the credits each have their consent sheet, saying what goes and what stays. Going
   back to this device takes that yes back, also for the work under way. A new sign-in starts without a yes.
 - **Asking** (`ChatGPTAPI`): the Responses API, streamed and with nothing stored. The model is the first the plan lists.
   JSON is asked for by schema and in words: when a model refuses the schema, the words are enough, and text that is not
@@ -110,6 +110,20 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 - "Start on its own" plays it first from headphones, the car or the lock screen, as a track that can be skipped. Off by
   default.
 - An audiobook already started has its past chapters prepared in one go, when the listener asks.
+
+## Credits, through ChatGPT
+
+- **Settings > Speed and Credits > Who Detects Credits**: this device by default. Once the listener picked ChatGPT, every
+  scan ends with it: on import, at the first play, or asked for from the ⋯ menu. Audiobooks already scanned are not
+  scanned again by themselves.
+- The device finds credits as before, so the first ones are skipped at once, then ChatGPT is asked about all it heard
+  (`ChatGPTCredits`), and has the last word. One question for most audiobooks, more when there are many short chapters.
+- Sent: the title, the author, the narrator, the titles of the chapters heard, and the words heard at the start and end of
+  the audiobook, in chapters named after credits, and in the first and last minute of the short ones.
+- It answers with the numbers of the lines. The app sets the times, and drops what touches neither end of a chapter or
+  lasts over five minutes.
+- No answer: what the device found stays, and a line in the Library says why, with the way to ChatGPT's settings at the
+  plan's limit.
 
 ## Storage (schema V9)
 

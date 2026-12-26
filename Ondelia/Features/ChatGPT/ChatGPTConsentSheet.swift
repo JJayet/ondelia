@@ -146,14 +146,16 @@ struct ChatGPTConsentSheet: View {
     private var title: String {
         switch use {
         case .librarian: NSLocalizedString("Connect ChatGPT", comment: "The Librarian: answer with the listener's ChatGPT")
-        case .recap: NSLocalizedString("Use Your ChatGPT Plan", comment: "Recap: title of the consent to write summaries with ChatGPT")
+        case .recap, .credits:
+            NSLocalizedString("Use Your ChatGPT Plan", comment: "Recap and credits: title of the consent to use ChatGPT for them")
         }
     }
 
     private var refusal: String {
         switch use {
         case .librarian: NSLocalizedString("Not Now", comment: "Skip a suggestion")
-        case .recap: NSLocalizedString("Stay on This Device", comment: "Recap: keep writing the summaries on the device")
+        case .recap, .credits:
+            NSLocalizedString("Stay on This Device", comment: "Recap and credits: keep doing it on the device")
         }
     }
 
@@ -201,6 +203,30 @@ struct ChatGPTConsentSheet: View {
                     NSLocalizedString(
                         "Part of your plan. You set the limit in ChatGPT’s settings.",
                         comment: "ChatGPT consent, for the recap: the share of the plan"
+                    )
+                )
+            ]
+        case .credits:
+            [
+                (
+                    NSLocalizedString("What Changes", comment: "ChatGPT consent: what the listener gets"),
+                    NSLocalizedString(
+                        "This device goes by names and by phrases it knows, in English and French. ChatGPT understands what is said.",
+                        comment: "ChatGPT consent, for the credits"
+                    )
+                ),
+                (
+                    Self.openAITitle,
+                    NSLocalizedString(
+                        "The words heard where credits may be: at the start and end of the book, and in its short chapters. Also its title, author, narrator and chapter titles.",
+                        comment: "ChatGPT consent, for the credits: what is sent"
+                    )
+                ),
+                (
+                    NSLocalizedString("What Stays Here", comment: "ChatGPT consent: what is not sent"),
+                    NSLocalizedString(
+                        "The audio files, the rest of the book and your ChatGPT sign-in.",
+                        comment: "ChatGPT consent, for the credits: what is not sent"
                     )
                 )
             ]
@@ -276,7 +302,7 @@ struct ChatGPTAccountRow: View {
                 }
             } message: {
                 Text(NSLocalizedString(
-                    "The Librarian and the summaries go back to this device.",
+                    "The Librarian, the summaries and the credits go back to this device.",
                     comment: "ChatGPT: what signing out changes"
                 ))
             }

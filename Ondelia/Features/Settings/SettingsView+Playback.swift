@@ -186,6 +186,14 @@ extension SettingsView {
                 title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
                 isOn: $detectsCredits
             )
+
+            SettingsDivider()
+
+            // Whatever the switch above says: the listener can still ask for one audiobook.
+            ChatGPTPicker(
+                title: NSLocalizedString("Who Detects Credits", comment: "Setting: this device, or the listener's ChatGPT"),
+                use: .credits
+            )
         }
     }
 

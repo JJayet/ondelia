@@ -46,3 +46,54 @@ struct DetectingCreditsIndicatorView: View {
         }
     }
 }
+
+/// ChatGPT was to detect the credits and did not: why, and that this device did it instead. Nothing falls
+/// back to the device in silence.
+struct MissedCreditsAnswerView: View {
+    let missed: CreditsDetector.MissedAnswer
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "wand.and.stars")
+                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(NSLocalizedString(
+                    "Credits detected without ChatGPT",
+                    comment: "ChatGPT did not answer, the device detected them by itself"
+                ))
+                    .font(.subheadline)
+                    .foregroundStyle(Color.primaryText)
+                if !missed.title.isEmpty {
+                    Text(missed.title)
+                        .font(.caption)
+                        .foregroundStyle(Color.secondaryText)
+                        .lineLimit(1)
+                }
+                Text(reason)
+                    .font(.caption)
+                    .foregroundStyle(Color.secondaryText)
+                if missed.failure == .limitReached, let usage = ChatGPTAccount.usageURL {
+                    Link(ChatGPTAccountRow.usageTitle, destination: usage)
+                        .font(.caption.weight(.semibold))
+                }
+            }
+            Spacer()
+            Button {
+                withHapticFeedback { CreditsDetector.shared.dismissMissedAnswer() }
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(NSLocalizedString("Close", comment: "Close button"))
+        }
+        .padding()
+        .glassEffect(in: .rect(cornerRadius: 12))
+    }
+
+    /// A refusal is worded for the Librarian, who can be asked another way.
+    private var reason: String {
+        (missed.failure == .refused ? ChatGPTFailure.unreadable : missed.failure).message
+    }
+}

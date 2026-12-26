@@ -598,6 +598,17 @@
         }
       }
     },
+    "Credits detected without ChatGPT" : {
+      "comment" : "ChatGPT did not answer, the device detected them by itself",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Génériques détectés sans ChatGPT"
+          }
+        }
+      }
+    },
     "Dawn" : {
       "comment" : "App icon: salmon sky, orange sun",
       "localizations" : {
@@ -2026,7 +2037,7 @@
       }
     },
     "Stay on This Device" : {
-      "comment" : "Recap: keep writing the summaries on the device",
+      "comment" : "Recap and credits: keep doing it on the device",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -9040,6 +9051,17 @@
         }
       }
     },
+    "The audio files, the rest of the book and your ChatGPT sign-in." : {
+      "comment" : "ChatGPT consent, for the credits: what is not sent",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers audio, le reste du livre et votre connexion à ChatGPT."
+          }
+        }
+      }
+    },
     "The audio files, your library and your ChatGPT sign-in." : {
       "comment" : "ChatGPT consent, for the recap: what is not sent",
       "localizations" : {
@@ -9216,13 +9238,13 @@
         }
       }
     },
-    "The Librarian and the summaries go back to this device." : {
+    "The Librarian, the summaries and the credits go back to this device." : {
       "comment" : "ChatGPT: what signing out changes",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le Libraire et les résumés reviennent sur cet appareil."
+            "value" : "Le Libraire, les résumés et les génériques reviennent sur cet appareil."
           }
         }
       }
@@ -9370,6 +9392,17 @@
         }
       }
     },
+    "The words heard where credits may be: at the start and end of the book, and in its short chapters. Also its title, author, narrator and chapter titles." : {
+      "comment" : "ChatGPT consent, for the credits: what is sent",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mots entendus là où un générique peut se trouver : au début et à la fin du livre, et dans ses chapitres courts. Aussi son titre, son auteur, son narrateur et les titres des chapitres."
+          }
+        }
+      }
+    },
     "Their Name" : {
       "comment" : "Tidbits: where a character's name comes from",
       "localizations" : {
@@ -9509,6 +9542,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet appareil"
+          }
+        }
+      }
+    },
+    "This device goes by names and by phrases it knows, in English and French. ChatGPT understands what is said." : {
+      "comment" : "ChatGPT consent, for the credits",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil se fie aux noms et à des phrases qu’il connaît, en français et en anglais. ChatGPT comprend ce qui est dit."
           }
         }
       }
@@ -10103,7 +10147,7 @@
       }
     },
     "Use Your ChatGPT Plan" : {
-      "comment" : "Recap: title of the consent to write summaries with ChatGPT",
+      "comment" : "Recap and credits: title of the consent to use ChatGPT for them",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -10504,6 +10548,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qui répond"
+          }
+        }
+      }
+    },
+    "Who Detects Credits" : {
+      "comment" : "Setting: this device, or the listener's ChatGPT",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui détecte les génériques"
           }
         }
       }

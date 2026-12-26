@@ -2,7 +2,9 @@
 
 Opening and closing credits are recorded as spans of an audiobook's timeline (start, end, kind), keyed by the audiobook, and synced through iCloud. They are not a flag on a chapter. Chapter titles cannot carry this: many audiobooks have none, or only numbers, and credits often sit inside a chapter or between two parts of a merged audiobook, far from either end. A span can be skipped wherever it is, survives a Merge by moving with its part, and applies to a streamed audiobook too, since skipping needs only the span.
 
-Spans come from two places: the listener, who marks a chapter as credits, and detection, which reads the on-device transcript of the places credits are likely to be. Nothing leaves the device, and one device with the audio finds the spans for all.
+Spans come from two places: the listener, who marks a chapter as credits, and detection, which reads the on-device transcript of the places credits are likely to be. Nothing leaves the device unless the listener chose their ChatGPT for it, and one device with the audio finds the spans for all.
+
+The device looks first, by itself, in seconds: it goes by names and by phrases it knows, in English and French. When the listener picked ChatGPT to detect credits (ADR 0007), it is then asked once about the same words, and its answer replaces what the device found. It only points at sentences. Where they start and end comes from the device, and so do the limits: credits are against the start or the end of a chapter or of the audiobook, and never longer than five minutes. Without an answer the device's own findings stay, and the Library says why.
 
 ## Considered options
 

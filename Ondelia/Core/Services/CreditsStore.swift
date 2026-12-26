@@ -22,9 +22,11 @@ final class CreditsStore {
     /// stretch it hears: the whole shelf reads this one.
     private(set) var scansVersion = 0
 
-    private var context: ModelContext? {
-        SwiftDataController.shared.isLoaded ? SwiftDataController.shared.context : nil
-    }
+    @ObservationIgnored private let store: SwiftDataController
+
+    init(store: SwiftDataController = .shared) { self.store = store }
+
+    private var context: ModelContext? { store.isLoaded ? store.context : nil }
 
     // MARK: - Reading
 
@@ -109,6 +111,8 @@ final class CreditsStore {
 
     /// A scan heard `window` and found `spans` there. Its earlier findings in the window go;
     /// what the listener marked or dismissed stays, and wins over anything found on top of it.
+    /// Credits found again keep their record: the player knows by its id that the listener chose to
+    /// hear them.
     func replaceDetected(
         in window: Range<TimeInterval>,
         with spans: [CreditsSpan],
@@ -117,14 +121,23 @@ final class CreditsStore {
     ) {
         guard let context else { return }
         var settled: [Range<TimeInterval>] = []
+        var earlier: [CreditsSpanModel] = []
         for record in records(for: audiobookID) where Self.overlaps(record, window) {
             if record.source == CreditsSpan.Source.detected.rawValue, !record.isDismissed {
-                context.delete(record)
+                earlier.append(record)
             } else {
                 settled.append(record.start..<max(record.end, record.start))
             }
         }
         for span in spans where !settled.contains(where: { $0.overlaps(span.range) }) {
+            if let index = earlier.firstIndex(where: { $0.kind == span.kind.rawValue && Self.overlaps($0, span.range) }) {
+                let record = earlier.remove(at: index)
+                record.start = span.start
+                record.end = span.end
+                record.confidence = span.confidence
+                record.detectorVersion = detectorVersion
+                continue
+            }
             context.insert(CreditsSpanModel(
                 audiobookID: audiobookID,
                 start: span.start,
@@ -135,6 +148,7 @@ final class CreditsStore {
                 detectorVersion: detectorVersion
             ))
         }
+        for record in earlier { context.delete(record) }
         didWrite(audiobookID)
     }
 
@@ -153,7 +167,7 @@ final class CreditsStore {
     func recordScan(of audiobookID: UUID, detectorVersion: Int, language: String?) {
         guard let context else { return }
         context.insert(CreditsScanModel(audiobookID: audiobookID, detectorVersion: detectorVersion, language: language))
-        SwiftDataController.shared.save()
+        store.save()
         scanned?.insert(audiobookID)
         scansVersion += 1
     }
@@ -196,7 +210,7 @@ final class CreditsStore {
     }
 
     private func didWrite(_ audiobookID: UUID) {
-        SwiftDataController.shared.save()
+        store.save()
         cache[audiobookID] = nil
         version += 1
     }
