@@ -118,12 +118,15 @@ struct ChatGPTConsentSheet: View {
             [
                 (
                     NSLocalizedString("What Changes", comment: "ChatGPT consent: what the listener gets"),
-                    NSLocalizedString("It can recommend any book, and talks more freely.", comment: "ChatGPT consent, for the Librarian")
+                    NSLocalizedString(
+                        "It can recommend any book, talks more freely, and looks for tidbits about your books on the web.",
+                        comment: "ChatGPT consent, for the Librarian"
+                    )
                 ),
                 (
                     Self.openAITitle,
                     NSLocalizedString(
-                        "Your messages, the titles of your books, how far you are in them, and what it remembers about you.",
+                        "Your messages, your books with their authors and narrators, how far you are in them, and what it remembers about you.",
                         comment: "ChatGPT consent, for the Librarian: what is sent"
                     )
                 ),

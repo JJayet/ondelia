@@ -15,6 +15,8 @@ extension UITestBootstrap {
     }
 
     private static let day: TimeInterval = 86_400
+    /// Made up, like the page that speaks of her.
+    private static let narrator = "Camille Rivage"
     private static let chapterLength: TimeInterval = 100
     /// Midway through its chapter 30.
     private static let position: TimeInterval = 2_950
@@ -26,6 +28,7 @@ extension UITestBootstrap {
         let book = AudiobookModel(
             title: text("Vingt mille lieues sous les mers", "Twenty Thousand Leagues Under the Seas"),
             author: "Jules Verne",
+            narrator: narrator,
             fileURL: AudiobookModel.storedPath(for: try showcaseAudio(named: "left-aside", seconds: 4_700)),
             duration: 47 * chapterLength,
             currentPosition: position,
@@ -195,10 +198,14 @@ extension UITestBootstrap {
     private static var tidbits: Tidbits {
         let language = text("fr", "en")
         func line(_ french: String, _ english: String, _ article: String) -> Tidbits.Line {
-            .init(text: text(french, english), article: .init(language: language, title: article))
+            .init(text: text(french, english), source: .article(.init(language: language, title: article)))
         }
         func work(_ id: String, _ french: String, _ english: String, _ year: Int) -> Tidbits.Work {
             .init(id: id, title: text(french, english), year: year, names: [french, english])
+        }
+        let page = URL(string: "https://example.org/voices")
+        func found(_ french: String, _ english: String) -> Tidbits.Line {
+            .init(text: text(french, english), source: .page(page ?? URL(filePath: "/")))
         }
         let novel = text("Vingt Mille Lieues sous les mers", "Twenty Thousand Leagues Under the Seas")
         let nemo = text("Capitaine Nemo", "Captain Nemo")
@@ -247,7 +254,20 @@ extension UITestBootstrap {
                 )],
                 returns: [island]
             )],
-            isWritten: true
+            narrators: [.init(
+                id: "narrator", name: narrator, about: text("Comédienne", "Actress"),
+                lines: [found(
+                    "Elle a enregistré tout le roman debout, pour garder le souffle des tempêtes.",
+                    "She recorded the whole novel standing up, to keep the breath of its storms."
+                )],
+                works: [
+                    .init(id: "dick", title: "Moby Dick", author: "Herman Melville"),
+                    .init(id: "treasure", title: text("L'Île au trésor", "Treasure Island"), author: "Robert Louis Stevenson"),
+                    .init(id: "waves", title: text("Les Vagues", "The Waves"), author: "Virginia Woolf")
+                ],
+                page: page
+            )],
+            isWritten: true, isSearched: true
         )
     }
 }

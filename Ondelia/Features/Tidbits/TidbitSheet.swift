@@ -95,10 +95,17 @@ struct TidbitText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(lines, id: \.self) { line in
-                Text(line.text).scaledFont(15.5).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(line.text)
+                        .scaledFont(15.5)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(.primary.opacity(0.88))
+                    // Those of the article share the credit at the end of the page. These each have their own.
+                    if !line.isFromWikipedia { TidbitSourceLink(source: line.source, origin: line.origin) }
+                }
             }
         }
-        .foregroundStyle(.primary.opacity(0.88))
     }
 }
 
@@ -108,7 +115,7 @@ struct TidbitCredit: View {
     var lines: [Tidbits.Line] = []
 
     private var credit: String {
-        let source = lines.first { $0.translator != nil }?.origin
+        let source = lines.first { $0.isFromWikipedia && $0.translator != nil }?.origin
             ?? NSLocalizedString("Wikipedia", comment: "Where a tidbit comes from")
         return String(
             format: NSLocalizedString("From %@, CC BY-SA 4.0", comment: "Tidbits: the source, as in \"Wikipedia\", and its licence"),
@@ -118,7 +125,7 @@ struct TidbitCredit: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !lines.isEmpty { Text(credit).scaledFont(13).foregroundStyle(.secondary) }
+            if lines.contains(where: \.isFromWikipedia) { Text(credit).scaledFont(13).foregroundStyle(.secondary) }
             if let url = article.url {
                 Link(destination: url) {
                     Text(NSLocalizedString("Read the Full Article", comment: "Tidbits: open Wikipedia"))
@@ -229,22 +236,32 @@ struct TidbitWantButton: View {
     }
 }
 
-/// The author's books, each played when the listener has it, and otherwise kept for later.
+/// Books, each played when the listener has it, and otherwise kept for later.
 struct TidbitWorks: View {
     let works: [Tidbits.Work]
     let owned: [LibraryEntry]
+    /// Who wrote those that do not say.
     let author: String?
 
     var body: some View {
         ForEach(works) { work in
-            TidbitWorkRow(year: work.year, title: work.title) {
+            TidbitWorkRow(year: work.year, title: work.title, detail: work.author) {
                 if let entry = owned.first(where: work.isIn) {
                     TidbitListenButton(entry: entry)
                 } else {
-                    TidbitWantButton(work: work, author: author)
+                    TidbitWantButton(work: work, author: work.author ?? author)
                 }
             }
         }
+    }
+}
+
+/// The page a list of books is on, when ChatGPT found it.
+private struct TidbitListSource: View {
+    let page: URL?
+
+    var body: some View {
+        if let page { TidbitSourceLink(source: .page(page), origin: Tidbits.Source.page(page).name) }
     }
 }
 
@@ -278,7 +295,10 @@ private struct TidbitAuthorPage: View {
     var body: some View {
         TidbitPage(name: author.name, detail: detail) {
             if !author.lines.isEmpty {
-                TidbitHeading(NSLocalizedString("While Writing It", comment: "Tidbits, on the author: what was going on then"))
+                // Wikipedia's are about the time of the book; ChatGPT's may be about anything.
+                TidbitHeading(author.lines.allSatisfy(\.isFromWikipedia)
+                    ? NSLocalizedString("While Writing It", comment: "Tidbits, on the author: what was going on then")
+                    : NSLocalizedString("Who They Are", comment: "Tidbits, on the narrator"))
                 TidbitText(lines: author.lines)
             }
             if !owned.isEmpty {
@@ -291,6 +311,7 @@ private struct TidbitAuthorPage: View {
             if !missing.isEmpty {
                 TidbitHeading(NSLocalizedString("Their Other Books", comment: "Tidbits: the author's books the listener does not have"))
                 TidbitWorks(works: missing, owned: [], author: author.name)
+                TidbitListSource(page: author.page)
             }
             if let article = author.article { TidbitCredit(article: article, lines: author.lines) }
         }
@@ -319,6 +340,14 @@ private struct TidbitNarratorPage: View {
                 }
             }
             if let person {
+                let works = person.works.filter { work in !others.contains(where: work.isIn) }
+                if !works.isEmpty {
+                    TidbitHeading(NSLocalizedString(
+                        "Their Other Audiobooks", comment: "Tidbits: what else the narrator reads, that the listener does not have"
+                    ))
+                    TidbitWorks(works: works, owned: [], author: nil)
+                    TidbitListSource(page: person.page)
+                }
                 if !person.lines.isEmpty {
                     TidbitHeading(NSLocalizedString("Who They Are", comment: "Tidbits, on the narrator"))
                     TidbitText(lines: person.lines)

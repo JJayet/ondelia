@@ -55,10 +55,15 @@ struct AboutTheBookSection: View {
     @ViewBuilder
     private var invitation: some View {
         heading
-        Text(NSLocalizedString(
-            "Tidbits about the book, its author, its characters and its narrator. To find them, Ondelia sends the title, the author and the narrator to Wikipedia, never your progress or your bookmarks.",
-            comment: "About the Book: asked once, before anything is sent"
-        ))
+        Text(ChatGPTAccount.shared.answers(for: .librarian)
+            ? NSLocalizedString(
+                "Tidbits about the book, its author, its characters and its narrator. To find them, Ondelia sends the title, the author and the narrator to Wikipedia and to your ChatGPT, never your progress or your bookmarks.",
+                comment: "About the Book: asked once, before anything is sent, when ChatGPT is connected"
+            )
+            : NSLocalizedString(
+                "Tidbits about the book, its author, its characters and its narrator. To find them, Ondelia sends the title, the author and the narrator to Wikipedia, never your progress or your bookmarks.",
+                comment: "About the Book: asked once, before anything is sent"
+            ))
         .scaledFont(15.5)
         .foregroundStyle(.secondary)
         .padding(.top, 8)
@@ -114,7 +119,7 @@ struct AboutTheBookSection: View {
             .transition(.opacity)
             .padding(.top, 8)
         HStack(spacing: 12) {
-            TidbitSourceLink(line: line)
+            TidbitSourceLink(source: line.source, origin: line.origin)
             Spacer(minLength: 0)
             if lines.count > 1 {
                 Button(NSLocalizedString("Another", comment: "About the Book: show the next tidbit")) {
@@ -159,11 +164,12 @@ struct AboutTheBookSection: View {
             ))
         }
         for narrator in narrators {
-            let isKnown = tidbits.narrator(named: narrator.name)?.article != nil
-            guard isKnown || !narrator.others.isEmpty else { continue }
+            let person = tidbits.narrator(named: narrator.name)
+            let hasOthers = !narrator.others.isEmpty || person?.works.isEmpty == false
+            guard hasOthers || person?.article != nil || person?.lines.isEmpty == false else { continue }
             people.append(.init(
                 subject: .narrator(narrator.name), name: narrator.name,
-                detail: narrator.others.isEmpty
+                detail: !hasOthers
                     ? NSLocalizedString("The narrator", comment: "About the Book: under a name")
                     : NSLocalizedString("The narrator, and their other audiobooks", comment: "About the Book: under a name")
             ))
@@ -247,14 +253,15 @@ struct TidbitInitials: View {
     }
 }
 
-/// "Wikipedia", which opens the article the line comes from.
+/// "Wikipedia", or the name of a site, which opens the page the line comes from.
 struct TidbitSourceLink: View {
-    let line: Tidbits.Line
+    let source: Tidbits.Source
+    let origin: String
 
     var body: some View {
-        if let url = line.article.url {
+        if let url = source.url {
             Link(destination: url) {
-                Text(line.origin)
+                Text(origin)
                     .scaledFont(13)
                     // `.secondary` alone would be a paler accent, in a link.
                     .foregroundStyle(Color.secondary)
@@ -262,7 +269,21 @@ struct TidbitSourceLink: View {
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityHint(NSLocalizedString("Opens the article", comment: "Accessibility hint: a link to Wikipedia"))
+            .accessibilityHint(NSLocalizedString("Opens the page it comes from", comment: "Accessibility hint: a link to Wikipedia or another site"))
+        }
+    }
+}
+
+extension Tidbits.Source {
+    /// "Wikipedia", or "audible.com, found by ChatGPT"
+    var name: String {
+        switch self {
+        case .article: NSLocalizedString("Wikipedia", comment: "Where a tidbit comes from")
+        case .page(let url):
+            String(
+                format: NSLocalizedString("%@, found by ChatGPT", comment: "Where a tidbit comes from: a site, as in \"audible.com\""),
+                url.host()?.replacing(/^www\./, with: "") ?? ""
+            )
         }
     }
 }
@@ -270,8 +291,9 @@ struct TidbitSourceLink: View {
 extension Tidbits.Line {
     /// "Wikipedia in English, translated on this device"
     var origin: String {
-        switch translator {
-        case nil: NSLocalizedString("Wikipedia", comment: "Where a tidbit comes from")
+        guard isFromWikipedia else { return source.name }
+        return switch translator {
+        case nil: source.name
         case .device: NSLocalizedString("Wikipedia in English, translated on this device", comment: "Where a tidbit comes from")
         case .chatGPT: NSLocalizedString("Wikipedia in English, translated by ChatGPT", comment: "Where a tidbit comes from")
         }

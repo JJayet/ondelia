@@ -50,7 +50,7 @@ enum WhatsNew {
                 symbol: "person.crop.circle.badge.checkmark",
                 title: NSLocalizedString("With your ChatGPT, if you like", comment: "What's New 3.0: title"),
                 detail: NSLocalizedString(
-                    "Your own plan answers for the Librarian and writes the recaps. Sign in from Settings.", comment: "What's New 3.0: ChatGPT"
+                    "Your own plan answers for the Librarian, finds tidbits and writes the recaps. Sign in from Settings.", comment: "What's New 3.0: ChatGPT"
                 )
             )
         ]

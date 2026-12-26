@@ -1,7 +1,7 @@
 import Foundation
 
-/// What was found around an audiobook: true things from Wikipedia, and the people it names. Kept on this
-/// device only.
+/// What was found around an audiobook: true things from Wikipedia and from the pages the listener's ChatGPT
+/// opened, and the people it names. Kept on this device only.
 struct Tidbits: Codable, Equatable, Sendable {
     /// The article a line comes from.
     struct Article: Codable, Hashable, Sendable {
@@ -19,18 +19,36 @@ struct Tidbits: Codable, Equatable, Sendable {
 
     enum Writer: String, Codable, Sendable { case device, chatGPT }
 
+    /// Where a line can be checked. Nothing is told without one.
+    enum Source: Codable, Hashable, Sendable {
+        case article(Article)
+        /// A page of the web, found by the listener's ChatGPT.
+        case page(URL)
+
+        var url: URL? {
+            switch self {
+            case .article(let article): article.url
+            case .page(let url): url
+            }
+        }
+    }
+
     /// One true thing, short enough to be read at a glance.
     struct Line: Codable, Hashable, Sendable {
         let text: String
-        let article: Article
+        let source: Source
         /// Who put it in the listener's language; nil when the article already was.
         var translator: Writer?
+
+        var isFromWikipedia: Bool { if case .article = source { true } else { false } }
     }
 
-    /// A book of the author's.
+    /// A book of the author's, or one the narrator reads.
     struct Work: Codable, Hashable, Identifiable, Sendable {
         let id: String
         let title: String
+        /// Who wrote it, when that goes without saying for nobody: under a narrator.
+        var author: String?
         var year: Int?
         /// Its other names, and in other languages: how the listener's audiobooks are recognised.
         var names: [String] = []
@@ -45,6 +63,9 @@ struct Tidbits: Codable, Equatable, Sendable {
         var died: Int?
         var article: Article?
         var lines: [Line] = []
+        /// What else a narrator reads, and the page that says so.
+        var works: [Work] = []
+        var page: URL?
     }
 
     struct Character: Codable, Equatable, Identifiable, Sendable {
@@ -88,6 +109,8 @@ struct Tidbits: Codable, Equatable, Sendable {
     var narrators: [Person] = []
     /// Every article was read by someone who could write. Without, only what needs no writing is here.
     var isWritten = false
+    /// The listener's ChatGPT looked on the web.
+    var isSearched = false
 
     var isEmpty: Bool { lines.isEmpty && author == nil && characters.isEmpty && narrators.isEmpty }
 }

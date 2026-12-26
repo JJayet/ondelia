@@ -1,6 +1,7 @@
 import Foundation
 @testable import Isora
 import LibraryModels
+import Synchronization
 import Testing
 
 extension WikimediaTests {
@@ -20,7 +21,9 @@ extension WikimediaTests {
             defaults = try #require(UserDefaults(suiteName: "tidbits-\(UUID().uuidString)"))
         }
 
-        private func store() -> BookTidbits { BookTidbits(defaults: defaults, folder: folder) { nil } }
+        private func store(search: TidbitSearch? = nil) -> BookTidbits {
+            BookTidbits(defaults: defaults, folder: folder, mind: { nil }, search: { search })
+        }
 
         private func look(_ store: BookTidbits) async throws -> Bool {
             let server = try #require(servers.first)
@@ -68,6 +71,42 @@ extension WikimediaTests {
             store.setOn(false)
             #expect(store.tidbits(around: audiobook) == nil)
             #expect(!FileManager.default.fileExists(atPath: folder.path))
+        }
+
+        @Test("Once ChatGPT is connected it is asked too, once, and Wikipedia is not asked again")
+        func search() async throws {
+            let store = store()
+            store.setOn(true)
+            #expect(try await look(store))
+            let asked = servers.flatMap(\.requests).count
+
+            let connected = self.store(search: TidbitSearch(language: "French") { _ in
+                .init(
+                    text: #"{"book": [{"text": "Le roman a été enregistré en deux semaines.", "url": "https://example.com/a"}]}"#,
+                    pages: [URL(string: "https://example.com/a")].compactMap { $0 }
+                )
+            })
+            #expect(try await look(connected))
+            #expect(connected.tidbits(around: audiobook)?.lines.count == 1)
+            #expect(connected.tidbits(around: audiobook)?.author?.name == "Jules Verne")
+            #expect(try await !look(connected))
+            #expect(servers.flatMap(\.requests).count == asked)
+        }
+
+        @Test("With nothing left on the plan, what Wikipedia has stays, and the next audiobook does not ask")
+        func limit() async throws {
+            let count = Mutex(0)
+            let store = store(search: TidbitSearch(language: "French") { _ in
+                count.withLock { $0 += 1 }
+                throw ChatGPTFailure.limitReached
+            })
+            store.setOn(true)
+            #expect(try await look(store))
+            #expect(store.tidbits(around: audiobook)?.author?.name == "Jules Verne")
+            audiobook.title = "L'Île mystérieuse"
+            #expect(try await look(store))
+            #expect(store.tidbits(around: audiobook)?.author != nil)
+            #expect(count.withLock { $0 } == 1)
         }
 
         @Test("Without an author there is nothing to look for")

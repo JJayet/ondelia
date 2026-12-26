@@ -104,7 +104,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
         XCTAssertTrue(recapButton.waitForExistence(timeout: 5), app.debugDescription)
         snap("13-book")
 
-        for (index, person) in ["character-nemo", "author"].enumerated() {
+        for (index, person) in ["character-nemo", "author", "narrator-Camille Rivage"].enumerated() {
             let personRow = app.buttons[AccessibilityIdentifiers.Tidbits.personRow(person)]
             scroll(to: personRow)
             if index == 0 { snap("14-about-the-book") }
@@ -116,11 +116,11 @@ final class ScreenshotUITests: AudiobookUITestCase {
         let notesRow = app.buttons[AccessibilityIdentifiers.Recap.notesRow]
         scroll(to: notesRow, down: false)
         notesRow.tap()
-        snap("17-story-so-far")
+        snap("18-story-so-far")
         goBack()
         scroll(to: recapButton, down: false)
         recapButton.tap()
-        snap("18-previously")
+        snap("19-previously")
         // Beside the audiobook on a large screen, a screen of its own elsewhere.
         let closeButton = app.buttons[AccessibilityIdentifiers.Recap.closeButton]
         let skipButton = app.buttons[AccessibilityIdentifiers.Recap.skipButton]
@@ -132,9 +132,9 @@ final class ScreenshotUITests: AudiobookUITestCase {
         if connections.waitForExistence(timeout: 2) { connections.tap() }
         let accountRow = app.buttons[AccessibilityIdentifiers.ChatGPT.accountRow]
         scroll(to: accountRow)
-        snap("19-connections")
+        snap("20-connections")
         accountRow.tap()
-        snap("20-chatgpt")
+        snap("21-chatgpt")
     }
 
     /// The first button of the bar may be the sidebar's, on iPad.

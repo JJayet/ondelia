@@ -73,7 +73,7 @@ struct TidbitMind: Sendable {
                 let isTranslated = article.language != screen
                 guard pick.holds(to: numbers.map { sentences[$0] }, known: known, isTranslated: isTranslated) else { continue }
                 used.formUnion(numbers)
-                lines.append(Tidbits.Line(text: pick.text, article: article, translator: isTranslated ? writer : nil))
+                lines.append(Tidbits.Line(text: pick.text, source: .article(article), translator: isTranslated ? writer : nil))
             }
         }
         return lines

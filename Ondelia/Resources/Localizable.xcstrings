@@ -15,6 +15,17 @@
         }
       }
     },
+    "%@, found by ChatGPT" : {
+      "comment" : "Where a tidbit comes from: a site, as in \\\"audible.com\\\"",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, trouvé par ChatGPT"
+          }
+        }
+      }
+    },
     "%@ in all" : {
       "comment" : "Stats: the time listened since the first day",
       "localizations" : {
@@ -994,13 +1005,13 @@
         }
       }
     },
-    "It can recommend any book, and talks more freely." : {
+    "It can recommend any book, talks more freely, and looks for tidbits about your books on the web." : {
       "comment" : "ChatGPT consent, for the Librarian",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il peut recommander n'importe quel livre, et la conversation est plus libre."
+            "value" : "Il peut recommander n'importe quel livre, la conversation est plus libre, et il cherche sur le web des anecdotes sur vos livres."
           }
         }
       }
@@ -1569,7 +1580,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ondelia est gratuite et open source."
+            "value" : "Ondélie est gratuite et open source."
           }
         }
       }
@@ -1618,13 +1629,13 @@
         }
       }
     },
-    "Opens the article" : {
-      "comment" : "Accessibility hint: a link to Wikipedia",
+    "Opens the page it comes from" : {
+      "comment" : "Accessibility hint: a link to Wikipedia or another site",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvre l'article"
+            "value" : "Ouvre la page d'où elle vient"
           }
         }
       }
@@ -9315,6 +9326,17 @@
         }
       }
     },
+    "Their Other Audiobooks" : {
+      "comment" : "Tidbits: what else the narrator reads, that the listener does not have",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses autres lectures"
+          }
+        }
+      }
+    },
     "Their Other Books" : {
       "comment" : "Tidbits: the author's books the listener does not have",
       "localizations" : {
@@ -9546,6 +9568,17 @@
         }
       }
     },
+    "Tidbits about the book, its author, its characters and its narrator. To find them, Ondelia sends the title, the author and the narrator to Wikipedia and to your ChatGPT, never your progress or your bookmarks." : {
+      "comment" : "About the Book: asked once, before anything is sent, when ChatGPT is connected",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des anecdotes sur le livre, son auteur, ses personnages et son narrateur. Pour les trouver, Ondélie envoie le titre, l'auteur et le narrateur à Wikipédia et à votre ChatGPT, jamais votre progression ni vos signets."
+          }
+        }
+      }
+    },
     "Tidbits about the book, its author, its characters and its narrator. To find them, Ondelia sends the title, the author and the narrator to Wikipedia, never your progress or your bookmarks." : {
       "comment" : "About the Book: asked once, before anything is sent",
       "localizations" : {
@@ -9553,6 +9586,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Des anecdotes sur le livre, son auteur, ses personnages et son narrateur. Pour les trouver, Ondélie envoie le titre, l'auteur et le narrateur à Wikipédia, jamais votre progression ni vos signets."
+          }
+        }
+      }
+    },
+    "Tidbits from Wikipedia and your ChatGPT on each audiobook’s page. They get the title, the author and the narrator." : {
+      "comment" : "Settings: explains About the Book, when ChatGPT is connected",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des anecdotes de Wikipédia et de votre ChatGPT sur la page de chaque livre audio. On leur envoie le titre, l'auteur et le narrateur."
           }
         }
       }
@@ -10711,13 +10755,13 @@
         }
       }
     },
-    "Your messages, the titles of your books, how far you are in them, and what it remembers about you." : {
+    "Your messages, your books with their authors and narrators, how far you are in them, and what it remembers about you." : {
       "comment" : "ChatGPT consent, for the Librarian: what is sent",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos messages, les titres de vos livres, où vous en êtes, et ce qu'il a retenu."
+            "value" : "Vos messages, vos livres avec leurs auteurs et leurs narrateurs, où vous en êtes, et ce qu'il a retenu."
           }
         }
       }
@@ -10733,13 +10777,13 @@
         }
       }
     },
-    "Your own plan answers for the Librarian and writes the recaps. Sign in from Settings." : {
+    "Your own plan answers for the Librarian, finds tidbits and writes the recaps. Sign in from Settings." : {
       "comment" : "What's New 3.0: ChatGPT",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre abonnement répond pour le Libraire et écrit les résumés. Connectez-le dans les Réglages."
+            "value" : "Votre abonnement répond pour le Libraire, trouve des anecdotes et écrit les résumés. Connectez-le dans les Réglages."
           }
         }
       }

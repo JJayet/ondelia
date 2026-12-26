@@ -76,9 +76,9 @@ struct ChatGPTLibrarianTests {
         var reader = ChatGPTAPI.Reader()
         #expect(try !reader.read(#"data: {"type": "response.output_text.delta", "delta": "Hi"}"#))
         // Cut before its end.
-        #expect(throws: ChatGPTFailure.offline) { try reader.answer() }
+        #expect(throws: ChatGPTFailure.offline) { try reader.reply() }
         #expect(try reader.read(#"data: {"type": "response.completed", "response": {"id": "1"}}"#))
-        #expect(try reader.answer() == "Hi")
+        #expect(try reader.reply() == .init(text: "Hi"))
 
         var failing = ChatGPTAPI.Reader()
         #expect(throws: ChatGPTFailure.limitReached) {
@@ -91,6 +91,21 @@ struct ChatGPTLibrarianTests {
                 #"data: {"type": "response.incomplete", "response": {"incomplete_details": {"reason": "content_filter"}}}"#
             )
         }
+    }
+
+    @Test("The pages a search found, opened and cited come with the answer, each once")
+    func pages() throws {
+        var reader = ChatGPTAPI.Reader()
+        for line in [
+            #"{"type": "response.output_item.done", "item": {"type": "web_search_call", "action": {"type": "search", "queries": ["x"], "sources": [{"type": "url", "url": "https://example.com/1"}, {"type": "oai-weather"}]}}}"#,
+            #"{"type": "response.output_item.done", "item": {"type": "web_search_call", "action": {"type": "open_page", "url": "https://example.com/2"}}}"#,
+            #"{"type": "response.output_text.delta", "delta": "Hi"}"#,
+            #"{"type": "response.output_text.annotation.added", "annotation": {"type": "url_citation", "url": "https://example.com/1"}}"#,
+            #"{"type": "response.output_item.done", "item": {"type": "message", "content": []}}"#,
+            #"{"type": "response.completed"}"#
+        ] { _ = try reader.read("data: \(line)") }
+        #expect(try reader.reply().text == "Hi")
+        #expect(try reader.reply().pages.map(\.absoluteString) == ["https://example.com/1", "https://example.com/2"])
     }
 
     @Test("An ID token made for another sign-in is refused")

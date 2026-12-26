@@ -36,6 +36,8 @@ final class ChatGPTAccount {
     @ObservationIgnored private var model: String?
     /// Cleared once OpenAI turned down the shape of a request: not every model takes one.
     @ObservationIgnored private var takesShape = true
+    /// Cleared once OpenAI turned down a search: the plan, or who runs it, may not allow any.
+    @ObservationIgnored private var canSearch = true
     @ObservationIgnored private let safe: Safe
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -73,6 +75,7 @@ final class ChatGPTAccount {
             keep(session)
             model = nil
             takesShape = true
+            canSearch = true
         } catch {
             // It may be that OpenAI forgot this installation, which its page would say and the app not hear:
             // the next try registers it again.
@@ -112,20 +115,31 @@ final class ChatGPTAccount {
     // MARK: - Asking
 
     /// What ChatGPT answers, or a `ChatGPTFailure`.
-    func answer(_ question: ChatGPTAPI.Question) async throws -> String {
+    func answer(_ question: ChatGPTAPI.Question) async throws -> String { try await reply(to: question).text }
+
+    /// The same, with the pages it found when it was to search.
+    func reply(to question: ChatGPTAPI.Question) async throws -> ChatGPTAPI.Reply {
+        guard canSearch || !question.searches else { throw ChatGPTFailure.unsupported }
         do {
             return try await withToken { token in
                 var question = question
                 question.isShaped = takesShape
                 do {
-                    return try await ChatGPTAPI.answer(question, model: try await model(token), token: token)
+                    return try await ChatGPTAPI.reply(to: question, model: try await model(token), token: token)
                 } catch ChatGPTFailure.unsupported {
                     // The model may be gone, or not know what was asked of it: once more, with the plan's
                     // current one, and nothing out of the ordinary.
                     model = nil
-                    takesShape = false
                     question.isShaped = false
-                    return try await ChatGPTAPI.answer(question, model: try await model(token), token: token)
+                    do {
+                        let reply = try await ChatGPTAPI.reply(to: question, model: try await model(token), token: token)
+                        takesShape = false
+                        return reply
+                    } catch ChatGPTFailure.unsupported where question.searches {
+                        // Then it is the search. Without one there is nothing to ask: what it remembers is not wanted.
+                        canSearch = false
+                        throw ChatGPTFailure.unsupported
+                    }
                 }
             }
         } catch let failure as ChatGPTFailure {
@@ -144,7 +158,7 @@ final class ChatGPTAccount {
     }
 
     /// Runs `ask` with a token that should work, and once more with a new one if it did not.
-    private func withToken(_ ask: @MainActor (String) async throws -> String) async throws -> String {
+    private func withToken<Answer: Sendable>(_ ask: @MainActor (String) async throws -> Answer) async throws -> Answer {
         let token = try await token()
         do {
             return try await ask(token)

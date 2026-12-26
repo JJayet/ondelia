@@ -59,8 +59,16 @@ enum ChatGPTAPI {
         let instructions: String
         let messages: [Message]
         var schema: Schema?
+        /// Whether it looks on the web before it answers. Not every plan lets it.
+        var searches = false
         /// Off, the request only holds what every model takes.
         var isShaped = true
+    }
+
+    struct Reply: Equatable, Sendable {
+        let text: String
+        /// The pages it found or cited on the way, when it was to search.
+        var pages: [URL] = []
     }
 
     /// The models the plan offers, in OpenAI's own order.
@@ -81,7 +89,7 @@ enum ChatGPTAPI {
     }
 
     /// The whole answer, once it is written. It always comes as a stream: a plan allows nothing else.
-    static func answer(_ question: Question, model: String, token: String) async throws -> String {
+    static func reply(to question: Question, model: String, token: String) async throws -> Reply {
         let (bytes, response) = try await HTTPSession.current.bytes(for: request(question, model: model, token: token))
         if (response as? HTTPURLResponse)?.statusCode != 200 {
             var body = Data()
@@ -92,7 +100,7 @@ enum ChatGPTAPI {
         for try await line in bytes.lines {
             if try reader.read(line) { break }
         }
-        return try reader.answer()
+        return try reader.reply()
     }
 
     static func request(_ question: Question, model: String, token: String) throws -> URLRequest {
@@ -107,6 +115,11 @@ enum ChatGPTAPI {
             "store": false,
             "stream": true
         ]
+        if question.searches {
+            body["tools"] = [["type": "web_search"]]
+            // Every page it looked at, and not only those it chose to cite.
+            if question.isShaped { body["include"] = ["web_search_call.action.sources"] }
+        }
         if question.isShaped {
             // Recommending a book takes no long thinking, and somebody waits.
             body["reasoning"] = ["effort": "low"]
@@ -177,6 +190,15 @@ enum ChatGPTAPI {
     /// Puts an answer together out of the lines of its stream.
     struct Reader {
         private struct Event: Decodable {
+            struct Page: Decodable { let url: String? }
+            /// A search, among other things.
+            struct Item: Decodable {
+                struct Action: Decodable {
+                    let url: String?
+                    let sources: [Page]?
+                }
+                let action: Action?
+            }
             struct Response: Decodable {
                 struct Detail: Decodable {
                     let code: String?
@@ -194,9 +216,12 @@ enum ChatGPTAPI {
             let delta: String?
             let code: String?
             let response: Response?
+            let item: Item?
+            let annotation: Page?
         }
 
         private var text = ""
+        private var pages: [URL] = []
         private var isRefusal = false
         private var isComplete = false
 
@@ -208,6 +233,10 @@ enum ChatGPTAPI {
             switch event.type {
             case "response.output_text.delta":
                 text += event.delta ?? ""
+            case "response.output_item.done":
+                note([event.item?.action?.url] + (event.item?.action?.sources ?? []).map(\.url))
+            case "response.output_text.annotation.added":
+                note([event.annotation?.url])
             case "response.refusal.delta":
                 isRefusal = true
             case "response.completed":
@@ -223,10 +252,14 @@ enum ChatGPTAPI {
             return isComplete
         }
 
-        func answer() throws -> String {
+        private mutating func note(_ addresses: [String?]) {
+            for page in addresses.compactMap({ $0.flatMap { URL(string: $0) } }) where !pages.contains(page) { pages.append(page) }
+        }
+
+        func reply() throws -> Reply {
             guard isComplete else { throw ChatGPTFailure.offline }
             guard !text.isEmpty else { throw isRefusal ? ChatGPTFailure.refused : .unreadable }
-            return text
+            return Reply(text: text, pages: pages)
         }
     }
 }

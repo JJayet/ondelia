@@ -18,6 +18,7 @@ struct ChatGPTAccountTests {
             var isRevoked = false
             /// Turns down whatever is out of the ordinary in a request.
             var isPlain = false
+            var refusesSearch = false
             var refusal: StubServer.Answer?
             var paths: [String] = []
         }
@@ -69,7 +70,7 @@ struct ChatGPTAccountTests {
                         """)
                 }
                 if let refusal = state.refusal { return refusal }
-                if state.isPlain, body.contains("reasoning") {
+                if state.isPlain && body.contains("reasoning") || state.refusesSearch && body.contains("web_search") {
                     return .init(status: 400, body: #"{"error": {"code": "subscription_sharing_unsupported_capability"}}"#)
                 }
                 return .init(body: """
@@ -207,6 +208,26 @@ struct ChatGPTAccountTests {
             let asked = openAI.paths.count
             #expect(try await account.answer(question) == "Hello")
             #expect(openAI.paths.count == asked + 1)
+        }
+    }
+
+    @Test("A plan that allows no search says so once, and still answers the rest")
+    func search() async throws {
+        let account = account()
+        var search = question
+        search.searches = true
+        try await #require(openAI.stub).run {
+            try await signIn(account)
+            // A model that takes no extras may search all the same.
+            openAI.change { $0.isPlain = true }
+            #expect(try await account.reply(to: search).text == "Hello")
+
+            openAI.change { $0.refusesSearch = true }
+            await #expect(throws: ChatGPTFailure.unsupported) { try await account.reply(to: search) }
+            let asked = openAI.paths.count
+            await #expect(throws: ChatGPTFailure.unsupported) { try await account.reply(to: search) }
+            #expect(openAI.paths.count == asked)
+            #expect(try await account.answer(question) == "Hello")
         }
     }
 

@@ -9,7 +9,7 @@ Status: in progress · 2026-12-25. See ADR 0007. Design: "iOS audiobook player d
 |---|---|
 | Scope | Want to Read, ChatGPT, the Librarian, tidbits and the recap all ship in 3.0. |
 | Who writes | This device by default, the listener's ChatGPT once connected. Settings say which. |
-| Tidbits | Facts from Wikipedia only, with the credit and a link to the article. Models pick and translate. |
+| Tidbits | Facts from Wikipedia, with the credit and a link to the article. Models pick and translate. With the listener's ChatGPT, also from the web, each with a link to its page. |
 | Narrators | A page like the author's: their other audiobooks in the Library and on the servers, then Wikipedia when there is an article. |
 | Characters | A page only when the character has an article of their own. |
 | Spoilers | What tells the rest of the story stays folded until the audiobook is finished. "Show anyway" opens it. |
@@ -74,11 +74,18 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
   titles. It is given numbered sentences and says which ones each line comes from. A line with a number, or in the same
   language a name, that is not in them is dropped. Without either model there are names, films and books, and no lines.
 - Narrators: the listener's other audiobooks they read come first, from the Library and the shown servers. Wikipedia
-  adds lines when exactly one actor bears the name.
+  adds lines when exactly one narrator by trade, or else one actor, bears the name.
+- **On the web** (`TidbitSearch`): once ChatGPT answers for the Librarian, it searches after Wikipedia was read, in one
+  question per audiobook. It adds up to eight lines in all on the book, two on its author and on each narrator when
+  Wikipedia has none, the author's books when Wikidata has none, and what else each narrator reads: played when the
+  listener has it, otherwise kept in Want to Read. Not characters: what the web says of them is mostly the story.
+- It gives the address of the page each thing is on. OpenAI says which pages were opened, and what is on none of them is
+  dropped. The site is named under each line, and links to the page.
+- A plan that allows no search gives Wikipedia alone. At the plan's limit, it is asked again after an hour.
 - Once the audiobook is finished, its page leads to "Now we can talk about it".
 - Kept in a cache on this device, not synced. Looked up again after 90 days, or 14 when nothing was found.
-- Sent: the title, the author and up to two narrators, by an app that names itself, as Wikimedia asks. The titles of
-  other audiobooks are compared on this device.
+- Sent: the title, the author and up to two narrators, by an app that names itself, as Wikimedia asks. ChatGPT also gets
+  the lines Wikipedia gave, not to repeat them. The titles of other audiobooks are compared on this device.
 
 ## The recap
 

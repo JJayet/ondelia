@@ -37,6 +37,7 @@ About the Book
 - Turn it on from an audiobook's page for tidbits from Wikipedia about the book, its author, its characters and its narrator.
 - See the author's other books, the films a character is in, and what else you have by the same narrator.
 - What gives the story away waits until you finish the audiobook.
+- With your ChatGPT, it also looks on the web: more about recent books, and the narrator's other audiobooks. Each one links to its page.
 
 Want to Read
 
@@ -45,7 +46,7 @@ Want to Read
 
 ChatGPT, if you want it
 
-- Sign in with your own account in Settings › Connections, and your plan answers for the Librarian and writes the recaps. The Librarian can then recommend books you do not have.
+- Sign in with your own account in Settings › Connections, and your plan answers for the Librarian, finds more tidbits and writes the recaps. The Librarian can then recommend books you do not have.
 - You choose for each, after seeing what goes to OpenAI. Your audio files and your bookmarks stay on your device.
 - Without ChatGPT, it all happens on your device, with Apple Intelligence.
 
@@ -83,6 +84,7 @@ Autour du livre
 - Activez-le sur la page d'un livre pour lire des anecdotes de Wikipédia sur le livre, son auteur, ses personnages et son narrateur.
 - Voyez les autres livres de l'auteur, les films où joue un personnage, et ce que vous avez d'autre par la même voix.
 - Ce qui dévoile l'histoire attend la fin du livre.
+- Avec votre ChatGPT, il cherche aussi sur le web : plus d'anecdotes sur les livres récents, et les autres lectures du narrateur. Chacune mène à sa page.
 
 À lire
 
@@ -91,7 +93,7 @@ Autour du livre
 
 ChatGPT, si vous le voulez
 
-- Connectez votre compte dans Réglages › Connexions : votre abonnement répond pour le Libraire et écrit les résumés. Le Libraire peut alors conseiller des livres que vous n'avez pas.
+- Connectez votre compte dans Réglages › Connexions : votre abonnement répond pour le Libraire, trouve plus d'anecdotes et écrit les résumés. Le Libraire peut alors conseiller des livres que vous n'avez pas.
 - Vous choisissez pour chacun, après avoir vu ce qui part chez OpenAI. Vos fichiers audio et vos signets restent sur votre appareil.
 - Sans ChatGPT, tout se passe sur votre appareil, avec Apple Intelligence.
 

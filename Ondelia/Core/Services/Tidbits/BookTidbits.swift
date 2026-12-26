@@ -4,7 +4,8 @@ import LibraryModels
 import Observation
 
 /// What there is to tell around the listener's audiobooks. Off until they switch it on, since it asks
-/// Wikipedia; what comes back is kept on this device, so an audiobook is looked up once.
+/// Wikipedia, and their ChatGPT once it is connected; what comes back is kept on this device, so an
+/// audiobook is looked up once.
 @MainActor
 @Observable
 final class BookTidbits {
@@ -16,19 +17,24 @@ final class BookTidbits {
     /// By audiobook, as named when it was looked up: under another title or author it is another one.
     private var found: [String: Tidbits] = [:]
     @ObservationIgnored private var looking: Set<String> = []
-    @ObservationIgnored private var last: Task<Void, Never>?
+    @ObservationIgnored private var last: Task<Tidbits?, Never>?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let mind: @MainActor () -> TidbitMind?
+    @ObservationIgnored private let search: @MainActor () -> TidbitSearch?
+    /// When ChatGPT is worth asking again, after it could not answer.
+    @ObservationIgnored private var searchesAgain = Date.distantPast
 
     /// Caches: Wikipedia has it all, so the system may purge it.
     init(
         defaults: UserDefaults = .standard, folder: URL = .cachesDirectory.appending(path: "Tidbits"),
-        mind: @escaping @MainActor () -> TidbitMind? = { TidbitMind.current }
+        mind: @escaping @MainActor () -> TidbitMind? = { TidbitMind.current },
+        search: @escaping @MainActor () -> TidbitSearch? = { TidbitSearch.current }
     ) {
         self.defaults = defaults
         self.folder = folder
         self.mind = mind
+        self.search = search
         isOn = defaults.object(forKey: Self.key) as? Bool
     }
 
@@ -58,34 +64,60 @@ final class BookTidbits {
         let mind = mind()
         let kept = kept(key)
         if let kept, found[key] == nil { found[key] = kept.tidbits }
-        // Without anyone to read the articles there is nothing more to get.
-        if let kept, !kept.isStale, kept.tidbits.isWritten || mind == nil { return nil }
+        // Without anyone to read the articles there is nothing more to get there.
+        let isRead = kept.map { !$0.isStale && ($0.tidbits.isWritten || mind == nil) } ?? false
+        let search = searchesAgain < .now ? search() : nil
+        guard !isRead || (search != nil && kept?.tidbits.isSearched == false) else { return nil }
         guard looking.insert(key).inserted else { return nil }
 
         query.others = LibraryEntry.others(by: query.authors.map { LibraryPerson(role: .author, name: $0) }, than: audiobook).map(\.title)
         let finder = TidbitFinder(query: query, mind: mind)
         let isFirst = kept == nil
         let earlier = last
-        let task = Task {
-            await earlier?.value
-            defer { looking.remove(key) }
-            guard isOn == true, !Task.isCancelled else { return }
+        let reading = Task { () -> Tidbits? in
+            guard !isRead else { return kept?.tidbits }
+            _ = await earlier?.value
+            guard isOn == true, !Task.isCancelled else { return nil }
             do {
                 let tidbits = try await finder.find { tidbits in
                     // What is already on screen is not taken back while it is looked for again.
                     if isFirst, self.isOn == true { self.found[key] = tidbits }
                 }
-                guard isOn == true else { return }
-                found[key] = tidbits
+                guard isOn == true else { return nil }
+                // Nor is what ChatGPT had found, until it has looked again.
+                if isFirst || search == nil { found[key] = tidbits }
                 keep(tidbits, as: key)
+                return tidbits
             } catch {
                 Log.tidbits.error("Nothing found: \(error.localizedDescription)")
                 // The names are worth keeping even when nobody could read the articles just now.
                 if isFirst, isOn == true, let partial = found[key] { keep(partial, as: key) }
+                return nil
             }
         }
-        last = task
-        return task
+        if !isRead { last = reading }
+        // The next audiobook does not wait for this: ChatGPT may take a minute over it.
+        return Task {
+            defer { looking.remove(key) }
+            guard let tidbits = await reading.value, let search, isOn == true else { return }
+            await look(further: tidbits, for: finder.query, as: key, with: search)
+        }
+    }
+
+    /// Asks the listener's ChatGPT for what Wikipedia did not have.
+    private func look(further tidbits: Tidbits, for query: TidbitQuery, as key: String, with search: TidbitSearch) async {
+        do {
+            let more = try await search.add(to: tidbits, for: query)
+            guard isOn == true else { return }
+            found[key] = more
+            keep(more, as: key)
+        } catch {
+            guard isOn == true else { return }
+            Log.tidbits.error("ChatGPT found nothing: \(error.localizedDescription)")
+            found[key] = tidbits
+            // With nothing left on the plan, the next audiobook would not fare better.
+            if [.limitReached, .notEligible, .unsupported].contains(error as? ChatGPTFailure) { searchesAgain = .now + 3600 }
+        }
     }
 
     // MARK: - On this device

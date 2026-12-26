@@ -107,7 +107,7 @@ Who the listener talks to for their next audiobook. It recommends one book at a 
 _Avoid_: Assistant, AI, chatbot, recommendations
 
 **Tidbit**:
-One true thing about a book, its author, its narrator or a character, taken from Wikipedia.
+One true thing about a book, its author, its narrator or a character, taken from Wikipedia, or from a page the listener's ChatGPT opened. It always says where from.
 _Avoid_: Fact, trivia, anecdote
 
 **Recap**:
