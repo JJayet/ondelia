@@ -69,6 +69,9 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 - **What it remembers**: tastes the listener stated, seven words at most, each shown as it is noted and removable. Never
   moods, health or private life: that is asked of the model and cannot be checked, so the page says what it is meant for
   and lets the listener drop the rest. On this device only.
+- **Previous conversations**: the last fifty, on this device only and out of its backups, each removable. The app opens on
+  a new one. Carried on, one goes to whoever answers like the one on screen. A conversation in which the listener was in
+  distress is not kept, not even what was said before.
 - **Settings > The Librarian** switches it off: no row in the Library, no tab, nothing sent. What it remembers is kept for
   when it comes back. The tidbits have their own switch, and keep ChatGPT if they had it.
 - Someone who is not well gets no recommendation, but a word and, in France, the 3114. The app says it by itself. What

@@ -6,6 +6,7 @@ struct LibrarianView: View {
     /// The older offer the listener tapped, on a large screen; nil shows the last one.
     @State private var pickedTurn: UUID?
     @State private var showsMemory = false
+    @State private var showsHistory = false
     @Environment(\.isFoldSplit) private var isFoldSplit
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private let conversation = LibrarianConversation.shared
@@ -44,6 +45,17 @@ struct LibrarianView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) { LibrarianHeading() }
+            if !conversation.turns.isEmpty || !LibrarianHistory.shared.conversations.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        withHapticFeedback { showsHistory = true }
+                    } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                    }
+                    .accessibilityLabel(LibrarianHistorySheet.title)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.historyButton)
+                }
+            }
             // Beside the conversation otherwise.
             if isPhone {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -60,6 +72,7 @@ struct LibrarianView: View {
         // A conversation needs the height, and its field sits where the tabs would be.
         .toolbar(isPhone ? .hidden : .automatic, for: .tabBar)
         .sheet(isPresented: $showsMemory) { LibrarianMemorySheet() }
+        .sheet(isPresented: $showsHistory) { LibrarianHistorySheet() }
         .onChange(of: conversation.turns.last?.id) { pickedTurn = nil }
     }
 

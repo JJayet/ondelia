@@ -3,7 +3,7 @@ import LibraryModels
 import Observation
 import SwiftUI
 
-/// The conversation with the Librarian. Kept while the app runs, and by nothing after that.
+/// The conversation with the Librarian. A new one each time the app starts; `LibrarianHistory` keeps the others.
 @MainActor
 @Observable
 final class LibrarianConversation {
@@ -63,6 +63,8 @@ final class LibrarianConversation {
         }
     }
 
+    /// Under which it is kept.
+    private(set) var id = UUID()
     private(set) var turns: [Turn] = []
     /// What the listener might answer, one tap away.
     private(set) var replies: [String] = []
@@ -77,6 +79,7 @@ final class LibrarianConversation {
     @ObservationIgnored private let tastes: LibrarianTastes
     @ObservationIgnored private let wanted: WantedBooks
     @ObservationIgnored private let look: @MainActor (WantedBook) async -> WantedBook?
+    @ObservationIgnored private let history: LibrarianHistory
 
     /// Off, it is nowhere but in Settings. On unless the listener says otherwise.
     static let isOnKey = "librarian.isOn"
@@ -98,13 +101,15 @@ final class LibrarianConversation {
         tastes: LibrarianTastes = .shared, wanted: WantedBooks = .shared,
         shelf: @escaping @MainActor () -> LibrarianShelf = LibrarianShelf.current,
         mind: @escaping @MainActor () -> any LibrarianMind = LibrarianConversation.chosenMind,
-        look: @escaping @MainActor (WantedBook) async -> WantedBook? = HardcoverService.onHardcover
+        look: @escaping @MainActor (WantedBook) async -> WantedBook? = HardcoverService.onHardcover,
+        history: LibrarianHistory = .shared
     ) {
         self.tastes = tastes
         self.wanted = wanted
         self.shelf = shelf
         self.mind = mind
         self.look = look
+        self.history = history
     }
 
     #if DEBUG
@@ -151,8 +156,16 @@ final class LibrarianConversation {
 
     func startOver() {
         asking?.cancel()
+        id = UUID()
         turns = []
         replies = []
+    }
+
+    /// One of the previous ones, to read again or carry on.
+    func open(_ kept: LibrarianHistory.Conversation) {
+        startOver()
+        id = kept.id
+        turns = kept.turns.map(\.turn)
     }
 
     private func ask() {
@@ -234,6 +247,7 @@ final class LibrarianConversation {
             else { return }
             reply.offer = Offer(book: .elsewhere(found), why: offer.why)
             turns[index].state = .answered(reply)
+            history.keep(turns, as: self.id)
         }
     }
 
@@ -242,6 +256,7 @@ final class LibrarianConversation {
         isSlow = false
         turns[index].state = state
         if case .answered(let reply) = state {
+            history.keep(turns, as: self.id)
             AccessibilityNotification.Announcement([reply.say, reply.offer?.title].compactMap { $0 }.joined(separator: " ")).post()
         }
     }

@@ -1,12 +1,9 @@
 import SwiftUI
 
-/// What the Librarian keeps about the listener, line by line, each to be forgotten; and a fresh start.
+/// What the Librarian keeps about the listener, line by line, each to be forgotten.
 struct LibrarianMemory: View {
     var showsTitle = false
-    /// After the conversation was cleared.
-    var onStartOver: () -> Void = {}
     private let tastes = LibrarianTastes.shared
-    private let conversation = LibrarianConversation.shared
 
     static var whoAnswers: String { NSLocalizedString("Who Answers", comment: "The Librarian: this device, or the listener's ChatGPT") }
 
@@ -38,17 +35,6 @@ struct LibrarianMemory: View {
             ChatGPTPicker(title: Self.whoAnswers, use: .librarian)
                 .background(.primary.opacity(0.07), in: .rect(cornerRadius: 20, style: .continuous))
                 .padding(.top, 14)
-            if !conversation.turns.isEmpty {
-                Button(NSLocalizedString("New Conversation", comment: "The Librarian: clear what was said")) {
-                    withHapticFeedback {
-                        conversation.startOver()
-                        onStartOver()
-                    }
-                }
-                .buttonStyle(.capsule(.quiet, height: showsTitle ? 44 : 52))
-                .padding(.top, 18)
-                .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.startOverButton)
-            }
         }
     }
 }
@@ -56,7 +42,6 @@ struct LibrarianMemory: View {
 /// The same behind a button, on a phone.
 struct LibrarianMemorySheet: View {
     static var title: String { NSLocalizedString("What I Remember About You", comment: "The Librarian: the tastes it noted") }
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
@@ -76,7 +61,7 @@ struct LibrarianMemorySheet: View {
                         ))
                     .scaledFont(15)
                     .foregroundStyle(.secondary)
-                    LibrarianMemory { dismiss() }
+                    LibrarianMemory()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24)

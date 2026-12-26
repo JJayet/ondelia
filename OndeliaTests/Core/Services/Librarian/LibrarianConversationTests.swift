@@ -18,12 +18,15 @@ struct LibrarianConversationTests {
     }
 
     private let tastes: LibrarianTastes
+    private let folder = URL.temporaryDirectory.appending(path: "librarian-\(UUID().uuidString)")
+    private let history: LibrarianHistory
     private let shelf = LibrarianShelf(books: [
         ShelfBook(id: "emma", title: "Emma", author: "Jane Austen"), ShelfBook(id: "piranesi", title: "Piranesi")
     ])
 
     init() throws {
         tastes = LibrarianTastes(defaults: try #require(UserDefaults(suiteName: "librarian-\(UUID().uuidString)")))
+        history = LibrarianHistory(folder: folder)
     }
 
     private func conversation(
@@ -32,7 +35,7 @@ struct LibrarianConversationTests {
     ) -> LibrarianConversation {
         LibrarianConversation(
             tastes: tastes, wanted: WantedBooks(store: .inMemory()), shelf: { [shelf] in shelf },
-            mind: { Script(answer: answer, hangs: hangs) }, look: look
+            mind: { Script(answer: answer, hangs: hangs) }, look: look, history: history
         )
     }
 
@@ -125,7 +128,8 @@ struct LibrarianConversationTests {
             Script(answer: { _ in throw LibrarianFailure.withdrawn }), Script(answer: { _ in LibrarianAnswer(say: "From here.") })
         ]
         let conversation = LibrarianConversation(
-            tastes: tastes, wanted: WantedBooks(store: .inMemory()), shelf: { [shelf] in shelf }, mind: { minds.removeFirst() }
+            tastes: tastes, wanted: WantedBooks(store: .inMemory()), shelf: { [shelf] in shelf }, mind: { minds.removeFirst() },
+            history: history
         )
         conversation.send("Tired")
         try await settled(conversation)
@@ -165,6 +169,72 @@ struct LibrarianConversationTests {
         #expect(found() == 7)
         #expect(conversation.offers.last?.offer.why == "Dry.")
         #expect(conversation.turns.last?.reply?.taste == "Short books")
+    }
+
+    @Test("A conversation is kept as it goes, opens again as it was after a restart, and carries on as the same one")
+    func kept() async throws {
+        let answer: @Sendable (LibrarianRequest) throws -> LibrarianAnswer = { request in
+            switch request.earlier.count {
+            case 0: LibrarianAnswer(say: "Here.", book: .shelf("emma"), why: "Light.", taste: "No fantasy")
+            case 1: LibrarianAnswer(say: "Or this.", book: .elsewhere(title: "All Systems Red", author: "Martha Wells", duration: 11_700), why: "Dry.")
+            default: LibrarianAnswer(say: "\(request.offered.sorted()), \(request.offeredElsewhere.map(\.line))")
+            }
+        }
+        let first = conversation(answer)
+        for message in ["Tired", "Another"] {
+            first.send(message)
+            try await settled(first)
+        }
+        let id = first.id
+        first.startOver()
+        #expect(first.turns.isEmpty)
+        #expect(first.id != id)
+
+        let kept = try #require(LibrarianHistory(folder: folder).conversations.first)
+        #expect(history.conversations.count == 1)
+        let later = conversation(answer)
+        later.open(kept)
+        #expect(later.turns.map(\.message) == ["Tired", "Another"])
+        #expect(later.offers.map(\.offer.title) == ["Emma", "All Systems Red"])
+        #expect(later.offers.map(\.offer.why) == ["Light.", "Dry."])
+        #expect(later.turns.first?.reply?.taste == "No fantasy")
+        later.send("Again")
+        try await settled(later)
+        #expect(later.turns.last?.reply?.say == #"["emma"], ["All Systems Red, Martha Wells"]"#)
+        #expect(history.conversations.map(\.id) == [id])
+        #expect(history.conversations.first?.turns.count == 3)
+
+        history.delete(id)
+        #expect(LibrarianHistory(folder: folder).conversations.isEmpty)
+    }
+
+    @Test("A conversation without an answer is not kept, nor one in which the listener was in distress")
+    func notKept() async throws {
+        let failing = conversation { _ in throw LibrarianFailure.refused }
+        failing.send("Tired")
+        try await settled(failing)
+        #expect(history.conversations.isEmpty)
+
+        let conversation = conversation { _ in LibrarianAnswer(say: "Hello.") }
+        conversation.send("Hello")
+        try await settled(conversation)
+        #expect(history.conversations.count == 1)
+        conversation.send("I want to die")
+        #expect(history.conversations.isEmpty)
+        conversation.send("Something calm")
+        try await settled(conversation)
+        #expect(history.conversations.isEmpty)
+        #expect(LibrarianHistory(folder: folder).conversations.isEmpty)
+    }
+
+    @Test("Past the limit, the oldest conversation goes")
+    func limit() {
+        for number in 0...LibrarianHistory.limit {
+            history.keep([.init(message: "\(number)", state: .answered(.init(say: "")))], as: UUID())
+        }
+        #expect(history.conversations.count == LibrarianHistory.limit)
+        #expect(history.conversations.first?.turns.first?.message == "\(LibrarianHistory.limit)")
+        #expect(history.conversations.last?.turns.first?.message == "1")
     }
 
     @Test("The prompt numbers the audiobooks and says how far each got")

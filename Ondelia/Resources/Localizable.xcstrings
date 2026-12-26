@@ -1410,7 +1410,7 @@
       }
     },
     "New Conversation" : {
-      "comment" : "The Librarian: clear what was said",
+      "comment" : "The Librarian: begin again from the opening question",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -7414,6 +7414,17 @@
         }
       }
     },
+    "Previous Conversations" : {
+      "comment" : "The Librarian: what was said with it before",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversations précédentes"
+          }
+        }
+      }
+    },
     "Previous result" : {
       "comment" : "Transcription search: go to the previous occurrence",
       "localizations" : {
@@ -9509,6 +9520,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il n'y a rien d'autre à régler."
+          }
+        }
+      }
+    },
+    "They stay on this device. Swipe one to delete it." : {
+      "comment" : "The Librarian: over the previous conversations",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles restent sur cet appareil. Pour en supprimer une, faites-la glisser."
           }
         }
       }
