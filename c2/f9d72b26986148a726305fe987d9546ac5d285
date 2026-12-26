@@ -1,0 +1,43 @@
+Ondelia/Core/Services/Librarian/LibrarianConversation.swift
+  s_4a7fc31ed58fe7::t_303ba92a2bdc8b 6,66-67,82,104-105,112,159,164-170,250,259
+OndeliaTests/Core/Services/Librarian/LibrarianConversationTests.swift
+  s_4a7fc31ed58fe7::t_303ba92a2bdc8b 21-22,29,38,131-132,174-238
+  s_4a7fc31ed58fe7::t_b46203e5a4ebc0 239
+OndeliaUITests/AccessibilityIdentifiers+UITests.swift
+  s_4a7fc31ed58fe7::t_303ba92a2bdc8b 79-80
+Ondelia/Features/Librarian/LibrarianHistorySheet.swift
+  s_4a7fc31ed58fe7::t_303ba92a2bdc8b 1-24,27-61,64-82
+  s_4a7fc31ed58fe7::t_0a4a8e0f9326ec 25-26
+  s_4a7fc31ed58fe7::t_53d28bbf88e48d 62-63
+docs/specs/librarian-tidbits-recap.md
+  s_4a7fc31ed58fe7::t_f56724f785c9f6 72-74
+Ondelia/Shared/AccessibilityIdentifiers.swift
+  s_4a7fc31ed58fe7::t_303ba92a2bdc8b 85-86
+Ondelia/Features/Librarian/LibrarianView.swift
+  s_4a7fc31ed58fe7::t_303ba92a2bdc8b 9,48-58,75
+Ondelia/Core/Services/Librarian/LibrarianHistory.swift
+  s_4a7fc31ed58fe7::t_0a4a8e0f9326ec 81-83
+  s_4a7fc31ed58fe7::t_303ba92a2bdc8b 1-80,84-112
+docs/adr/0007-companion-features-ask-before-anything-leaves.md
+  s_4a7fc31ed58fe7::t_f56724f785c9f6 9,19
+Ondelia/Features/Librarian/LibrarianMemory.swift
+  s_4a7fc31ed58fe7::t_303ba92a2bdc8b 3,64
+Ondelia/Resources/Localizable.xcstrings
+  s_4a7fc31ed58fe7::t_729635ae3b18d4 1413,7417-7427,9527-9537
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c2f9d72b26986148a726305fe987d9546ac5d285",
+  "prompts": {},
+  "sessions": {
+    "s_4a7fc31ed58fe7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9cf2da60-1937-4118-af26-baceebd41157",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
