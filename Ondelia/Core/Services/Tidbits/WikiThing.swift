@@ -1,34 +1,31 @@
 import Foundation
 
-/// Everything one answer of Wikidata says about one thing.
+/// Everything Wikidata says about one thing.
 struct WikiThing: Equatable, Sendable {
     let id: String
     /// How many Wikipedias have an article about it: the best sign there is of how well known it is.
     let links: Int
     /// Who it was asked about: the author of a work, the character of a film.
     let owner: String
-    private var facts: [String: [WikiAPI.Fact]] = [:]
+    private let facts: [String: [WikiAPI.Fact]]
 
-    /// The things in `rows`, in the order they come.
-    static func all(in rows: [WikiAPI.Fact], of owner: String = "") -> [WikiThing] {
-        var things: [WikiThing] = []
-        var places: [String: Int] = [:]
-        for row in rows {
-            let key = "\(row[owner]) \(row["item"])"
-            let place = places[key] ?? things.count
-            if place == things.count {
-                places[key] = place
-                things.append(WikiThing(id: row["item"], links: Int(row["links"]) ?? 0, owner: row[owner]))
-            }
-            things[place].facts[row["key"], default: []].append(row)
+    /// The things on `list`, in its order, with what `facts` say of each.
+    static func all(on list: [WikiAPI.Fact], of owner: String = "", knowing facts: [WikiAPI.Fact]) -> [WikiThing] {
+        let known = Dictionary(grouping: facts) { $0["item"] }
+        var seen: Set<String> = []
+        return list.compactMap { row in
+            guard seen.insert("\(row[owner]) \(row["item"])").inserted else { return nil }
+            // Who plays a character in a film says nothing of another one in it.
+            let facts = known[row["item"], default: []].filter { $0[owner].isEmpty || $0[owner] == row[owner] }
+            return WikiThing(id: row["item"], links: Int(row["links"]) ?? 0, owner: row[owner], facts: facts)
         }
-        return things
     }
 
-    init(id: String, links: Int, owner: String) {
+    init(id: String, links: Int = 0, owner: String = "", facts: [WikiAPI.Fact]) {
         self.id = id
         self.links = links
         self.owner = owner
+        self.facts = Dictionary(grouping: facts) { $0["key"] }
     }
 
     func values(_ key: String) -> [String] { facts[key, default: []].map { $0["value"] } }
@@ -49,8 +46,6 @@ struct WikiThing: Equatable, Sendable {
             return value.split(separator: "-").first.flatMap { Int($0) }.map { isBefore ? -$0 : $0 }
         }.min()
     }
-
-    var isCharacter: Bool { facts.values.contains { $0.contains { $0["isCharacter"] == "yes" } } }
 
     /// Its articles, in the first of `languages` first.
     func articles(in languages: [String]) -> [Tidbits.Article] {

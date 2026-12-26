@@ -32,20 +32,18 @@ struct TidbitFinder: Sendable {
         let catalogue = try await catalogue(of: authors)
         guard catalogue != nil || !narrators.isEmpty else { return Tidbits(isWritten: true) }
 
-        let ids = [catalogue?.author, catalogue?.book?.id].compactMap { $0 } + narrators.flatMap(\.ids)
-        let things = WikiThing.all(in: try await WikiAPI.facts(
-            WikiQueries.things(ids.unique, charactersOf: catalogue?.book?.id, language: query.language)
-        ))
+        let characters = try await characters(of: catalogue?.book)
+        let ids = [catalogue?.author, catalogue?.book?.id].compactMap { $0 } + narrators.flatMap(\.ids) + characters
+        let facts = try await facts(about: ids.unique) { WikiQueries.facts(ofThings: $0, language: query.language) }
+        let things = ids.unique.map { id in WikiThing(id: id, facts: facts.filter { $0["item"] == id }) }
 
         var tidbits = Tidbits()
         let author = things.first { $0.id == catalogue?.author }
         tidbits.author = author.map { person($0) }
         tidbits.works = catalogue.map(works) ?? []
-        tidbits.characters = try await characters(among: things, of: catalogue)
+        tidbits.characters = try await self.characters(characters.compactMap { id in things.first { $0.id == id } }, of: catalogue)
         tidbits.narrators = narrators.compactMap { narrator in
-            let found = things.filter { narrator.ids.contains($0.id) && Self.canNarrate($0) }
-            // Two actors of that name: there is no telling which one it is.
-            return found.count == 1 ? person(found[0], called: narrator.name) : nil
+            Self.narrator(among: things.filter { narrator.ids.contains($0.id) }).map { person($0, called: narrator.name) }
         }
         await report(tidbits)
 
@@ -53,6 +51,15 @@ struct TidbitFinder: Sendable {
         try await write(&tidbits, with: mind, book: catalogue?.book, articles: things.first { $0.id == catalogue?.book?.id }, report)
         tidbits.isWritten = true
         return tidbits
+    }
+
+    /// What `query` asks about `ids`, in as many requests as it takes.
+    private func facts(about ids: [String], _ query: ([String]) -> String) async throws -> [WikiAPI.Fact] {
+        var facts: [WikiAPI.Fact] = []
+        for start in stride(from: 0, to: ids.count, by: WikiQueries.atOnce) {
+            facts += try await WikiAPI.facts(query(Array(ids[start..<min(start + WikiQueries.atOnce, ids.count)])))
+        }
+        return facts
     }
 
     // MARK: - Who
@@ -78,9 +85,13 @@ struct TidbitFinder: Sendable {
         TitleKey.words(in: lhs).joined() == TitleKey.words(in: rhs).joined()
     }
 
-    /// Actors and voices, by their numbers on Wikidata: a namesake who plays football did not read the book.
-    private static func canNarrate(_ thing: WikiThing) -> Bool {
-        thing.has([WikiQueries.Kind.human]) && thing.has(WikiQueries.Kind.voices, as: "occupation")
+    /// Who of those with the name read the book: the one narrator, else the one actor. A namesake who plays
+    /// football did not, and of two actors there is no telling which.
+    static func narrator(among namesakes: [WikiThing]) -> WikiThing? {
+        let people = namesakes.filter { $0.has([WikiQueries.Kind.human]) }
+        let narrators = people.filter { $0.has(WikiQueries.Kind.narrators, as: "occupation") }
+        let found = narrators.isEmpty ? people.filter { $0.has(WikiQueries.Kind.voices, as: "occupation") } : narrators
+        return found.count == 1 ? found[0] : nil
     }
 
     /// `name` is the one the audiobook gives, when it is known to be them.
@@ -106,8 +117,13 @@ struct TidbitFinder: Sendable {
 
     private func catalogue(of authors: [Candidates]) async throws -> Catalogue? {
         guard !authors.isEmpty else { return nil }
-        let rows = try await WikiAPI.facts(WikiQueries.works(of: authors.flatMap(\.ids).unique, language: query.language))
-        return Self.catalogue(in: WikiThing.all(in: rows, of: "author"), titles: query.titles, others: query.others)
+        let list = try await WikiAPI.facts(WikiQueries.works(of: authors.flatMap(\.ids).unique))
+        let facts = try await facts(about: list.map { $0["item"] }.unique) {
+            WikiQueries.facts(ofWorks: $0, language: query.language)
+        }
+        let works = WikiThing.all(on: list, of: "author", knowing: facts)
+            .filter { !$0.has(WikiQueries.Kind.lists.union(WikiQueries.Kind.editions)) }
+        return Self.catalogue(in: works, titles: query.titles, others: query.others)
     }
 
     /// `works` are the best known first, so of two with the title the one everybody means is found.
@@ -145,11 +161,18 @@ struct TidbitFinder: Sendable {
     }
 
     /// The author's other books, those everybody knows, by year.
-    private func works(_ catalogue: Catalogue) -> [Tidbits.Work] {
-        catalogue.works
-            .filter { $0.id != catalogue.book?.id && !$0.has(WikiQueries.Kind.bookSeries.union(WikiQueries.Kind.shortWorks)) }
+    private func works(_ catalogue: Catalogue) -> [Tidbits.Work] { books(catalogue, limit: 24) { _ in true } }
+
+    /// The best known of the author's other books that `isWanted`, by year. One of the same name is the same
+    /// book, there twice.
+    private func books(_ catalogue: Catalogue, limit: Int, _ isWanted: (WikiThing) -> Bool) -> [Tidbits.Work] {
+        let others = WikiQueries.Kind.bookSeries.union(WikiQueries.Kind.shortWorks)
+        var names = Set((catalogue.book?.names ?? []).map { TitleKey($0).words })
+        return catalogue.works
+            .filter { $0.id != catalogue.book?.id && $0.has(WikiQueries.Kind.books) && !$0.has(others) && isWanted($0) }
             .compactMap(work)
-            .prefix(24)
+            .filter { names.insert(TitleKey($0.title).words).inserted }
+            .prefix(limit)
             .sorted { ($0.year ?? .max, $0.title) < ($1.year ?? .max, $1.title) }
     }
 
@@ -160,28 +183,29 @@ struct TidbitFinder: Sendable {
 
     // MARK: - Characters
 
-    /// The two best known with an article of their own, and what they are in besides this book. Real people
-    /// a novel borrows have articles about something else.
-    private func characters(among things: [WikiThing], of catalogue: Catalogue?) async throws -> [Tidbits.Character] {
-        let known = things.filter { $0.isCharacter && !$0.has([WikiQueries.Kind.human]) && !$0.articles(in: languages).isEmpty }
-            .sorted { $0.links > $1.links }
-            .prefix(2)
+    /// The numbers of those in the book, the best known first.
+    private func characters(of book: WikiThing?) async throws -> [String] {
+        guard let book, !book.values("character").isEmpty else { return [] }
+        return try await WikiAPI.facts(WikiQueries.characters(of: book.id)).map { $0["item"] }
+    }
+
+    /// The first two of `things` with an article of their own, and what they are in besides this book. Real
+    /// people a novel borrows have articles about something else.
+    private func characters(_ things: [WikiThing], of catalogue: Catalogue?) async throws -> [Tidbits.Character] {
+        let known = things.filter { !$0.has([WikiQueries.Kind.human]) && !$0.articles(in: languages).isEmpty }.prefix(2)
         guard !known.isEmpty else { return [] }
-        let roles = WikiThing.all(
-            in: try await WikiAPI.facts(WikiQueries.roles(of: known.map(\.id), language: query.language)), of: "character"
-        )
+        let list = try await WikiAPI.facts(WikiQueries.roles(of: known.map(\.id)))
+        let facts = try await facts(about: list.map { $0["item"] }.unique) {
+            WikiQueries.facts(ofRoles: $0, characters: known.map(\.id), language: query.language)
+        }
+        let roles = WikiThing.all(on: list, of: "character", knowing: facts).filter { !$0.has(WikiQueries.Kind.partsAndSets) }
         return known.compactMap { thing in
             guard let article = thing.articles(in: languages).first, let name = thing.text("label", in: languages) else { return nil }
             var character = Tidbits.Character(id: thing.id, name: name, creator: thing.text("creator", in: languages), article: article)
             let onScreen = roles.filter { $0.owner == thing.id }
             character.onScreenSince = onScreen.compactMap { $0.year("date") }.min()
             character.roles = onScreen.compactMap(role).prefix(5).sorted { $0.year < $1.year }
-            character.returns = catalogue.map { catalogue in
-                catalogue.works
-                    .filter { $0.id != catalogue.book?.id && $0.has([thing.id], as: "character") && !$0.has(WikiQueries.Kind.bookSeries) }
-                    .compactMap(work)
-                    .sorted { ($0.year ?? .max) < ($1.year ?? .max) }
-            } ?? []
+            character.returns = catalogue.map { books($0, limit: 12) { $0.has([thing.id], as: "character") } } ?? []
             return character
         }
     }
@@ -202,14 +226,14 @@ struct TidbitFinder: Sendable {
         let title = query.titles.first ?? ""
         let known = query.titles + query.authors + [tidbits.author?.name].compactMap { $0 }
         func read(
-            _ topic: TidbitTopic, in articles: [Tidbits.Article], enough: Int = 1, knowing names: [String] = [],
+            _ topic: TidbitTopic, in articles: [Tidbits.Article], isCharacter: Bool = false, enough: Int = 1, knowing names: [String] = [],
             _ sentences: (WikiArticle) -> [String]
         ) async throws -> [Tidbits.Line] {
             var lines: [Tidbits.Line] = []
             // The article in the listener's language, then the English one, which often says more.
             for article in articles where lines.count < enough {
                 guard let text = try await WikiAPI.text(of: article) else { continue }
-                let sentences = sentences(WikiArticle(text))
+                let sentences = sentences(WikiArticle(text, isCharacter: isCharacter))
                 guard !sentences.isEmpty else { continue }
                 lines += try await mind.lines(on: topic, in: sentences, of: article, screen: query.language, known: known + names)
             }
@@ -223,11 +247,11 @@ struct TidbitFinder: Sendable {
         for index in tidbits.characters.indices {
             let character = tidbits.characters[index]
             tidbits.characters[index].nameLines = try await read(
-                .name(of: character.name), in: [character.article], knowing: [character.name]
+                .name(of: character.name), in: [character.article], isCharacter: true, knowing: [character.name]
             ) { $0.aboutTheName }
             let author = tidbits.author?.name ?? ""
             tidbits.characters[index].past = try await read(
-                .past(of: character.name), in: [character.article], knowing: [character.name]
+                .past(of: character.name), in: [character.article], isCharacter: true, knowing: [character.name]
             ) { $0.aboutTheMaking(by: author) }
             await report(tidbits)
         }

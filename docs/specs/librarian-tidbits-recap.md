@@ -66,8 +66,10 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
   it. When the book is not known there, its author is, if another audiobook of theirs is. A doubt means no tidbits.
 - Wikidata gives the author's books, the characters, their films and who plays them. A character needs an article of
   their own; real people do not count. Two at most, the best known first.
+- Wikidata is asked which things there are, then what it knows of them. Both at once takes it a minute, and it gives up.
 - Wikipedia gives the lines, in the listener's language, else in English and translated. Sections that tell the story
-  are never read, except for a character's past, which stays folded until the end of the book.
+  are never read, and in a character's article nor is their life; except for their past, which stays folded until the
+  end of the book.
 - This device's model picks the lines, or ChatGPT when it answers for the Librarian, whose consent already covers the
   titles. It is given numbered sentences and says which ones each line comes from. A line with a number, or in the same
   language a name, that is not in them is dropped. Without either model there are names, films and books, and no lines.

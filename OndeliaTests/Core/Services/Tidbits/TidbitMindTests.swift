@@ -21,6 +21,15 @@ struct TidbitMindTests {
         #expect(WikiArticle.part(of: path) == part)
     }
 
+    @Test("The life of a character is the story, and that of an author is not", arguments: [
+        (["Biographie"], .story, .other), (["Family"], .story, .other), (["Création du personnage"], .making, .story),
+        (["Références"], .apparatus, .apparatus)
+    ] as [([String], WikiArticle.Part, WikiArticle.Part)])
+    func lives(path: [String], ofCharacter: WikiArticle.Part, ofAuthor: WikiArticle.Part) {
+        #expect(WikiArticle.part(of: path, isCharacter: true) == ofCharacter)
+        #expect(WikiArticle.part(of: path, isCharacter: false) == ofAuthor)
+    }
+
     @Test("A heading holds until one of its level")
     func headings() {
         let sentence = "Une phrase assez longue pour être racontée à quelqu'un."
@@ -44,6 +53,18 @@ struct TidbitMindTests {
             """)
         #expect(article.mentioning(["Vingt Mille Lieues sous les mers"]).count == 2)
         #expect(article.mentioning(["L"]).isEmpty)
+    }
+
+    @Test("What a character's life says of their name is left for the end")
+    func names() {
+        let article = WikiArticle("""
+            Jean Valjean est le personnage principal du roman Les Misérables, de Victor Hugo.
+            == Biographie ==
+            Un autre homme est arrêté sous le nom de Jean Valjean, et son origine le trahit.
+            == Création ==
+            Victor Hugo a tiré son nom de « voilà Jean », dont il est la contraction en latin.
+            """, isCharacter: true)
+        #expect(article.aboutTheName == ["Victor Hugo a tiré son nom de « voilà Jean », dont il est la contraction en latin."])
     }
 
     // MARK: - What a model wrote

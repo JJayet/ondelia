@@ -52,7 +52,7 @@ extension WikimediaTests {
             #expect(author.born == 1828)
             #expect(author.died == 1905)
             #expect(author.lines.first?.text.contains("Saint-Michel") == true)
-            // Neither the series nor the short story, nor what the other Jules Verne wrote.
+            // Neither the series nor the short story, nor a book twice, nor what the other Jules Verne wrote.
             #expect(tidbits.works.map(\.year) == [1872, 1875])
 
             // The names came first, for the page not to wait for the reading.
@@ -86,6 +86,13 @@ extension WikimediaTests {
             #expect(tidbits.narrators.map(\.id) == ["Q700"])
             #expect(tidbits.narrators.first?.about == "Comédienne française")
             #expect(tidbits.narrators.first?.lines.count == 1)
+        }
+
+        @Test("Someone who reads books for a living comes before an actor of that name")
+        @MainActor
+        func narratorByTrade() async throws {
+            let tidbits = try await find(query("Vingt mille lieues sous les mers", narrators: ["Rose Lit"]))
+            #expect(tidbits.narrators.map(\.id) == ["Q721"])
         }
 
         @Test("Without anyone to read the articles, the names are there and the rest is still to come")
@@ -137,9 +144,10 @@ extension WikimediaTests {
         // MARK: - Titles
 
         private func work(_ id: String, _ name: String, links: Int = 10) -> [WikiThing] {
-            WikiThing.all(in: [WikiAPI.Fact(
-                row: ["author": "Q1", "item": id, "links": "\(links)", "key": "label", "value": name], language: "en"
-            )], of: "author")
+            WikiThing.all(
+                on: [WikiAPI.Fact(row: ["author": "Q1", "item": id, "links": "\(links)"], language: nil)], of: "author",
+                knowing: [WikiAPI.Fact(row: ["item": id, "key": "label", "value": name], language: "en")]
+            )
         }
 
         @Test("The series may come first in a title", arguments: [
