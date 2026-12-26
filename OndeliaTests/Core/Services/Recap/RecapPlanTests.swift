@@ -122,10 +122,10 @@ struct RecapTextTests {
     }
 
     @Test("Names are found inside sentences, after an apostrophe too")
-    func names() {
+    func names() async {
         #expect(RecapNames.capitalized(in: "Le matin, Ned Lande suit l’Aronnax jusqu’au Nautilus.") == ["Ned Lande", "Aronnax", "Nautilus"])
         #expect(RecapNames.capitalized(in: "Personne ne parle.").isEmpty)
-        let names = RecapNames.names(in: ["Then Nemo meets Ned Lande.", "There Nemo dives."])
+        let names = await RecapNames.names(in: ["Then Nemo meets Ned Lande.", "There Nemo dives."])
         #expect(names.first?.contains("Nemo") == true)
     }
 }

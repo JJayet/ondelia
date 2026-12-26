@@ -161,8 +161,10 @@ private struct NameFixer: View {
         } else {
             Button(NSLocalizedString("Correct a Name", comment: "Chapter notes: the transcript misheard one")) {
                 withHapticFeedback {
-                    names = RecapNames.names(in: notes)
-                    isOpen = true
+                    Task {
+                        names = await RecapNames.names(in: notes)
+                        isOpen = true
+                    }
                 }
             }
             .buttonStyle(.plain)

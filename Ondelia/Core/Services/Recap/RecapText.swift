@@ -86,8 +86,9 @@ extension [NameFix] {
 
 /// The names in some notes, for the listener to pick the one to put right.
 enum RecapNames {
-    /// The most frequent first.
-    static func names(in notes: [String], limit: Int = 24) -> [String] {
+    /// The most frequent first. Off the main actor: the tagger loads its model the first time.
+    @concurrent
+    static func names(in notes: [String], limit: Int = 24) async -> [String] {
         var counts: [String: Int] = [:]
         for note in notes {
             for name in names(in: note) { counts[name, default: 0] += 1 }
