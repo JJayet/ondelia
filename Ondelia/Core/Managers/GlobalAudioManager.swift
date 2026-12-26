@@ -176,7 +176,6 @@ final class GlobalAudioManager {
             }
             guard !Task.isCancelled else { return }
             let newPlayer = AudiobookPlayer()
-            newPlayer.volume = Float(volume)
             // A linked book with no file here plays from the server.
             let loaded = if let streamed = await AudiobookShelfService.shared.streamTracks(for: audiobook) {
                 newPlayer.load(tracks: streamed)
@@ -247,6 +246,8 @@ final class GlobalAudioManager {
         }
         heldCredits = []
         hasPlayedToPosition = false
+        // As it is now: the listener may have moved it while the audiobook was loading.
+        newPlayer.volume = Float(volume)
         player = newPlayer
         awaitsCreditsScan = true
 

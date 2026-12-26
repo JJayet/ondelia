@@ -8,8 +8,9 @@ struct ListeningChartView: View {
     var barsHeight: CGFloat = 138
     var totalSize: CGFloat = 42
 
-    @State private var period = ListeningStats.Period.week
-    @State private var selected: Date?
+    /// Held by the page: resizing it replaces this chart with one of another size.
+    @Binding var period: ListeningStats.Period
+    @Binding var selected: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {

@@ -18,13 +18,14 @@ final class SidebarCovers {
             let group = CollectionGroup(
                 collection: collection, books: AudiobookManager.shared.orderedBooks(in: collection)
             )
-            guard let book = group.currentBook ?? group.books.first,
-                  let cover = await CoverImageCache.load(for: book, tier: CoverImageCache.tiers[0]) else {
-                images[collection.id] = nil
-                continue
+            let cover: UIImage? = if let book = group.currentBook ?? group.books.first {
+                await CoverImageCache.load(for: book, tier: CoverImageCache.tiers[0])
+            } else {
+                nil
             }
+            // A cover also comes back empty when its drawing was replaced: the newer one decides.
             guard !Task.isCancelled else { return }
-            images[collection.id] = Self.icon(cover)
+            images[collection.id] = cover.map { Self.icon($0) }
         }
     }
 

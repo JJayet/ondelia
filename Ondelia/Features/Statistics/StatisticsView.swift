@@ -4,6 +4,8 @@ import SwiftUI
 /// badges. The other ways of slicing the log are behind "Your Year".
 struct StatisticsView: View {
     let statistics: ReadingStatistics
+    @State private var chartPeriod = ListeningStats.Period.week
+    @State private var chartSelection: Date?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.isShortScreen) private var isShortScreen
 
@@ -66,7 +68,8 @@ struct StatisticsView: View {
 
     private func chart(_ stats: ListeningStats, barsHeight: CGFloat, totalSize: CGFloat) -> some View {
         ListeningChartView(
-            stats: stats, monthlyGoal: statistics.monthlyGoal, barsHeight: barsHeight, totalSize: totalSize
+            stats: stats, monthlyGoal: statistics.monthlyGoal, barsHeight: barsHeight, totalSize: totalSize,
+            period: $chartPeriod, selected: $chartSelection
         )
     }
 
