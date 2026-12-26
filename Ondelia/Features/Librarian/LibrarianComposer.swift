@@ -181,6 +181,8 @@ struct LibrarianComposer: View {
 
     private func send(_ text: String) {
         dictation.stop(discarding: true)
+        // The answer needs the height.
+        isFocused = false
         withHapticFeedback { conversation.send(text) }
     }
 

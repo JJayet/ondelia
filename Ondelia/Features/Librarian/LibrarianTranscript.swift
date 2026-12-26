@@ -8,6 +8,8 @@ struct LibrarianTranscript: View {
     let shownTurn: UUID?
     let onPick: (UUID) -> Void
     @State private var height: CGFloat = 0
+    /// Without the keyboard.
+    @State private var fullHeight: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let conversation = LibrarianConversation.shared
 
@@ -17,18 +19,23 @@ struct LibrarianTranscript: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    LibrarianOpening()
+                    // Over the keyboard, every line of it counts.
+                    LibrarianOpening(isTight: height < 360 && conversation.turns.isEmpty)
                         // At its own height: words are cut short to fit in the screen's otherwise.
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(minHeight: conversation.turns.isEmpty || !isBeside ? height : 0, alignment: .top)
                     ForEach(conversation.turns) { turn in
-                        LibrarianTurnView(
-                            turn: turn, isLast: turn.id == conversation.turns.last?.id,
-                            isBeside: isBeside, isShown: turn.id == shownTurn, onPick: onPick
-                        )
-                        .fixedSize(horizontal: false, vertical: true)
-                        // The last turn starts at the top of the screen, with the earlier ones above it.
-                        .frame(minHeight: !isBeside && turn.id == conversation.turns.last?.id ? height : 0, alignment: .top)
+                        let isLast = turn.id == conversation.turns.last?.id
+                        ZStack(alignment: .topLeading) {
+                            // The last turn starts at the top of the screen, with the earlier ones above it. As tall
+                            // over the keyboard: when it goes, a shorter one is pushed down before it can grow.
+                            if isLast, !isBeside {
+                                Color.clear.containerRelativeFrame(.vertical) { length, _ in max(length, fullHeight) }
+                            }
+                            LibrarianTurnView(
+                                turn: turn, isLast: isLast, isBeside: isBeside, isShown: turn.id == shownTurn, onPick: onPick
+                            )
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
                         .id(turn.id)
                     }
                     Color.clear.frame(height: 1).id(Self.bottom)
@@ -38,7 +45,12 @@ struct LibrarianTranscript: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            // The automatic one cuts the words in two under the bar, along a line.
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { new in
+                height = new
+                fullHeight = max(fullHeight, new)
+            }
             .onAppear { scroll(proxy) }
             .onChange(of: conversation.turns.last?.id) { animated { scroll(proxy) } }
             .onChange(of: conversation.isThinking) { animated { scroll(proxy) } }
@@ -57,6 +69,7 @@ struct LibrarianTranscript: View {
 
 /// The question everything starts from.
 private struct LibrarianOpening: View {
+    let isTight: Bool
     @State private var isConnecting = false
     @Environment(\.isShortScreen) private var isShort
 
@@ -80,7 +93,7 @@ private struct LibrarianOpening: View {
                 .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.connectButton)
             }
         }
-        .padding(.top, isShort ? 26 : 54)
+        .padding(.top, isShort || isTight ? 26 : 54)
         .padding(.bottom, 40)
         .sheet(isPresented: $isConnecting) { ChatGPTConsentSheet(use: .librarian) }
     }
@@ -124,7 +137,8 @@ private struct LibrarianTurnView: View {
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.leading, 52)
-                .padding(.top, 14)
+                // Clear of the bar, which blurs what is right under it.
+                .padding(.top, 24)
                 .padding(.bottom, 16)
             switch turn.state {
             case .thinking: thinking
