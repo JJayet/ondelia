@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# What is not set here comes from the settings on coderabbit.ai.
+inheritance: true
+
+reviews:
+  auto_review:
+    enabled: true
+    drafts: true
+    # Whatever its base: a pull request stacked on another is reviewed too.
+    base_branches: [".*"]
+
+  # Also left out of CodeRabbit's checkout, so nothing a reviewer needs to read.
+  path_filters:
+    - "!**/*.xcassets/**"
+    - "!**/*.icon/**"
+    - "!**/*.pbxproj"
+    - "!**/*.xcscheme"
+
+  path_instructions:
+    - path: "**/*.swift"
+      instructions: |
+        Look for what goes wrong for a listener: lost progress or bookmarks, a crash, data races and work left running
+        across an `await`, slow work on the main actor, a book deleted or replaced while something still uses it.
+        SwiftUI strings go through `NSLocalizedString` with a comment. Nothing about the listener goes to a log.
+        Do not ask for documentation comments, and do not suggest style changes that AGENTS.md does not ask for.
+    - path: "Packages/LibraryModels/**"
+      instructions: |
+        Models of a released schema version are frozen (docs/adr/0006-released-models-are-frozen.md): a new or changed
+        stored property needs a new version and a migration. They sync through CloudKit, so every property has a default
+        or is optional, and none is unique.
+    - path: "Ondelia/Core/Services/**"
+      instructions: |
+        Nothing about the listener leaves the device before they said yes to it (docs/adr). Point out anything newly sent
+        to a server, and any request that does not check for that yes.
+    - path: "**/*Tests/**/*.swift"
+      instructions: |
+        Unit tests use Swift Testing, UI tests XCTest. Point out a test that would pass without the change it covers, and
+        one that depends on timing or on the order of the tests.
+    - path: "**/*.xcstrings"
+      instructions: |
+        Only check that each new key has a French translation, that it says "vous", and that its placeholders match the key.
+    - path: "CHANGELOG.md"
+      instructions: |
+        Each version is there in English and in French, and says the same in both. App Store limits, in characters:
+        promotional text 170, subtitle 30, keywords 100.
+
+  tools:
+    # The project does not use it, and its default rules are not the project's.
+    swiftlint:
+      enabled: false
+    # Half of the texts are in French.
+    languagetool:
+      enabled: false
+
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - "**/AGENTS.md"
+      - "CONTEXT.md"
+      - "docs/adr/*.md"
