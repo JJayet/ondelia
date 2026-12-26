@@ -25,3 +25,6 @@ Ondelia is licensed under the [GNU General Public License v3.0](LICENSE).
 
 "Ondelia", its logo and app icon are not covered by the GPL. Forks are welcome, but must use a
 different name and icon, and must not be presented as the official Ondelia app.
+
+The ChatGPT logo is a trademark of OpenAI, is not covered by the GPL either, and is used under
+[OpenAI's brand guidelines](https://openai.com/brand/). Ondelia is not affiliated with OpenAI.

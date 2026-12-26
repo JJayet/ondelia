@@ -7,6 +7,7 @@ struct ChatGPTConsentSheet: View {
     let use: ChatGPTAccount.Use
     @Environment(\.dismiss) private var dismiss
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.colorScheme) private var colorScheme
     @State private var isSigningIn = false
     /// They said yes for the first time: the sheet stays to say what that changes.
     @State private var isWelcoming = false
@@ -18,11 +19,11 @@ struct ChatGPTConsentSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(closeIdentifier: AccessibilityIdentifiers.ChatGPT.closeButton) {
-                Text(isWelcoming
-                    ? NSLocalizedString("You’re Using Your ChatGPT Plan", comment: "ChatGPT: title, once, after the first sign-in")
-                    : title)
-                    .scaledFont(22, weight: .bold)
-                    .accessibilityAddTraits(.isHeader)
+                if isWelcoming {
+                    ChatGPTLogo(size: 44)
+                } else {
+                    Text(title).scaledFont(22, weight: .bold).accessibilityAddTraits(.isHeader)
+                }
             }
             ScrollView {
                 Group { if isWelcoming { welcome } else { consent } }
@@ -69,12 +70,16 @@ struct ChatGPTConsentSheet: View {
                 Task { await accept() }
             } label: {
                 ZStack {
-                    Text(NSLocalizedString("Continue with ChatGPT", comment: "ChatGPT consent: accept, and sign in"))
-                        .opacity(isSigningIn ? 0 : 1)
-                    if isSigningIn { ProgressView().tint(Color.onAccent) }
+                    HStack(spacing: 8) {
+                        ChatGPTLogo(size: 24, isOnContrast: true)
+                        Text(NSLocalizedString("Continue with ChatGPT", comment: "ChatGPT consent: accept, and sign in"))
+                    }
+                    .opacity(isSigningIn ? 0 : 1)
+                    if isSigningIn { ProgressView().tint(colorScheme == .dark ? .black : .white) }
                 }
             }
-            .buttonStyle(.capsule(height: 52))
+            // One of the two looks OpenAI allows its button.
+            .buttonStyle(.capsule(.contrast, height: 52))
             .disabled(isSigningIn)
             .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.continueButton)
 
@@ -89,6 +94,9 @@ struct ChatGPTConsentSheet: View {
     /// Said once, on the first yes.
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Text(NSLocalizedString("You’re Using Your ChatGPT Plan", comment: "ChatGPT: title, once, after the first sign-in"))
+                .scaledFont(22, weight: .bold)
+                .accessibilityAddTraits(.isHeader)
             Text(NSLocalizedString(
                 "What you ask of ChatGPT in Ondelia counts towards your plan. In ChatGPT’s settings, you can see what it uses and set a limit.",
                 comment: "ChatGPT: said once, after the first sign-in"
@@ -197,6 +205,28 @@ struct ChatGPTConsentSheet: View {
                 )
             ]
         }
+    }
+}
+
+/// OpenAI's own file, in black or in white: its terms allow no other colour, and nothing drawn over it.
+/// The room it needs around it is part of the file.
+struct ChatGPTLogo: View {
+    /// On a button that is black on a light page, and white on a dark one.
+    var isOnContrast = false
+    @ScaledMetric private var size: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    init(size: CGFloat, isOnContrast: Bool = false) {
+        _size = ScaledMetric(wrappedValue: size)
+        self.isOnContrast = isOnContrast
+    }
+
+    var body: some View {
+        Image((colorScheme == .dark) == isOnContrast ? "ChatGPT/Logo-Black" : "ChatGPT/Logo-White")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 
