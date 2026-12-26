@@ -106,7 +106,7 @@ jobs:
             xcrun simctl list devices available -j | jq -r --arg n "$1" \
               '[.devices | to_entries | sort_by(.key) | reverse | .[].value[] | select(.name | test($n))][0].udid // empty'
           }
-          for name in "iPhone 17$"; do
+          for name in "iPhone 17$" "iPhone Duo"; do
             id=$(pick "$name"); slug=$(echo "$name" | tr -d ' $')
             test -n "$id" || { echo "No $name here"; continue; }
             echo "$(date +%T) booting $name"
@@ -124,7 +124,7 @@ jobs:
             ) &
             watcher=$!
             # Killed when it is slow: the pictures taken until then are on disk.
-            perl -e 'alarm shift; exec @ARGV' 1500 xcodebuild test-without-building \
+            perl -e 'alarm shift; exec @ARGV' 780 xcodebuild test-without-building \
               -project Ondelia.xcodeproj -scheme Ondelia -destination "id=$id" \
               -derivedDataPath DerivedData \
               -clonedSourcePackagesDirPath DerivedData/SourcePackages \
