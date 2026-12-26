@@ -1,0 +1,32 @@
+Ondelia/Core/Services/Librarian/LibrarianMind.swift
+  s_4a7fc31ed58fe7::t_47b1639a485c69 114,132
+  s_4a7fc31ed58fe7::t_e16d9378c8aafb 131
+  s_4a7fc31ed58fe7::t_630fce77f69601 115
+docs/specs/librarian-tidbits-recap.md
+  s_4a7fc31ed58fe7::t_f56724f785c9f6 67-68
+  s_4a7fc31ed58fe7::t_47b1639a485c69 66
+OndeliaTests/Core/Services/Librarian/LibrarianShelfTests.swift
+  s_4a7fc31ed58fe7::t_e16d9378c8aafb 87-99
+  s_4a7fc31ed58fe7::t_47b1639a485c69 35-61,77-86
+  s_4a7fc31ed58fe7::t_c36ace977e8012 62-76
+Ondelia/Core/Services/Librarian/LibrarianShelf.swift
+  s_4a7fc31ed58fe7::t_47b1639a485c69 31-33,48,137-139,197-204
+  s_4a7fc31ed58fe7::t_0a4a8e0f9326ec 191-196,205-206
+  s_4a7fc31ed58fe7::t_e16d9378c8aafb 54,62-78,126-128,140,147,151,162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7c1d91cf9d800d3b8e1d8f9384a85181edce8062",
+  "prompts": {},
+  "sessions": {
+    "s_4a7fc31ed58fe7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9cf2da60-1937-4118-af26-baceebd41157",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
