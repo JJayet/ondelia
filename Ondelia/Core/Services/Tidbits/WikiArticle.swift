@@ -56,8 +56,9 @@ struct WikiArticle: Sendable {
         guard first.isUppercase || first.isNumber || "«“\"".contains(first), ".!?»”)\"".contains(last) else { return false }
         // "Artémis, Bragelonne, 2018 ((en) Artemis, 2017)" ends on a bracket, and is no sentence.
         if last == ")", !".!?»”".contains(sentence.dropLast().last ?? " ") { return false }
-        // "1961 : L'Île mystérieuse, film de…", and an edition with its number.
-        return sentence.prefixMatch(of: /\d{4}\s*[:–—]/) == nil && sentence.firstMatch(of: /\b(?:ISBN|EAN|OCLC)\b/) == nil
+        // "1961 : L'Île mystérieuse, film de…", and an edition with its number or its pages, "528 p."
+        return sentence.prefixMatch(of: /\d{4}\s*[:–—]/) == nil
+            && sentence.firstMatch(of: /\b(?:ISBN|EAN|OCLC)\b|\d\s*pp?\.$/) == nil
     }
 
     /// What is under a heading about the story is about the story. So is the life of a character, whose

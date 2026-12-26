@@ -177,7 +177,9 @@ struct TidbitFinder: Sendable {
     }
 
     private func work(_ thing: WikiThing) -> Tidbits.Work? {
-        guard let title = thing.text("label", in: languages) ?? thing.values("original").first else { return nil }
+        // Known by nothing but its title in some other language, it is a translation, most often of a book
+        // that is there already.
+        guard let title = thing.text("label", in: languages) ?? thing.text("original", in: languages) else { return nil }
         return Tidbits.Work(id: thing.id, title: title, year: thing.year("date"), names: thing.names)
     }
 

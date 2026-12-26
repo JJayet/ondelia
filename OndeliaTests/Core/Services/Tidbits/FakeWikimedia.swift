@@ -111,6 +111,8 @@ enum FakeWikimedia {
         + facts("Q851", 5, of: "Q33977", ["label@fr": "Une ville flottante, nouvelle", "kind": "Q49084"])
         // The same book again, as a translation of its own.
         + facts("Q852", 2, of: "Q33977", ["label@fr": "Le Tour du Monde en Quatre-vingts Jours", "kind": "Q571"])
+        // And as another, known by nothing but its title.
+        + facts("Q853", 2, of: "Q33977", ["original@pt": "A Volta ao Mundo em 80 Dias", "kind": "Q571"])
         // Another Jules Verne, who wrote something else.
         + facts("Q901", 1, of: "Q900", ["label@fr": "Manuel de menuiserie", "kind": "Q571"])
 

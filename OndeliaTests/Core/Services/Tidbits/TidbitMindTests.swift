@@ -40,7 +40,12 @@ struct TidbitMindTests {
 
     @Test("Captions and entries of lists are not sentences")
     func fragments() {
-        #expect(WikiArticle("Le Nautilus.\nJean-Paul Dekiss, Jules Verne l'enchanteur, éditions du Félin, Paris, 1999").sections.isEmpty)
+        #expect(WikiArticle("""
+            Le Nautilus.
+            Jean-Paul Dekiss, Jules Verne l'enchanteur, éditions du Félin, Paris, 1999
+            Les Fiancés de l'hiver, Gallimard Jeunesse, 2013, 528 p.
+            1961 : L'Île mystérieuse, film de Cy Endfield avec Herbert Lom.
+            """).sections.isEmpty)
     }
 
     @Test("A sentence that names the book comes with the next one")
