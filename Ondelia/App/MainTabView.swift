@@ -233,7 +233,7 @@ struct MainTabView: View {
             selectedTab = tab ?? "library"
             if tab != nil { playerRouter.requestedPage = nil }
         }
-        .onChange(of: isLargeScreen || isFoldSplit || isShortScreen, initial: true) { _, hasPage in
+        .onChange(of: isLargeScreen || isFoldSplit, initial: true) { _, hasPage in
             playerRouter.hasUpNextPage = hasPage
         }
         // iPhone Duo folded, or a window made narrow: the tab may be gone.

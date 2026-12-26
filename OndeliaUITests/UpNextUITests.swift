@@ -7,10 +7,9 @@ final class UpNextUITests: AudiobookUITestCase {
 
     private var closeButton: XCUIElement { app.buttons[AccessibilityIdentifiers.Player.upNextCloseButton] }
 
-    /// iPad, Mac and iPhone Duo have a page for it: none is as tall as a phone.
+    /// iPad, Mac and iPhone Duo open have a page for it.
     private func requirePhone() throws {
-        let size = app.windows.firstMatch.frame.size
-        try XCTSkipIf(size.height < size.width * 1.6, "Up Next is a page here")
+        try XCTSkipIf(app.windows.firstMatch.frame.width >= 640, "Up Next is a page here")
     }
 
     func testSheetOverTheLibrary() throws {

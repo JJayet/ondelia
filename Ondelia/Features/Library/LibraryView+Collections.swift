@@ -90,8 +90,8 @@ extension LibraryView {
         .navigationDestination(isPresented: $upNextFromCollection) { upNext }
     }
 
-    /// Its sheet on a phone; its tab on iPad and Mac, and on iPhone Duo its page, over the shelf or the
-    /// collection it was asked from.
+    /// Its sheet on a phone; its tab on iPad and Mac, and on iPhone Duo open its page, over the shelf or
+    /// the collection it was asked from.
     func showUpNext(fromCollection: Bool = false) {
         if playerRouter?.hasUpNextPage != true {
             showingUpNextSheet = true
