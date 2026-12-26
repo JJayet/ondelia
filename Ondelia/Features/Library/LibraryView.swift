@@ -14,7 +14,8 @@ struct LibraryView: View {
     @State var audiobookForDetail: AudiobookModel?
     @State var collectionForDetail: CollectionModel?
     @State var bookFromCollection: AudiobookModel?
-    /// Up Next pushed on the shelf or on a collection, and a book opened from it.
+    /// Up Next as a phone's sheet, or pushed on the shelf or on a collection, and a book opened from it.
+    @State var showingUpNextSheet = false
     @State var showsUpNext = false
     @State var showsLibrarian = false
     @AppStorage(LibrarianConversation.isOnKey) private var isLibrarianOn = true
@@ -211,6 +212,7 @@ struct LibraryView: View {
         .sheet(isPresented: $showingPeople) {
             LibraryPeopleView(entries: everyEntry) { person = $0 }
         }
+        .sheet(isPresented: $showingUpNextSheet) { UpNextView(onOpen: nil) }
     }
 
     var body: some View {

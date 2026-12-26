@@ -2,12 +2,15 @@ import LibraryModels
 import SwiftUI
 
 /// What plays after the current audiobook, in order: the Collection's next volume when one chains,
-/// then Up Next. On a large screen, and either side of iPhone Duo's fold, what is playing stays on the
-/// left while the list scrolls on the right.
+/// then Up Next. A sheet on a phone (see `PlayerRouter.hasUpNextPage`), a page elsewhere: on a large
+/// screen, and either side of iPhone Duo's fold, what is playing stays on the left while the list
+/// scrolls on the right.
 ///
 /// Rows are held and dragged; a Collection added whole is one of them, and opens to show its books.
 struct UpNextView: View {
-    let onOpen: (AudiobookModel) -> Void
+    /// Opens the page of the audiobook tapped. Nil in the sheet, where a tap starts it now.
+    let onOpen: ((AudiobookModel) -> Void)?
+    var isSheet: Bool { onOpen == nil }
 
     // State is internal (not private) for UpNextView+Rows.swift.
     let queue = PlayQueue.shared
@@ -16,6 +19,7 @@ struct UpNextView: View {
     @State var expandedID: UUID?
     @State var removed: PlayQueue.Removed?
     @Environment(\.playerRouter) var playerRouter
+    @Environment(\.dismiss) var dismiss
     @Environment(\.isFoldSplit) private var isFoldSplit
 
     var body: some View {
@@ -24,6 +28,31 @@ struct UpNextView: View {
         let queued = queue.books(in: library.audiobooks).filter { $0.id != chained?.book?.id }
         let rows = queue.rows(queued)
         let entries = (chained.map { [$0] } ?? []) + queued.map(LibraryEntry.book)
+        if isSheet {
+            sheetLayout(rows, chained: chained, summary: summary(entries))
+        } else {
+            pageLayout(rows, chained: chained, entries: entries)
+        }
+    }
+
+    private func sheetLayout(_ rows: [PlayQueue.Row], chained: LibraryEntry?, summary: String?) -> some View {
+        VStack(spacing: 0) {
+            SheetHeader(subtitle: summary, closeIdentifier: AccessibilityIdentifiers.Player.upNextCloseButton) {
+                Text(NSLocalizedString("Up Next", comment: "Section title for the play queue"))
+                    .scaledFont(20, weight: .bold)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            list(rows, chained: chained) {
+                if let playing = audio.currentAudiobook { PlayingRow(audiobook: playing) }
+                if let removed {
+                    undoCard(removed).listRowInsets(EdgeInsets(top: 2, leading: 12, bottom: 6, trailing: 12))
+                }
+            }
+        }
+        .listSheet()
+    }
+
+    private func pageLayout(_ rows: [PlayQueue.Row], chained: LibraryEntry?, entries: [LibraryEntry]) -> some View {
         FoldSplit {
             column { now(entries, coverSize: 118) }
         } secondary: {
@@ -67,7 +96,7 @@ struct UpNextView: View {
                     .scaledFont(14, weight: .semibold)
                     .foregroundStyle(.secondary)
                     .padding(.bottom, 9)
-                LibraryHeroView(audiobook: playing, coverSize: coverSize) { onOpen(playing) }
+                LibraryHeroView(audiobook: playing, coverSize: coverSize) { onOpen?(playing) }
                     .padding(14)
                     .background(Color.calmFill, in: .rect(cornerRadius: 24))
             }
@@ -92,7 +121,7 @@ struct UpNextView: View {
         .padding(.horizontal, 4)
     }
 
-    /// "Then 8 books, 81h 54m".
+    /// "Then 8 books, 81h 54m", or "8 books · 81h 54m after this one" under the sheet's title.
     private func summary(_ entries: [LibraryEntry]) -> String? {
         guard !entries.isEmpty else {
             return audio.currentAudiobook == nil
@@ -101,10 +130,10 @@ struct UpNextView: View {
         let books = Self.countLabel(entries.count)
         let total = listeningTime(entries).hoursMinutesFormatted
         guard audio.currentAudiobook != nil else { return books + " · " + total }
-        return String(
-            format: NSLocalizedString("Then %@, %@", comment: "Up Next: number of audiobooks after the one playing, and their length"),
-            books, total
-        )
+        let format = isSheet
+            ? NSLocalizedString("%@ · %@ after this one", comment: "Up Next: number of audiobooks and their length, after the one playing")
+            : NSLocalizedString("Then %@, %@", comment: "Up Next: number of audiobooks after the one playing, and their length")
+        return String(format: format, books, total)
     }
 
     static func countLabel(_ count: Int) -> String {
@@ -126,7 +155,8 @@ struct UpNextView: View {
         audio.loadAudiobook(book)
         audio.startPlaybackAfterOpeningBook()
         queue.remove(book)
-        playerRouter?.present(book)
+        // Open already, the player follows the audiobook.
+        if playerRouter?.presented == nil { playerRouter?.present(book) }
     }
 }
 

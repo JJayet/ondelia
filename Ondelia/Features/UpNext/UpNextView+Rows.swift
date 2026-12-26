@@ -3,7 +3,7 @@ import SwiftUI
 
 // MARK: - The list
 extension UpNextView {
-    /// `header` is what a phone shows over the rows, and a wider screen beside them.
+    /// `header` is what one column shows over the rows, and a wider screen beside them.
     func list(
         _ rows: [PlayQueue.Row], chained: LibraryEntry?, showsRemove: Bool = false, @ViewBuilder header: () -> some View
     ) -> some View {
@@ -96,7 +96,8 @@ extension UpNextView {
     /// What a drag and a swipe do, for those who cannot make them.
     @ViewBuilder
     private func menu(_ row: PlayQueue.Row, among rows: [PlayQueue.Row]) -> some View {
-        if case .book(let book) = row {
+        // The sheet's rows do it at a tap.
+        if case .book(let book) = row, !isSheet {
             Button { withHapticFeedback(.medium) { play(book) } } label: {
                 Label(NSLocalizedString("Listen", comment: "Search: play the result"), systemImage: "play.fill")
             }
@@ -193,10 +194,11 @@ extension UpNextView {
         Button {
             withHapticFeedback {
                 switch entry {
-                case .book(let book): onOpen(book)
-                // A page is about an audiobook of the Library, so opening it makes it join.
-                case .server(let item): AudiobookShelfService.shared.join(item) { onOpen($0) }
+                case .book(let book): pick(book)
+                // Either way it is about an audiobook of the Library, so a tap makes it join.
+                case .server(let item): AudiobookShelfService.shared.join(item) { pick($0) }
                 }
+                if isSheet { dismiss() }
             }
         } label: {
             HStack(spacing: 13) {
@@ -213,6 +215,10 @@ extension UpNextView {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func pick(_ book: AudiobookModel) {
+        if let onOpen { onOpen(book) } else { play(book) }
     }
 
     /// "10h 6m left" once started, "Patrick Radden Keefe · 12h 59m" before.
@@ -294,6 +300,42 @@ extension UpNextView {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The audiobook in the player, over what follows it in the sheet, filled as far as it has been heard.
+/// A view of its own: it reads the position, and the list has no need to redraw with it.
+struct PlayingRow: View {
+    let audiobook: AudiobookModel
+
+    var body: some View {
+        HStack(spacing: 13) {
+            CoverArtView(audiobook: audiobook, size: 54, cornerRadius: 10, shadowOpacity: 0)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(audiobook.title ?? AudiobookModel.unknownTitle).scaledFont(15.5, weight: .semibold)
+                Text(audiobook.timeLeft.timeLeftLabel)
+                    .scaledFont(13)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background {
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Color.calmFill
+                    Rectangle()
+                        .fill(.tint.opacity(0.22))
+                        .frame(width: geometry.size.width * audiobook.latestProgress)
+                }
+            }
+            .clipShape(.rect(cornerRadius: 18))
+        }
+        .accessibilityElement(children: .combine)
+        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 6, trailing: 12))
     }
 }
 

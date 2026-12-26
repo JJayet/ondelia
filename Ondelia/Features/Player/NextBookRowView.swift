@@ -12,7 +12,7 @@ extension AudiobookManager {
     }
 }
 
-/// "Next: <audiobook>", which leaves for Up Next: in the player when the audiobook is about to end, and
+/// "Next: <audiobook>", opening Up Next: in the player when the audiobook is about to end, and
 /// under its chapters at any time.
 ///
 /// Equatable on the audiobook and presented with `.equatable()`, so that `PlayerSlot`, which
@@ -25,6 +25,7 @@ struct NextBookRowView: View, Equatable {
     let audiobook: AudiobookModel
     private let style: Style
     private let audiobookID: UUID
+    @State private var showingUpNext = false
     @Environment(\.playerRouter) private var playerRouter
     @Environment(\.dismiss) private var dismiss
 
@@ -39,22 +40,32 @@ struct NextBookRowView: View, Equatable {
     }
 
     var body: some View {
-        if let next = AudiobookManager.shared.upNextEntry(after: audiobook) {
-            // Opens the whole list rather than starting the book: one tap would abandon the
-            // book playing, with no way to see or reorder what came after.
-            Button {
-                withHapticFeedback { showUpNext() }
-            } label: {
-                Group {
-                    if style == .footer { footer(next) } else { line(next) }
+        // There with nothing next too: the sheet goes with what presents it, and the last audiobook
+        // taken out of it can still be put back.
+        ZStack {
+            if let next = AudiobookManager.shared.upNextEntry(after: audiobook) {
+                // Opens the whole list rather than starting the book: one tap would abandon the
+                // book playing, with no way to see or reorder what came after.
+                Button {
+                    withHapticFeedback { showUpNext() }
+                } label: {
+                    Group {
+                        if style == .footer { footer(next) } else { line(next) }
+                    }
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(AccessibilityIdentifiers.Player.nextBookRow)
             }
-            .buttonStyle(.plain)
         }
+        .sheet(isPresented: $showingUpNext) { UpNextView(onOpen: nil) }
     }
 
     private func showUpNext() {
+        guard playerRouter?.hasUpNextPage == true else {
+            showingUpNext = true
+            return
+        }
         // Over the player, the chapters go with it.
         if playerRouter?.presented == nil { dismiss() }
         playerRouter?.openUpNext()

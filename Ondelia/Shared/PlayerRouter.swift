@@ -22,13 +22,17 @@ final class PlayerRouter {
     /// The page the tabs are asked to show; whichever shows it clears this.
     var requestedPage: Page?
 
+    /// iPad, Mac and iPhone Duo have a page for Up Next. A phone shows it as a sheet, over whichever
+    /// screen asked for it.
+    var hasUpNextPage = false
+
     /// Closes the player on the audiobook's page.
     func openPage(of audiobook: AudiobookModel) {
         presented = nil
         requestedPage = .book(audiobook)
     }
 
-    /// Closes the player on Up Next.
+    /// Closes the player on Up Next, where that is a page.
     func openUpNext() {
         presented = nil
         requestedPage = .upNext
