@@ -31,6 +31,8 @@ A book the listener wants and does not have yet. It keeps why they wanted it and
   while the server is out, it is on the list again.
 - **Doubt.** The same title by the same author, or the same Hardcover book, is it. Anything less is asked about once,
   and nothing changes before the answer: `BookLikeness`.
+- **Seen.** Once presented or answered, a book is not brought up again, though it stays on the Hardcover shelf until
+  the listener starts it: its record stays as long, and shows nowhere.
 
 ## ChatGPT
 

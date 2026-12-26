@@ -5,7 +5,8 @@ import SwiftData
 ///
 /// It leaves Want to Read by arriving: `arrivedBookID` or `arrivedItemID` then names what it became,
 /// and the record stays until the listener has seen it, so every device presents the arrival or none
-/// does. Two devices can each make a record for one book; `WantedBooks` folds them.
+/// does. After that it stays, without `arrivedAt`, for as long as the book is on their Hardcover shelf.
+/// Two devices can each make a record for one book; `WantedBooks` folds them.
 /// CloudKit-compatible: defaults on all.
 @Model
 public final class WantedBookModel {

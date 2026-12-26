@@ -107,6 +107,8 @@ final class AudiobookShelfCatalog {
 
     func serverID(forItem id: String) -> String? { itemServers[id] }
     func serverID(forGroup id: String) -> String? { groupServers[id] }
+    /// Whether the item is among `items`, without going through them: on a server that is not out.
+    func has(item id: String) -> Bool { itemServers[id].map { statuses[$0]?.isOut != true } ?? false }
     func library(of serverID: String) -> String? { parts[serverID]?.library }
 
     /// Brings every shown server's catalogue up to date, and forgets the others.

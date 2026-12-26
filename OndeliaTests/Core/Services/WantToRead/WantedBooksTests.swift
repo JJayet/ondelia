@@ -285,6 +285,74 @@ struct WantedBooksTests {
         #expect(wanted.books.isEmpty)
     }
 
+    /// On the shelf under one title, and here under another that is only alike.
+    private func alikeArrived() async throws -> (shelf: HardcoverAPI.WantedShelf, book: AudiobookModel, arrival: WantedArrival) {
+        var onShelf = row(6, "Zyx Origins: The Horror: The Collected Novellas, Vol. 1", "Dave Gross")
+        onShelf.addedAt = yesterday.addingTimeInterval(-24 * 3600)
+        let shelf = HardcoverAPI.WantedShelf(reader: 1, rows: [onShelf])
+        _ = await wanted.follow { shelf }
+        let book = audiobook("Zyx Origins: The Collected Novellas, Volume I (Unabridged)", by: "Dave Gross, Graeme Davis")
+        wanted.look(in: [book], on: [])
+        let arrival = try #require(wanted.arrivals.first)
+        #expect(!arrival.isSure)
+        return (shelf, book, arrival)
+    }
+
+    @Test("Once answered and seen, a book still on the shelf is not asked about again", arguments: [true, false])
+    func answeredOnce(isInLibrary: Bool) async throws {
+        let (shelf, book, arrival) = try await alikeArrived()
+        // Linked to another book of Hardcover's already, or still on its server: nothing ties it to the shelf's.
+        book.hardcover = HardcoverLink(id: 999, title: "Zyx Origins", author: "Dave Gross")
+        wanted.confirm(arrival)
+        wanted.dismiss(try #require(wanted.arrivals.first), as: isInLibrary ? book : nil)
+
+        for _ in 1...2 {
+            _ = await wanted.follow { shelf }
+            wanted.reload()
+            wanted.look(in: [book], on: [])
+            #expect(wanted.arrivals.isEmpty)
+            #expect(wanted.books.isEmpty)
+        }
+        // Off the shelf, there is nothing left to remember.
+        _ = await wanted.follow { .init(reader: 1) }
+        #expect(wanted.records().isEmpty)
+    }
+
+    @Test("What was answered on one device holds once iCloud brings the other's record of the book")
+    func answeredElsewhere() async throws {
+        let (_, book, arrival) = try await alikeArrived()
+        var twin = arrival.wanted
+        twin.id = UUID()
+        twin.declinedIDs = ["li_9"]
+        // Older, so it is the one that stays.
+        twin.addedAt = twin.addedAt.addingTimeInterval(-60)
+        wanted.dismiss(arrival, as: nil)
+        controller.context.insert(WantedBookModel(twin))
+
+        wanted.reload()
+        wanted.look(in: [book], on: [])
+        #expect(wanted.records().map(\.id) == [twin.id])
+        #expect(wanted.records().first?.declinedIDs == ["li_9"])
+        #expect(wanted.arrivals.isEmpty)
+        #expect(wanted.books.isEmpty)
+    }
+
+    @Test("Seen, then gone from its server or wanted anew, a book is on the list again")
+    func seenThenWanted() async throws {
+        let (_, _, arrival) = try await alikeArrived()
+        wanted.dismiss(arrival, as: nil)
+        wanted.isHere = { _ in false }
+        #expect(wanted.books.map(\.id) == [arrival.id])
+
+        wanted.isHere = { _ in true }
+        #expect(wanted.books.isEmpty)
+        var again = arrival.wanted
+        (again.id, again.addedAt) = (UUID(), Date())
+        wanted.add(again)
+        #expect(wanted.books.map(\.id) == [again.id])
+        #expect(wanted.records().count == 1)
+    }
+
     @Test("A shelf that cannot be read changes nothing")
     func unreadable() async {
         wanted.add(shelved("Zyx Four", row: 4))
