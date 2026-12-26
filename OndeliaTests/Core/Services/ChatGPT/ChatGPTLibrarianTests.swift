@@ -24,7 +24,7 @@ struct ChatGPTLibrarianTests {
     func question() async throws {
         let request = LibrarianRequest(
             message: "Tired", earlier: [.init(listener: "Hi", librarian: "How are you?")], shelf: shelf,
-            offeredElsewhere: ["Emma, Jane Austen"], tastes: ["No zombies"], wanted: ["The Martian, Andy Weir"]
+            offeredElsewhere: [BookIdentity(title: "Emma", author: "Jane Austen")], tastes: ["No zombies"], wanted: ["The Martian, Andy Weir"]
         )
         let (_, question) = try await answer(#"{"say": "Rest."}"#, to: request)
         #expect(question.messages == [
@@ -58,12 +58,26 @@ struct ChatGPTLibrarianTests {
         #expect(try await answer(#"{"say": "Here.", "number": 1}"#, to: request).0.book == nil)
     }
 
+    @Test("After a hard word it is told to be gentle, and neither to push a book nor why")
+    func gentle() async throws {
+        let request = LibrarianRequest(
+            message: "Something calm", earlier: [.init(listener: "Hi", librarian: "How are you?")], shelf: shelf, isGentle: true
+        )
+        let (answer, question) = try await answer(#"{"say": "Of course.", "remember": "Feels low"}"#, to: request)
+        #expect(question.instructions.contains("Be gentle with them, and do not push a book"))
+        #expect(!question.instructions.contains("now offer a book"))
+        #expect(answer.taste == nil)
+    }
+
     @Test("Plain words are still an answer; a failure says why")
     func otherwise() async throws {
         let request = LibrarianRequest(message: "Tired", shelf: shelf)
         #expect(try await answer("Tell me more.", to: request).0 == LibrarianAnswer(say: "Tell me more."))
         await #expect(throws: LibrarianFailure.limitReached) {
             try await ChatGPTLibrarian(language: "French") { _ in throw ChatGPTFailure.limitReached }.answer(request)
+        }
+        await #expect(throws: LibrarianFailure.withdrawn) {
+            try await ChatGPTLibrarian(language: "French") { _ in throw ChatGPTFailure.withdrawn }.answer(request)
         }
         await #expect(throws: RecapFailure.signedOut) {
             try await ChatGPTRecapMind(language: "French") { _ in throw ChatGPTFailure.signedOut }

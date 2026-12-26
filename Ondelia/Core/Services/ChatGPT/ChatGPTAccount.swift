@@ -87,6 +87,9 @@ final class ChatGPTAccount {
         let request = ChatGPTAuth.makeRequest(for: registration, port: try await redirect.open())
         do {
             let session = try await ChatGPTAuth.exchange(callback: try await sheet(request.url, Self.callbackScheme), for: request)
+            // It may be another account, and the session may have ended by itself: whatever was said yes to before
+            // is asked again.
+            for use in Use.allCases { setAnswers(false, for: use) }
             registration.clientID = session.clientID
             keep(registration, as: Self.registrationKey)
             keep(session)
@@ -131,25 +134,28 @@ final class ChatGPTAccount {
 
     // MARK: - Asking
 
-    /// What ChatGPT answers, or a `ChatGPTFailure`.
-    func answer(_ question: ChatGPTAPI.Question) async throws -> String { try await reply(to: question).text }
+    /// What ChatGPT answers, or a `ChatGPTFailure`. `use`: what the listener said yes to for this to be sent.
+    func answer(_ question: ChatGPTAPI.Question, for use: Use) async throws -> String {
+        try await reply(to: question, for: use).text
+    }
 
     /// The same, with the pages it found when it was to search.
-    func reply(to question: ChatGPTAPI.Question) async throws -> ChatGPTAPI.Reply {
+    func reply(to question: ChatGPTAPI.Question, for use: Use) async throws -> ChatGPTAPI.Reply {
+        try checkYes(to: use)
         guard canSearch || !question.searches else { throw ChatGPTFailure.unsupported }
         do {
             return try await withToken { token in
                 var question = question
                 question.isShaped = takesShape
                 do {
-                    return try await ChatGPTAPI.reply(to: question, model: try await model(token), token: token)
+                    return try await send(question, for: use, token: token)
                 } catch ChatGPTFailure.unsupported {
                     // The model may be gone, or not know what was asked of it: once more, with the plan's
                     // current one, and nothing out of the ordinary.
                     model = nil
                     question.isShaped = false
                     do {
-                        let reply = try await ChatGPTAPI.reply(to: question, model: try await model(token), token: token)
+                        let reply = try await send(question, for: use, token: token)
                         takesShape = false
                         return reply
                     } catch ChatGPTFailure.unsupported where question.searches {
@@ -165,6 +171,19 @@ final class ChatGPTAccount {
             if error.code == .cancelled { throw CancellationError() }
             throw ChatGPTFailure.offline
         }
+    }
+
+    /// The only place anything is sent from. The yes is read here, each time, and not when the work began: a chapter
+    /// was heard, an article read or a token renewed since, and the listener may have changed their mind.
+    private func send(_ question: ChatGPTAPI.Question, for use: Use, token: String) async throws -> ChatGPTAPI.Reply {
+        let model = try await model(token)
+        try checkYes(to: use)
+        return try await ChatGPTAPI.reply(to: question, model: model, token: token)
+    }
+
+    private func checkYes(to use: Use) throws {
+        guard isConnected else { throw ChatGPTFailure.signedOut }
+        guard uses.contains(use) else { throw ChatGPTFailure.withdrawn }
     }
 
     private func model(_ token: String) async throws -> String {

@@ -5,6 +5,8 @@ import NetworkSupport
 enum ChatGPTFailure: Error, Equatable {
     /// Nobody is signed in, or the sign-in no longer holds.
     case signedOut
+    /// The listener has not said yes to this, or took it back: nothing was sent.
+    case withdrawn
     /// The plan has nothing left for now, or for this app.
     case limitReached
     /// This account cannot share its plan.
@@ -31,7 +33,7 @@ enum ChatGPTFailure: Error, Equatable {
             NSLocalizedString("I can’t answer that one. Try saying it another way.", comment: "The Librarian cannot answer")
         case .offline:
             NSLocalizedString("The answer did not arrive. Check your connection.", comment: "The Librarian cannot answer")
-        case .unreadable, .unsupported:
+        case .unreadable, .unsupported, .withdrawn:
             NSLocalizedString("The answer came back incomplete.", comment: "The Librarian cannot answer")
         }
     }

@@ -57,7 +57,7 @@ struct DeviceLibrarian: LibrarianMind {
     }
 
     private func reply(to request: LibrarianRequest, from shortlist: [ShelfBook]) async throws -> LibrarianAnswer {
-        let session = LanguageModelSession(instructions: instructions(mustOffer: request.hasJustAsked))
+        let session = LanguageModelSession(instructions: instructions(for: request))
         let reply = try await session.respond(
             to: Self.prompt(request, shortlist: shortlist, language: language), generating: GeneratedAnswer.self
         ).content
@@ -73,21 +73,26 @@ struct DeviceLibrarian: LibrarianMind {
 
     // MARK: - What it is told
 
-    private func instructions(mustOffer: Bool) -> String {
+    private func instructions(for request: LibrarianRequest) -> String {
         """
         You are the Librarian of an audiobook app: a good neighbourhood bookseller, warm, direct, curious, with a \
         little humour. You speak with a listener to find their next audiobook. Short, simple sentences. No emoji, no \
         flattery, no lists, no Markdown.
         First react to what they just said, and really adapt to it: someone tired does not want what someone bored wants.
-        \(mustOffer
-            ? "You asked them something last time: now offer a book."
-            : "Offer a book as soon as you know a mood or a wish. If it is really too vague, ask one short question.")
+        \(Self.pace(of: request))
         Offer one book, by its number in the list, and nothing outside the list: it is all you know. If nothing fits, say \
         so and offer the closest. Say nothing about a book that the list does not say, and never spoil a plot.
         If they seem really unwell, offer no book: say that it matters, and invite them to talk to someone close.
         Write every word in \(language), though these instructions are in English. Where \(language) has a formal "you" \
         (vous in French, Sie in German), always use it.
         """
+    }
+
+    private static func pace(of request: LibrarianRequest) -> String {
+        if request.isGentle { return "Be gentle with them, and do not push a book: offer one only if they ask for it." }
+        return request.hasJustAsked
+            ? "You asked them something last time: now offer a book."
+            : "Offer a book as soon as you know a mood or a wish. If it is really too vague, ask one short question."
     }
 
     static func prompt(_ request: LibrarianRequest, shortlist: [ShelfBook], language: String) -> String {

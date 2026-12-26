@@ -40,17 +40,29 @@ struct LibrarianShelf: Sendable {
     /// What can be offered: not the one playing, nothing finished, nothing in `offered`, no other edition
     /// of any of those, and a series only where the listener is in it.
     func eligible(offered: Set<String>) -> [ShelfBook] {
-        let closed = books.filter { $0.id == currentID || $0.progress == .finished || offered.contains($0.id) }
+        let closed = books.filter { isDone($0, offered: offered) }
         let closedIDs = Set(closed.map(\.id))
-        let closedTitles = Dictionary(grouping: closed, by: { TitleKey($0.title).words })
+        let closedTitles = Dictionary(grouping: closed, by: { TitleKey.of($0.title).words })
         let bySeries = Dictionary(grouping: books.flatMap { book in book.series.map { ($0, book) } }, by: \.0)
             .mapValues { $0.map(\.1) }
         return books.filter { book in
             guard !closedIDs.contains(book.id), !book.title.isEmpty else { return false }
-            let twins = closedTitles[TitleKey(book.title).words] ?? []
+            let twins = closedTitles[TitleKey.of(book.title).words] ?? []
             guard !twins.contains(where: { BookLikeness($0.identity, book.identity) == .same }) else { return false }
             return isWithinReach(book, in: book.series.flatMap { bySeries[$0] ?? [] })
         }
+    }
+
+    /// Whether `book`, or another edition of it, is playing, finished or in `offered`: whoever answers, it is not
+    /// offered.
+    func isClosed(_ book: ShelfBook, offered: Set<String>) -> Bool {
+        books.contains {
+            isDone($0, offered: offered) && ($0.id == book.id || BookLikeness($0.identity, book.identity) == .same)
+        }
+    }
+
+    private func isDone(_ book: ShelfBook, offered: Set<String>) -> Bool {
+        book.id == currentID || book.progress == .finished || offered.contains(book.id)
     }
 
     /// Begun, its series' first, or the one after a volume the listener finished. An unknown place in a

@@ -176,6 +176,10 @@ final class LibrarianConversation {
                 let answer = try await mind.answer(request).checked(for: request)
                 guard !Task.isCancelled else { return }
                 self?.receive(answer, to: turn.id, on: request.shelf)
+            } catch LibrarianFailure.withdrawn {
+                // The listener went back to this device meanwhile: it answers instead.
+                guard !Task.isCancelled else { return }
+                self?.ask()
             } catch {
                 // Stopped: the turn is gone already.
                 guard !Task.isCancelled else { return }
@@ -188,20 +192,21 @@ final class LibrarianConversation {
     func request(for message: String, after earlier: some Sequence<Turn>) -> LibrarianRequest {
         var request = LibrarianRequest(message: message, shelf: shelf(), tastes: tastes.notes)
         for turn in earlier {
+            // Said to this app alone, which answered by itself: no model is ever shown it.
+            guard !Distress.isVoiced(in: turn.message) else {
+                request.isGentle = true
+                continue
+            }
             guard let reply = turn.reply else { continue }
             request.earlier.append(.init(listener: turn.message, librarian: reply.say, book: reply.offer?.title))
             switch reply.offer?.book {
             case .owned(let book): request.offered.insert(book.id)
-            case .elsewhere(let book): request.offeredElsewhere.append(Self.name(book))
+            case .elsewhere(let book): request.offeredElsewhere.append(book.identity)
             case nil: break
             }
         }
-        request.wanted = wanted.books.map(Self.name)
+        request.wanted = wanted.books.map(\.identity.line)
         return request
-    }
-
-    private static func name(_ book: WantedBook) -> String {
-        [book.title, book.author].compactMap { $0 }.joined(separator: ", ")
     }
 
     private func receive(_ answer: LibrarianAnswer, to turn: UUID, on shelf: LibrarianShelf) {

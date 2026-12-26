@@ -14,7 +14,7 @@ struct TidbitSearch: Sendable {
 
     init(
         language: String = DeviceLibrarian.displayLanguage,
-        ask: @escaping Ask = { try await ChatGPTAccount.shared.reply(to: $0) }
+        ask: @escaping Ask = { try await ChatGPTAccount.shared.reply(to: $0, for: .librarian) }
     ) {
         self.language = language
         self.ask = ask

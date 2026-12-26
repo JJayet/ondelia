@@ -9,10 +9,12 @@ import Testing
 struct ChapterNotesTests {
     /// Writes what it was told, so a test can see it.
     private struct Scribe: RecapMind {
-        let writer = ChapterNoteModel.Writer.device
+        var writer = ChapterNoteModel.Writer.device
         let version = 1
         /// The chapters it fails on, and how.
         var failures: [Int: RecapFailure] = [:]
+        /// Where it stops before it writes a recap.
+        var gate: Gate?
 
         func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String {
             if let failure = failures[chapter.number] { throw failure }
@@ -20,7 +22,8 @@ struct ChapterNotesTests {
         }
 
         func recap(of notes: [String], in book: RecapBook) async throws -> String {
-            notes.joined(separator: " ")
+            await gate?.pass()
+            return notes.joined(separator: " ")
         }
     }
 
@@ -139,6 +142,111 @@ struct ChapterNotesTests {
         #expect(try await notes.recap(of: audiobook).sentences.first == Self.told(1, name: "Ned Land"))
         audiobook.currentPosition = 2_900
         #expect(try await notes.recap(of: audiobook).sentences.last == Self.told(5, name: "Ned Land"))
+    }
+
+    /// Holds whoever comes until it is opened.
+    @MainActor
+    private final class Gate {
+        private(set) var isReached = false
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+        private var isOpen = false
+
+        func pass() async {
+            isReached = true
+            guard !isOpen else { return }
+            await withCheckedContinuation { waiting.append($0) }
+        }
+
+        func open() {
+            isOpen = true
+            for one in waiting { one.resume() }
+            waiting = []
+        }
+
+        func reached() async throws {
+            for _ in 0..<500 where !isReached { try await Task.sleep(for: .milliseconds(10)) }
+            try #require(isReached)
+        }
+    }
+
+    /// Chapters are heard as before, once `gate` opens.
+    private func hear(through gate: Gate) {
+        notes.openEar = { _, _ in
+            { _ in
+                await gate.pass()
+                return Array(repeating: "word", count: 60).joined(separator: " ")
+            }
+        }
+    }
+
+    @Test("Going back while it is written makes another, that tells nothing of what follows")
+    func goesBack() async throws {
+        try await prepared()
+        let gate = Gate()
+        hear(through: gate)
+        audiobook.currentPosition = 2_700
+        let first = Task { try await notes.recap(of: audiobook) }
+        try await gate.reached()
+        audiobook.currentPosition = 1_250
+        let second = Task { try await notes.recap(of: audiobook) }
+        gate.open()
+        for recap in [try await first.value, try await second.value] {
+            #expect(recap.position == 1_250)
+            #expect(recap.sentences == [Self.told(1), Self.told(2)])
+        }
+        #expect(notes.ready[audiobook.id]?.position == 1_250)
+    }
+
+    @Test("Deleted while it is written, an audiobook leaves no recap and no note behind")
+    func deletedMeanwhile() async throws {
+        try await prepared()
+        let id = audiobook.id
+        let gate = Gate()
+        notes.mind = { Scribe(gate: gate) }
+        audiobook.currentPosition = 2_700
+        let recap = Task { try await notes.recap(of: audiobook) }
+        try await gate.reached()
+        notes.forget(id)
+        controller.context.delete(audiobook)
+        controller.save()
+        gate.open()
+        await #expect(throws: CancellationError.self) { try await recap.value }
+        #expect(notes.ready.isEmpty)
+        let files = try? FileManager.default.contentsOfDirectory(atPath: notes.files.path)
+        #expect(files?.isEmpty ?? true)
+    }
+
+    @Test("Deleted while its notes are written, an audiobook is not read again")
+    func deletedWhileCatchingUp() async throws {
+        let id = audiobook.id
+        let gate = Gate()
+        hear(through: gate)
+        notes.prepare(audiobook)
+        let catchingUp = Task { await notes.catchUp(on: audiobook) }
+        try await gate.reached()
+        notes.forget(id)
+        controller.context.delete(audiobook)
+        controller.save()
+        // Still writing, it looks at the audiobook twice a second.
+        await catchingUp.value
+        gate.open()
+        for _ in 0..<500 where notes.isWriting(about: id) { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(!notes.isWriting(about: id))
+        #expect(notes.notes(for: id).isEmpty)
+    }
+
+    @Test("Back to this device while chapters are heard: none of them goes to ChatGPT")
+    func writerChanges() async throws {
+        let gate = Gate()
+        hear(through: gate)
+        notes.mind = { Scribe(writer: .chatGPT) }
+        notes.prepare(audiobook)
+        try await gate.reached()
+        notes.mind = { Scribe() }
+        gate.open()
+        for _ in 0..<500 where notes.isWriting(about: audiobook.id) { try await Task.sleep(for: .milliseconds(10)) }
+        let writers = notes.notes(for: audiobook.id).map(\.writer)
+        #expect(writers == Array(repeating: ChapterNoteModel.Writer.device.rawValue, count: 4))
     }
 
     @Test("An audiobook that left the Library keeps no recap")

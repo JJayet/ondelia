@@ -67,11 +67,11 @@ struct LibrarianMemorySheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(LibrarianConversation.hasChatGPT
                         ? NSLocalizedString(
-                            "Only your tastes, never your moods. They are kept on this device, and go to ChatGPT with your messages.",
+                            "Meant for your tastes in books only. If anything else slips in, tap Forget. It is kept on this device, and goes to ChatGPT with your messages.",
                             comment: "The Librarian: over the tastes it noted, when ChatGPT answers"
                         )
                         : NSLocalizedString(
-                            "Only your tastes, never your moods. All of it stays on this device.",
+                            "Meant for your tastes in books only. If anything else slips in, tap Forget. All of it stays on this device.",
                             comment: "The Librarian: over the tastes it noted"
                         ))
                     .scaledFont(15)

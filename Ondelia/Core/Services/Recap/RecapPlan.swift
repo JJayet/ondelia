@@ -125,4 +125,7 @@ struct Recap: Codable, Equatable, Sendable {
     /// Whether it still ends where the listener is. Playing a little, or stepping back on resuming, changes
     /// nothing to it.
     func isCurrent(at position: TimeInterval) -> Bool { abs(self.position - position) < 90 }
+
+    /// Whether it tells what comes after `position`, stepping back on resuming aside.
+    func isAhead(of position: TimeInterval) -> Bool { self.position - position >= 90 }
 }

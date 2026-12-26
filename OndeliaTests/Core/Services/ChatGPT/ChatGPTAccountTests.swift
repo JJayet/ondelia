@@ -20,6 +20,8 @@ struct ChatGPTAccountTests {
             var isPlain = false
             var refusesSearch = false
             var refusal: StubServer.Answer?
+            /// Done before the plan's models are given, off the main thread.
+            var beforeModels: (@Sendable () -> Void)?
             var paths: [String] = []
         }
 
@@ -41,6 +43,7 @@ struct ChatGPTAccountTests {
         private func answer(_ request: URLRequest) -> StubServer.Answer {
             let body = Self.body(of: request)
             let path = request.url?.path() ?? ""
+            if path == "/v1/models" { state.withLock { $0.beforeModels }?() }
             return state.withLock { state in
                 state.paths.append(path)
                 switch path {
@@ -132,24 +135,33 @@ struct ChatGPTAccountTests {
         }
     }
 
+    /// Signed in, with a yes for the Librarian.
+    private func connect(_ account: ChatGPTAccount) async throws {
+        try await signIn(account)
+        account.setAnswers(true, for: .librarian)
+    }
+
     @Test("Signing in keeps the session, and uses it for nothing before a yes")
     func signsIn() async throws {
         let account = account()
         try await #require(openAI.stub).run {
-            await #expect(throws: ChatGPTFailure.signedOut) { try await account.answer(question) }
+            await #expect(throws: ChatGPTFailure.signedOut) { try await account.answer(question, for: .librarian) }
             try await signIn(account)
             #expect(account.isConnected)
             #expect(!account.answers(for: .librarian))
+            await #expect(throws: ChatGPTFailure.withdrawn) { try await account.answer(question, for: .librarian) }
+            #expect(!openAI.paths.contains("/v1/responses"))
 
             account.setAnswers(true, for: .librarian)
+            await #expect(throws: ChatGPTFailure.withdrawn) { try await account.answer(question, for: .recap) }
             #expect(account.answers(for: .librarian))
             #expect(!account.answers(for: .recap))
-            #expect(try await account.answer(question) == "Hello")
+            #expect(try await account.answer(question, for: .librarian) == "Hello")
 
             // The app was closed and opened again.
             let relaunched = self.account()
             #expect(relaunched.answers(for: .librarian))
-            #expect(try await relaunched.answer(question) == "Hello")
+            #expect(try await relaunched.answer(question, for: .librarian) == "Hello")
         }
     }
 
@@ -157,28 +169,54 @@ struct ChatGPTAccountTests {
     func renewsOnce() async throws {
         let account = account()
         try await #require(openAI.stub).run {
-            try await signIn(account)
+            try await connect(account)
             openAI.change { $0.validToken = "another" }
             let question = question
-            async let first = account.answer(question)
-            async let second = account.answer(question)
-            async let third = account.answer(question)
+            async let first = account.answer(question, for: .librarian)
+            async let second = account.answer(question, for: .librarian)
+            async let third = account.answer(question, for: .librarian)
             #expect(try await [first, second, third] == ["Hello", "Hello", "Hello"])
             #expect(openAI.paths.filter { $0 == "/api/accounts/oauth/token" }.count == 2)
         }
     }
 
-    @Test("Access taken back at OpenAI's signs out here")
+    @Test("A yes taken back while the question is on its way is heard: nothing is sent")
+    func withdrawn() async throws {
+        let account = account()
+        try await #require(openAI.stub).run {
+            try await connect(account)
+            // It asks for the plan's models first, which leaves time to change one's mind.
+            openAI.change {
+                $0.beforeModels = {
+                    DispatchQueue.main.sync { MainActor.assumeIsolated { account.setAnswers(false, for: .librarian) } }
+                }
+            }
+            await #expect(throws: ChatGPTFailure.withdrawn) { try await account.answer(question, for: .librarian) }
+            #expect(openAI.paths.contains("/v1/models"))
+            #expect(!openAI.paths.contains("/v1/responses"))
+            #expect(account.isConnected)
+        }
+    }
+
+    @Test("Access taken back at OpenAI's signs out here, and the next sign-in starts without a yes")
     func revoked() async throws {
         let account = account()
         try await #require(openAI.stub).run {
-            try await signIn(account)
+            try await connect(account)
+            account.setAnswers(true, for: .recap)
             openAI.change {
                 $0.validToken = "none"
                 $0.isRevoked = true
             }
-            await #expect(throws: ChatGPTFailure.signedOut) { try await account.answer(question) }
+            await #expect(throws: ChatGPTFailure.signedOut) { try await account.answer(question, for: .librarian) }
             #expect(!account.isConnected)
+
+            // The app was closed meanwhile.
+            let relaunched = self.account()
+            openAI.change { $0.isRevoked = false }
+            try await signIn(relaunched, clientID: "client")
+            #expect(!relaunched.answers(for: .librarian))
+            #expect(!relaunched.answers(for: .recap))
         }
     }
 
@@ -202,11 +240,11 @@ struct ChatGPTAccountTests {
     func fallsBack() async throws {
         let account = account()
         try await #require(openAI.stub).run {
-            try await signIn(account)
+            try await connect(account)
             openAI.change { $0.isPlain = true }
-            #expect(try await account.answer(question) == "Hello")
+            #expect(try await account.answer(question, for: .librarian) == "Hello")
             let asked = openAI.paths.count
-            #expect(try await account.answer(question) == "Hello")
+            #expect(try await account.answer(question, for: .librarian) == "Hello")
             #expect(openAI.paths.count == asked + 1)
         }
     }
@@ -217,17 +255,17 @@ struct ChatGPTAccountTests {
         var search = question
         search.searches = true
         try await #require(openAI.stub).run {
-            try await signIn(account)
+            try await connect(account)
             // A model that takes no extras may search all the same.
             openAI.change { $0.isPlain = true }
-            #expect(try await account.reply(to: search).text == "Hello")
+            #expect(try await account.reply(to: search, for: .librarian).text == "Hello")
 
             openAI.change { $0.refusesSearch = true }
-            await #expect(throws: ChatGPTFailure.unsupported) { try await account.reply(to: search) }
+            await #expect(throws: ChatGPTFailure.unsupported) { try await account.reply(to: search, for: .librarian) }
             let asked = openAI.paths.count
-            await #expect(throws: ChatGPTFailure.unsupported) { try await account.reply(to: search) }
+            await #expect(throws: ChatGPTFailure.unsupported) { try await account.reply(to: search, for: .librarian) }
             #expect(openAI.paths.count == asked)
-            #expect(try await account.answer(question) == "Hello")
+            #expect(try await account.answer(question, for: .librarian) == "Hello")
         }
     }
 
@@ -235,11 +273,11 @@ struct ChatGPTAccountTests {
     func limit() async throws {
         let account = account()
         try await #require(openAI.stub).run {
-            try await signIn(account)
+            try await connect(account)
             openAI.change {
                 $0.refusal = .init(status: 429, body: #"{"error": {"code": "subscription_sharing_usage_limit_exceeded"}}"#)
             }
-            await #expect(throws: ChatGPTFailure.limitReached) { try await account.answer(question) }
+            await #expect(throws: ChatGPTFailure.limitReached) { try await account.answer(question, for: .librarian) }
             #expect(account.isConnected)
         }
     }

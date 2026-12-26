@@ -24,7 +24,7 @@ The Librarian
 
 - Say how you feel, or how long the drive is, and the Librarian finds the audiobook for it. Type it, or dictate it.
 - One book at a time, with the reason for it: listen to it now, after the current one, or ask for another.
-- See what it remembers of your tastes, and make it forget any of them. It never keeps your moods.
+- See what it remembers of your tastes, and make it forget any of them.
 - Not for you? Turn off Show the Librarian in Settings.
 
 Previously…
@@ -72,7 +72,7 @@ Le Libraire
 
 - Dites comment vous vous sentez, ou combien de temps dure la route, et le Libraire trouve le livre qu'il vous faut. À l'écrit ou à la voix.
 - Un livre à la fois, avec sa raison : écoutez-le tout de suite, après celui en cours, ou demandez-en un autre.
-- Voyez ce qu'il retient de vos goûts, et faites-lui oublier ce que vous voulez. Il ne garde jamais vos humeurs.
+- Voyez ce qu'il retient de vos goûts, et faites-lui oublier ce que vous voulez.
 - Vous n'en voulez pas ? Désactivez Afficher le Libraire dans les Réglages.
 
 Précédemment…

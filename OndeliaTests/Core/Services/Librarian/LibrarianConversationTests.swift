@@ -99,6 +99,40 @@ struct LibrarianConversationTests {
         #expect(conversation.offers.isEmpty)
     }
 
+    @Test("What was said in distress is shown to no model afterwards, which is only told to be gentle")
+    func distressStaysHere() async throws {
+        let conversation = conversation { request in
+            LibrarianAnswer(say: "\(request.isGentle), \(request.earlier.map(\.listener))", taste: "Feels low")
+        }
+        conversation.send("Hello")
+        try await settled(conversation)
+        conversation.send("I want to die")
+        conversation.send("Something calm")
+        try await settled(conversation)
+        #expect(conversation.turns.last?.reply?.say == #"true, ["Hello"]"#)
+        #expect(tastes.notes == ["Feels low"])
+        #expect(conversation.turns.last?.reply?.taste == nil)
+        // A new conversation knows nothing of it.
+        conversation.startOver()
+        conversation.send("Hello")
+        try await settled(conversation)
+        #expect(conversation.turns.last?.reply?.say == "false, []")
+    }
+
+    @Test("Taken back from ChatGPT while it was asked, the answer comes from this device")
+    func withdrawn() async throws {
+        var minds: [any LibrarianMind] = [
+            Script(answer: { _ in throw LibrarianFailure.withdrawn }), Script(answer: { _ in LibrarianAnswer(say: "From here.") })
+        ]
+        let conversation = LibrarianConversation(
+            tastes: tastes, wanted: WantedBooks(store: .inMemory()), shelf: { [shelf] in shelf }, mind: { minds.removeFirst() }
+        )
+        conversation.send("Tired")
+        try await settled(conversation)
+        #expect(conversation.turns.map(\.message) == ["Tired"])
+        #expect(conversation.turns.last?.reply?.say == "From here.")
+    }
+
     @Test("A book the listener does not have is ready for Want to Read, with the reason")
     func elsewhere() async throws {
         let conversation = conversation { _ in

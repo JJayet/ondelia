@@ -69,18 +69,35 @@ struct LibrarianShelfTests {
         LibrarianRequest(
             message: "Tired",
             shelf: LibrarianShelf(
-                books: [book("Dune", by: "Frank Herbert", progress: .underway(0.4)), book("Emma", by: "Jane Austen"), book("Piranesi")],
+                books: [
+                    book("Dune", by: "Frank Herbert", progress: .underway(0.4)), book("Emma", by: "Jane Austen"),
+                    book("Piranesi", by: "Susanna Clarke"), book("Piranesi (Unabridged)", by: "Susanna Clarke"),
+                    book("Circe", by: "Madeline Miller", progress: .finished)
+                ],
                 currentID: "Dune"
             ),
-            offered: ["Piranesi"], tastes: ["No fantasy"]
+            offered: ["Piranesi"], offeredElsewhere: [BookIdentity(title: "All Systems Red", author: "Martha Wells")],
+            tastes: ["No fantasy"]
         )
     }
 
-    @Test("The one playing and one offered before are not offered, whoever says so", arguments: ["Dune", "Piranesi", "Unknown"])
+    @Test("The one playing, a finished one and one offered before are not offered, whoever says so", arguments: [
+        "Dune", "Circe", "Piranesi", "Piranesi (Unabridged)", "Unknown"
+    ])
     func refusesBooks(id: String) throws {
         let answer = try LibrarianAnswer(say: "Here.", book: .shelf(id), why: "Because.").checked(for: request)
         #expect(answer.book == nil)
         #expect(answer.why.isEmpty)
+    }
+
+    @Test("Nor by their names, or when the listener does not have them")
+    func refusesNames() throws {
+        let books = [("Circe", "Madeline Miller"), ("All Systems Red: The Murderbot Diaries, Book 1", "Martha Wells")]
+        for (title, author) in books {
+            let answer = try LibrarianAnswer(say: "Here.", book: .elsewhere(title: title, author: author, duration: 0))
+                .checked(for: request)
+            #expect(answer.book == nil)
+        }
     }
 
     @Test("A book the listener has is offered as theirs")
@@ -100,6 +117,8 @@ struct LibrarianShelfTests {
         #expect(answer.say == "Yes.")
         #expect(answer.replies == ["Shorter", "Darker", "A true story"])
         #expect(answer.taste == nil)
+        let long = "Books that are short and not too sad"
+        #expect(try LibrarianAnswer(say: "Yes.", taste: long).checked(for: request).taste == nil)
         #expect(throws: LibrarianFailure.unreadable) { try LibrarianAnswer(say: " ").checked(for: request) }
     }
 

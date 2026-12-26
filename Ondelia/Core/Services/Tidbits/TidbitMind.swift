@@ -160,7 +160,7 @@ extension TidbitMind {
 
     static func chatGPT(
         language: String = DeviceLibrarian.displayLanguage,
-        ask: @escaping ChatGPTLibrarian.Ask = { try await ChatGPTAccount.shared.answer($0) }
+        ask: @escaping ChatGPTLibrarian.Ask = { try await ChatGPTAccount.shared.answer($0, for: .librarian) }
     ) -> TidbitMind {
         TidbitMind(writer: .chatGPT, room: 40_000, rounds: 1, language: language) { instructions, prompt in
             do {

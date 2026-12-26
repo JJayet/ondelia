@@ -15,14 +15,17 @@ struct LibrarianRequest: Sendable {
     let shelf: LibrarianShelf
     /// The audiobooks already offered in this conversation.
     var offered: Set<String> = []
-    /// "Title, author" of books offered that the listener does not have.
-    var offeredElsewhere: [String] = []
+    /// Those offered that the listener does not have.
+    var offeredElsewhere: [BookIdentity] = []
     var tastes: [String] = []
     /// "Title, author", of Want to Read: no use offering them again.
     var wanted: [String] = []
+    /// The listener said something that called for a person and not for a book. It is left out of `earlier`, whoever
+    /// answers; only the tone it calls for remains.
+    var isGentle = false
 
     /// The Librarian asked last time without offering a book: it does not ask twice in a row.
-    var hasJustAsked: Bool { earlier.last.map { $0.book == nil } ?? false }
+    var hasJustAsked: Bool { !isGentle && earlier.last.map { $0.book == nil } ?? false }
 }
 
 struct LibrarianAnswer: Sendable, Equatable {
@@ -54,7 +57,7 @@ enum LibrarianFailure: String, Error, Codable {
     case unreadable
     case offline
     /// The listener's ChatGPT: see `ChatGPTFailure`.
-    case limitReached, notEligible, busy, signedOut
+    case limitReached, notEligible, busy, signedOut, withdrawn
 
     var message: String {
         switch self {
@@ -80,6 +83,7 @@ enum LibrarianFailure: String, Error, Codable {
         case .notEligible: ChatGPTFailure.notEligible.message
         case .busy: ChatGPTFailure.busy.message
         case .signedOut: ChatGPTFailure.signedOut.message
+        case .withdrawn: ChatGPTFailure.withdrawn.message
         }
     }
 }
@@ -98,21 +102,23 @@ extension LibrarianAnswer {
                 .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
                 .prefix(3)
         )
-        if let taste = taste.map({ Self.cut($0, 60) }), !taste.isEmpty, taste.split(separator: " ").count <= 8,
+        // What is said on a bad day is no taste.
+        if !request.isGentle, let taste = taste.map({ Self.cut($0, 60) }), !taste.isEmpty,
+           taste.split(separator: " ").count <= 7,
            !request.tastes.contains(where: { $0.caseInsensitiveCompare(taste) == .orderedSame }) {
             answer.taste = taste
         }
         return answer
     }
 
-    /// Nil for the audiobook playing and for one offered before. A book the listener has is offered as
-    /// theirs, whatever title it was given.
+    /// Nil for the audiobook playing, a finished one, and one offered before, in whatever edition. A book the
+    /// listener has is offered as theirs, whatever title it was given.
     private func checkedBook(for request: LibrarianRequest) -> Book? {
         switch book {
         case nil:
             return nil
         case .shelf(let id):
-            guard request.shelf[id] != nil, id != request.shelf.currentID, !request.offered.contains(id) else { return nil }
+            guard let owned = request.shelf[id], !request.shelf.isClosed(owned, offered: request.offered) else { return nil }
             return book
         case .elsewhere(let title, let author, let duration):
             let title = Self.cut(title, 120)
@@ -122,6 +128,7 @@ extension LibrarianAnswer {
             if let owned = request.shelf.books.first(where: { BookLikeness($0.identity, identity) == .same }) {
                 return LibrarianAnswer(say: say, book: .shelf(owned.id)).checkedBook(for: request)
             }
+            guard !request.offeredElsewhere.contains(where: { BookLikeness($0, identity) == .same }) else { return nil }
             return .elsewhere(title: title, author: author, duration: duration)
         }
     }

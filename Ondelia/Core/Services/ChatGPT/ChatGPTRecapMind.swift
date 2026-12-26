@@ -11,7 +11,7 @@ struct ChatGPTRecapMind: RecapMind {
 
     init(
         language: String = DeviceLibrarian.displayLanguage,
-        ask: @escaping ChatGPTLibrarian.Ask = { try await ChatGPTAccount.shared.answer($0) }
+        ask: @escaping ChatGPTLibrarian.Ask = { try await ChatGPTAccount.shared.answer($0, for: .recap) }
     ) {
         self.language = language
         self.ask = ask
@@ -58,7 +58,8 @@ extension RecapFailure {
         case .signedOut: .signedOut
         case .limitReached: .limitReached
         case .notEligible: .notEligible
-        case .busy, .offline: .later
+        // Taken back: whoever writes from now on can start again.
+        case .busy, .offline, .withdrawn: .later
         case .refused, .unreadable, .unsupported: .unwritable
         }
     }

@@ -148,9 +148,10 @@ final class ChapterNotes {
     /// starts by itself has to be there before it is wanted.
     func chapterEnded(in audiobook: AudiobookModel) {
         guard RecapPlan.days > 0, canWrite else { return }
+        let id = audiobook.id
         Task {
             await catchUp(on: audiobook)
-            if RecapPlan.startsAlone { _ = try? await recap(of: audiobook) }
+            if RecapPlan.startsAlone, isInLibrary(id) { _ = try? await recap(of: audiobook) }
         }
     }
 
@@ -159,12 +160,14 @@ final class ChapterNotes {
         write(unwritten(in: audiobook), about: audiobook, isAsked: true)
     }
 
-    /// The last chapters heard. Returns once they are written, or cannot be.
+    /// The last chapters heard. Returns once they are written, or cannot be. The audiobook may have left the Library
+    /// by then: nothing can be read from it before that is checked.
     func catchUp(on audiobook: AudiobookModel) async {
+        let id = audiobook.id
         let missing = missingLately(in: audiobook)
         guard !missing.isEmpty else { return }
         write(missing, about: audiobook, isAsked: false)
-        while isWriting(about: audiobook.id), !missingLately(in: audiobook).isEmpty {
+        while isWriting(about: id), isInLibrary(id), !missingLately(in: audiobook).isEmpty {
             do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
         }
     }
@@ -177,6 +180,13 @@ final class ChapterNotes {
     func stop() {
         waiting = []
         current?.cancel()
+    }
+
+    /// Writes nothing more about one audiobook.
+    func stop(about audiobookID: UUID) {
+        waiting.removeAll { $0.audiobookID == audiobookID }
+        if progress?.audiobookID == audiobookID { current?.cancel() }
+        making[audiobookID]?.cancel()
     }
 
     private func write(_ chapters: [RecapChapter], about audiobook: AudiobookModel, isAsked: Bool) {
@@ -211,13 +221,12 @@ final class ChapterNotes {
 
     /// Returns why it stopped before the end, if it did.
     private func run(_ job: Job) async -> RecapFailure? {
-        guard let mind = mind() else { return .unavailable }
         do {
             let hear = try await openEar(job.audio, job.isAsked)
             for chapter in job.chapters {
                 try Task.checkCancellation()
                 guard job.isAsked || CreditsDetector.deviceIsWilling, isInLibrary(job.audiobookID) else { return nil }
-                let text = try await note(on: chapter, of: job.book, by: mind, hearing: hear)
+                let (text, mind) = try await note(on: chapter, of: job.book, hearing: hear)
                 // The audiobook may have left the Library meanwhile.
                 guard isInLibrary(job.audiobookID) else { return nil }
                 keep(text, of: chapter, in: job.audiobookID, by: mind)
@@ -232,21 +241,27 @@ final class ChapterNotes {
         }
     }
 
-    /// Empty when this chapter cannot have one, whoever asks. Throws what may work another time.
+    /// The note, and who wrote it. Empty when this chapter cannot have one, whoever asks. Throws what may work
+    /// another time.
+    ///
+    /// Hearing a chapter takes a while, so who writes is asked after it: the listener may have chosen this device
+    /// over their ChatGPT since.
     func note(
-        on chapter: RecapChapter, of book: RecapBook, by mind: any RecapMind, hearing hear: Ear
-    ) async throws -> String {
+        on chapter: RecapChapter, of book: RecapBook, hearing hear: Ear
+    ) async throws -> (text: String, mind: any RecapMind) {
+        guard canWrite else { throw RecapFailure.unavailable }
         let transcript = try await hear(chapter.range)
+        guard let mind = mind() else { throw RecapFailure.unavailable }
         // Music, or a language that is not the audiobook's.
-        guard transcript.split(whereSeparator: \.isWhitespace).count >= 40 else { return "" }
+        guard transcript.split(whereSeparator: \.isWhitespace).count >= 40 else { return ("", mind) }
         do {
-            return try await mind.note(on: transcript, of: chapter, in: book)
+            return (try await mind.note(on: transcript, of: chapter, in: book), mind)
         } catch let failure as RecapFailure where failure.isPassing {
             throw failure
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            return ""
+            return ("", mind)
         }
     }
 
@@ -264,7 +279,7 @@ final class ChapterNotes {
         revision += 1
     }
 
-    private func isInLibrary(_ audiobookID: UUID) -> Bool {
+    func isInLibrary(_ audiobookID: UUID) -> Bool {
         var descriptor = FetchDescriptor<AudiobookModel>(predicate: #Predicate { $0.id == audiobookID })
         descriptor.fetchLimit = 1
         return ((try? context?.fetchCount(descriptor)) ?? 0) > 0

@@ -1299,6 +1299,28 @@
         }
       }
     },
+    "Meant for your tastes in books only. If anything else slips in, tap Forget. All of it stays on this device." : {
+      "comment" : "The Librarian: over the tastes it noted",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévu pour vos goûts en matière de livres, et rien d’autre. Si autre chose s’y glisse, touchez Oublier. Tout est gardé sur cet appareil."
+          }
+        }
+      }
+    },
+    "Meant for your tastes in books only. If anything else slips in, tap Forget. It is kept on this device, and goes to ChatGPT with your messages." : {
+      "comment" : "The Librarian: over the tastes it noted, when ChatGPT answers",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévu pour vos goûts en matière de livres, et rien d’autre. Si autre chose s’y glisse, touchez Oublier. Tout est gardé sur cet appareil, et part chez ChatGPT avec vos messages."
+          }
+        }
+      }
+    },
     "Month" : {
       "comment" : "Stats: period",
       "localizations" : {
@@ -1625,28 +1647,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un livre que j'ai déjà"
-          }
-        }
-      }
-    },
-    "Only your tastes, never your moods. All of it stays on this device." : {
-      "comment" : "The Librarian: over the tastes it noted",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seulement vos goûts, jamais vos humeurs. Tout est gardé sur cet appareil."
-          }
-        }
-      }
-    },
-    "Only your tastes, never your moods. They are kept on this device, and go to ChatGPT with your messages." : {
-      "comment" : "The Librarian: over the tastes it noted, when ChatGPT answers",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seulement vos goûts, jamais vos humeurs. Ils sont gardés sur cet appareil, et partent chez ChatGPT avec vos messages."
           }
         }
       }

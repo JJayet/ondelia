@@ -24,8 +24,11 @@ A book the listener wants and does not have yet. It keeps why they wanted it and
   the audiobook or server audiobook it arrived as.
 - In step with the listener's Want to Read shelf on Hardcover when an account is linked: what is added or removed on
   one side is on the other. Kept on the devices otherwise. A book of that shelf already in the Library is not listed.
+- Only a book this device has read on that very shelf can leave the list by leaving the shelf. Another account's shelf,
+  or one read just before a book was put there, takes nothing away.
 - **Arrival.** A wanted book leaves the list when it is imported, joins from a server, or appears on a shown server.
-  It is presented once, at the top of the Library: Start, Play After, or Later.
+  It is presented once, at the top of the Library: Start, Play After, or Later. Gone from the server before that, or
+  while the server is out, it is on the list again.
 - **Doubt.** The same title by the same author, or the same Hardcover book, is it. Anything less is asked about once,
   and nothing changes before the answer: `BookLikeness`.
 
@@ -40,7 +43,7 @@ The listener signs in with their own account and the app uses their plan, as Ope
 - **Session** (`ChatGPTAccount`): in the keychain of this device. A refresh token works once, so one renewal serves
   everyone who waits. Access taken back at OpenAI's signs out here; signing out here ends the session there.
 - **One yes per use**: the Librarian and the recap each have their consent sheet, saying what goes and what stays. Going
-  back to this device takes that yes back.
+  back to this device takes that yes back, also for the work under way. A new sign-in starts without a yes.
 - **Asking** (`ChatGPTAPI`): the Responses API, streamed and with nothing stored. The model is the first the plan lists.
   JSON is asked for by schema and in words: when a model refuses the schema, the words are enough, and text that is not
   JSON is still what the Librarian says.
@@ -57,12 +60,15 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 - A conversation. It asks how the listener feels, reacts, and recommends one book at a time, with a reason.
 - On this device: only audiobooks of the Library and of the shown servers, picked by number from a shortlist, so it
   cannot make one up. With ChatGPT: any book. One the listener has is offered as theirs; another goes to Want to Read.
-- It never offers the audiobook playing, a finished one, or one already offered or refused in the conversation.
+- It never offers the audiobook playing, a finished one, or one already offered or refused in the conversation, nor
+  another edition of these. The app checks it, whoever answered.
 - **What it remembers**: tastes the listener stated, seven words at most, each shown as it is noted and removable. Never
-  moods, health or private life. On this device only.
+  moods, health or private life: that is asked of the model and cannot be checked, so the page says what it is meant for
+  and lets the listener drop the rest. On this device only.
 - **Settings > The Librarian** switches it off: no row in the Library, no tab, nothing sent. What it remembers is kept for
   when it comes back. The tidbits have their own switch, and keep ChatGPT if they had it.
-- Someone who is not well gets no recommendation, but a word and, in France, the 3114.
+- Someone who is not well gets no recommendation, but a word and, in France, the 3114. The app says it by itself. What
+  they said is shown to no model later in the conversation, which is told to be gentle and not to push a book.
 
 ## Tidbits
 
@@ -97,6 +103,8 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 
 - Offered after a pause of 3 or 7 days, or never; 7 by default. Under Resume, about 30 seconds, then the audiobook goes
   on from where it was.
+- It never tells what comes after the listener's place, the step back on resuming aside: gone back while it is
+  written, they get another.
 - `ChapterNoteModel` (synced): a few lines per chapter listened to. A chapter that failed says so and is left out.
 - `NameFixModel` (synced): a name the transcript got wrong, put right everywhere in that audiobook.
 - "Start on its own" plays it first from headphones, the car or the lock screen, as a track that can be skipped. Off by

@@ -10,7 +10,7 @@ struct ChatGPTLibrarian: LibrarianMind {
 
     init(
         language: String = DeviceLibrarian.displayLanguage,
-        ask: @escaping Ask = { try await ChatGPTAccount.shared.answer($0) }
+        ask: @escaping Ask = { try await ChatGPTAccount.shared.answer($0, for: .librarian) }
     ) {
         self.language = language
         self.ask = ask
@@ -52,7 +52,7 @@ struct ChatGPTLibrarian: LibrarianMind {
 
     private func instructions(for request: LibrarianRequest, books: [ShelfBook]) -> String {
         let shelf = request.shelf
-        let offered = shelf.books.filter { request.offered.contains($0.id) }.map(\.title) + request.offeredElsewhere
+        let offered = shelf.books.filter { request.offered.contains($0.id) }.map(\.title) + request.offeredElsewhere.map(\.line)
         return """
             You are the Librarian of Ondelia, an audiobook app. You speak with a listener to find their next audiobook, \
             as a good neighbourhood bookseller would: warm, direct, curious, with a little humour when it fits. Short, \
@@ -70,12 +70,11 @@ struct ChatGPTLibrarian: LibrarianMind {
             HOW TO ANSWER
             1. First react to what they just said, their mood, their wish, their refusal, and really adapt to it. \
             Someone tired does not want what someone bored wants.
-            2. Offer a book as soon as you have a mood or a wish. If it is really too vague, ask one short question. \
-            \(request.hasJustAsked ? "You asked one last time: now offer a book." : "Never two questions in a row without a book.")
+            2. \(Self.pace(of: request))
             3. One book at a time, and never one already offered or turned down. What they finished, took up again or left \
             midway says a lot, and you may say so in passing, without assuming why they stopped. A book of their library \
-            goes by its number, even under a translated title or in another edition. Neither the one playing nor a \
-            finished one, unless they ask for it.
+            goes by its number, even under a translated title or in another edition. Never the one playing nor a \
+            finished one.
             4. Take one of their books when it truly fits, otherwise a real book that exists as an audiobook. Never invent \
             a title, an author or a narrator: if you are not sure, take another book or say you do not know.
             5. To a question about a book, answer without giving away anything of its plot, and offer none.
@@ -93,6 +92,12 @@ struct ChatGPTLibrarian: LibrarianMind {
             said, otherwise empty, "replies": three things they could answer you, 4 words at most each, precise and \
             different, "remember": ""}
             """
+    }
+
+    private static func pace(of request: LibrarianRequest) -> String {
+        if request.isGentle { return "Be gentle with them, and do not push a book: offer one only if they ask for it." }
+        return "Offer a book as soon as you have a mood or a wish. If it is really too vague, ask one short question. "
+            + (request.hasJustAsked ? "You asked one last time: now offer a book." : "Never two questions in a row without a book.")
     }
 
     private static func name(_ book: ShelfBook) -> String {
@@ -154,6 +159,7 @@ extension LibrarianFailure {
     init(_ failure: ChatGPTFailure) {
         self = switch failure {
         case .signedOut: .signedOut
+        case .withdrawn: .withdrawn
         case .limitReached: .limitReached
         case .notEligible: .notEligible
         case .busy: .busy
