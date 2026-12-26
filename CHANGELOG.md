@@ -164,7 +164,7 @@ Stats
 
 Recherche
 
-- Touchez un résultat pour ouvrir la page du livre. Maintenez le doigt dessus pour l'écouter ou le télécharger.
+- Touchez un résultat pour ouvrir la page du livre. Maintenez le doigt dessus pour l'écouter, le télécharger ou le marquer comme terminé.
 
 Hardcover
 

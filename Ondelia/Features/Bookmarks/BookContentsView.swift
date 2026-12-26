@@ -169,6 +169,9 @@ struct BookContentsView: View, Equatable {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(shownPage == target ? .isSelected : [])
+        .accessibilityIdentifier(target == .bookmarks
+            ? AccessibilityIdentifiers.Player.bookmarksTab
+            : AccessibilityIdentifiers.Player.chaptersTab)
     }
 
     // MARK: Bookmarks

@@ -1,6 +1,7 @@
 import XCTest
 
-/// The entries of the player's "···" each open a sheet.
+/// The entries of the player's "···" each open a sheet. iPad and Mac keep the bookmarks in sight instead,
+/// in a panel beside the controls.
 final class PlayerChipsUITests: AudiobookUITestCase {
     private func openMore() {
         let more = app.buttons[AccessibilityIdentifiers.Player.moreButton]
@@ -22,13 +23,18 @@ final class PlayerChipsUITests: AudiobookUITestCase {
 
     func testBookmarksChipOpensSheet() throws {
         try navigateToPlayer()
-        openMore()
-        let chip = app.buttons[AccessibilityIdentifiers.Player.bookmarksButton]
-        XCTAssertTrue(chip.waitForExistence(timeout: 5))
-        chip.tap()
+        let panelTab = app.buttons[AccessibilityIdentifiers.Player.bookmarksTab]
+        if panelTab.waitForExistence(timeout: 2) {
+            panelTab.tap()
+        } else {
+            openMore()
+            let chip = app.buttons[AccessibilityIdentifiers.Player.bookmarksButton]
+            XCTAssertTrue(chip.waitForExistence(timeout: 5), app.debugDescription)
+            chip.tap()
+        }
         XCTAssertTrue(
             app.buttons["bookmarks_add_button"].waitForExistence(timeout: 5),
-            "Bookmarks sheet did not open. On screen:\n\(app.debugDescription)"
+            "Bookmarks did not open. On screen:\n\(app.debugDescription)"
         )
     }
 }
