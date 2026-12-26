@@ -112,6 +112,16 @@ jobs:
             perl -e 'alarm shift; exec @ARGV' 240 xcrun simctl bootstatus "$id" -b | tail -3 || true
             echo "$(date +%T) testing on $name"
             export TEST_RUNNER_SCREENSHOT_FOLDER="$PWD/shots-$slug"; mkdir -p "$TEST_RUNNER_SCREENSHOT_FOLDER"
+            # An app that stops answering: what its main thread is in.
+            rm -f hang.txt
+            (
+              while sleep 4; do
+                grep -q 'Checking existence.*(retry 1)' "shots-$slug.txt" 2> /dev/null || continue
+                sample "$(pgrep -n -f 'Ondelia.app/Ondelia')" 2 -file hang.txt > /dev/null 2>&1 || true
+                break
+              done
+            ) &
+            watcher=$!
             # Killed when it is slow: the pictures taken until then are on disk.
             perl -e 'alarm shift; exec @ARGV' 540 xcodebuild test-without-building \
               -project Ondelia.xcodeproj -scheme Ondelia -destination "id=$id" \
@@ -119,7 +129,9 @@ jobs:
               -clonedSourcePackagesDirPath DerivedData/SourcePackages \
               -collect-test-diagnostics never -parallel-testing-enabled NO \
               -only-testing:OndeliaUITests/ScreenshotUITests/testCaptureBookLeftAside > "shots-$slug.txt" 2>&1 || true
-            grep -E "^ +t = |error:|Test Case|TEST" "shots-$slug.txt" | cut -c1-200 | tail -80 || true
+            kill "$watcher" 2> /dev/null || true
+            if test -s hang.txt; then echo "HANG on $slug"; grep -A70 'com.apple.main-thread' hang.txt | cut -c1-220 | head -90 || true; fi
+            grep -E "^ +t = |error:|Test Case|TEST" "shots-$slug.txt" | cut -c1-600 | tail -80 || true
             xcrun simctl io "$id" screenshot "shots-$slug/99-last.png" || true
             for file in "shots-$slug"/*.png; do
               sips -Z 1300 -s format jpeg -s formatOptions 55 "$file" --out shot.jpg > /dev/null || continue
