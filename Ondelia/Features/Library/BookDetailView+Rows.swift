@@ -210,10 +210,14 @@ extension BookDetailView {
                     value: fileBytes.formatted(.byteCount(style: .file))
                 )
             }
-            if CreditsScanMark.isShown(for: audiobook) {
+            // Asked for from the menu, a scan shows nothing else on this page.
+            let isDetecting = CreditsDetector.shared.isBusy(with: audiobook.id)
+            if isDetecting || CreditsScanMark.isShown(for: audiobook) {
                 BookDetailLine(
                     title: NSLocalizedString("Credits", comment: "Book page: whether opening and closing credits were looked for"),
-                    value: NSLocalizedString("Detected", comment: "Book page: the credits scan is done")
+                    value: isDetecting
+                        ? NSLocalizedString("Detecting…", comment: "Book page: the credits scan is running")
+                        : NSLocalizedString("Detected", comment: "Book page: the credits scan is done")
                 )
             }
             if let date = audiobook.hardcover?.releaseDate {
