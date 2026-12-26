@@ -88,35 +88,28 @@ struct LibrarianMemorySheet: View {
     }
 }
 
-/// The Librarian in Settings: who answers, what it remembers, and what leaves the device for it.
+/// The Librarian in Settings: whether it is there at all, who answers, what it remembers, and what leaves the device
+/// for it.
 struct LibrarianSettingsSection: View {
+    @AppStorage(LibrarianConversation.isOnKey) private var isOn = true
     @State private var showsMemory = false
     private let tastes = LibrarianTastes.shared
 
     var body: some View {
         SettingsSection(title: NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation")) {
-            ChatGPTPicker(title: LibrarianMemory.whoAnswers, use: .librarian)
-            SettingsDivider()
-            Button {
-                withHapticFeedback { showsMemory = true }
-            } label: {
-                SettingsRow(title: NSLocalizedString("What It Remembers About You", comment: "Settings: the tastes the Librarian noted")) {
-                    SettingsValue(text: String(
-                        format: NSLocalizedString("%d tastes", comment: "Settings: how many tastes the Librarian noted"), tastes.notes.count
-                    ))
-                }
+            SettingsToggle(
+                title: NSLocalizedString("Show the Librarian", comment: "Settings: switch the Librarian on or off"),
+                subtitle: NSLocalizedString("It helps you find your next audiobook.", comment: "Settings: what the Librarian is for"),
+                isOn: $isOn
+            )
+            .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.settingsToggle)
+            if isOn {
+                SettingsDivider()
+                ChatGPTPicker(title: LibrarianMemory.whoAnswers, use: .librarian)
+                SettingsDivider()
+                memoryRow
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.settingsMemoryRow)
-            Text(LibrarianConversation.hasChatGPT
-                ? NSLocalizedString(
-                    "Your messages, your titles and how far you are go to OpenAI. Your audio files and your bookmarks stay here.",
-                    comment: "Settings: what the Librarian sends when ChatGPT answers"
-                )
-                : LibrarianConversation.silence?.message ?? NSLocalizedString(
-                    "It all happens on this device: it only knows your own books.",
-                    comment: "Settings: the Librarian when this device answers"
-                ))
+            Text(explanation)
                 .scaledFont(12)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -124,6 +117,44 @@ struct LibrarianSettingsSection: View {
                 .padding(.bottom, 14)
         }
         .sheet(isPresented: $showsMemory) { LibrarianMemorySheet() }
+        // Nobody will read the answer it was working on.
+        .onChange(of: isOn) { _, isOn in if !isOn { LibrarianConversation.shared.stop() } }
+    }
+
+    private var memoryRow: some View {
+        Button {
+            withHapticFeedback { showsMemory = true }
+        } label: {
+            SettingsRow(title: NSLocalizedString("What It Remembers About You", comment: "Settings: the tastes the Librarian noted")) {
+                SettingsValue(text: String(
+                    format: NSLocalizedString("%d tastes", comment: "Settings: how many tastes the Librarian noted"), tastes.notes.count
+                ))
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.settingsMemoryRow)
+    }
+
+    private var explanation: String {
+        guard isOn else {
+            let kept = NSLocalizedString("What it remembers about you stays on this device.", comment: "Settings: the Librarian is switched off")
+            // The same yes covers both, and switching one off leaves the other.
+            guard LibrarianConversation.hasChatGPT, BookTidbits.shared.isOn == true else { return kept }
+            return kept + " " + NSLocalizedString(
+                "About the Book still asks your ChatGPT. It has its own switch.",
+                comment: "Settings: the Librarian is switched off, and the tidbits are not"
+            )
+        }
+        if LibrarianConversation.hasChatGPT {
+            return NSLocalizedString(
+                "Your messages, your titles and how far you are go to OpenAI. Your audio files and your bookmarks stay here.",
+                comment: "Settings: what the Librarian sends when ChatGPT answers"
+            )
+        }
+        return LibrarianConversation.silence?.message ?? NSLocalizedString(
+            "It all happens on this device: it only knows your own books.",
+            comment: "Settings: the Librarian when this device answers"
+        )
     }
 }
 

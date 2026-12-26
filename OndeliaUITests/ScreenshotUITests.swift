@@ -161,6 +161,20 @@ final class ScreenshotUITests: AudiobookUITestCase {
         gotItButton.tap()
         XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.ChatGPT.usageLink].waitForExistence(timeout: 5))
         snap("24-librarian-chatgpt")
+
+        // Its page hides the tabs on a phone.
+        if !settingsTab.exists { goBack() }
+        settingsTab.tap()
+        // One category at a time beside the list of them, on a large screen.
+        let category = app.buttons[AccessibilityIdentifiers.Settings.category + "librarian"]
+        if category.waitForExistence(timeout: 2) { category.tap() }
+        let toggle = app.switches[AccessibilityIdentifiers.Librarian.settingsToggle].firstMatch
+        scroll(to: toggle)
+        snap("25-settings-librarian")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        snap("26-settings-librarian-off")
+        libraryTab.tap()
+        snap("27-library-without-librarian")
     }
 
     /// The first button of the bar may be the sidebar's, on iPad.

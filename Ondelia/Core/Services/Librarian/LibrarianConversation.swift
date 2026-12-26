@@ -78,6 +78,9 @@ final class LibrarianConversation {
     @ObservationIgnored private let wanted: WantedBooks
     @ObservationIgnored private let look: @MainActor (WantedBook) async -> WantedBook?
 
+    /// Off, it is nowhere but in Settings. On unless the listener says otherwise.
+    static let isOnKey = "librarian.isOn"
+
     /// Why nobody can answer; nil when somebody can.
     static var silence: LibrarianFailure? {
         #if DEBUG

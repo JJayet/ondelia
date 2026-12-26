@@ -56,16 +56,19 @@ extension WantedBook {
 /// Under the list: where it is kept, and the way to share it with Hardcover. Above, what to expect of it
 /// while it is empty.
 struct WantToReadFooter: View {
+    @AppStorage(LibrarianConversation.isOnKey) private var isLibrarianOn = true
     private let wanted = WantedBooks.shared
     private let hardcover = HardcoverService.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if wanted.books.isEmpty {
-                Text(NSLocalizedString(
-                    "Nothing to read for now. Ask the Librarian for an idea: what you like ends up here.",
-                    comment: "Want to Read: the list is empty"
-                ))
+                Text(isLibrarianOn
+                    ? NSLocalizedString(
+                        "Nothing to read for now. Ask the Librarian for an idea: what you like ends up here.",
+                        comment: "Want to Read: the list is empty"
+                    )
+                    : NSLocalizedString("Nothing to read for now.", comment: "Want to Read: the list is empty, and the Librarian switched off"))
                 .scaledFont(15.5)
                 .padding(.vertical, 14)
             }

@@ -15,6 +15,7 @@ struct LibraryTopView: View {
     let onPlay: (AudiobookModel) -> Void
     let onShowUpNext: () -> Void
     let onShowLibrarian: () -> Void
+    @AppStorage(LibrarianConversation.isOnKey) private var isLibrarianOn = true
     @State private var width: CGFloat = 900
 
     /// A window made narrow puts them under it again.
@@ -81,7 +82,7 @@ struct LibraryTopView: View {
         VStack(spacing: 0) {
             // Beside the audiobook it is always there, or half the row would be a hole.
             if !queued.isEmpty || isSideBySide { UpNextRow(books: queued, onTap: onShowUpNext) }
-            LibrarianRow(onTap: onShowLibrarian)
+            if isLibrarianOn { LibrarianRow(onTap: onShowLibrarian) }
             BooksToLinkRow(books: books)
         }
     }

@@ -25,6 +25,7 @@ The Librarian
 - Say how you feel, or how long the drive is, and the Librarian finds the audiobook for it. Type it, or dictate it.
 - One book at a time, with the reason for it: listen to it now, after the current one, or ask for another.
 - See what it remembers of your tastes, and make it forget any of them. It never keeps your moods.
+- Not for you? Turn off Show the Librarian in Settings.
 
 Previously…
 
@@ -46,7 +47,7 @@ Want to Read
 
 ChatGPT, if you want it
 
-- Sign in with your own account in Settings › Connections, and your plan answers for the Librarian, finds more tidbits and writes the recaps. The Librarian can then recommend books you do not have.
+- Sign in with your own account in Settings, and your plan answers for the Librarian, finds more tidbits and writes the recaps. The Librarian can then recommend books you do not have.
 - You choose for each, after seeing what goes to OpenAI. Your audio files and your bookmarks stay on your device.
 - Without ChatGPT, it all happens on your device, with Apple Intelligence.
 
@@ -72,6 +73,7 @@ Le Libraire
 - Dites comment vous vous sentez, ou combien de temps dure la route, et le Libraire trouve le livre qu'il vous faut. À l'écrit ou à la voix.
 - Un livre à la fois, avec sa raison : écoutez-le tout de suite, après celui en cours, ou demandez-en un autre.
 - Voyez ce qu'il retient de vos goûts, et faites-lui oublier ce que vous voulez. Il ne garde jamais vos humeurs.
+- Vous n'en voulez pas ? Désactivez Afficher le Libraire dans les Réglages.
 
 Précédemment…
 
@@ -93,7 +95,7 @@ Autour du livre
 
 ChatGPT, si vous le voulez
 
-- Connectez votre compte dans Réglages › Connexions : votre abonnement répond pour le Libraire, trouve plus d'anecdotes et écrit les résumés. Le Libraire peut alors conseiller des livres que vous n'avez pas.
+- Connectez votre compte dans les Réglages : votre abonnement répond pour le Libraire, trouve plus d'anecdotes et écrit les résumés. Le Libraire peut alors conseiller des livres que vous n'avez pas.
 - Vous choisissez pour chacun, après avoir vu ce qui part chez OpenAI. Vos fichiers audio et vos signets restent sur votre appareil.
 - Sans ChatGPT, tout se passe sur votre appareil, avec Apple Intelligence.
 

@@ -72,6 +72,7 @@ enum AccessibilityIdentifiers {
         static let tastesButton = "librarian_tastes"
         static let forgetButton = "librarian_forget"
         static let startOverButton = "librarian_start_over"
+        static let settingsToggle = "settings_librarian_toggle"
     }
 
     // MARK: - About the Book

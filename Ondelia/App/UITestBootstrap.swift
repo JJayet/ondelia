@@ -36,6 +36,7 @@ enum UITestBootstrap {
 
         let context = container.mainContext
         if arguments.contains("--reset-state") {
+            UserDefaults.standard.removeObject(forKey: LibrarianConversation.isOnKey)
             // Deleting the children first threw "Batch delete failed due to mandatory OTO
             // nullify inverse on ChapterModel/audiobook", and that throw surfaced as the
             // "Library unavailable" screen — every UI test then failed at launch. Books are

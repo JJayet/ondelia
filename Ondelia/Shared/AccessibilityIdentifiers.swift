@@ -78,6 +78,7 @@ enum AccessibilityIdentifiers {
         static let forgetButton = "librarian_forget"
         static let startOverButton = "librarian_start_over"
         static let settingsMemoryRow = "settings_librarian_memory"
+        static let settingsToggle = "settings_librarian_toggle"
     }
 
     // MARK: - ChatGPT

@@ -12,6 +12,7 @@ struct MainTabView: View {
     private let audiobookManager = AudiobookManager.shared
     @State private var playerRouter = PlayerRouter()
     @State private var selectedTab = "library"
+    @AppStorage(LibrarianConversation.isOnKey) private var isLibrarianOn = true
     @State private var searchText: String = ""
     /// Bumped when the Search tab is tapped while already shown; the search field takes focus.
     @State private var searchFocusRequest = 0
@@ -144,12 +145,14 @@ struct MainTabView: View {
                 .badge(showsSidebar ? WantedBooks.shared.books.count : 0)
                 .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.wantToReadTab)
 
-                Tab(value: "librarian") {
-                    LibrarianTabView().reportsSidebar($showsSidebar)
-                } label: {
-                    Label(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"), systemImage: "sparkles")
+                if isLibrarianOn {
+                    Tab(value: "librarian") {
+                        LibrarianTabView().reportsSidebar($showsSidebar)
+                    } label: {
+                        Label(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"), systemImage: "sparkles")
+                    }
+                    .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.librarianTab)
                 }
-                .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.librarianTab)
 
                 Tab(value: "upNext") {
                     UpNextTabView().reportsSidebar($showsSidebar)
@@ -236,6 +239,10 @@ struct MainTabView: View {
                 ? Platform.isMac && selectedTab == "settings"
                 : ["upNext", "wantToRead", "librarian"].contains(selectedTab) || (horizontalSizeClass != .regular && selectedTab.hasPrefix("collection:"))
             if isGone { selectedTab = "library" }
+        }
+        // Switched off in the Mac's Settings window, or on another device.
+        .onChange(of: isLibrarianOn) { _, isOn in
+            if !isOn, selectedTab == "librarian" { selectedTab = "library" }
         }
         // The covers of the collections in the sidebar.
         .task(id: sidebarCoversKey) {

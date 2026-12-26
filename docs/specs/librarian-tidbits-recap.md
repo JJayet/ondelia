@@ -60,6 +60,8 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 - It never offers the audiobook playing, a finished one, or one already offered or refused in the conversation.
 - **What it remembers**: tastes the listener stated, seven words at most, each shown as it is noted and removable. Never
   moods, health or private life. On this device only.
+- **Settings > The Librarian** switches it off: no row in the Library, no tab, nothing sent. What it remembers is kept for
+  when it comes back. The tidbits have their own switch, and keep ChatGPT if they had it.
 - Someone who is not well gets no recommendation, but a word and, in France, the 3114.
 
 ## Tidbits
