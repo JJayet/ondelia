@@ -18,6 +18,7 @@ extension LibraryView {
                 Text(screenTitle)
                     .scaledFont(34, weight: .bold)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 // Half a screen beside the fold: the count would push the title onto two lines.
                 if !isFoldSplit {
                     Text(String(
@@ -49,12 +50,9 @@ extension LibraryView {
                 .buttonStyle(.plain)
             } else {
                 if !showsServer {
-                    Button(NSLocalizedString("Select", comment: "Enter library selection mode")) {
-                        withHapticFeedback { selecting = true }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(shelfBooks.isEmpty)
-                    .glassPill(height: 34)
+                    selectButton
+                        .buttonStyle(.plain)
+                        .disabled(shelfBooks.isEmpty)
                 }
 
                 Group {
@@ -64,6 +62,8 @@ extension LibraryView {
                 .buttonStyle(.plain)
                 .frame(width: 34, height: 34)
                 .glassEffect(.regular, in: Circle())
+
+                if showsLibrarianButton { librarianButton }
 
                 ImportMenu {
                     showingImporter = true
@@ -83,5 +83,21 @@ extension LibraryView {
         .padding(.horizontal, shelfMargin)
         .padding(.top, 18)
         .padding(.bottom, 4)
+    }
+
+    /// Beside the fold, a word would leave the title no room.
+    @ViewBuilder
+    private var selectButton: some View {
+        let title = NSLocalizedString("Select", comment: "Enter library selection mode")
+        let select = { withHapticFeedback { selecting = true } }
+        if isFoldSplit {
+            Button(title, systemImage: "checkmark.circle", action: select)
+                .labelStyle(.iconOnly)
+                .font(.system(size: 15, weight: .bold))
+                .frame(width: 34, height: 34)
+                .glassEffect(.regular, in: Circle())
+        } else {
+            Button(title, action: select).glassPill(height: 34)
+        }
     }
 }

@@ -18,7 +18,26 @@ struct PlayerPresenter<Content: View>: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: PlayerPresenterController, context: Context) {
         controller.morphs = morphs
-        controller.content = { AnyView(content($0).id($0)) }
+        controller.content = { AnyView(content($0).modifier(FollowsScenePhase()).id($0)) }
+    }
+}
+
+/// Tells the player whether it is on screen: SwiftUI does not, in a controller UIKit presents.
+private struct FollowsScenePhase: ViewModifier {
+    @State private var phase: ScenePhase = UIApplication.shared.applicationState == .background ? .background : .active
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.scenePhase, phase)
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                phase = .active
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+                phase = .inactive
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+                phase = .background
+            }
     }
 }
 

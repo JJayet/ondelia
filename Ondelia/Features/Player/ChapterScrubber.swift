@@ -20,6 +20,7 @@ struct ChapterScrubber: View {
     /// Where the finger is, while it is down. The bar and the labels follow this instead of
     /// playback, so a drag is something you can see before you commit to it.
     @State private var dragFraction: Double?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Position in the book.
     private var position: TimeInterval { audioManager.getCurrentTime() }
@@ -75,14 +76,7 @@ struct ChapterScrubber: View {
 
     private var bar: some View {
         GeometryReader { geometry in
-            ProgressLine(value: shownFraction, height: height)
-                .overlay(alignment: .leading) {
-                    Circle()
-                        .fill(.white)
-                        .shadow(color: .black.opacity(0.45), radius: 2.5, y: 1)
-                        .frame(width: 16, height: 16)
-                        .offset(x: geometry.size.width * shownFraction - 8)
-                }
+            line(in: geometry.size.width)
                 .frame(height: touchHeight, alignment: .center)
                 .contentShape(Rectangle())
                 // A tap is not a seek: the bar is too easy to brush on the way to the
@@ -100,6 +94,19 @@ struct ChapterScrubber: View {
         .frame(height: touchHeight)
         // The bar grew to fit a finger; the layout keeps the spacing it had.
         .padding(.vertical, -(touchHeight - height) / 2)
+    }
+
+    private func line(in width: CGFloat) -> some View {
+        ProgressLine(value: shownFraction, height: height)
+            .overlay(alignment: .leading) {
+                Circle()
+                    .fill(.white)
+                    .shadow(color: .black.opacity(0.45), radius: 2.5, y: 1)
+                    .frame(width: 16, height: 16)
+                    .offset(x: width * shownFraction - 8)
+            }
+            // A jump glides; playback moves it a hair at a time, which needs no animation.
+            .animation(reduceMotion || dragFraction != nil ? nil : .easeOut(duration: 0.34), value: audioManager.jumps)
     }
 
     /// "12 minutes, 4 seconds elapsed, 31 minutes left", of what the bar spans.

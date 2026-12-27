@@ -23,6 +23,8 @@ struct CollectionCovers: View {
     var size: CGFloat?
     /// How much of each cover the next one hides.
     var overlap: CGFloat = 0.6
+    /// Whose they are: they fly to its page.
+    var collection: UUID?
 
     var body: some View {
         if let size {
@@ -50,8 +52,14 @@ struct CollectionCovers: View {
         ForEach(sources) { cover($0, size: size, cornerRadius: size * 0.17) }
     }
 
+    @ViewBuilder
     private func cover(_ source: Source, size: CGFloat, cornerRadius: CGFloat) -> some View {
-        CollectionCover(source: source, size: size, cornerRadius: cornerRadius)
+        let cover = CollectionCover(source: source, size: size, cornerRadius: cornerRadius)
+        if let collection {
+            cover.coverPlace(.tile(collection), of: source, cornerRadius: cornerRadius)
+        } else {
+            cover
+        }
     }
 }
 
@@ -61,11 +69,12 @@ struct CollectionCover: View {
     let source: CollectionCovers.Source
     let size: CGFloat
     let cornerRadius: CGFloat
+    var shadowOpacity = 0.7
 
     var body: some View {
         switch source {
-        case .book(let book): CoverArtView(audiobook: book, size: size, cornerRadius: cornerRadius, shadowOpacity: 0.7)
-        case .server(let item): AudiobookShelfCover(item: item, size: size, cornerRadius: cornerRadius, shadowOpacity: 0.7)
+        case .book(let book): CoverArtView(audiobook: book, size: size, cornerRadius: cornerRadius, shadowOpacity: shadowOpacity)
+        case .server(let item): AudiobookShelfCover(item: item, size: size, cornerRadius: cornerRadius, shadowOpacity: shadowOpacity)
         }
     }
 }
@@ -107,10 +116,14 @@ extension CollectionGroup {
 
     @MainActor
     private var allCoverSources: [CollectionCovers.Source] {
-        volumes(showMissing: false).compactMap { volume -> CollectionCovers.Source? in
+        coverSources(of: volumes(showMissing: false))
+    }
+
+    func coverSources(of volumes: [Volume]) -> [CollectionCovers.Source] {
+        volumes.compactMap { volume in
             switch volume {
-            case .owned(let book): .book(book)
-            case .server(let item): .server(item.id)
+            case .owned(let book, _): .book(book)
+            case .server(let item, _): .server(item.id)
             case .missing: nil
             }
         }
@@ -130,20 +143,22 @@ struct CollectionGridItemView: View {
     let onOpen: () -> Void
 
     var body: some View {
+        let card = group.card
         Button {
             withHapticFeedback { onOpen() }
         } label: {
             CollectionGridCell(
-                covers: group.coverSources,
+                covers: card.covers,
+                collection: group.id,
                 name: group.name,
-                meta: "\(group.countLabel) · \(group.totalDuration.hoursMinutesFormatted)",
+                meta: card.summary,
                 progress: group.progressFraction,
                 columns: columns
             )
         }
         .buttonStyle(.plain)
         .accessibilityLabel(group.name)
-        .accessibilityValue(group.countLabel)
+        .accessibilityValue(card.count)
     }
 }
 
@@ -178,6 +193,7 @@ struct ServerOnlyCollectionGridItemView: View {
 /// their bottom edge, the name and the count.
 private struct CollectionGridCell: View {
     let covers: [CollectionCovers.Source]
+    var collection: UUID?
     let name: String
     let meta: String
     let progress: Double
@@ -185,7 +201,7 @@ private struct CollectionGridCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            CollectionCovers(sources: covers)
+            CollectionCovers(sources: covers, collection: collection)
                 .overlay(alignment: .bottom) {
                     if progress > 0 { ProgressLine(value: progress, height: 3) }
                 }

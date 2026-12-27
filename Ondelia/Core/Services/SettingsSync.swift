@@ -37,7 +37,9 @@ enum SettingsSync {
     ]
 
     /// String sets merged as a union both ways, so nothing added on one device is ever dropped.
-    static let unionKeys = [ReadingStatistics.Defaults.shownMilestones, HardcoverDeclined.key]
+    static let unionKeys = [
+        ReadingStatistics.Defaults.shownMilestones, HardcoverDeclined.key, AudiobookManager.addedServerSeriesKey
+    ]
 
     /// One value per device family: the grid density that suits a phone is wrong on a Mac.
     static let perDeviceFamilyKeys = ["library.gridColumns"]

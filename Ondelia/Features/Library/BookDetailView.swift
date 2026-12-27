@@ -10,11 +10,11 @@ struct BookDetailView: View {
 
     @Environment(\.playerRouter) var playerRouter
     let audioManager = GlobalAudioManager.shared
-    let recap = RecapPlayer.shared
 
     @State var showingChapters = false
     @State var showingBookmarks = false
-    @State var showingNotes = false
+    /// The page of the story so far, and the part it opens on.
+    @State var openedRecap: RecapPage.Tab?
     @State private var showingOptions = false
     @State private var pendingOption: (() -> Void)?
     /// No Hardcover link when the page opened: its row stays put when one is made.
@@ -37,9 +37,18 @@ struct BookDetailView: View {
         .background(BookBackdrop(audiobook: audiobook))
         // The blurb, genres, moods and content warnings come from Hardcover the first time this
         // screen is opened, and are stored on the link afterwards.
-        .task { await HardcoverService.shared.refreshDetails(for: audiobook) }
-        .task { await backfillNarrator() }
-        .task { await ChapterNotes.shared.prepareRecap(of: audiobook) }
+        .task {
+            await PageFlights.shared.landed()
+            await HardcoverService.shared.refreshDetails(for: audiobook)
+        }
+        .task {
+            await PageFlights.shared.landed()
+            await backfillNarrator()
+        }
+        .task {
+            await PageFlights.shared.landed()
+            await ChapterNotes.shared.prepareRecap(of: audiobook)
+        }
         .task(id: AudiobookManager.shared.isOnDevice(audiobook)) {
             guard let url = audiobook.resolvedFileURL else { return }
             fileBytes = await Task.detached { StorageUsage.bytes(at: url) }.value
@@ -77,13 +86,18 @@ struct BookDetailView: View {
         .sheet(isPresented: $showingBookmarks) {
             BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable()
         }
-        .navigationDestination(isPresented: $showingNotes) { ChapterNotesView(audiobook: audiobook) }
-        // Its text goes with the page.
-        .onDisappear { if recap.isInPage, recap.isActive(for: audiobook) { recap.end() } }
+        .navigationDestination(item: $openedRecap) { tab in
+            RecapPage(audiobook: audiobook, opensOn: tab, speaks: tab == .story)
+        }
         .onAppear {
             wasUnlinked = audiobook.hardcover == nil
             wasRemote = !AudiobookManager.shared.hasFile(audiobook)
         }
+    }
+
+    func openRecap(on tab: RecapPage.Tab) {
+        PageFlights.shared.open(.recap(audiobook.id))
+        openedRecap = tab
     }
 
     private func runPendingOption() {

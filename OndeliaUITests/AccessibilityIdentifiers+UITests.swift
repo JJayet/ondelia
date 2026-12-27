@@ -11,6 +11,7 @@ import Foundation
 enum AccessibilityIdentifiers {
     // MARK: - Player View
     enum Player {
+        static let replayRecapRow = "player_replay_recap_row"
         static let playPauseButton = "player_play_pause_button"
         static let skipBackwardButton = "player_skip_backward_button"
         static let skipForwardButton = "player_skip_forward_button"
@@ -19,6 +20,10 @@ enum AccessibilityIdentifiers {
         static let progressSlider = "player_progress_slider"
         static let speedControl = "player_speed_control"
         static let chaptersButton = "player_chapters_button"
+        static let readAlong = "player_read_along"
+        static let textTab = "player_text_tab"
+        static let finish = "player_finish"
+        static let finishLater = "player_finish_later"
         static let bookmarksButton = "player_bookmarks_button"
         /// The player's "···": bookmarks, the transcript and the audiobook's page.
         static let moreButton = "player_more_button"
@@ -29,8 +34,7 @@ enum AccessibilityIdentifiers {
         static let upNextCloseButton = "up_next_close_button"
         static let upNextRemoveBook = "up_next_remove_book"
         static let upNextGroup = "up_next_group"
-        static let upNextSeparate = "up_next_separate"
-        static let upNextRemoveGroup = "up_next_remove_group"
+        static let upNextRemove = "up_next_remove"
         static let upNextUndo = "up_next_undo"
         static let closeButton = "player_close_button"
         static let coverArt = "player_cover_art"
@@ -48,17 +52,22 @@ enum AccessibilityIdentifiers {
         /// The cover on that screen: opens the player once the book is loaded.
         static let openPlayerButton = "book_detail_open_player_button"
         static let chaptersRow = "book_detail_chapters_row"
+        static let undoSeekRow = "book_detail_undo_seek_row"
         static let heroBook = "library_hero_book"
         static let searchResult = "search_result"
         static let hardcoverSignInButton = "library_hardcover_sign_in"
         static let heroPlayButton = "library_hero_play_button"
         static let upNextRow = "library_up_next_row"
-        static let librarianRow = "library_librarian_row"
+        static let librarianButton = "library_librarian_button"
         static let collectionsSegment = "library_collections_segment"
         static let seeAllCollections = "library.seeAllCollections"
         static let collectionTitle = "collection_title"
         static let listenAfterRow = "collection_listen_after_row"
-        static let collectionUpNextRow = "collection_up_next_row"
+        static let sideStories = "collection_side_stories"
+        static let addServerCollection = "library.addServerCollection"
+        static let wantVolume = "collection_want_volume"
+        static let seriesLine = "collection_series_line"
+        static let seriesOption = "collection_series_option"
     }
     
     // MARK: - The Librarian
@@ -68,6 +77,7 @@ enum AccessibilityIdentifiers {
         static let stopButton = "librarian_stop"
         static let dictateButton = "librarian_dictate"
         static let retryButton = "librarian_retry"
+        static let collectionRow = "librarian.collectionRow"
         static let reply = "librarian_reply"
         static let answer = "librarian_answer"
         static let startButton = "librarian_start"
@@ -103,6 +113,13 @@ enum AccessibilityIdentifiers {
         static let playPauseButton = "recap_play_pause"
         static let skipButton = "recap_skip"
         static let closeButton = "recap_close"
+        static let settingsButton = "recap_settings"
+        static let questionButton = "recap_question"
+        static let questionField = "recap_question_field"
+        static let questionCloseButton = "recap_question_close"
+        static let storyTab = "recap_tab_story"
+        static let peopleTab = "recap_tab_people"
+        static let chaptersTab = "recap_tab_chapters"
         /// The audiobook page's row for the chapter notes, and what the notes offer.
         static let notesRow = "chapter_notes_row"
         static let fixNameButton = "chapter_notes_fix_name"

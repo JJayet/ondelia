@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import Foundation
 import LibraryModels
 import SwiftUI
@@ -7,7 +8,7 @@ import Testing
 @MainActor
 @Suite("Collections")
 struct CollectionGroupTests {
-    private func book(
+    func book(
         _ title: String,
         series: String? = nil,
         position: Double? = nil,
@@ -32,7 +33,7 @@ struct CollectionGroupTests {
     }
 
     /// A manager over a fresh store holding these books, with series collections reconciled.
-    private func manager(with books: [AudiobookModel]) -> AudiobookManager {
+    func manager(with books: [AudiobookModel]) -> AudiobookManager {
         let manager = AudiobookManager(swiftDataController: .inMemory())
         for book in books { manager.swiftDataController.context.insert(book) }
         manager.fetchAudiobooks()
@@ -209,32 +210,6 @@ struct CollectionGroupTests {
         // And so does its own bar, under the total.
         #expect(group.books.map { $0.latestProgress } == [1, 1])
         #expect(group.books.map(\.progressFraction) == [1, 1])
-    }
-
-    @Test("The catalogue fills in missing volumes only when asked")
-    func catalogueMarksMissingVolumes() throws {
-        let seriesID = 9_001
-        defer { SeriesCatalog.store([], for: seriesID) }
-        SeriesCatalog.store(
-            [SeriesVolume(bookID: 11, title: "One", position: 1), SeriesVolume(bookID: 22, title: "Two", position: 2)],
-            for: seriesID
-        )
-        let owned = book("One", series: "Saga", position: 1, bookID: 11, seriesID: seriesID)
-        let group = CollectionGroup(
-            collection: CollectionModel(name: "Saga", hardcoverSeriesID: seriesID, bookIDs: [owned.id]),
-            books: [owned]
-        )
-
-        let shown = group.volumes(showMissing: true)
-        #expect(shown.count == 2)
-        #expect(group.catalogueCount == 2)
-        guard case .owned(let first) = shown[0], case .missing(let second) = shown[1] else {
-            Issue.record("Expected the owned volume first and the missing one after it")
-            return
-        }
-        #expect(first.title == "One")
-        #expect(second.title == "Two")
-        #expect(group.volumes(showMissing: false).count == 1)
     }
 
     @Test("Volume badges round whole positions and keep halves")

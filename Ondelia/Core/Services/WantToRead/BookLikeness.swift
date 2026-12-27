@@ -118,6 +118,8 @@ struct BookIndex<Element> {
     }
 }
 
+extension BookIndex: Sendable where Element: Sendable {}
+
 /// What a text comes down to, worked out once: the titles and the authors of a library are compared over and
 /// over, and folding one costs more than everything done with it.
 private final class Known<Value: Sendable>: Sendable {

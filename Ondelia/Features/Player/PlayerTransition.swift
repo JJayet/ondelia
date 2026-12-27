@@ -59,6 +59,7 @@ final class PlayerTransition: NSObject {
     /// Both screens in place and the flight ready to leave. Nil without a player to move.
     private func prepare(_ context: any UIViewControllerContextTransitioning) -> UIViewPropertyAnimator? {
         self.context = context
+        FrameRate.shared.raise()
         let container = context.containerView
         guard let screen = context.viewController(forKey: end == .player ? .to : .from), let player = screen.view else {
             context.completeTransition(true)

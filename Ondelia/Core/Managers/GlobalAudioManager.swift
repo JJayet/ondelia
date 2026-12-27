@@ -2,6 +2,7 @@ import Foundation
 import LibraryModels
 import Playback
 import SwiftUI
+import UIKit
 import MediaPlayer
 
 @MainActor
@@ -55,9 +56,20 @@ final class GlobalAudioManager {
     /// Where a transport request wants the book, when it arrived before the player existed.
     /// Cleared by the load that honours it. See `loadAudiobook` and `seek`.
     var pendingSeek: TimeInterval?
+    /// Whether the listener made that jump, and may want to go back.
+    @ObservationIgnored var pendingSeekIsUndoable = false
     var loadTask: Task<Void, Never>?
     /// Where the last sizeable seek started, while the player still offers to go back. See `+UndoSeek`.
     var undoSeekOrigin: TimeInterval?
+    /// The audiobook that just ended, for the open player to show.
+    var bookFinish: BookFinish?
+    /// The server's audiobook to go on with, on its way into the Library.
+    @ObservationIgnored var joining: Task<Void, Never>?
+    @ObservationIgnored var isPlayerOpen = false
+    /// The one in the player, unless it is finished: what another would be listened to after.
+    var bookUnderway: AudiobookModel? { currentAudiobook.flatMap { $0.isFinished ? nil : $0 } }
+    /// How many times the position jumped rather than played on.
+    var jumps = 0
     var undoSeekTask: Task<Void, Never>?
     /// The credits the last automatic skip passed, while its undo is on offer. See `+Credits`.
     var skippedCredits: SkippedCredits?
@@ -133,7 +145,7 @@ final class GlobalAudioManager {
         if let currentAudiobook {
             PlayQueue.shared.interrupt(currentAudiobook, with: audiobook)
         } else if activatesSession {
-            PlayQueue.shared.remove(audiobook)
+            PlayQueue.shared.start(audiobook)
         }
         logListening()
         // Before the position is read: after a crash, Siri can open a book ahead of the app's screen.
@@ -141,6 +153,7 @@ final class GlobalAudioManager {
 
         // A newer request supersedes whatever is still loading.
         loadTask?.cancel()
+        dropNext()
         // Else the old book's save timer ticks on over this one, loaded but paused.
         stopProgressPersistence()
         teardownPlayer()
@@ -253,8 +266,13 @@ final class GlobalAudioManager {
 
         // A chapter or bookmark chosen while this book was still loading wins over the saved
         // position: it is the newer request of the two.
-        if let target = pendingSeek {
-            newPlayer.seek(to: target)
+        let jump = pendingSeek
+        if let jump {
+            if pendingSeekIsUndoable {
+                rememberSeekOrigin(audiobook.currentPosition, target: jump)
+                holdCredits(at: jump)
+            }
+            newPlayer.seek(to: jump)
         } else if audiobook.currentPosition > 0 {
             newPlayer.seek(to: audiobook.currentPosition)
         }
@@ -264,6 +282,8 @@ final class GlobalAudioManager {
         isLoading = false
         isReady = true
         playbackState = .paused
+        // Written straight away, as a jump made once the audiobook is there.
+        if jump != nil { persistProgress() }
         setupNowPlayingInfo(for: audiobook)
         updateNowPlayingInfo()
         startPendingPlaybackIfNeeded()
@@ -274,119 +294,5 @@ final class GlobalAudioManager {
         guard pendingAutoplay else { return }
         pendingAutoplay = false
         resumePlayback()
-    }
-
-    private func handlePlaybackEnded() {
-        Log.audio.debug("✅ GlobalAudioManager: Reached the end of the book")
-        playbackState = .paused
-        // Before the book can be deleted below.
-        logListening()
-        let library = AudiobookManager.shared
-        // A collection that chains its books names the next one; the play queue is the fallback.
-        // Decided before the book can be deleted below, which would take it out of its collections.
-        let chained = currentAudiobook.flatMap { library.nextEntry(after: $0) }
-        // Read before the delete below, whose unload cancels the timer.
-        let sleepsHere = sleepChapterEnd != nil
-        if let audiobook = currentAudiobook {
-            ListenerState.shared.apply(.finish, to: audiobook, from: .player)
-            // Deleting unloads this player; the next book below still starts.
-            if UserDefaults.standard.bool(forKey: Self.deleteOnCompletionKey) {
-                library.deleteAudiobook(audiobook)
-            }
-        }
-        playbackStateDidChange()
-        // An end-of-chapter sleep timer in the last chapter counted to this very end.
-        if sleepsHere {
-            cancelSleepTimer()
-            return
-        }
-
-        // Roll into the next book, the way a playlist does. `startPlaybackAfterOpeningBook`
-        // plays as soon as the load finishes, via `pendingAutoplay`.
-        switch chained {
-        case .server(let item):
-            // A server series' next volume: streaming it makes it join the Library first.
-            AudiobookShelfService.shared.join(item) { next in
-                self.loadAudiobook(next)
-                self.startPlaybackAfterOpeningBook()
-            }
-        case .book(let next):
-            loadAudiobook(next)
-            startPlaybackAfterOpeningBook()
-        case nil:
-            if let next = PlayQueue.shared.popNext(from: library.audiobooks, where: { library.isPlayable($0) }) {
-                loadAudiobook(next)
-                startPlaybackAfterOpeningBook()
-            }
-        }
-    }
-
-    /// The file turned out to be unplayable once AVFoundation actually read it, or a stream
-    /// broke off. Stop claiming it is playing: the lock screen keys off the state.
-    ///
-    /// A streamed book first tries once by itself. Its server forgets a playback session when
-    /// it restarts or after a day and a half, and a new one is all that takes.
-    private func handlePlaybackFailed() {
-        Log.audio.error("❌ GlobalAudioManager: Playback failed")
-        playbackState = .failed
-        playbackStateDidChange()
-        guard let audiobook = currentAudiobook, AudiobookShelfService.shared.canStream(audiobook),
-              Self.mayRecover(lastRecovery: lastRecovery) else { return }
-        lastRecovery = Date()
-        retryPlayback()
-    }
-
-    /// Pure: whether a streamed book that just failed may try again without being asked.
-    static func mayRecover(lastRecovery: Date?, now: Date = Date()) -> Bool {
-        guard let lastRecovery else { return true }
-        return now.timeIntervalSince(lastRecovery) > 60
-    }
-
-    /// Opens the book that failed again, from its files or a new session on its server, and
-    /// plays on where it stopped. The item that failed never plays again by itself.
-    func retryPlayback() {
-        guard let audiobook = currentAudiobook, !isLoading else { return }
-        teardownPlayer()
-        loadAudiobook(audiobook)
-        pendingAutoplay = true
-    }
-
-    /// Drops everything pointing at the book — used when it is deleted from the library.
-    func unload() {
-        RecapPlayer.shared.end()
-        logListening()
-        PlaybackCheckpoint.clear()
-        unsavedPosition = nil
-        loadTask?.cancel()
-        stopProgressPersistence()
-        cancelSleepTimer()
-        clearUndoSeek()
-        teardownPlayer()
-        currentAudiobook = nil
-        pendingAutoplay = false
-        pendingSeek = nil
-        isLoading = false
-        isReady = false
-        playbackState = .stopped
-        clearNowPlayingInfo()
-        publishPlaybackSnapshot(reloadTimeline: true)
-    }
-
-    /// Opens the current book again where it is, playing on if it was: its audio moved, as when
-    /// a streamed book finishes downloading.
-    func reloadCurrentBook() {
-        guard let audiobook = currentAudiobook, player != nil, !isLoading else { return }
-        let wasPlaying = isPlaying()
-        persistProgress()
-        teardownPlayer()
-        // Paused, it leaves other apps' audio alone until the listener plays it.
-        loadAudiobook(audiobook, activatesSession: wasPlaying)
-        if wasPlaying { startPlaybackAfterOpeningBook() }
-    }
-
-    private func teardownPlayer() {
-        guard let player else { return }
-        player.tearDown()
-        self.player = nil
     }
 }

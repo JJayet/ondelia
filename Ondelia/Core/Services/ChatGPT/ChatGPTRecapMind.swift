@@ -7,11 +7,13 @@ struct ChatGPTRecapMind: RecapMind {
     let writer = ChapterNoteModel.Writer.chatGPT
     let version = 1
     let language: String
-    let ask: ChatGPTLibrarian.Ask
+    let ask: Ask
+
+    typealias Ask = @Sendable (ChatGPTAPI.Question, SoFar?) async throws -> String
 
     init(
         language: String = DeviceLibrarian.displayLanguage,
-        ask: @escaping ChatGPTLibrarian.Ask = { try await ChatGPTAccount.shared.answer($0, for: .recap) }
+        ask: @escaping Ask = { try await ChatGPTAccount.shared.answer($0, for: .recap, soFar: $1) }
     ) {
         self.language = language
         self.ask = ask
@@ -24,27 +26,39 @@ struct ChatGPTRecapMind: RecapMind {
         )
     }
 
-    func recap(of notes: [String], in book: RecapBook) async throws -> String {
-        try await write(
-            "These notes say what happened lately in \(book.line), the oldest first:\n\n\(notes.joined(separator: "\n"))\n\n"
-                + "Someone comes back to it after many days. Write what a voice reads them before it goes on: five or six "
-                + "short sentences, 75 words at most, in the order things happened, ending with where things stand."
-        )
+    func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String {
+        try await write(question(about: notes, in: book, goesOn: goesOn), soFar: soFar)
     }
 
-    private func write(_ prompt: String) async throws -> String {
+    /// The notes of a very long audiobook, at once.
+    let room = 60_000
+
+    func answer(_ request: String, soFar: SoFar?) async throws -> String {
+        try await send(request, as: """
+            Tell only what the notes you are given tell. You may know this book: add nothing from memory, and never hint at \
+            what comes next. Present tense, plain short sentences, no opinion, no introduction, no Markdown. Write in \
+            \(language), whatever the language of the notes, in exactly the form asked.
+            """, soFar: soFar)
+    }
+
+    private func write(_ prompt: String, soFar: SoFar? = nil) async throws -> String {
+        RecapText.tidy(try await send(prompt, as: """
+            Tell only what the text you are given tells: who does what, where, and what changes. In a book that tells no \
+            story, give its main ideas. You may know this book: add nothing from memory, and never hint at what comes \
+            next. Present tense, plain short sentences, no opinion, no introduction, no title, no list, no \
+            Markdown. Write in \(language), whatever the language of the text.
+            """, soFar: soFar))
+    }
+
+    private func send(_ prompt: String, as rules: String, soFar: SoFar?) async throws -> String {
         do {
-            let text = RecapText.tidy(try await ask(ChatGPTAPI.Question(
+            let text = try await ask(ChatGPTAPI.Question(
                 instructions: """
-                    You keep notes for someone who listens to audiobooks, so they find the thread again. Tell only what \
-                    the text you are given tells: who does what, where, and what changes. In a book that tells no story, \
-                    give its main ideas. You may know this book: add nothing from memory, and never hint at what comes \
-                    next. Present tense, plain short sentences, no opinion, no introduction, no title, no list, no \
-                    Markdown. Write in \(language), whatever the language of the text.
+                    You keep notes for someone who listens to audiobooks, so they find the thread again. \(rules)
                     """,
                 messages: [.init(role: .user, text: prompt)]
-            )))
-            guard !text.isEmpty else { throw RecapFailure.unwritable }
+            ), soFar)
+            guard text.contains(where: \.isLetter) else { throw RecapFailure.unwritable }
             return text
         } catch let failure as ChatGPTFailure {
             throw RecapFailure(failure)

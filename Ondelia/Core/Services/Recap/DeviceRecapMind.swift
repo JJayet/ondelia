@@ -6,14 +6,15 @@ import LibraryModels
 /// what it kept of each.
 struct DeviceRecapMind: RecapMind {
     let writer = ChapterNoteModel.Writer.device
-    let version = 1
+    /// 2: on iOS 27, a chapter was marked as failed when the system only wanted it to wait.
+    let version = 2
     /// What it writes in: the language of the app, named in English for the model.
     let language: String
 
     init(language: String = DeviceLibrarian.displayLanguage) { self.language = language }
 
-    /// In characters: about 2,000 of the 4,096 tokens the model has for everything.
-    static let pieceLength = 6_000
+    /// In characters: about half of the tokens the model has for everything, 4,096 or 8,192 of them.
+    static var pieceLength: Int { SystemLanguageModel.default.contextSize >= 8_192 ? 12_000 : 6_000 }
 
     static var isAvailable: Bool { DeviceLibrarian.unavailability == nil }
 
@@ -39,7 +40,7 @@ struct DeviceRecapMind: RecapMind {
                 "This is part of a chapter of \(book.line), as a machine heard it:\n\n\(piece)\n\n"
                     + "Write what happens in it: two short sentences, 40 words at most."
             )
-        } catch LanguageModelSession.GenerationError.exceededContextWindowSize where piece.count > 1_000 {
+        } catch where DeviceModelFailure(error) == .tooLong && piece.count > 1_000 {
             let halves = RecapText.pieces(of: piece, limit: piece.count / 2 + 1)
             var parts: [String] = []
             for half in halves { parts.append(try await summary(of: half, in: book)) }
@@ -47,35 +48,52 @@ struct DeviceRecapMind: RecapMind {
         }
     }
 
-    func recap(of notes: [String], in book: RecapBook) async throws -> String {
-        try await ask(
-            "These notes say what happened lately in \(book.line), the oldest first:\n\n\(notes.joined(separator: "\n"))\n\n"
-                + "Someone comes back to it after many days. Write what a voice reads them before it goes on: five or six "
-                + "short sentences, 75 words at most, in the order things happened, ending with where things stand."
-        )
+    func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String {
+        try await ask(question(about: notes, in: book, goesOn: goesOn), soFar: soFar)
     }
 
-    private func ask(_ prompt: String) async throws -> String {
+    var room: Int { Self.pieceLength }
+
+    /// Loading the model takes a second the first time.
+    func warmUp() { if Self.isAvailable { LanguageModelSession(model: model).prewarm() } }
+
+    func answer(_ request: String, soFar: SoFar?) async throws -> String {
+        try await write(request, as: """
+            Tell only what the notes you are given tell. Name people as they do. Add nothing you may know from elsewhere, \
+            and never guess or hint at what comes next. Present tense, plain short sentences, no opinion, no introduction, \
+            no Markdown. Write in \(language), whatever the language of the notes, in exactly the form asked.
+            """, soFar: soFar)
+    }
+
+    private func ask(_ prompt: String, soFar: SoFar? = nil) async throws -> String {
+        RecapText.tidy(try await write(prompt, as: """
+            Tell what the text tells: who does what, where, and what changes. Name people as the text does. In a book that \
+            tells no story, give its main ideas. Add nothing you may know from elsewhere, and never guess what comes next. \
+            Present tense, plain short sentences, no opinion, no introduction, no title, no list, no Markdown. \
+            Write in \(language), whatever the language of the text.
+            """, soFar: soFar))
+    }
+
+    private func write(_ prompt: String, as rules: String, soFar: SoFar?) async throws -> String {
         guard Self.isAvailable else { throw RecapFailure.unavailable }
         // A session of its own each time: what came before would only take room.
         let session = LanguageModelSession(model: model, instructions: """
-            You keep notes for someone who listens to audiobooks, so they find the thread again. Tell what the text \
-            tells: who does what, where, and what changes. Name people as the text does. In a book that tells no \
-            story, give its main ideas. Add nothing you may know from elsewhere, and never guess what comes next. \
-            Present tense, plain short sentences, no opinion, no introduction, no title, no list, no Markdown. \
-            Write in \(language), whatever the language of the text.
+            You keep notes for someone who listens to audiobooks, so they find the thread again. \(rules)
             """)
         do {
-            let text = RecapText.tidy(try await session.respond(to: "\(prompt)\n\nWrite in \(language).").content)
+            var written = ""
+            for try await part in session.streamResponse(to: "\(prompt)\n\nWrite in \(language).") {
+                written = part.content
+                await soFar?(written)
+            }
             try Task.checkCancellation()
-            guard !text.isEmpty else { throw RecapFailure.unwritable }
-            return text
-        } catch let error as LanguageModelSession.GenerationError {
-            switch error {
-            case .exceededContextWindowSize: throw error
-            // In the background, the system only lets a little through.
-            case .rateLimited, .concurrentRequests: throw RecapFailure.later
-            case .assetsUnavailable: throw RecapFailure.unavailable
+            guard written.contains(where: \.isLetter) else { throw RecapFailure.unwritable }
+            return written
+        } catch {
+            switch DeviceModelFailure(error) {
+            case nil, .tooLong: throw error
+            case .later: throw RecapFailure.later
+            case .unavailable: throw RecapFailure.unavailable
             default:
                 Log.transcription.error("The on-device model wrote no summary: \(error.localizedDescription)")
                 throw RecapFailure.unwritable

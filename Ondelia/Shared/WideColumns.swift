@@ -69,3 +69,53 @@ struct WideColumns<Primary: View, Secondary: View, Narrow: View>: View {
         }
     }
 }
+
+extension EnvironmentValues {
+    /// The window's own inset, over the tabs.
+    @Entry var windowTop: CGFloat = 0
+    /// What a tab counts for iPad's bar of tabs at the top, when it does.
+    @Entry var tabsInset: CGFloat = 0
+}
+
+extension View {
+    /// For a page that has a title and buttons of its own: nothing else goes in its bar.
+    func hidesNavigationBar(_ isHidden: Bool = true) -> some View { modifier(HiddenNavigationBar(isHidden: isHidden)) }
+}
+
+/// Under iPad's bar of tabs it stays, empty: with it hidden, iPadOS lost count of the tabs on the way Back to the
+/// page, which went under them. The two share a line, but once the iPad has been turned iPadOS counts both.
+private struct HiddenNavigationBar: ViewModifier {
+    let isHidden: Bool
+    @Environment(\.tabBarPlacement) private var placement
+    @Environment(\.tabsInset) private var tabsInset
+
+    func body(content: Content) -> some View {
+        content
+            .background { PageInset(top: isHidden ? -tabsInset : 0).accessibilityHidden(true) }
+            .toolbar(isHidden && placement != .topBar ? .hidden : .visible, for: .navigationBar)
+            .toolbar(removing: isHidden ? .title : nil)
+    }
+}
+
+/// Adds to the safe area of the page it is in. From SwiftUI, what scrolls would still go by iPadOS's count.
+private struct PageInset: UIViewControllerRepresentable {
+    let top: CGFloat
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context: Context) { controller.top = top }
+
+    final class Controller: UIViewController {
+        var top: CGFloat = 0 { didSet { apply() } }
+
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            apply()
+        }
+
+        private func apply() {
+            guard let parent, parent.additionalSafeAreaInsets.top != top else { return }
+            parent.additionalSafeAreaInsets.top = top
+        }
+    }
+}

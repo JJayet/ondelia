@@ -282,6 +282,9 @@ struct GlobalAudioManagerProgressTests {
         // Playing, it is not in its own Up Next. Its position is still only in the player.
         #expect(!PlayQueue.shared.contains(book))
         #expect(book.currentPosition == 0)
+        // The fixture is seconds long: only one that was queued waits again so early.
+        PlayQueue.shared.append(book)
+        PlayQueue.shared.start(book)
 
         manager.loadAudiobook(next)
         #expect(PlayQueue.shared.next == book.id)

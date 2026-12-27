@@ -31,11 +31,20 @@ struct LibrarianShelf: Sendable {
     /// Finished, then deleted. Apart from `books`, which ChatGPT is told of: the yes it was given is for the
     /// audiobooks the listener has.
     var gone: [BookIdentity] = []
+    /// The titles in Up Next, in order.
+    var upNext: [String] = []
+    /// The servers' series and collections.
+    var collections: [ShelfCollection] = []
 
     /// How many the on-device model reads: they share its 4,000 tokens with the conversation.
     static let shortlistSize = 16
 
     subscript(id: String) -> ShelfBook? { books.first { $0.id == id } }
+
+    private var inPlayer: ShelfBook? { currentID.flatMap { self[$0] } }
+    /// The one in the player, unless it is finished: there is nothing to listen to another one after then.
+    var playing: ShelfBook? { inPlayer.flatMap { $0.progress == .finished ? nil : $0 } }
+    var justFinished: ShelfBook? { inPlayer.flatMap { $0.progress == .finished ? $0 : nil } }
 
     /// Heard for real, the last one first.
     var history: [ShelfBook] { books.filter(\.isListened).sorted { $0.lastPlayed > $1.lastPlayed } }
@@ -196,7 +205,9 @@ extension LibrarianShelf {
             .map { ShelfBook($0, isFinished: service.isFinished($0.id)) }
         return LibrarianShelf(
             books: books + items, currentID: GlobalAudioManager.shared.currentAudiobook?.id.uuidString,
-            gone: gone(from: ReadingStatistics.shared.sessions, library: Set(library.audiobooks.map(\.id)))
+            gone: gone(from: ReadingStatistics.shared.sessions, library: Set(library.audiobooks.map(\.id))),
+            upNext: PlayQueue.shared.books(in: library.audiobooks).compactMap(\.title),
+            collections: currentCollections()
         )
     }
 

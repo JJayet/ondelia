@@ -139,6 +139,7 @@ final class AudiobookManager {
         // Delete from Core Data. Credits have no relationship to cascade through either.
         deleteRecordsKeyed(by: audiobook.id)
         CreditsStore.shared.deleteAll(for: audiobook.id)
+        if let link = audiobook.hardcover { SeriesCatalog.forget(book: link.id) }
         swiftDataController.context.delete(audiobook)
         // The audio goes only once the deletion is saved: a failed save must not leave a row
         // that comes back without its file.

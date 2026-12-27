@@ -32,9 +32,24 @@ struct ChatGPTLibrarianTests {
         ])
         for line in [
             "1. Dune, Frank Herbert | 20h | 40% heard", "2. Piranesi, Susanna Clarke | ? | not started", "No zombies",
-            "The Martian, Andy Weir", "Emma, Jane Austen", "Now playing: Dune", "now offer a book", "in French"
+            "The Martian, Andy Weir", "Emma, Jane Austen", "They are listening to Dune, Frank Herbert.", "Nothing waits in their “Up Next”.", "now offer a book", "in French"
         ] { #expect(question.instructions.contains(line)) }
         #expect(!question.instructions.contains("tide"))
+    }
+
+    @Test("With the last one finished, or none in the player, it looks for one to start now", arguments: ["dune", nil])
+    func nothingPlaying(inPlayer: String?) async throws {
+        var shelf = shelf
+        shelf.books[1].progress = .finished
+        shelf.currentID = inPlayer
+        shelf.upNext = ["Piranesi"]
+        let request = LibrarianRequest(message: "Tired", shelf: shelf)
+        let (_, question) = try await answer(#"{"say": "Here."}"#, to: request)
+        #expect(question.instructions.contains("something to start RIGHT AWAY"))
+        #expect(question.instructions.contains("They have finished Dune, Frank Herbert") == (inPlayer != nil))
+        #expect(question.instructions.contains("Waiting in their “Up Next”: Piranesi."))
+        #expect(!question.instructions.contains("They are listening to"))
+        #expect(DeviceLibrarian.prompt(request, shortlist: shelf.books, language: "French").contains(request.situation))
     }
 
     @Test("Its book is one of the listener's by number or by name, or one they do not have")
@@ -56,6 +71,26 @@ struct ChatGPTLibrarianTests {
         #expect(new.taste == "Short books")
         // Never the one playing.
         #expect(try await answer(#"{"say": "Here.", "number": 1}"#, to: request).0.book == nil)
+    }
+
+    @Test("A collection of their server is offered whole, once, and never one with nothing left to hear")
+    func collections() async throws {
+        var shelf = shelf
+        shelf.collections = [
+            ShelfCollection(id: "heard", name: "Heard", books: ["dune"], bookCount: 1),
+            ShelfCollection(id: "tides", name: "Tides", books: ["piranesi", "dune"], bookCount: 2)
+        ]
+        let text = #"{"say": "Here.", "number": 0, "collection": 1, "title": "", "why": "It is long."}"#
+        let (offer, question) = try await answer(text, to: LibrarianRequest(message: "A series", shelf: shelf))
+        #expect(offer.book == .collection("tides"))
+        #expect(offer.why == "It is long.")
+        // Its books by their numbers in the list above it.
+        #expect(question.instructions.contains("1. Tides | 2, 1"))
+        #expect(!question.instructions.contains("Heard"))
+
+        let request = LibrarianRequest(message: "Another", shelf: shelf, offered: ["tides"])
+        #expect(try await answer(text, to: request).0.book == nil)
+        #expect(try LibrarianAnswer(say: "Here.", book: .collection("tides")).checked(for: request).book == nil)
     }
 
     @Test("After a hard word it is told to be gentle, and neither to push a book nor why")
@@ -80,8 +115,8 @@ struct ChatGPTLibrarianTests {
             try await ChatGPTLibrarian(language: "French") { _ in throw ChatGPTFailure.withdrawn }.answer(request)
         }
         await #expect(throws: RecapFailure.signedOut) {
-            try await ChatGPTRecapMind(language: "French") { _ in throw ChatGPTFailure.signedOut }
-                .recap(of: ["A note."], in: RecapBook(title: "Dune"))
+            try await ChatGPTRecapMind(language: "French") { _, _ in throw ChatGPTFailure.signedOut }
+                .recap(of: ["A note."], in: RecapBook(title: "Dune"), goesOn: false) { _ in }
         }
     }
 

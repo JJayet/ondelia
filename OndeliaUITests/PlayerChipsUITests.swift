@@ -1,7 +1,7 @@
 import XCTest
 
-/// The entries of the player's "···" each open a sheet. iPad and Mac keep the bookmarks in sight instead,
-/// in a panel beside the controls.
+/// What is behind the player's "···". iPad and Mac keep the text and the bookmarks in sight instead, in a
+/// panel beside the controls.
 final class PlayerChipsUITests: AudiobookUITestCase {
     private func openMore() {
         let more = app.buttons[AccessibilityIdentifiers.Player.moreButton]
@@ -9,16 +9,21 @@ final class PlayerChipsUITests: AudiobookUITestCase {
         more.tap()
     }
 
-    func testTranscriptChipOpensSheet() throws {
+    func testReadingAlongTakesTheCoversPlace() throws {
         try navigateToPlayer()
-        openMore()
-        let chip = app.buttons["Transcript"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 5), app.debugDescription)
-        chip.tap()
-        XCTAssertTrue(
-            app.navigationBars.firstMatch.waitForExistence(timeout: 5),
-            "Transcript sheet did not open. On screen:\n\(app.debugDescription)"
-        )
+        let panelTab = app.buttons[AccessibilityIdentifiers.Player.textTab]
+        if panelTab.waitForExistence(timeout: 2) {
+            panelTab.tap()
+        } else {
+            openMore()
+            let entry = app.buttons["Read Along"]
+            XCTAssertTrue(entry.waitForExistence(timeout: 5), app.debugDescription)
+            entry.tap()
+        }
+        let search = app.buttons["Search the Text"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "On screen instead:\n\(app.debugDescription)")
+        search.tap()
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
     }
 
     func testBookmarksChipOpensSheet() throws {

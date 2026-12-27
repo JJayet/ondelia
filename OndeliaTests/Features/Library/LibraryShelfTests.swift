@@ -41,7 +41,21 @@ struct LibraryShelfTests {
         dune.currentPosition = 5
         #expect(await waitUntil { shelf.revision > 0 })
         #expect(shelf.content(for: key).books.map(\.title) == ["Dune", "Emma"])
-        #expect(shelf.content(for: key).continueReading.count == 2)
+    }
+
+    @Test("Over the shelf: what was played last, or what the player has just started")
+    func hero() {
+        let (dune, emma) = addBooks()
+        let ulysses = AudiobookModel(title: "Ulysses", duration: 200, currentPosition: 50, lastPlayed: .now)
+        emma.lastPlayed = .now.addingTimeInterval(-60)
+        let books = [dune, emma, ulysses]
+        #expect(LibraryShelf.hero(among: books, loaded: nil) === ulysses)
+        #expect(LibraryShelf.hero(among: books, loaded: emma) === ulysses)
+        #expect(LibraryShelf.hero(among: books, loaded: dune) === dune)
+
+        ulysses.isFinished = true
+        #expect(LibraryShelf.hero(among: books, loaded: ulysses) === emma)
+        #expect(LibraryShelf.hero(among: [dune, ulysses], loaded: ulysses) === ulysses)
     }
 
     @Test("A deleted audiobook is gone as soon as the library is read again")

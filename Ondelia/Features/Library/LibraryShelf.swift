@@ -31,7 +31,8 @@ final class LibraryShelf {
         var groups: [CollectionGroup] = []
         /// The same, in progress first and then by last played.
         var recentGroups: [CollectionGroup] = []
-        var continueReading: [ContinueReadingEntry] = []
+        /// The one to pick up, over the shelf.
+        var hero: AudiobookModel?
 
         /// Whether both draw the same screen. What the rows show of an audiobook they read
         /// themselves.
@@ -44,7 +45,7 @@ final class LibraryShelf {
                 && books.elementsEqual(other.books, by: ===)
                 && same(groups, other.groups)
                 && same(recentGroups, other.recentGroups)
-                && continueReading.elementsEqual(other.continueReading) { $0.id == $1.id && $0.book === $1.book }
+                && hero === other.hero
         }
     }
 
@@ -101,11 +102,16 @@ extension LibraryShelf {
                 books: books,
                 groups: groups,
                 recentGroups: groups.sorted(by: CollectionGroup.byRecent),
-                continueReading: ContinueReadingEntry.build(
-                    books: visible, collections: manager.collections, orderedBooks: manager.orderedBooks(in:)
-                )
+                hero: LibraryShelf.hero(among: visible, loaded: GlobalAudioManager.shared.currentAudiobook)
             )
         }
+    }
+
+    /// The audiobook in progress played last. One that just started has no position saved yet: it is the one in
+    /// the player, `loaded`.
+    static func hero(among books: [AudiobookModel], loaded: AudiobookModel?) -> AudiobookModel? {
+        if let loaded, loaded.currentPosition == 0, !loaded.isFinished { return loaded }
+        return books.filter { $0.currentPosition > 0 && !$0.isFinished }.max { $0.lastPlayed < $1.lastPlayed } ?? loaded
     }
 }
 

@@ -15,7 +15,8 @@ struct WantedArrivalView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Note {
-        case queued(WantedArrival, AudiobookModel, after: String, from: PlayQueue.Place)
+        /// `after` the one playing, if any.
+        case queued(WantedArrival, AudiobookModel, after: String?, from: PlayQueue.Place)
         case declined(WantedArrival)
     }
 
@@ -29,6 +30,18 @@ struct WantedArrivalView: View {
             }
         }
         .onDisappear { note = nil }
+        // Out of the list, when that is what is under it.
+        .onChange(of: current?.0.id) { _, id in
+            guard let id, let (_, entry) = current else { return }
+            CoverFlights.shared.fly(
+                from: CoverSpot(spot: .wanted, cover: id.uuidString), to: CoverSpot(spot: .arrival, cover: entry.cover.id),
+                along: Self.path(arc: CGSize(width: 0, height: -34), lean: -4), drops: true
+            )
+        }
+    }
+
+    private static func path(arc: CGSize, lean: Double = 0) -> CoverFlights.Path {
+        CoverFlights.Path(spring: Spring(response: 0.46, dampingRatio: 0.84), arc: arc, lean: lean, swell: 0.1)
     }
 
     /// The first whose audiobook is here: iCloud can bring the news before the audiobook.
@@ -52,17 +65,20 @@ struct WantedArrivalView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 EntryCoverView(entry: entry, size: 72, cornerRadius: 11)
+                    .coverPlace(.arrival, of: entry.cover, cornerRadius: 11, pops: 1.16)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(arrival.isSure
                         ? NSLocalizedString("The book you wanted is here", comment: "Library: a book of Want to Read came")
                         : NSLocalizedString("Just arrived", comment: "Library: an audiobook that may be a wanted one"))
                         .scaledFont(13, weight: .semibold)
                         .accentText()
-                    Text(entry.title).scaledFont(18, weight: .bold).lineLimit(3)
+                        .rises(by: 14, after: 0.11)
+                    Text(entry.title).scaledFont(18, weight: .bold).lineLimit(3).rises(by: 14, after: 0.14)
                     Text([entry.author, entry.duration.hoursMinutesFormatted].filter { !$0.isEmpty }.joined(separator: " · "))
                         .scaledFont(13)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .rises(by: 14, after: 0.165)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -84,6 +100,7 @@ struct WantedArrivalView: View {
     private func news(_ arrival: WantedArrival, _ entry: LibraryEntry) -> some View {
         Text([arrival.wanted.origin + ".", arrival.wanted.reason].compactMap { $0 }.joined(separator: " "))
             .scaledFont(14.5)
+            .rises(by: 14, after: 0.2)
         HStack(spacing: 8) {
             Button {
                 open(arrival, entry) { book in
@@ -97,14 +114,25 @@ struct WantedArrivalView: View {
             .buttonStyle(.capsule(height: 46))
             .accessibilityIdentifier(AccessibilityIdentifiers.WantToRead.startButton)
 
-            // After what? There has to be an audiobook in the player.
-            if let current = audio.currentAudiobook, current.id != entry.book?.id {
-                Button(NSLocalizedString("Listen After", comment: "A book that came: play it after the current one")) {
+            if entry.book == nil || audio.currentAudiobook?.id != entry.book?.id {
+                Button {
                     open(arrival, entry) { book in
                         // It may have been waiting further down.
                         let place = PlayQueue.shared.place(of: book)
                         PlayQueue.shared.prepend(book)
-                        show(.queued(arrival, book, after: current.title ?? AudiobookModel.unknownTitle, from: place))
+                        CoverFlights.shared.fly(
+                            from: CoverSpot(spot: .arrival, cover: entry.cover.id),
+                            to: CoverSpot(spot: .upNext, cover: book.id.uuidString),
+                            along: Self.path(arc: CGSize(width: 0, height: 10), lean: 6)
+                        )
+                        let current = audio.bookUnderway.map { $0.title ?? AudiobookModel.unknownTitle }
+                        show(.queued(arrival, book, after: current, from: place))
+                    }
+                } label: {
+                    if audio.bookUnderway == nil {
+                        Label(NSLocalizedString("Up Next", comment: "Section title for the play queue"), systemImage: "plus")
+                    } else {
+                        Text(NSLocalizedString("Listen After", comment: "A book that came: play it after the current one"))
                     }
                 }
                 .buttonStyle(.capsule(.quiet, height: 46))
@@ -113,6 +141,7 @@ struct WantedArrivalView: View {
         }
         .frame(maxWidth: 420)
         .disabled(isOpening)
+        .rises(by: 14, after: 0.235)
     }
 
     @ViewBuilder
@@ -171,7 +200,12 @@ struct WantedArrivalView: View {
 
     private func noteCard(_ note: Note) -> some View {
         let text = switch note {
-        case .queued(_, let book, let current, _):
+        case .queued(_, let book, nil, _):
+            String(
+                format: NSLocalizedString("%@ is in “Up Next”", comment: "A book that came was put first in Up Next, with none playing"),
+                book.title ?? AudiobookModel.unknownTitle
+            )
+        case .queued(_, let book, let current?, _):
             String(
                 format: NSLocalizedString("%1$@ will follow %2$@", comment: "A book that came was put first in Up Next, after the current one"),
                 book.title ?? AudiobookModel.unknownTitle, current
@@ -223,6 +257,12 @@ struct WantedArrivalView: View {
         animated {
             switch note {
             case .queued(let arrival, let book, _, let place):
+                if let entry = entry(of: arrival) {
+                    CoverFlights.shared.fly(
+                        from: CoverSpot(spot: .upNext, cover: book.id.uuidString),
+                        to: CoverSpot(spot: .arrival, cover: entry.cover.id), along: Self.path(arc: .zero)
+                    )
+                }
                 PlayQueue.shared.putBack(book, at: place)
                 wanted.restore(arrival)
             case .declined(let arrival):

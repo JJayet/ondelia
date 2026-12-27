@@ -92,6 +92,7 @@ private struct SleepTimerLabel: View {
             HStack(spacing: 6) {
                 Image(systemName: moon)
                     .font(.system(size: 19, weight: .medium))
+                    .nudges(angle: -38, spring: Spring(response: 0.42, dampingRatio: 0.34), trigger: isRunning)
                 if let countdown {
                     Text(countdown)
                         .scaledFont(14, weight: .semibold)

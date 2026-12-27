@@ -13,10 +13,10 @@ final class OnboardingLayoutUITests: XCTestCase {
         let start = app.buttons["Commencer"]
         XCTAssertTrue(start.waitForExistence(timeout: 15))
         capture(app, name: "Welcome")
-        start.tap()
+        shown("Commencer", in: app)?.tap()
 
         XCTAssertTrue(app.staticTexts["À vos couleurs"].waitForExistence(timeout: 5))
-        let teal = app.buttons["Sarcelle"]
+        let teal = app.buttons["Bleu sarcelle"]
         XCTAssertTrue(teal.waitForExistence(timeout: 5))
         XCTAssertTrue(teal.isHittable)
         XCTAssertTrue(app.buttons["Ivoire"].isHittable)
@@ -24,7 +24,7 @@ final class OnboardingLayoutUITests: XCTestCase {
         app.buttons["Continuer"].tap()
 
         XCTAssertTrue(app.staticTexts["Où sont vos livres ?"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Plus tard"].isHittable)
+        XCTAssertNotNil(shown("Plus tard", in: app))
         capture(app, name: "Books")
 
         let server = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sur mon serveur")).firstMatch
@@ -44,6 +44,11 @@ final class OnboardingLayoutUITests: XCTestCase {
 
         app.buttons["Retour"].tap()
         XCTAssertTrue(app.staticTexts["À vos couleurs"].waitForExistence(timeout: 5))
+    }
+
+    /// The button on screen: the Library behind may have one of the same name, hidden from VoiceOver but not from here.
+    private func shown(_ name: String, in app: XCUIApplication) -> XCUIElement? {
+        app.buttons.matching(identifier: name).allElementsBoundByIndex.first(where: \.isHittable)
     }
 
     private func capture(_ app: XCUIApplication, name: String) {

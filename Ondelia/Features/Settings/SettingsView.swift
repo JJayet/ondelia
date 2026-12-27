@@ -119,7 +119,8 @@ struct SettingsView: View {
     private var categories: some View {
         SettingsCategoryList(selection: $category)
             // The column has the title.
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
+            .hidesNavigationBar()
     }
 
     private var chosenCategory: some View {

@@ -6,18 +6,18 @@ final class LibrarianSettingsUITests: AudiobookUITestCase {
     override var extraLaunchArguments: [String] { ["--reset-state", "--seed-series"] }
 
     func testSwitchTakesItOutOfTheLibraryAndBack() throws {
-        let row = app.buttons[AccessibilityIdentifiers.Library.librarianRow]
+        let orb = app.buttons[AccessibilityIdentifiers.Library.librarianButton]
         libraryTab.tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(orb.waitForExistence(timeout: 5), app.debugDescription)
 
         flipSwitch(to: "0")
         libraryTab.tap()
         XCTAssertTrue(app.buttons[AccessibilityIdentifiers.WantToRead.segment].waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertFalse(row.exists, app.debugDescription)
+        XCTAssertFalse(orb.exists, app.debugDescription)
 
         flipSwitch(to: "1")
         libraryTab.tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(orb.waitForExistence(timeout: 5), app.debugDescription)
     }
 
     private func flipSwitch(to value: String) {

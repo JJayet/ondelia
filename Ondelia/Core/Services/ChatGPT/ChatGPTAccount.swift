@@ -135,12 +135,15 @@ final class ChatGPTAccount {
     // MARK: - Asking
 
     /// What ChatGPT answers, or a `ChatGPTFailure`. `use`: what the listener said yes to for this to be sent.
-    func answer(_ question: ChatGPTAPI.Question, for use: Use) async throws -> String {
-        try await reply(to: question, for: use).text
+    /// `soFar` gets all there is each time more is written.
+    func answer(_ question: ChatGPTAPI.Question, for use: Use, soFar: RecapMind.SoFar? = nil) async throws -> String {
+        try await reply(to: question, for: use, soFar: soFar).text
     }
 
     /// The same, with the pages it found when it was to search.
-    func reply(to question: ChatGPTAPI.Question, for use: Use) async throws -> ChatGPTAPI.Reply {
+    func reply(
+        to question: ChatGPTAPI.Question, for use: Use, soFar: RecapMind.SoFar? = nil
+    ) async throws -> ChatGPTAPI.Reply {
         try checkYes(to: use)
         guard canSearch || !question.searches else { throw ChatGPTFailure.unsupported }
         do {
@@ -148,14 +151,14 @@ final class ChatGPTAccount {
                 var question = question
                 question.isShaped = takesShape
                 do {
-                    return try await send(question, for: use, token: token)
+                    return try await send(question, for: use, token: token, soFar: soFar)
                 } catch ChatGPTFailure.unsupported {
                     // The model may be gone, or not know what was asked of it: once more, with the plan's
                     // current one, and nothing out of the ordinary.
                     model = nil
                     question.isShaped = false
                     do {
-                        let reply = try await send(question, for: use, token: token)
+                        let reply = try await send(question, for: use, token: token, soFar: soFar)
                         takesShape = false
                         return reply
                     } catch ChatGPTFailure.unsupported where question.searches {
@@ -175,10 +178,12 @@ final class ChatGPTAccount {
 
     /// The only place anything is sent from. The yes is read here, each time, and not when the work began: a chapter
     /// was heard, an article read or a token renewed since, and the listener may have changed their mind.
-    private func send(_ question: ChatGPTAPI.Question, for use: Use, token: String) async throws -> ChatGPTAPI.Reply {
+    private func send(
+        _ question: ChatGPTAPI.Question, for use: Use, token: String, soFar: RecapMind.SoFar?
+    ) async throws -> ChatGPTAPI.Reply {
         let model = try await model(token)
         try checkYes(to: use)
-        return try await ChatGPTAPI.reply(to: question, model: model, token: token)
+        return try await ChatGPTAPI.reply(to: question, model: model, token: token, soFar: soFar)
     }
 
     private func checkYes(to use: Use) throws {

@@ -71,6 +71,7 @@ extension UITestBootstrap {
             // The rest of the series waits after the first volume.
             if entry.progress == 0 { PlayQueue.shared.append(book) }
         }
+        storeSeriesCatalogue()
         try context.save()
     }
 

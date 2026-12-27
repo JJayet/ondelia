@@ -2,6 +2,7 @@ import Foundation
 import LibraryModels
 import Observation
 import SwiftData
+import UIKit
 
 /// Keeps a few lines about each chapter heard: what a recap is made of, and a page to read.
 ///
@@ -15,18 +16,34 @@ final class ChapterNotes {
 
     struct Progress: Equatable {
         let audiobookID: UUID
+        /// The chapters written, of `total`, and those heard before that.
         var done = 0
+        var heard = 0.0
         let total: Int
+        /// What is made of the notes once they are all there.
+        var isFinishing = false
+
+        /// Half of the work is hearing them.
+        var fraction: Double {
+            isFinishing ? 0.95 : 0.95 * (Double(done) + max(heard, Double(done))) / Double(2 * max(total, 1))
+        }
     }
 
     typealias Ear = @MainActor (Range<TimeInterval>) async throws -> String
 
     /// The notes being written, all of one audiobook.
-    private(set) var progress: Progress?
+    var progress: Progress? { didSet { if working?.isShown == true { activity.update() } } }
     /// Why the last notes the listener asked for stopped short.
     private(set) var problem: RecapFailure?
     /// The recaps ready to be played, by audiobook. See `+Recap`.
     var ready: [UUID: Recap] = [:]
+    /// The recaps being written, as far as they are: what there is can be said already.
+    var drafts: [UUID: Recap] = [:]
+    /// The same, told from the start. See `+Story`.
+    var stories: [UUID: Recap] = [:]
+    var storyDrafts: [UUID: Recap] = [:]
+    /// Who is in them. See `+People`.
+    var people: [UUID: [RecapPerson]] = [:]
 
     /// Who writes, as the listener chose. Nil when nobody can.
     @ObservationIgnored var mind: @MainActor () -> (any RecapMind)? = { ChapterNotes.defaultMind }
@@ -37,27 +54,54 @@ final class ChapterNotes {
     }
     @ObservationIgnored let store: SwiftDataController
     @ObservationIgnored let files: URL
+    nonisolated static let folder = URL.cachesDirectory.appending(path: "Recaps")
+    @ObservationIgnored var isInBackground: @MainActor () -> Bool = { UIApplication.shared.applicationState == .background }
     @ObservationIgnored var making: [UUID: Task<Recap, any Error>] = [:]
+    @ObservationIgnored var telling: [UUID: Task<Recap, any Error>] = [:]
+    @ObservationIgnored var meeting: [UUID: Task<Void, any Error>] = [:]
 
     /// How many of the last chapters are written down unasked: one may have been skipped on a hot device,
     /// or heard before there were notes.
-    private static let caughtUp = 3
+    static let caughtUp = 3
 
-    private struct Job {
+    struct Job {
         let audiobookID: UUID
         let book: RecapBook
         let audio: RecapAudio
         let chapters: [RecapChapter]
         let isAsked: Bool
+
+        /// In the Dynamic Island: long enough for the listener to go and do something else.
+        var isShown: Bool { isAsked && chapters.count > 1 }
     }
 
     @ObservationIgnored private var waiting: [Job] = []
     @ObservationIgnored private var runner: Task<Void, Never>?
     @ObservationIgnored private var current: Task<RecapFailure?, Never>?
+    @ObservationIgnored private var working: Job?
+    /// The system took back the time it gave the app in the background, or something failed there.
+    @ObservationIgnored var hasSlept = false
+    @ObservationIgnored private lazy var activity = ContinuedActivity("recap") { [unowned self] in
+        activityContent
+    } ended: { [unowned self] isStop in
+        if isStop { stop() } else { hasSlept = true }
+    }
+    /// Hears what was just played. See `played(_:to:)`.
+    @ObservationIgnored var listening: Task<Void, Never>?
+    @ObservationIgnored var listenedTo: TimeInterval?
     /// Raised when a record changes: the views that show them read them again.
-    private var revision = 0
+    var revision = 0
+    /// What was read from the store since then: a page asks several times each time it is drawn.
+    @ObservationIgnored var known = Known()
 
-    init(store: SwiftDataController = .shared, files: URL = .cachesDirectory.appending(path: "Recaps")) {
+    struct Known {
+        var revision = -1
+        var context: ObjectIdentifier?
+        var notes: [UUID: [ChapterNote]] = [:]
+        var fixes: [UUID: [NameFix]] = [:]
+    }
+
+    init(store: SwiftDataController = .shared, files: URL = ChapterNotes.folder) {
         self.store = store
         self.files = files
     }
@@ -71,71 +115,10 @@ final class ChapterNotes {
 
     var canWrite: Bool { mind() != nil }
 
-    // MARK: - Reading
-
-    private var context: ModelContext? { store.isLoaded ? store.context : nil }
+    var context: ModelContext? { store.isLoaded ? store.context : nil }
 
     /// Another device wrote some.
     func reload() { revision += 1 }
-
-    func notes(for audiobookID: UUID) -> [ChapterNote] {
-        _ = revision
-        return records(for: audiobookID).map {
-            ChapterNote(
-                range: $0.start..<max($0.start, $0.end), text: $0.text, writer: $0.writer, version: $0.writerVersion,
-                writtenAt: $0.writtenAt
-            )
-        }
-    }
-
-    private func records(for audiobookID: UUID) -> [ChapterNoteModel] {
-        (try? context?.fetch(FetchDescriptor<ChapterNoteModel>(predicate: #Predicate { $0.audiobookID == audiobookID }))) ?? []
-    }
-
-    static func chapters(of audiobook: AudiobookModel) -> [RecapChapter] {
-        audiobook.sortedChapters.enumerated().map { index, chapter in
-            RecapChapter(
-                number: index + 1, title: chapter.displayTitle,
-                range: chapter.startTime..<max(chapter.startTime, chapter.endTime)
-            )
-        }
-    }
-
-    /// The chapters behind the listener. All of them once the audiobook is finished.
-    static func heard(in audiobook: AudiobookModel) -> [RecapChapter] {
-        RecapPlan.heard(chapters(of: audiobook), upTo: audiobook.isFinished ? .infinity : audiobook.latestPosition)
-    }
-
-    /// The chapters heard that have no note yet and could have one. Empty where nobody can write.
-    func unwritten(in audiobook: AudiobookModel) -> [RecapChapter] {
-        guard let mind = mind(), audio(audiobook) != nil else { return [] }
-        return RecapPlan.unwritten(
-            Self.heard(in: audiobook), in: notes(for: audiobook.id), writer: mind.writer.rawValue, version: mind.version
-        )
-    }
-
-    // MARK: - Names
-
-    func fixes(for audiobookID: UUID) -> [NameFix] {
-        _ = revision
-        let records = try? context?.fetch(FetchDescriptor<NameFixModel>(
-            predicate: #Predicate { $0.audiobookID == audiobookID }, sortBy: [SortDescriptor(\.fixedAt)]
-        ))
-        return (records ?? []).map { NameFix(heard: $0.heard, written: $0.written) }
-    }
-
-    /// Puts `heard` right in every note of the audiobook, those to come included.
-    func fix(_ heard: String, as written: String, in audiobookID: UUID) {
-        let heard = heard.trimmingCharacters(in: .whitespaces)
-        let written = written.trimmingCharacters(in: .whitespaces)
-        guard !heard.isEmpty, !written.isEmpty, heard != written, let context else { return }
-        context.insert(NameFixModel(audiobookID: audiobookID, heard: heard, written: written))
-        store.save()
-        if let sentences = ready[audiobookID]?.sentences {
-            ready[audiobookID]?.sentences = sentences.map { [NameFix(heard: heard, written: written)].applied(to: $0) }
-        }
-        revision += 1
-    }
 
     // MARK: - Asking for notes
 
@@ -144,20 +127,20 @@ final class ChapterNotes {
         progress?.audiobookID == audiobookID || waiting.contains { $0.audiobookID == audiobookID }
     }
 
-    /// Playback went into another chapter by itself: the one behind has a note to write, and a recap that
-    /// starts by itself has to be there before it is wanted.
-    func chapterEnded(in audiobook: AudiobookModel) {
-        guard RecapPlan.days > 0, canWrite else { return }
-        let id = audiobook.id
-        Task {
-            await catchUp(on: audiobook)
-            if RecapPlan.startsAlone, isInLibrary(id) { _ = try? await recap(of: audiobook) }
-        }
+    /// Whether the listener asked for them.
+    func isPreparing(_ audiobookID: UUID) -> Bool {
+        _ = progress
+        return (waiting + [working].compactMap(\.self)).contains { $0.isAsked && $0.audiobookID == audiobookID }
     }
 
     /// The listener wants notes on everything they heard.
     func prepare(_ audiobook: AudiobookModel) {
         write(unwritten(in: audiobook), about: audiobook, isAsked: true)
+    }
+
+    /// One more try at a chapter that got no note.
+    func retry(_ chapter: RecapChapter, of audiobook: AudiobookModel) {
+        write([chapter], about: audiobook, isAsked: true)
     }
 
     /// The last chapters heard. Returns once they are written, or cannot be. The audiobook may have left the Library
@@ -187,14 +170,24 @@ final class ChapterNotes {
         waiting.removeAll { $0.audiobookID == audiobookID }
         if progress?.audiobookID == audiobookID { current?.cancel() }
         making[audiobookID]?.cancel()
+        telling[audiobookID]?.cancel()
+        meeting[audiobookID]?.cancel()
+        listening?.cancel()
     }
 
     private func write(_ chapters: [RecapChapter], about audiobook: AudiobookModel, isAsked: Bool) {
-        guard !chapters.isEmpty, !isWriting(about: audiobook.id), isAsked || CreditsDetector.deviceIsWilling,
+        let id = audiobook.id
+        guard !chapters.isEmpty, isAsked || !isWriting(about: id) && CreditsDetector.deviceIsWilling,
               let audio = audio(audiobook) else { return }
+        if isAsked {
+            guard !isPreparing(id) else { return }
+            // What the listener asks for holds what was being done unasked.
+            waiting.removeAll { $0.audiobookID == id }
+            if working?.audiobookID == id { current?.cancel() }
+        }
         let job = Job(
             audiobookID: audiobook.id,
-            book: RecapBook(title: audiobook.title ?? AudiobookModel.unknownTitle, author: audiobook.author),
+            book: RecapBook(of: audiobook),
             audio: audio,
             // The last ones first: they are what the next recap is about.
             chapters: chapters.reversed(),
@@ -206,85 +199,54 @@ final class ChapterNotes {
         runner = Task {
             while !waiting.isEmpty {
                 let next = waiting.removeFirst()
+                working = next
                 progress = Progress(audiobookID: next.audiobookID, total: next.chapters.count)
-                let job = Task { await run(next) }
+                if next.isShown { activity.request() }
+                let job = Task { await complete(next) }
                 current = job
                 let failure = await job.value
                 if next.isAsked { problem = failure }
-                progress = nil
+                if next.isShown { activity.finish(success: failure == nil && !job.isCancelled) }
+                (working, progress) = (nil, nil)
             }
             (current, runner) = (nil, nil)
         }
     }
 
-    // MARK: - Writing
-
-    /// Returns why it stopped before the end, if it did.
-    private func run(_ job: Job) async -> RecapFailure? {
-        do {
-            let hear = try await openEar(job.audio, job.isAsked)
-            for chapter in job.chapters {
-                try Task.checkCancellation()
-                guard job.isAsked || CreditsDetector.deviceIsWilling, isInLibrary(job.audiobookID) else { return nil }
-                let (text, mind) = try await note(on: chapter, of: job.book, hearing: hear)
-                // The audiobook may have left the Library meanwhile.
-                guard isInLibrary(job.audiobookID) else { return nil }
-                keep(text, of: chapter, in: job.audiobookID, by: mind)
-                progress?.done += 1
+    /// What the listener asked for goes on when the app is back on screen, if it was cut short out of sight.
+    private func complete(_ job: Job) async -> RecapFailure? {
+        hasSlept = false
+        while true {
+            let failure = await run(job)
+            guard failure != nil else { break }
+            guard job.isAsked, isInBackground() || hasSlept else { return failure }
+            while isInBackground() {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return nil }
             }
-            return nil
-        } catch is CancellationError {
-            return nil
-        } catch {
-            Log.transcription.debug("📝 ChapterNotes: Stopped: \(error)")
-            return error as? RecapFailure ?? .unheard
+            hasSlept = false
         }
+        if job.isShown, !Task.isCancelled { await finish(job.audiobookID) }
+        return nil
     }
 
-    /// The note, and who wrote it. Empty when this chapter cannot have one, whoever asks. Throws what may work
-    /// another time.
-    ///
-    /// Hearing a chapter takes a while, so who writes is asked after it: the listener may have chosen this device
-    /// over their ChatGPT since.
-    func note(
-        on chapter: RecapChapter, of book: RecapBook, hearing hear: Ear
-    ) async throws -> (text: String, mind: any RecapMind) {
-        guard canWrite else { throw RecapFailure.unavailable }
-        let transcript = try await hear(chapter.range)
-        guard let mind = mind() else { throw RecapFailure.unavailable }
-        // Music, or a language that is not the audiobook's.
-        guard transcript.split(whereSeparator: \.isWhitespace).count >= 40 else { return ("", mind) }
-        do {
-            return (try await mind.note(on: transcript, of: chapter, in: book), mind)
-        } catch let failure as RecapFailure where failure.isPassing {
-            throw failure
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            return ("", mind)
-        }
+    /// The page opens on all there is to read.
+    private func finish(_ audiobookID: UUID) async {
+        guard let audiobook = audiobook(audiobookID) else { return }
+        progress?.isFinishing = true
+        _ = try? await story(of: audiobook)
+        guard !Task.isCancelled, isInLibrary(audiobookID) else { return }
+        try? await meetPeople(of: audiobook)
     }
 
-    private func keep(_ text: String, of chapter: RecapChapter, in audiobookID: UUID, by mind: any RecapMind) {
-        guard let context else { return }
-        for record in records(for: audiobookID)
-        where ChapterNote(range: record.start..<max(record.start, record.end), text: "").covers(chapter) {
-            context.delete(record)
-        }
-        context.insert(ChapterNoteModel(
-            audiobookID: audiobookID, start: chapter.range.lowerBound, end: chapter.range.upperBound, text: text,
-            language: Self.language, writer: mind.writer, writerVersion: mind.version
-        ))
-        store.save()
-        revision += 1
+    private var activityContent: ContinuedActivity.Content? {
+        guard let working, let progress else { return nil }
+        return .init(
+            title: working.book.title,
+            subtitle: String(
+                format: NSLocalizedString("Summary: chapter %1$d of %2$d", comment: "Live Activity: the notes on the chapters heard"),
+                min(progress.done + 1, progress.total), progress.total
+            ),
+            done: Int64(progress.fraction * 1_000), total: 1_000
+        )
     }
-
-    func isInLibrary(_ audiobookID: UUID) -> Bool {
-        var descriptor = FetchDescriptor<AudiobookModel>(predicate: #Predicate { $0.id == audiobookID })
-        descriptor.fetchLimit = 1
-        return ((try? context?.fetchCount(descriptor)) ?? 0) > 0
-    }
-
-    /// The language of the app, which notes and recaps are written and read in.
-    static var language: String { Bundle.main.preferredLocalizations.first ?? "en" }
 }

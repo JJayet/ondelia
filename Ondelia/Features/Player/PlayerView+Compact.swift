@@ -10,19 +10,33 @@ import TipKit
 extension PlayerView {
     var compactLayout: some View {
         VStack(spacing: 0) {
-            compactHeader
-            flexibleCover().padding(.top, 12)
-            chapterRow(opensList: true).padding(.top, 18)
+            compactHeader.fadesInFlight(with: playerRouter?.morph)
+            VStack(spacing: 0) {
+                flexibleCover(readingMiddle: -34).padding(.top, 12)
+                chapterRow(opensList: true)
+                    .padding(.top, 18)
+                    .fadesInFlight(0, with: playerRouter?.morph)
+                    .opacity(readsAlong ? 0 : 1)
+                    .offset(y: readsAlong ? 16 : 0)
+                    .allowsHitTesting(!readsAlong)
+                    .accessibilityHidden(readsAlong)
+            }
+            .background { readAlong }
+            .overlay(alignment: .bottomLeading) { readAlongTip }
+            // The cover goes up into the header.
+            .zIndex(1)
 
             ChapterScrubber(chapters: chapters)
                 .padding(.horizontal, 12)
                 .padding(.top, 22)
+                .fadesInFlight(1, with: playerRouter?.morph)
 
             transport(playSize: 94)
                 .padding(.horizontal, 34)
                 .padding(.top, 20)
-            actions(showsBookmarks: true).padding(.top, 14)
-            PlayerSlot(audiobook: audiobook).padding(.top, 4)
+                .fadesInFlight(2, with: playerRouter?.morph)
+            actions(hasPanel: false).padding(.top, 14).fadesInFlight(3, with: playerRouter?.morph)
+            PlayerSlot(audiobook: audiobook).padding(.top, 4).fadesInFlight(4, with: playerRouter?.morph)
             playerTips
             Spacer(minLength: 8).layoutPriority(-2)
         }
@@ -47,7 +61,7 @@ extension PlayerView {
 
             titleAndTimeLeft
 
-            // As wide as the close button, so the title stays centred.
+            // As wide as the close button, so the title stays centred; the cover's place while reading.
             Color.clear.frame(width: 44, height: 44)
         }
         .padding(.top, 4)
@@ -71,61 +85,110 @@ extension PlayerView {
     // MARK: Cover
 
     /// As large as the width allows, up to `maxSide`, and the first thing to shrink on a short screen.
-    func flexibleCover(maxSide: CGFloat = .infinity) -> some View {
+    /// Reading along, it is small, at the top right: `readingMiddle` below the top of its place.
+    func flexibleCover(maxSide: CGFloat = .infinity, readingMiddle: CGFloat? = nil) -> some View {
         GeometryReader { geometry in
-            flyingCover(side: max(min(geometry.size.width - 36, geometry.size.height, maxSide), 0))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            let side = max(min(geometry.size.width - 36, geometry.size.height, maxSide), 0)
+            flyingCover(side: side, readingOffset: readingMiddle.map {
+                CGSize(width: geometry.size.width / 2 - 22, height: $0 - geometry.size.height / 2)
+            })
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minHeight: 90, maxHeight: maxSide)
         .aspectRatio(1, contentMode: .fit)
         .layoutPriority(-1)
     }
 
-    /// The cover the mini player's grows into.
-    func flyingCover(side: CGFloat) -> some View {
-        CoverArtView(audiobook: audiobook, size: side, cornerRadius: PlayerMorph.Side.player.coverCornerRadius)
-            .id(audiobook.id)
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.coverArt)
-            .flies(.cover, on: .player, showing: audiobook, with: playerRouter?.morph)
+    /// The cover the mini player's grows into. Paused, it steps back a little.
+    func flyingCover(side: CGFloat, readingOffset: CGSize? = nil) -> some View {
+        let small = readingOffset != nil && readsAlong && side > 0 ? 44 / side : nil
+        return CoverArtView(
+            audiobook: audiobook, size: side,
+            cornerRadius: small.map { 11 / $0 } ?? PlayerMorph.Side.player.coverCornerRadius
+        )
+        .id(audiobook.id)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { coverFrame = $0 }
+        .nudges(scale: 0.955, trigger: showsReadAlongTip)
+        .contentShape(Rectangle())
+        .onTapGesture { if readingOffset != nil { withHapticFeedback { read(!readsAlong) } } }
+        .accessibilityAddTraits(readingOffset == nil ? [] : .isButton)
+        .accessibilityHint(readingOffset == nil ? "" : NSLocalizedString(
+            readsAlong ? "Back to the Cover" : "Read Along", comment: "What a tap on the cover does"
+        ))
+        .accessibilityIdentifier(AccessibilityIdentifiers.Player.coverArt)
+        .flies(.cover, on: .player, showing: audiobook, with: playerRouter?.morph)
+        .scaleEffect(small ?? (audioManager.playbackState == .paused ? 0.93 : 1))
+        .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.62), value: audioManager.playbackState == .paused)
+        .offset(small == nil ? .zero : readingOffset ?? .zero)
+    }
+
+    // MARK: Reading along
+
+    func read(_ reads: Bool) {
+        showsReadAlongTip = false
+        OneTimeTip.readAlong.markSeen()
+        withAnimation(reduceMotion ? nil : .spring(response: reads ? 0.48 : 0.36, dampingFraction: reads ? 0.8 : 0.9)) {
+            readsAlong = reads
+        }
+    }
+
+    /// What is being said, where the cover and the chapter's name were.
+    @ViewBuilder
+    var readAlong: some View {
+        if readsAlong {
+            ReadAlongView(audiobook: audiobook).id(audiobook.id).transition(.opacity)
+        }
+    }
+
+    /// Over the bottom of the cover, whose tap it is about.
+    @ViewBuilder
+    var readAlongTip: some View {
+        ZStack {
+            if showsReadAlongTip {
+                TipBubble(
+                    title: NSLocalizedString("Want to read along?", comment: "Tip title: the player's cover"),
+                    message: NSLocalizedString("Tap the cover.", comment: "Tip message: the player's cover"),
+                    arrowEdge: .top, arrowMiddle: 123
+                ) { withAnimation { showsReadAlongTip = false } }
+                    .padding(.leading, 38)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.86, anchor: .top).combined(with: .opacity))
+            }
+        }
+        .task(id: audioManager.isReady) {
+            // Only what is on this device can be read.
+            guard OneTimeTip.readAlong.isDue, !SkipLengthTip.isDue, !readsAlong,
+                  audioManager.player?.tracks.first?.url.isFileURL == true else { return }
+            try? await Task.sleep(for: .milliseconds(1600))
+            guard !Task.isCancelled, !readsAlong else { return }
+            OneTimeTip.readAlong.markSeen()
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.72)) { showsReadAlongTip = true }
+        }
     }
 
     // MARK: Chapter
 
     /// The chapter between the two arrows that change it. Its name opens the list, where the list is
     /// not already beside it.
-    func chapterRow(opensList: Bool) -> some View {
+    /// `inPopover`: beside the fold, it comes out of the name and leaves the cover in sight.
+    func chapterRow(opensList: Bool, inPopover: Bool = false) -> some View {
         let chapters = chapters
         return HStack(spacing: 8) {
             if !chapters.isEmpty {
-                chapterButton(
-                    "chevron.left",
-                    label: NSLocalizedString("Previous Chapter", comment: "Previous chapter accessibility label"),
-                    identifier: AccessibilityIdentifiers.Player.previousChapterButton
-                ) { audioManager.skipToPreviousChapter() }
+                ChapterArrow(isNext: false) { audioManager.skipToPreviousChapter() }
             }
 
             Button {
-                withHapticFeedback { showingChapterList = true }
+                withHapticFeedback {
+                    if inPopover { showingChapterPopover = true } else { showingChapterList = true }
+                }
             } label: {
                 AtPlayhead { time in
-                    VStack(spacing: 4) {
-                        HStack(spacing: 7) {
-                            Text(chapterTitle(in: chapters, at: time))
-                                .scaledFont(20, weight: .bold)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.8)
-                                .multilineTextAlignment(.center)
-                            if opensList, !chapters.isEmpty {
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        Text(chapterPosition(in: chapters, at: time) ?? credits)
-                            .scaledFont(14)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                    let index = chapters.currentIndex(at: time)
+                    ChapterHeading(
+                        index: index, title: chapterTitle(in: chapters, at: time),
+                        line: index.map { Self.chapterPosition($0, of: chapters.count) } ?? credits,
+                        showsChevron: opensList && !chapters.isEmpty
+                    )
                 }
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .contentShape(Rectangle())
@@ -136,43 +199,23 @@ extension PlayerView {
                 opensList && !chapters.isEmpty ? NSLocalizedString("Chapters", comment: "Chapter list sheet title") : ""
             )
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.chaptersButton)
+            .popover(isPresented: $showingChapterPopover, arrowEdge: .top) {
+                BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
+                    .frame(idealWidth: 400, idealHeight: 520)
+            }
 
             if !chapters.isEmpty {
-                chapterButton(
-                    "chevron.right",
-                    label: NSLocalizedString("Next Chapter", comment: "Next chapter accessibility label"),
-                    identifier: AccessibilityIdentifiers.Player.nextChapterButton
-                ) { audioManager.skipToNextChapter() }
+                ChapterArrow(isNext: true) { audioManager.skipToNextChapter() }
             }
         }
     }
 
-    /// "Chapter 14 of 42", nil when there are none to count.
-    private func chapterPosition(in chapters: [ChapterModel], at time: TimeInterval) -> String? {
-        guard let index = chapters.currentIndex(at: time) else { return nil }
-        return String(
+    /// "Chapter 14 of 42".
+    private static func chapterPosition(_ index: Int, of count: Int) -> String {
+        String(
             format: NSLocalizedString("Chapter %d of %d", comment: "Player: which chapter is playing, of how many"),
-            index + 1,
-            chapters.count
+            index + 1, count
         )
-    }
-
-    private func chapterButton(
-        _ systemImage: String, label: String, identifier: String, action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            withHapticFeedback { action() }
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.tint)
-                .frame(width: 44, height: 44)
-                .background(Color.quietFill, in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(identifier)
     }
 
     // MARK: Transport

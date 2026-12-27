@@ -22,10 +22,15 @@ struct RecapPlayerTests {
     private final class Voice: RecapVoice {
         var said: [String] = []
         var isPaused = false
+        private(set) var onWord: (@MainActor (Int) -> Void)?
         private var onEnd: (@MainActor () -> Void)?
 
-        func say(_ sentence: String, in language: String, onEnd: @escaping @MainActor () -> Void) {
+        func say(
+            _ sentence: String, in language: String, onWord: @escaping @MainActor (Int) -> Void,
+            onEnd: @escaping @MainActor () -> Void
+        ) {
             said.append(sentence)
+            self.onWord = onWord
             isPaused = false
             self.onEnd = onEnd
         }
@@ -41,11 +46,35 @@ struct RecapPlayerTests {
         }
     }
 
+    /// Writes a sentence, then the rest once `isDone`, or fails if `breaks`.
+    private struct SlowScribe: RecapMind {
+        let writer = ChapterNoteModel.Writer.device
+        let version = 1
+        let room = 9_000
+        var breaks = false
+        let isDone: @MainActor @Sendable () -> Bool
+
+        func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String { "" }
+        func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String {
+            await soFar("Nemo dives. Ned")
+            while await !isDone() { try await Task.sleep(for: .milliseconds(5)) }
+            if breaks { throw RecapFailure.later }
+            return "Nemo dives. Ned plots."
+        }
+        func answer(_ request: String, soFar: SoFar?) async throws -> String { "" }
+    }
+
+    private final class Pen { var isDone = false }
+
     private struct Scribe: RecapMind {
         let writer = ChapterNoteModel.Writer.device
         let version = 1
+        let room = 9_000
         func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String { "Nemo dives." }
-        func recap(of notes: [String], in book: RecapBook) async throws -> String { "Nemo dives. Ned plots. The sea is calm." }
+        func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String {
+            "Nemo dives. Ned plots. The sea is calm."
+        }
+        func answer(_ request: String, soFar: SoFar?) async throws -> String { "Under the Sea\nNemo dives." }
     }
 
     private let controller = SwiftDataController.inMemory()
@@ -91,6 +120,49 @@ struct RecapPlayerTests {
         #expect(player.replayable == audiobook.id)
     }
 
+    @Test("The first sentence is said while the next is written; the voice waits for it, and not when paused")
+    func saysAsItIsWritten() async throws {
+        let pen = Pen()
+        notes.mind = { SlowScribe { pen.isDone } }
+        try await started()
+        #expect(voice.said == ["Nemo dives."])
+        #expect(player.timeLeft > 30)
+        voice.finish()
+        #expect(player.isWaiting && player.isActive && stage.plays == 0)
+        player.pause()
+        pen.isDone = true
+        for _ in 0..<300 where player.recap?.sentences.count != 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(voice.said.count == 1)
+        player.resume()
+        #expect(voice.said == ["Nemo dives.", "Ned plots."])
+        #expect(!player.isWaiting)
+        // The whole of it is known a moment after its last sentence.
+        for _ in 0..<300 where notes.ready[audiobook.id] == nil { try await Task.sleep(for: .milliseconds(10)) }
+        try await Task.sleep(for: .milliseconds(50))
+        voice.finish()
+        #expect(stage.plays == 1)
+    }
+
+    @Test("Cut short after its first sentence, the audiobook follows; closed, nothing more is said")
+    func breaksOff() async throws {
+        let pen = Pen()
+        notes.mind = { SlowScribe(breaks: true) { pen.isDone } }
+        try await started()
+        voice.finish()
+        pen.isDone = true
+        for _ in 0..<300 where stage.plays == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(stage.plays == 1)
+
+        let other = Pen()
+        notes.mind = { SlowScribe { other.isDone } }
+        try await started()
+        player.end()
+        other.isDone = true
+        for _ in 0..<300 where notes.ready[audiobook.id] == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(!player.isActive && player.recap == nil)
+        #expect(voice.said == ["Nemo dives.", "Nemo dives."])
+    }
+
     @Test("A sentence tapped is said again; pausing keeps the place")
     func controls() async throws {
         try await started()
@@ -121,6 +193,38 @@ struct RecapPlayerTests {
         #expect(stage.plays == 1)
         #expect(!player.wentOn)
         #expect(player.replayable == nil)
+    }
+
+    @Test("On its page, the end shows for a moment; the audiobook waits while something else is read")
+    func ends() async throws {
+        try await started()
+        voice.onWord?(5)
+        #expect(player.spoken == 5 && player.fraction > 0.4 && player.fraction < 0.5)
+        player.isOnScreen = true
+        player.isHeld = true
+        player.go(to: 2)
+        #expect(player.spoken == 0)
+        voice.finish()
+        #expect(player.state == .ended && stage.plays == 0)
+        try await Task.sleep(for: RecapPlayer.lastWord + .milliseconds(200))
+        #expect(player.state == .ended && stage.plays == 0)
+        player.toggle()
+        #expect(player.state == .speaking && player.index == 0)
+        player.isHeld = false
+        player.go(to: 2)
+        voice.finish()
+        for _ in 0..<300 where stage.plays == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(stage.plays == 1 && player.wentOn)
+    }
+
+    @Test("The long one starts from the sentence tapped")
+    func full() async throws {
+        audiobook.currentPosition = 610
+        player.start(audiobook, .full, at: 0, inPage: true)
+        for _ in 0..<300 where player.state == .preparing { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(player.length == .full && player.isInPage)
+        #expect(player.recap?.headings[0] == "Under the Sea")
+        #expect(voice.said == ["Nemo dives."])
     }
 
     @Test("A call pauses it and it comes back; headphones pulled out only pause it")

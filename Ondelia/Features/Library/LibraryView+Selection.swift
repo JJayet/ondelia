@@ -15,7 +15,7 @@ extension LibraryView {
     /// Selecting: the tap toggles the book. Otherwise it opens the detail screen.
     func tapBook(_ audiobook: AudiobookModel) {
         guard selecting else {
-            audiobookForDetail = audiobook
+            openPage(of: audiobook)
             return
         }
         if selectedIDs.remove(audiobook.id) == nil {
@@ -89,6 +89,10 @@ extension LibraryView {
             }
             if hardcoverNeedsSignIn {
                 ToolbarItem(placement: .topBarTrailing) { hardcoverSignInButton }
+            }
+            if showsLibrarianButton {
+                // Its own light rather than the bar's glass.
+                ToolbarItem(placement: .topBarTrailing) { librarianButton }.sharedBackgroundVisibility(.hidden)
             }
             importToolbarItem
         }

@@ -115,6 +115,12 @@ struct AudiobookShelfSeriesSheet: View {
                 }
                 .buttonStyle(.plain)
             }
+            AudiobookShelfAddCollectionButton(series: series)
+                .scaledFont(15, weight: .semibold)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 46)
+                .glassEffect(.regular, in: Capsule())
+                .buttonStyle(.plain)
             Button {
                 withHapticFeedback(.medium) {}
                 Task { await service.downloadAll(.series(series), library: library) }
@@ -143,6 +149,35 @@ struct AudiobookShelfSeriesSheet: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(order == choice ? .isSelected : [])
             }
+        }
+    }
+}
+
+/// Puts a server series or server collection among the Collections, its audiobooks still on the server.
+/// Nothing while server audiobooks are not shown in the Library: the Collection would be empty.
+struct AudiobookShelfAddCollectionButton: View {
+    let series: AudiobookShelfAPI.Series
+
+    var body: some View {
+        let id = AudiobookShelfCatalog.collectionID(for: series)
+        // The catalogue's own: the one a book's tile leads to has no books with it.
+        if let series = AudiobookShelfCatalog.shared.seriesByCollection[id] {
+            let isAdded = AudiobookManager.shared.hasCollection(for: series)
+            Button {
+                withHapticFeedback(.medium) { withAnimation(.snappy) { AudiobookManager.shared.addCollection(for: series) } }
+            } label: {
+                Label(
+                    isAdded
+                        ? NSLocalizedString("In Your Collections", comment: "Server series: it was added to the Collections")
+                        : NSLocalizedString("Add to Collections", comment: "Server series: keep it among the Collections, without downloading it"),
+                    systemImage: isAdded ? "checkmark" : "plus"
+                )
+                .contentTransition(.symbolEffect(.replace))
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .disabled(isAdded)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Library.addServerCollection)
         }
     }
 }

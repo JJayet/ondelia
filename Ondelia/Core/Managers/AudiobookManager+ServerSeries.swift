@@ -13,6 +13,14 @@ extension AudiobookManager {
         set { UserDefaults.standard.set(Array(newValue), forKey: Self.declinedServerSeriesKey) }
     }
 
+    /// Those the listener added themself, by Collection id: they stay with none of their audiobooks in the Library.
+    static let addedServerSeriesKey = "library.addedServerSeriesCollections"
+
+    var addedServerSeries: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: Self.addedServerSeriesKey) ?? []) }
+        set { UserDefaults.standard.set(newValue.sorted(), forKey: Self.addedServerSeriesKey) }
+    }
+
     /// Makes the server series Collections agree with the server: one for every series the
     /// Library holds a book of, its Library members kept in series order. The rest of its
     /// members are not stored; `CollectionGroup` reads them from the catalogue.
@@ -21,7 +29,7 @@ extension AudiobookManager {
     /// Collection can land before the server links of its books, and this runs after every
     /// batch. Deleting a Collection, or dropping a member, that looked unlinked at that moment
     /// deleted it on every device. A member goes when its book leaves the Library, and the
-    /// Collection with its last member (`removeFromAllCollections`).
+    /// Collection with its last member, unless the listener added it (`removeFromAllCollections`).
     func reconcileServerSeriesCollections() {
         let catalog = AudiobookShelfCatalog.shared
         guard swiftDataController.isLoaded, catalog.isActive, catalog.isReady else { return }
@@ -48,6 +56,26 @@ extension AudiobookManager {
             swiftDataController.save()
             fetchCollections()
         }
+    }
+
+    /// Whether the Library has a Collection for the server series or server collection.
+    func hasCollection(for series: AudiobookShelfAPI.Series) -> Bool {
+        let id = AudiobookShelfCatalog.collectionID(for: series)
+        return collections.contains { $0.id == id }
+    }
+
+    /// Makes one now, without waiting for one of its audiobooks to join the Library. They stay on the server.
+    func addCollection(for series: AudiobookShelfAPI.Series) {
+        guard !hasCollection(for: series) else { return }
+        let id = AudiobookShelfCatalog.collectionID(for: series)
+        let linked = AudiobookShelfService.shared.libraryBooks
+        declinedServerSeries.remove(id.uuidString)
+        addedServerSeries.insert(id.uuidString)
+        swiftDataController.context.insert(
+            CollectionModel(id: id, name: series.name, bookIDs: (series.books ?? []).compactMap { linked[$0.id]?.id })
+        )
+        swiftDataController.save()
+        fetchCollections()
     }
 
     /// Whether server series already show every one of `books`. A Hardcover series Collection
@@ -84,6 +112,7 @@ extension AudiobookManager {
     func hideServerGroup(_ group: AudiobookShelfAPI.Series, on serverID: String) {
         AudiobookShelfHidden.shared.hide(group.hiddenKind, group.id, name: group.name, on: serverID)
         let id = AudiobookShelfCatalog.collectionID(for: group)
+        addedServerSeries.remove(id.uuidString)
         if let collection = collections.first(where: { $0.id == id }) {
             swiftDataController.context.delete(collection)
             swiftDataController.save()

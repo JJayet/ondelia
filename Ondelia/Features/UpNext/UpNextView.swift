@@ -2,11 +2,10 @@ import LibraryModels
 import SwiftUI
 
 /// What plays after the current audiobook, in order: the Collection's next volume when one chains,
-/// then Up Next. A sheet on a phone (see `PlayerRouter.hasUpNextPage`), a page elsewhere: on a large
-/// screen, and either side of iPhone Duo's fold, what is playing stays on the left while the list
-/// scrolls on the right.
+/// then Up Next. A sheet on a phone (see `PlayerRouter.hasUpNextPage`), a page on iPad and Mac, where what
+/// is playing stays on the left while the list scrolls on the right.
 ///
-/// Rows are held and dragged; a Collection added whole is one of them, and opens to show its books.
+/// Rows are held and dragged; a Collection added whole is one of them, and a tap opens its page.
 struct UpNextView: View {
     /// Opens the page of the audiobook tapped. Nil in the sheet, where a tap starts it now.
     let onOpen: ((AudiobookModel) -> Void)?
@@ -16,11 +15,13 @@ struct UpNextView: View {
     let queue = PlayQueue.shared
     let library = AudiobookManager.shared
     let audio = GlobalAudioManager.shared
-    @State var expandedID: UUID?
     @State var removed: PlayQueue.Removed?
+    @State var removedAt = Date.distantPast
+    /// The rows come up one after another as the list opens; one put back later is there at once.
+    @State var isEntering = true
     @Environment(\.playerRouter) var playerRouter
     @Environment(\.dismiss) var dismiss
-    @Environment(\.isFoldSplit) private var isFoldSplit
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     var body: some View {
         // Read once and handed down: each read goes through the whole library.
@@ -28,10 +29,26 @@ struct UpNextView: View {
         let queued = queue.books(in: library.audiobooks).filter { $0.id != chained?.book?.id }
         let rows = queue.rows(queued)
         let entries = (chained.map { [$0] } ?? []) + queued.map(LibraryEntry.book)
-        if isSheet {
-            sheetLayout(rows, chained: chained, summary: summary(entries))
-        } else {
-            pageLayout(rows, chained: chained, entries: entries)
+        Group {
+            if isSheet {
+                sheetLayout(rows, chained: chained, summary: summary(entries))
+            } else {
+                pageLayout(rows, chained: chained, entries: entries)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let removed { undoPill(removed) }
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(0.9))
+            isEntering = false
+        }
+        .task(id: removed?.row.id) {
+            guard removed != nil else { return }
+            // Read out, it has to be found first.
+            try? await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 30 : 7))
+            guard !Task.isCancelled else { return }
+            withAnimation { removed = nil }
         }
     }
 
@@ -44,32 +61,23 @@ struct UpNextView: View {
             }
             list(rows, chained: chained) {
                 if let playing = audio.currentAudiobook { PlayingRow(audiobook: playing) }
-                if let removed {
-                    undoCard(removed).listRowInsets(EdgeInsets(top: 2, leading: 12, bottom: 6, trailing: 12))
-                }
             }
         }
         .listSheet()
     }
 
     private func pageLayout(_ rows: [PlayQueue.Row], chained: LibraryEntry?, entries: [LibraryEntry]) -> some View {
-        FoldSplit {
-            column { now(entries, coverSize: 118) }
+        WideColumns(leading: 360, spacing: 44) { width in
+            column {
+                now(entries, coverSize: width < 330 ? 84 : 118)
+                if rows.count > 1 { reorderHint }
+            }
         } secondary: {
-            list(rows, chained: chained) { EmptyView() }
-        } fallback: {
-            WideColumns(leading: 360, spacing: 44) { width in
-                column {
-                    now(entries, coverSize: width < 330 ? 84 : 118)
-                    if rows.count > 1 { reorderHint }
-                }
-            } secondary: {
-                list(rows, chained: chained, showsRemove: true) { EmptyView() }
-            } narrow: {
-                list(rows, chained: chained) {
-                    now(entries, coverSize: 88)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 10, trailing: 16))
-                }
+            list(rows, chained: chained, showsRemove: true) { EmptyView() }
+        } narrow: {
+            list(rows, chained: chained) {
+                now(entries, coverSize: 88)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 10, trailing: 16))
             }
         }
         .background(PageBackground())
@@ -80,7 +88,6 @@ struct UpNextView: View {
     private func column(@ViewBuilder content: () -> some View) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) { content() }
-                .padding(.horizontal, isFoldSplit ? 16 : 0)
                 .padding(.vertical, 12)
         }
         .scrollIndicators(.hidden)
@@ -106,7 +113,6 @@ struct UpNextView: View {
                     .padding(.top, audio.currentAudiobook == nil ? 0 : 18)
                     .padding(.horizontal, 4)
             }
-            if let removed { undoCard(removed).padding(.top, 14) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -168,7 +174,10 @@ struct UpNextTabView: View {
 
     var body: some View {
         NavigationStack {
-            UpNextView { book = $0 }
+            UpNextView {
+                PageFlights.shared.open(.book($0.id))
+                book = $0
+            }
                 .bookPage($book, sheet: $sheet, deleting: $deleting)
         }
     }

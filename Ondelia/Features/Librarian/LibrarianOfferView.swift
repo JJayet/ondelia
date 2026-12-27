@@ -32,6 +32,7 @@ struct LibrarianOfferView: View {
             }
             if !offer.why.isEmpty { Text(offer.why).scaledFont(15.5).padding(.top, 14) }
             actions.padding(.top, 14)
+            if case .owned(let book) = offer.book { LibrarianCollectionsView(book: book) }
         }
     }
 
@@ -45,7 +46,12 @@ struct LibrarianOfferView: View {
     }
 
     private var meta: String? {
-        let parts = [offer.author, offer.duration > 0 ? offer.duration.hoursMinutesFormatted : nil].compactMap { $0 }
+        let count: String? = if case .collection(let collection) = offer.book {
+            String(format: NSLocalizedString("%d books", comment: "Number of books in a collection"), collection.bookCount)
+        } else {
+            nil
+        }
+        let parts = [offer.author, count, offer.duration > 0 ? offer.duration.hoursMinutesFormatted : nil].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -59,6 +65,9 @@ struct LibrarianOfferView: View {
             if let entry = LibraryEntry.entry(of: book) { listen(to: entry) }
         case .elsewhere(let book):
             if let listed = wanted.wanted(book.identity) { inWantToRead(listed) } else { addButton(book) }
+        case .collection(let collection):
+            // Gone from the server since: nothing to do with it.
+            if let series = AudiobookShelfCatalog.shared.group(collection.id) { LibrarianCollectionActions(series: series) }
         }
     }
 
@@ -82,8 +91,8 @@ struct LibrarianOfferView: View {
         .disabled(isOpening)
         .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.startButton)
 
-        // After what? There has to be an audiobook in the player, and another one.
-        if let current = audio.currentAudiobook, current.id != entry.book?.id {
+        // The one in the player has nothing to wait for.
+        if entry.book == nil || audio.currentAudiobook?.id != entry.book?.id {
             let isQueued = entry.book.map(queue.contains) ?? false
             Button {
                 open(entry) { book in
@@ -91,10 +100,7 @@ struct LibrarianOfferView: View {
                 }
             } label: {
                 HStack(spacing: 12) {
-                    Text(String(
-                        format: NSLocalizedString("Listen after %@", comment: "The Librarian: play it after the current audiobook, named"),
-                        current.title ?? AudiobookModel.unknownTitle
-                    ))
+                    Text(PlayQueue.addTitle)
                     .scaledFont(15.5, weight: .semibold)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
@@ -174,6 +180,13 @@ struct LibrarianOfferCover: View {
                 }
             case .elsewhere(let book):
                 WantedCoverView(book: book, size: size, cornerRadius: cornerRadius)
+            case .collection(let collection):
+                if let series = AudiobookShelfCatalog.shared.group(collection.id) {
+                    // Fanned within the square.
+                    CollectionCovers(sources: series.coverSources)
+                } else {
+                    placeholder
+                }
             }
         }
         .frame(width: size, height: size)
@@ -191,6 +204,7 @@ extension LibrarianConversation.Offer {
         switch book {
         case .owned: NSLocalizedString("Already Yours", comment: "The Librarian: over an offered book the listener has")
         case .elsewhere: NSLocalizedString("New", comment: "The Librarian: over an offered book the listener does not have")
+        case .collection: NSLocalizedString("Collection · server", comment: "Collections screen row: a server collection")
         }
     }
 }

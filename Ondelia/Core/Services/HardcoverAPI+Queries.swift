@@ -84,6 +84,8 @@ extension HardcoverAPI {
               series {
                 id
                 name
+                books_count
+                primary_books_count
               }
             }
           }
@@ -100,6 +102,8 @@ extension HardcoverAPI {
         }
         """
 
+    /// `distinct_on` keeps one book for each place, the most read, which hides duplicates and editions. It
+    /// would keep one of all those without a place as well, so they are asked for apart.
     static let seriesVolumesQuery = """
         query SeriesBooks($id: Int!) {
           series(where: {id: {_eq: $id}}, limit: 1) {
@@ -107,6 +111,22 @@ extension HardcoverAPI {
               distinct_on: position
               order_by: [{position: asc}, {book: {users_count: desc}}]
               where: {
+                compilation: {_eq: false}
+                book: {canonical_id: {_is_null: true}, is_partial_book: {_eq: false}}
+              }
+            ) {
+              position
+              book {
+                id
+                title
+                image { url }
+              }
+            }
+            unnumbered: book_series(
+              order_by: {book: {users_count: desc}}
+              limit: 12
+              where: {
+                position: {_is_null: true}
                 compilation: {_eq: false}
                 book: {canonical_id: {_is_null: true}, is_partial_book: {_eq: false}}
               }

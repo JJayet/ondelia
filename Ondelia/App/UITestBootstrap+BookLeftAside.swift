@@ -62,7 +62,11 @@ extension UITestBootstrap {
         )
         context.insert(sequel)
 
-        try keepNotes(on: book, context: context)
+        if ProcessInfo.processInfo.arguments.contains("--without-notes") {
+            hearQuickly()
+        } else {
+            try keepNotes(on: book, context: context)
+        }
         keepWanted(arrived: sequel, context: context)
         BookTidbits.shared.show(tidbits, around: book)
         converse(about: sequel)
@@ -80,6 +84,24 @@ extension UITestBootstrap {
             29: "Arabian Tunnel",
             30: text("L'Archipel grec", "The Greek Islands")
         ]
+    }
+
+    /// The audio is silent, and the simulator cannot write down what it hears.
+    private static func hearQuickly() {
+        ChapterNotes.shared.openEar = { _, _ in
+            { range in
+                try await Task.sleep(for: .seconds(1.5))
+                let day = Int(range.lowerBound / 60)
+                return text(
+                    "Le jour \(day), le capitaine Nemo conduit le Nautilus vers le sud. Le professeur Aronnax note ce qu'il voit "
+                        + "par la vitre du salon. Ned Land demande encore quand ils pourront quitter le bord. Conseil classe les "
+                        + "poissons. Le soir, Nemo joue de l'orgue, seul, et personne n'ose entrer dans la pièce.",
+                    "On day \(day), Captain Nemo takes the Nautilus south. Professor Aronnax writes down what he sees through the "
+                        + "window. Ned Land asks again when they can leave the ship. Conseil sorts the fish. In the evening, Nemo "
+                        + "plays the organ, alone, and nobody dares to come in."
+                )
+            }
+        }
     }
 
     private static func keepNotes(on book: AudiobookModel, context: ModelContext) throws {
@@ -107,7 +129,8 @@ extension UITestBootstrap {
         for (number, note) in notes {
             context.insert(ChapterNoteModel(
                 audiobookID: book.id, start: Double(number - 1) * chapterLength, end: Double(number) * chapterLength,
-                text: note, language: ChapterNotes.language, writer: .device, writerVersion: 1
+                text: note, language: ChapterNotes.language, writer: .device,
+                writerVersion: DeviceRecapMind().version
             ))
         }
 
@@ -131,7 +154,8 @@ extension UITestBootstrap {
                 ),
                 text("Ned Land, lui, ne pense qu'à s'enfuir.", "As for Ned Land, all he thinks of is escape.")
             ],
-            position: position, language: ChapterNotes.language, writer: ChapterNoteModel.Writer.device.rawValue
+            chapters: [26, 27, 28, 29, 29], position: position, language: ChapterNotes.language,
+            writer: ChapterNoteModel.Writer.device.rawValue
         )
         let files = ChapterNotes.shared.files
         try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)

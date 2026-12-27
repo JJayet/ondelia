@@ -93,11 +93,16 @@ extension AudiobookShelfService {
     }
 
     /// Makes a server book join the Library, then acts on its new entry: anything that needs a
-    /// record — a place in the queue, a Finish, a collection — needs it to join first.
-    func join(_ item: AudiobookShelfAPI.Item, then action: @escaping @MainActor (AudiobookModel) -> Void) {
+    /// record — a place in the queue, a Finish, a collection — needs it to join first. Cancelled, it does nothing
+    /// more.
+    @discardableResult
+    func join(
+        _ item: AudiobookShelfAPI.Item, then action: @escaping @MainActor (AudiobookModel) -> Void,
+        orElse failed: @escaping @MainActor () -> Void = {}
+    ) -> Task<Void, Never> {
         Task {
-            guard let book = await streamingBook(for: item) else { return }
-            action(book)
+            let book = await streamingBook(for: item)
+            if let book, !Task.isCancelled { action(book) } else { failed() }
         }
     }
 }

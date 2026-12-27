@@ -10,6 +10,8 @@ extension PlayerView {
     @ViewBuilder
     func fullPlayerView(geometry: GeometryProxy) -> some View {
         ZStack {
+            // Two backdrops that cross-fade let through what is under them: the player's black.
+            PageBackground()
             // Keyed on the book: rolling into the next one cross-fades the backdrop instead of
             // swapping it in one frame. The rest of the screen redraws in place under the same
             // animation, so title and rows settle rather than jump.
@@ -35,7 +37,6 @@ extension PlayerView {
                     swipedCompactLayout
                 }
             }
-            .fadesInFlight(with: playerRouter?.morph)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: audiobook.id)
     }
@@ -57,7 +58,6 @@ extension PlayerView {
     var playerTips: some View {
         TipView(ChaptersTip())
         TipView(SleepTimerTip())
-        TipView(TranscriptTip())
     }
 
     /// Clears the router's presentation, or dismisses when there is no router (previews).

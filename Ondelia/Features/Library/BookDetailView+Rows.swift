@@ -5,17 +5,15 @@ import SwiftUI
 extension BookDetailView {
     // MARK: Rows
 
-    /// Another audiobook is playing: hear this one after it. Once this one has taken its place,
+    /// Another audiobook is playing: hear this one after it. None is under way: plan it all the same. Once this one has taken its place,
     /// the way back.
     @ViewBuilder
     var listenAfterRow: some View {
-        if let current = audioManager.currentAudiobook, current.id != audiobook.id, audioManager.playbackState == .playing {
+        if audioManager.currentAudiobook?.id != audiobook.id,
+           audioManager.bookUnderway == nil || audioManager.playbackState == .playing {
             let isNext = PlayQueue.shared.next == audiobook.id
             BookPageRow(
-                title: String(
-                    format: NSLocalizedString("Listen after %@", comment: "Book page: put it first in Up Next, after the audiobook playing"),
-                    current.title ?? AudiobookModel.unknownTitle
-                ),
+                title: PlayQueue.addTitle,
                 value: isNext ? NSLocalizedString("Added", comment: "Book page: it is first in Up Next") : "",
                 symbol: isNext ? "checkmark" : "plus",
                 symbolStyle: isNext ? AnyShapeStyle(Color.okGreen) : AnyShapeStyle(.tint)
@@ -168,9 +166,13 @@ extension BookDetailView {
     @ViewBuilder
     var notesRow: some View {
         let notes = ChapterNotes.shared
-        let written = notes.notes(for: audiobook.id).count
+        // Two devices, or two writers, may each have one on a chapter.
+        let written = Set(notes.notes(for: audiobook.id).map { Int($0.range.lowerBound) }).count
         if written > 0 || !notes.unwritten(in: audiobook).isEmpty {
-            BookPageRow(title: ChapterNotesView.title, value: written > 0 ? "\(written)" : "") { showingNotes = true }
+            BookPageRow(
+                title: NSLocalizedString("The Story So Far", comment: "The page with a few lines on each chapter heard"),
+                value: written > 0 ? "\(written)" : ""
+            ) { openRecap(on: .chapters) }
                 .accessibilityIdentifier(AccessibilityIdentifiers.Recap.notesRow)
         }
     }

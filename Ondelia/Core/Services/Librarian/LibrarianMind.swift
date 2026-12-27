@@ -13,7 +13,7 @@ struct LibrarianRequest: Sendable {
     /// The conversation so far, oldest first.
     var earlier: [Exchange] = []
     let shelf: LibrarianShelf
-    /// The audiobooks already offered in this conversation.
+    /// The audiobooks and collections already offered in this conversation.
     var offered: Set<String> = []
     /// Those offered that the listener does not have.
     var offeredElsewhere: [BookIdentity] = []
@@ -26,12 +26,31 @@ struct LibrarianRequest: Sendable {
 
     /// The Librarian asked last time without offering a book: it does not ask twice in a row.
     var hasJustAsked: Bool { !isGentle && earlier.last.map { $0.book == nil } ?? false }
+
+    /// What the listener is in the middle of, if anything, and what they already planned.
+    var situation: String {
+        let nothing = "nothing now: they are after something to start RIGHT AWAY. Do not speak of listening to it after another."
+        let now = if let finished = shelf.justFinished {
+            "They have finished \(finished.identity.line), and listen to \(nothing) Do not offer that one again."
+        } else if let playing = shelf.playing {
+            "They are listening to \(playing.identity.line)."
+        } else {
+            "They listen to \(nothing)"
+        }
+        let planned = shelf.upNext.isEmpty
+            ? "Nothing waits in their “Up Next”."
+            : "Waiting in their “Up Next”: \(shelf.upNext.prefix(10).joined(separator: "; ")). They know of these: offer one "
+                + "only if it truly fits, and say that they had planned it."
+        return now + "\n" + planned
+    }
 }
 
 struct LibrarianAnswer: Sendable, Equatable {
     enum Book: Sendable, Equatable {
         /// One of the listener's, by `ShelfBook.id`.
         case shelf(String)
+        /// A server's series or collection, whole, by `ShelfCollection.id`.
+        case collection(String)
         case elsewhere(title: String, author: String?, duration: TimeInterval)
     }
 
@@ -120,6 +139,8 @@ extension LibrarianAnswer {
         case .shelf(let id):
             guard let owned = request.shelf[id], !request.shelf.isClosed(owned, offered: request.offered) else { return nil }
             return book
+        case .collection(let id):
+            return request.shelf.openCollections(offered: request.offered).contains { $0.id == id } ? book : nil
         case .elsewhere(let title, let author, let duration):
             let title = Self.cut(title, 120)
             guard !title.isEmpty else { return nil }

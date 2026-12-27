@@ -10,8 +10,17 @@ struct RecapBook: Equatable, Sendable {
     var line: String { author.map { "\(title), by \($0)" } ?? title }
 }
 
+extension RecapBook {
+    @MainActor
+    init(of audiobook: AudiobookModel) {
+        self.init(title: audiobook.title ?? AudiobookModel.unknownTitle, author: audiobook.author)
+    }
+}
+
 /// Who writes the chapter notes and the recap made of them.
 protocol RecapMind: Sendable {
+    typealias SoFar = @MainActor @Sendable (String) -> Void
+
     var writer: ChapterNoteModel.Writer { get }
     /// Raised when it would write better notes, so chapters that failed are tried again.
     var version: Int { get }
@@ -19,7 +28,18 @@ protocol RecapMind: Sendable {
     /// What happens in a chapter, in two or three sentences, from the words the device recognised in it.
     func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String
     /// What to read before the audiobook goes on, about half a minute of it. `notes` are the oldest first.
-    func recap(of notes: [String], in book: RecapBook) async throws -> String
+    /// `goesOn` when what comes after them is told next. `soFar` gets all there is each time more is written.
+    func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String
+    /// Anything else made of the notes: `request` says in what form. Its lines are left as they were written.
+    func answer(_ request: String, soFar: SoFar?) async throws -> String
+    /// How many characters of notes it reads at once.
+    var room: Int { get }
+    /// The listener is about to ask for something.
+    func warmUp()
+}
+
+extension RecapMind {
+    func warmUp() {}
 }
 
 /// Why there is no note or no recap.

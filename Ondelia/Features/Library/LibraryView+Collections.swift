@@ -13,7 +13,10 @@ extension LibraryView {
                 keepEmpty: true
             ),
             serverOnly: serverOnlyCollections,
-            onOpen: { collectionFromAll = $0.collection },
+            onOpen: { group in
+                PageFlights.shared.open(.collection(group.id))
+                collectionFromAll = group.collection
+            },
             menu: collectionMenu,
             detail: { collectionDetail($0.collection, embedded: true) }
         )
@@ -70,8 +73,10 @@ extension LibraryView {
         CollectionDetailView(
             collection: collection,
             bookActions: bookActions,
-            onSelectBook: { bookFromCollection = $0 },
-            onShowUpNext: { showUpNext(fromCollection: true) },
+            onSelectBook: { book in
+                PageFlights.shared.open(.book(book.id))
+                bookFromCollection = book
+            },
             onRename: { collection in
                 collectionToRename = collection
                 newCollectionName = collection.name
@@ -87,25 +92,26 @@ extension LibraryView {
         .modifier(LibraryRefresh())
         // On the collection's screen, like the Collections screen's own: see `allCollections`.
         .navigationDestination(item: $bookFromCollection) { BookDetailView(audiobook: $0, actions: bookActions) }
-        .navigationDestination(isPresented: $upNextFromCollection) { upNext }
     }
 
-    /// Its sheet on a phone; its tab on iPad and Mac, and on iPhone Duo open its page, over the shelf or
-    /// the collection it was asked from.
-    func showUpNext(fromCollection: Bool = false) {
-        if playerRouter?.hasUpNextPage != true {
-            showingUpNextSheet = true
-        } else if fromCollection, !hasUpNextTab {
-            upNextFromCollection = true
+    /// Opens a collection. A series of one book has nothing more to say than the book's own page.
+    func open(_ group: CollectionGroup) {
+        if group.isSeries, let book = group.books.first, group.volumes(showMissing: true).count == 1 {
+            openPage(of: book)
         } else {
-            playerRouter?.openUpNext()
+            PageFlights.shared.open(.collection(group.id))
+            collectionForDetail = group.collection
         }
     }
 
-    /// Up Next as a page, where it has no tab of its own.
-    var upNext: some View {
-        UpNextView { bookFromUpNext = $0 }
-            .navigationDestination(item: $bookFromUpNext) { BookDetailView(audiobook: $0, actions: bookActions) }
+    func openPage(of book: AudiobookModel) {
+        PageFlights.shared.open(.book(book.id))
+        audiobookForDetail = book
+    }
+
+    /// Its sheet on a phone, its tab on iPad and Mac.
+    func showUpNext() {
+        if playerRouter?.hasUpNextPage != true { showingUpNextSheet = true } else { playerRouter?.openUpNext() }
     }
 
     func openCollectionPicker(for books: [AudiobookModel]) {

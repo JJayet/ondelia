@@ -1,7 +1,8 @@
 import Foundation
 
 /// The Librarian through the listener's ChatGPT: it knows books beyond theirs. What leaves is what the
-/// listener said yes to: the messages, the books they have and how far they are, and the tastes noted.
+/// listener said yes to: the messages, the books they have, how far they are and which wait in Up Next, the
+/// collections of their server, and the tastes noted.
 struct ChatGPTLibrarian: LibrarianMind {
     typealias Ask = @Sendable (ChatGPTAPI.Question) async throws -> String
 
@@ -20,15 +21,17 @@ struct ChatGPTLibrarian: LibrarianMind {
     /// of the plan with every message.
     static let turnLimit = 14
     static let bookLimit = 400
+    static let collectionLimit = 100
 
     func answer(_ request: LibrarianRequest) async throws -> LibrarianAnswer {
         let books = Self.books(of: request)
+        let collections = Array(request.shelf.openCollections(offered: request.offered).prefix(Self.collectionLimit))
         do {
             let text = try await ask(ChatGPTAPI.Question(
-                instructions: instructions(for: request, books: books),
+                instructions: instructions(for: request, books: books, collections: collections),
                 messages: Self.messages(of: request), schema: Self.schema
             ))
-            return Self.answer(in: text, books: books)
+            return Self.answer(in: text, books: books, collections: collections)
         } catch let failure as ChatGPTFailure {
             throw LibrarianFailure(failure)
         }
@@ -50,9 +53,11 @@ struct ChatGPTLibrarian: LibrarianMind {
 
     // MARK: - What it is told
 
-    private func instructions(for request: LibrarianRequest, books: [ShelfBook]) -> String {
-        let shelf = request.shelf
-        let offered = shelf.books.filter { request.offered.contains($0.id) }.map(\.title) + request.offeredElsewhere.map(\.line)
+    private func instructions(for request: LibrarianRequest, books: [ShelfBook], collections: [ShelfCollection]) -> String {
+        let offered = request.shelf.books.filter { request.offered.contains($0.id) }.map(\.title)
+            + request.shelf.collections.filter { request.offered.contains($0.id) }.map(\.name)
+            + request.offeredElsewhere.map(\.line)
+        let numbers = Dictionary(books.enumerated().map { ($1.id, $0 + 1) }) { first, _ in first }
         return """
             You are the Librarian of Ondelia, an audiobook app. You speak with a listener to find their next audiobook, \
             as a good neighbourhood bookseller would: warm, direct, curious, with a little humour when it fits. Short, \
@@ -60,12 +65,14 @@ struct ChatGPTLibrarian: LibrarianMind {
             a formal "you" (vous in French, Sie in German), always use it.
 
             THE LISTENER
-            Now playing: \(shelf.currentID.flatMap { shelf[$0] }.map(Self.name) ?? "nothing").
+            \(request.situation)
             Tastes you noted: \(Self.list(request.tastes)).
             Wants to read, and does not have: \(Self.list(request.wanted)). No use offering these again.
             Already offered in this conversation: \(Self.list(offered)).
             Their library (number. title, author | length | how far they are):
             \(books.enumerated().map { Self.line($1, number: $0 + 1) }.joined(separator: "\n"))
+            Collections of their server (number. name | the numbers of its books, in order):
+            \(collections.isEmpty ? "none" : collections.enumerated().map { Self.line($1, number: $0 + 1, books: numbers) }.joined(separator: "\n"))
 
             HOW TO ANSWER
             1. First react to what they just said, their mood, their wish, their refusal, and really adapt to it. \
@@ -76,7 +83,9 @@ struct ChatGPTLibrarian: LibrarianMind {
             goes by its number, even under a translated title or in another edition. Never the one playing nor a \
             finished one.
             4. Take one of their books when it truly fits, otherwise a real book that exists as an audiobook. Never invent \
-            a title, an author or a narrator: if you are not sure, take another book or say you do not know.
+            a title, an author or a narrator: if you are not sure, take another book or say you do not know. When they \
+            want to stay a long time in one world, one theme or one author, or ask for a series or a collection, offer one \
+            of the collections whole instead of a book: its number goes in "collection", and "number" is 0.
             5. To a question about a book, answer without giving away anything of its plot, and offer none.
             6. "remember" only holds a lasting taste in books they just stated clearly, in 7 words at most. Never their \
             mood, health, private life or relatives. Almost always empty.
@@ -87,7 +96,7 @@ struct ChatGPTLibrarian: LibrarianMind {
             FORMAT
             Only this JSON, with nothing around it:
             {"say": what you tell them, 28 words at most, without the title of the book, "number": the number of a book of \
-            their library, or 0, "title", "author": those of a book they do not have, or empty, "hours": about how long its \
+            their library, or 0, "collection": the number of a collection offered whole, or 0, "title", "author": those of a book they do not have, or empty, "hours": about how long its \
             audiobook lasts, or 0, "why": with a book, one sentence of 20 words at most that ties it to what they just \
             said, otherwise empty, "replies": three things they could answer you, 4 words at most each, precise and \
             different, "remember": ""}
@@ -100,10 +109,6 @@ struct ChatGPTLibrarian: LibrarianMind {
             + (request.hasJustAsked ? "You asked one last time: now offer a book." : "Never two questions in a row without a book.")
     }
 
-    private static func name(_ book: ShelfBook) -> String {
-        [book.title, book.author].compactMap { $0 }.joined(separator: ", ")
-    }
-
     private static func list(_ items: [String]) -> String { items.isEmpty ? "nothing" : items.joined(separator: "; ") }
 
     private static func line(_ book: ShelfBook, number: Int) -> String {
@@ -113,16 +118,22 @@ struct ChatGPTLibrarian: LibrarianMind {
         case .underway(let share): "\(Int(share * 100))% heard"
         case .finished: "finished"
         }
-        return "\(number). \(name(book)) | \(length) | \(progress)"
+        return "\(number). \(book.identity.line) | \(length) | \(progress)"
+    }
+
+    private static func line(_ collection: ShelfCollection, number: Int, books: [String: Int]) -> String {
+        let known = collection.books.prefix(30).compactMap { books[$0] }.map(String.init)
+        return "\(number). \(collection.name) | " + (known.isEmpty ? "\(collection.bookCount) books" : known.joined(separator: ", "))
     }
 
     // MARK: - What it says
 
     static let schema = ChatGPTAPI.Schema(name: "librarian_answer", json: """
         {"type": "object", "additionalProperties": false,
-         "required": ["say", "number", "title", "author", "hours", "why", "replies", "remember"],
+         "required": ["say", "number", "collection", "title", "author", "hours", "why", "replies", "remember"],
          "properties": {
-          "say": {"type": "string"}, "number": {"type": "integer"}, "title": {"type": "string"},
+          "say": {"type": "string"}, "number": {"type": "integer"}, "collection": {"type": "integer"},
+          "title": {"type": "string"},
           "author": {"type": "string"}, "hours": {"type": "number"}, "why": {"type": "string"},
           "replies": {"type": "array", "items": {"type": "string"}}, "remember": {"type": "string"}}}
         """)
@@ -130,6 +141,7 @@ struct ChatGPTLibrarian: LibrarianMind {
     private struct Written: Decodable {
         let say: String
         let number: Int?
+        let collection: Int?
         let title: String?
         let author: String?
         let hours: Double?
@@ -139,7 +151,7 @@ struct ChatGPTLibrarian: LibrarianMind {
     }
 
     /// Text that is not the JSON asked for is what it says, without a book.
-    static func answer(in text: String, books: [ShelfBook]) -> LibrarianAnswer {
+    static func answer(in text: String, books: [ShelfBook], collections: [ShelfCollection] = []) -> LibrarianAnswer {
         guard let start = text.firstIndex(of: "{"), let end = text.lastIndex(of: "}"), start < end,
               let written = try? JSONDecoder().decode(Written.self, from: Data(text[start...end].utf8))
         else { return LibrarianAnswer(say: text) }
@@ -148,6 +160,8 @@ struct ChatGPTLibrarian: LibrarianMind {
         )
         if let number = written.number, books.indices.contains(number - 1) {
             answer.book = .shelf(books[number - 1].id)
+        } else if let number = written.collection, collections.indices.contains(number - 1) {
+            answer.book = .collection(collections[number - 1].id)
         } else if let title = written.title, !title.isEmpty {
             answer.book = .elsewhere(title: title, author: written.author, duration: max(0, min(written.hours ?? 0, 200)) * 3600)
         }

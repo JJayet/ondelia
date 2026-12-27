@@ -179,9 +179,10 @@ extension TidbitMind {
             let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
             do {
                 return try await LanguageModelSession(model: model, instructions: instructions).respond(to: prompt).content
-            } catch let error as LanguageModelSession.GenerationError {
-                switch error {
-                case .rateLimited, .concurrentRequests, .assetsUnavailable: throw Later()
+            } catch {
+                switch DeviceModelFailure(error) {
+                case nil: throw error
+                case .later, .unavailable: throw Later()
                 default:
                     // This piece will not do; another may.
                     Log.tidbits.error("The on-device model picked nothing: \(error.localizedDescription)")

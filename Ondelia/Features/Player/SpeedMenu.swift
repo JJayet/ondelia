@@ -26,6 +26,8 @@ struct SpeedMenu: View, Equatable {
         case .bare:
             Text(speed)
                 .scaledFont(16, weight: .semibold)
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.36, dampingFraction: 0.7), value: speed)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .contentShape(Rectangle())
         case .miniPlayer:

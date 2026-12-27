@@ -31,6 +31,7 @@ private struct BookPageHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .fliesPages()
             .navigationDestination(item: $book) {
                 BookDetailView(audiobook: $0, actions: BookActions(sheet: $sheet, deleting: $deleting))
             }

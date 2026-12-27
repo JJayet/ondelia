@@ -13,6 +13,8 @@ public final class WantedBookModel {
     /// Where the idea came from.
     public enum Source: String, CaseIterable, Sendable {
         case librarian, tidbits, hardcover
+        /// A volume missing from a collection.
+        case collection
     }
 
     public var id: UUID = UUID()

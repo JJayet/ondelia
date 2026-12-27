@@ -5,18 +5,16 @@ extension LibraryView {
     func shelfTop(_ shelf: LibraryShelf.Content) -> some View {
         LibraryTopView(
             layout: isFoldSplit ? .fold : isWide ? .wide : .phone,
-            entries: shelf.continueReading,
+            hero: shelf.hero,
             queued: queuedBooks,
             books: shelf.visible,
-            onOpen: { audiobookForDetail = $0 },
-            onPlay: playAndPresent,
-            onShowUpNext: { showUpNext() },
-            onShowLibrarian: { playerRouter?.openLibrarian() }
+            onOpen: openPage,
+            onShowUpNext: { showUpNext() }
         )
     }
 
     /// The segments under what to pick up.
-    enum ShelfSection { case books, collections, wanted }
+    enum ShelfSection: Int { case books, collections, wanted }
 
     /// The one that can be shown: selecting acts on audiobooks, so it goes back to them, and iPad and Mac
     /// have a tab for Want to Read.
@@ -34,15 +32,7 @@ extension LibraryView {
         let shown = shownSection(shelf)
         return VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 0) {
-                segment(NSLocalizedString("Books", comment: "Library segment: the audiobooks"), .books, shown: shown)
-                if hasCollections(shelf.groups) {
-                    segment(NSLocalizedString("Collections", comment: "Section title for collections"), .collections, shown: shown)
-                        .accessibilityIdentifier(AccessibilityIdentifiers.Library.collectionsSegment)
-                }
-                if !hasUpNextTab {
-                    segment(wantedTitle, .wanted, shown: shown)
-                        .accessibilityIdentifier(AccessibilityIdentifiers.WantToRead.segment)
-                }
+                GlidingTabs(items: tabs(shelf), shown: shown) { pick($0, from: shown) }
                 Spacer(minLength: 0)
                 if shown != .wanted {
                     if Platform.isMac, hasUpNextTab { viewModeToggle }
@@ -55,6 +45,25 @@ extension LibraryView {
             }
             if shown != .wanted { activeFilters }
         }
+        .opens(4)
+    }
+
+    /// Beside the "+": iPad and Mac have it in their sidebar.
+    var showsLibrarianButton: Bool { isLibrarianOn && !hasUpNextTab }
+
+    var librarianButton: some View {
+        LibrarianButton(isPointedAt: showsLibrarianTip)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { orbFrame = $0 }
+    }
+
+    var librarianTip: LibrarianTipModifier {
+        let isElsewhere = audiobookForDetail != nil || collectionForDetail != nil || showsAllCollections
+            || showsLibrarian || showingUpNextSheet || openedWanted != nil
+        return LibrarianTipModifier(
+            isShown: $showsLibrarianTip, orb: orbFrame,
+            isBusy: isElsewhere || selecting || !showsLibrarianButton || !onboardingCompleted
+                || playerRouter?.presented != nil || !WantedBooks.shared.arrivals.isEmpty
+        )
     }
 
     private var wantedTitle: String {
@@ -82,25 +91,23 @@ extension LibraryView {
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.viewModeToggle)
     }
 
-    private func segment(_ name: String, _ section: ShelfSection, shown: ShelfSection) -> some View {
-        let isSelected = section == shown
-        return Button {
-            withHapticFeedback {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { self.section = section }
-            }
-        } label: {
-            Text(name)
-                .scaledFont(14.5, weight: .semibold)
-                .foregroundStyle(isSelected ? .primary : .secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 13)
-                .frame(minHeight: 44)
-                .background(isSelected ? Color.calmFill : .clear, in: Capsule())
-                .contentShape(Capsule())
+    private func tabs(_ shelf: LibraryShelf.Content) -> [GlidingTabs<ShelfSection>.Item] {
+        var items = [GlidingTabs<ShelfSection>.Item(id: .books, name: NSLocalizedString("Books", comment: "Library segment: the audiobooks"))]
+        if hasCollections(shelf.groups) {
+            items.append(.init(
+                id: .collections, name: NSLocalizedString("Collections", comment: "Section title for collections"),
+                identifier: AccessibilityIdentifiers.Library.collectionsSegment
+            ))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        if !hasUpNextTab {
+            items.append(.init(id: .wanted, name: wantedTitle, identifier: AccessibilityIdentifiers.WantToRead.segment))
+        }
+        return items
+    }
+
+    private func pick(_ picked: ShelfSection, from shown: ShelfSection) {
+        guard picked != shown else { return }
+        shelfScroll.pick(picked, from: shown) { section = picked }
     }
 
     /// What the shelf is narrowed to, each a tap away from everything again.
@@ -126,15 +133,16 @@ extension LibraryView {
     /// manages them all.
     func shelfCollections(_ shelf: LibraryShelf.Content) -> some View {
         let columns = hasUpNextTab
-            ? [GridItem(.adaptive(minimum: 180), spacing: 14)]
+            ? [GridItem(.adaptive(minimum: 230), spacing: 14)]
             : [GridItem(.flexible(), spacing: 12), GridItem(.flexible())]
         return VStack(spacing: 14) {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(shelf.recentGroups) { group in
-                    CollectionTileView(group: group, onOpen: { collectionForDetail = group.collection }, width: nil)
+                    CollectionTileView(group: group, onOpen: { open(group) }, width: nil, coverSize: hasUpNextTab ? 84 : 62)
                         .contextMenu { collectionMenu(group) }
+                        .transition(.shelfCell)
                 }
-                ForEach(displayOnlyServerCollections) { AudiobookShelfSeriesTile(series: $0, width: nil) }
+                ForEach(displayOnlyServerCollections) { AudiobookShelfSeriesTile(series: $0, width: nil).transition(.shelfCell) }
             }
             Button(NSLocalizedString("See All", comment: "Library: open the Collections screen")) {
                 withHapticFeedback { showsAllCollections = true }
@@ -147,29 +155,17 @@ extension LibraryView {
         }
     }
 
-    /// The player asked for its audiobook's page, for Up Next or for the Librarian: over the shelf, whatever was pushed
-    /// on it.
+    /// The player asked for its audiobook's page, or for the Librarian, and Up Next for a collection's: over
+    /// the shelf, whatever was pushed on it.
     func openRequestedPage() {
         // The sidebar's collections are Libraries too, and on a large screen the other two have a tab of their own.
         guard !opensOnCollection, let page = playerRouter?.requestedPage,
               ![.upNext, .librarian].contains(page) || !hasUpNextTab else { return }
         playerRouter?.requestedPage = nil
-        collectionForDetail = nil
         showsAllCollections = false
-        switch page {
-        case .book(let book):
-            showsUpNext = false
-            showsLibrarian = false
-            audiobookForDetail = book
-        case .upNext:
-            audiobookForDetail = nil
-            showsLibrarian = false
-            showsUpNext = true
-        case .librarian:
-            audiobookForDetail = nil
-            showsUpNext = false
-            showsLibrarian = true
-        }
+        showsLibrarian = page == .librarian
+        audiobookForDetail = if case .book(let book) = page { book } else { nil }
+        collectionForDetail = if case .collection(let collection) = page { collection } else { nil }
     }
 }
 

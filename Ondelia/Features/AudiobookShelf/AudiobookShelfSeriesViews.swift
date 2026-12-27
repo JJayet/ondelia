@@ -112,7 +112,17 @@ struct AudiobookShelfSeriesView: View {
             }
             .environment(\.audiobookShelfLibraryBooks, AudiobookShelfService.shared.libraryBooks)
         } fallback: {
-            AudiobookShelfBookGrid(items: books ?? [], showsSequence: !series.isServerCollection)
+            ScrollView {
+                VStack(spacing: 18) {
+                    AudiobookShelfAddCollectionButton(series: series)
+                        .buttonStyle(.capsule(height: 46))
+                        .frame(maxWidth: 420)
+                    AudiobookShelfBookGridContent(items: books ?? [], showsSequence: !series.isServerCollection)
+                }
+                .padding(16)
+            }
+            .onPageBackground()
+            .environment(\.audiobookShelfLibraryBooks, AudiobookShelfService.shared.libraryBooks)
         }
         .background(PageBackground())
             .overlay {

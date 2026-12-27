@@ -72,7 +72,9 @@ enum RecapPlan {
         guard let chapter = chapters.first(where: { $0.range.contains(position) }),
               !isCredits(chapter),
               position - chapter.range.lowerBound >= shortestStretch else { return nil }
-        let start = max(chapter.range.lowerBound, position - longestStretch)
+        // On a block of the chapter, so what was written down of it as it played serves.
+        let skipped = max(0, position - longestStretch - chapter.range.lowerBound)
+        let start = chapter.range.lowerBound + (skipped / HeardWords.block).rounded(.up) * HeardWords.block
         return RecapChapter(number: chapter.number, title: chapter.title, range: start..<position)
     }
 
@@ -82,17 +84,34 @@ enum RecapPlan {
         return candidates.filter { !$0.isFailed }.max { $0.writtenAt < $1.writtenAt } ?? candidates.first
     }
 
-    /// The heard chapters nobody wrote a note on. One that failed is tried again only by another writer.
+    /// The heard chapters nobody wrote a note on. One that failed is tried again only by a writer that has not tried,
+    /// or that got better since. Two devices with different writers each try once.
     static func unwritten(_ heard: [RecapChapter], in notes: [ChapterNote], writer: String, version: Int) -> [RecapChapter] {
         heard.filter { chapter in
-            guard let note = note(on: chapter, in: notes) else { return true }
-            return note.isFailed && (note.writer, note.version) != (writer, version)
+            let tries = notes.filter { $0.covers(chapter) }
+            return tries.allSatisfy(\.isFailed) && !tries.contains { $0.writer == writer && $0.version >= version }
         }
     }
 
     /// The notes a recap is made of, oldest first: those of the last chapters heard.
-    static func told(_ heard: [RecapChapter], in notes: [ChapterNote]) -> [ChapterNote] {
-        heard.suffix(chaptersTold).compactMap { note(on: $0, in: notes) }.filter { !$0.isFailed }
+    static func told(_ heard: [RecapChapter], in notes: [ChapterNote]) -> [(number: Int, text: String)] {
+        written(heard.suffix(chaptersTold), in: notes)
+    }
+
+    /// The words of the notes on `chapters`, each with the number of its chapter.
+    static func written(_ chapters: some Sequence<RecapChapter>, in notes: [ChapterNote]) -> [(number: Int, text: String)] {
+        chapters.compactMap { chapter in
+            note(on: chapter, in: notes).flatMap { $0.isFailed ? nil : (chapter.number, $0.text) }
+        }
+    }
+
+    /// The chapters with a note, in the parts a story told from its start has. A part that is full never changes: it is
+    /// written once. `total` is how many chapters the audiobook has.
+    static func parts(_ heard: [RecapChapter], of total: Int, in notes: [ChapterNote]) -> [[(number: Int, text: String)]] {
+        let size = max(5, Int((Double(total) / 6).rounded(.up)))
+        return stride(from: 0, to: heard.count, by: size).map { start in
+            written(heard[start..<min(start + size, heard.count)], in: notes)
+        }.filter { !$0.isEmpty }
     }
 
     /// About how long writing notes on `chapters` takes, in minutes: two for an hour of audio.
@@ -100,32 +119,4 @@ enum RecapPlan {
         let hours = chapters.reduce(0) { $0 + $1.duration } / 3600
         return max(1, Int((hours * 2).rounded(.up)))
     }
-}
-
-/// "Previously…": the sentences read before the audiobook goes on.
-struct Recap: Codable, Equatable, Sendable {
-    var sentences: [String]
-    /// Where the listener was when it was written. It says nothing of what follows.
-    var position: TimeInterval
-    /// What it is written in, for the voice.
-    var language: String
-    /// `ChapterNoteModel.Writer`: the page says who wrote it.
-    var writer: String?
-
-    /// How long a voice takes to say it.
-    var duration: TimeInterval { sentences.reduce(0) { $0 + Self.seconds(toSay: $1) } }
-
-    /// What is left from the start of the sentence at `index`.
-    func timeLeft(from index: Int) -> TimeInterval {
-        sentences.dropFirst(index).reduce(0) { $0 + Self.seconds(toSay: $1) }
-    }
-
-    static func seconds(toSay sentence: String) -> TimeInterval { Double(sentence.count) / 15 + 0.4 }
-
-    /// Whether it still ends where the listener is. Playing a little, or stepping back on resuming, changes
-    /// nothing to it.
-    func isCurrent(at position: TimeInterval) -> Bool { abs(self.position - position) < 90 }
-
-    /// Whether it tells what comes after `position`, stepping back on resuming aside.
-    func isAhead(of position: TimeInterval) -> Bool { self.position - position >= 90 }
 }

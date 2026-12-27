@@ -60,8 +60,24 @@ final class CollectionNavigationUITests: AudiobookUITestCase {
         )
     }
 
-    /// Added whole from its page, it is one row of Up Next that opens onto its books, and that
-    /// leaves and comes back as one.
+    /// Its covers fly in and out with a transition of the app's own, which can cost the swipe back.
+    func testSwipeBackFromCollection() throws {
+        openCollections()
+        let tile = mistborn(in: app.scrollViews.buttons)
+        XCTAssertTrue(tile.waitForExistence(timeout: 5), "--seed-series should make a Collection")
+        tile.tap()
+        XCTAssertTrue(collectionTitle.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
+
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.6))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.6)))
+        XCTAssertTrue(
+            collectionTitle.waitForNonExistence(timeout: 3),
+            "A swipe should lead back to the shelf. On screen instead:\n\(app.debugDescription)"
+        )
+    }
+
+    /// Added whole from its page, it is one row of Up Next, which leaves and comes back as one and opens
+    /// that page.
     func testCollectionStaysTogetherInUpNext() throws {
         openCollections()
         let tile = mistborn(in: app.scrollViews.buttons)
@@ -74,23 +90,21 @@ final class CollectionNavigationUITests: AudiobookUITestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
         add.tap()
 
-        let upNext = app.buttons[AccessibilityIdentifiers.Library.collectionUpNextRow]
+        backButton.tap()
+        let upNext = app.buttons[AccessibilityIdentifiers.Library.upNextRow]
         XCTAssertTrue(upNext.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
         upNext.tap()
 
         let group = app.buttons[AccessibilityIdentifiers.Player.upNextGroup]
         XCTAssertTrue(group.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
-        group.tap()
-        let remove = app.buttons[AccessibilityIdentifiers.Player.upNextRemoveGroup]
-        XCTAssertTrue(remove.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
-        remove.tap()
+        group.swipeLeft()
+        let remove = app.buttons[AccessibilityIdentifiers.Player.upNextRemove]
+        if remove.waitForExistence(timeout: 2) { remove.tap() }
         XCTAssertTrue(group.waitForNonExistence(timeout: 3))
 
         app.buttons[AccessibilityIdentifiers.Player.upNextUndo].tap()
         XCTAssertTrue(group.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
-        if !app.buttons[AccessibilityIdentifiers.Player.upNextSeparate].exists { group.tap() }
-        app.buttons[AccessibilityIdentifiers.Player.upNextSeparate].tap()
-        XCTAssertTrue(group.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["The Well of Ascension"].firstMatch.exists)
+        group.tap()
+        XCTAssertTrue(collectionTitle.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
     }
 }

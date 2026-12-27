@@ -40,7 +40,7 @@ struct RecapPlanTests {
         #expect(stretch.number == 3)
         #expect(stretch.range == 1_260..<1_860)
         let long = RecapChapter(number: 1, title: "All of it", range: 0..<36_000)
-        #expect(RecapPlan.stretch(of: [long], upTo: 10_000)?.range == 8_800..<10_000)
+        #expect(RecapPlan.stretch(of: [long], upTo: 10_000)?.range == 9_000..<10_000)
     }
 
     @Test("Two devices' notes on one chapter: the last with words in it")
@@ -63,11 +63,35 @@ struct RecapPlanTests {
         #expect(RecapPlan.unwritten(heard, in: notes, writer: "device", version: 2).map(\.number) == [3, 4])
     }
 
+    @Test("Two devices that write differently each try a chapter once, not in turn for ever")
+    func unwrittenByTwo() {
+        let heard = [chapters[1]]
+        let device = ChapterNote(range: chapters[1].range, text: "", writer: "device", version: 2)
+        let chatGPT = ChapterNote(range: chapters[1].range, text: "", writer: "chatGPT", version: 1)
+        #expect(RecapPlan.unwritten(heard, in: [device], writer: "device", version: 1).isEmpty)
+        #expect(RecapPlan.unwritten(heard, in: [device], writer: "chatGPT", version: 1) == heard)
+        #expect(RecapPlan.unwritten(heard, in: [device, chatGPT], writer: "device", version: 2).isEmpty)
+        #expect(RecapPlan.unwritten(heard, in: [device, chatGPT], writer: "chatGPT", version: 1).isEmpty)
+        #expect(RecapPlan.unwritten(heard, in: [device, chatGPT], writer: "device", version: 3) == heard)
+    }
+
     @Test("A recap goes back six chapters, and leaves out those that failed")
     func told() {
         let heard = RecapPlan.heard(chapters, upTo: .infinity)
         let notes = (1...10).map { note($0, $0 == 8 ? "" : "\($0)") }
         #expect(RecapPlan.told(heard, in: notes).map(\.text) == ["5", "6", "7", "9", "10"])
+    }
+
+    @Test("A part of the story that is full stays as it is; the last one grows")
+    func parts() {
+        let notes = (1...10).map { note($0, $0 == 8 ? "" : "\($0)") }
+        let heard = RecapPlan.heard(chapters, upTo: .infinity)
+        let parts = RecapPlan.parts(heard, of: 12, in: notes).map { $0.map(\.text) }
+        #expect(parts == [["1", "2", "3", "4", "5"], ["6", "7", "9", "10"]])
+        #expect(RecapPlan.parts(Array(heard.dropLast(3)), of: 12, in: notes).map { $0.map(\.text) } == [parts[0], ["6", "7"]])
+        // A long audiobook has six of them, not twenty.
+        let long = (1...100).map { RecapChapter(number: $0, title: "", range: Double($0) * 600..<Double($0 + 1) * 600) }
+        #expect(RecapPlan.parts(long, of: 100, in: long.map { ChapterNote(range: $0.range, text: "x") }).count == 6)
     }
 
     @Test("Offered after enough days, never when turned off or never played")
@@ -104,13 +128,23 @@ struct RecapTextTests {
 
     @Test("About half a minute is read, however much was written")
     func spoken() {
-        let sentence = "Aronnax, Conseil and Ned Land are still held aboard the Nautilus by its captain."
-        let spoken = RecapText.spoken(Array(repeating: sentence, count: 30).joined(separator: " "))
+        let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Easter", "Christmas"]
+        let sentences = days.map { "Aronnax, Conseil and Ned Land are still held aboard the Nautilus on \($0)." }
+        let spoken = RecapText.spoken(sentences.joined(separator: " "))
         #expect(spoken.count == 8)
         let recap = Recap(sentences: spoken, position: 0, language: "en")
         #expect(recap.duration < 52)
         #expect(recap.timeLeft(from: 8) == 0)
         #expect(RecapText.spoken("Short one.") == ["Short one."])
+        // A model that starts over is not followed.
+        #expect(RecapText.spoken("Nemo dives. Ned plots. Nemo dives. Ned plots.") == ["Nemo dives.", "Ned plots."])
+    }
+
+    @Test("While it is written, the last sentence waits for its end, and those given stay")
+    func spokenSoFar() {
+        #expect(RecapText.spoken("Nemo", isWhole: false).isEmpty)
+        #expect(RecapText.spoken("Nemo dives. Ned plo", isWhole: false) == ["Nemo dives."])
+        #expect(RecapText.spoken("Nemo dove. Ned plots.", after: ["Nemo dives."]) == ["Nemo dives.", "Ned plots."])
     }
 
     @Test("A corrected name is corrected everywhere, and nowhere else")
@@ -127,5 +161,53 @@ struct RecapTextTests {
         #expect(RecapNames.capitalized(in: "Personne ne parle.").isEmpty)
         let names = await RecapNames.names(in: ["Then Nemo meets Ned Lande.", "There Nemo dives."])
         #expect(names.first?.contains("Nemo") == true)
+    }
+
+    @Test("The title is the first line, when it is one")
+    func titled() {
+        #expect(RecapText.titled("**Under the Sea**\nNemo dives.").title == "Under the Sea")
+        #expect(RecapText.titled("Nemo dives.\nNed plots.").title == nil)
+        #expect(RecapText.titled("Nemo dives.").text == "Nemo dives.")
+        #expect(RecapText.titled("Under the S", isWhole: false).text.isEmpty)
+    }
+
+    @Test("Each sentence comes from the chapter it shares words with, never from before the one it follows")
+    func chapters() {
+        let notes = [
+            (number: 2, text: "Nemo saves a pearl diver from a shark."), (number: 3, text: "The Nautilus crosses the Arabian Tunnel."),
+            (number: 5, text: "Ned harpoons a dugong near the shore.")
+        ]
+        #expect(RecapText.chapters(of: ["A shark attacks a diver.", "They cross the Arabian Tunnel.", "Then a dugong."], in: notes) == [2, 3, 5])
+        #expect(RecapText.chapters(of: ["Ned harpoons a dugong.", "Nothing in common."], in: notes) == [5, 5])
+        #expect(RecapText.chapters(of: ["Anything."], in: []).isEmpty)
+    }
+
+    @Test("The people named, once each, in what a model wrote")
+    func people() {
+        let notes = [(number: 1, text: "Le professeur Aronnax embarque avec Ned Land."), (number: 4, text: "Ned plonge. Le second salue.")]
+        let text = """
+            - **Ned Land** | harponneur canadien | veut s'enfuir
+            Ned | marin | le même
+            Professeur Aronnax | naturaliste | raconte.
+            Le second du Nautilus | officier | salue
+            Un matelot | marin | dort
+            Jules Verne | auteur | n'est dans aucune note
+            """
+        let people = RecapPerson.people(in: text, from: notes)
+        #expect(people.map(\.name) == ["Ned Land", "Professeur Aronnax"])
+        #expect(people.map(\.properName) == ["Ned Land", "Aronnax"])
+        #expect(people.first?.role == "Harponneur canadien")
+        #expect(people.first?.about == "Veut s'enfuir.")
+        #expect(RecapPerson(name: "Le second du Nautilus", role: "", about: "").properName == nil)
+        #expect(RecapPerson.people(in: text, from: notes, isWhole: false).count == 2)
+    }
+
+    @Test("An answer points only at a chapter the listener heard")
+    func answers() {
+        #expect(RecapAnswer("Ned is a harpooner. [2]", heard: [1, 2]) == RecapAnswer("Ned is a harpooner.[2]", heard: [2]))
+        #expect(RecapAnswer("Ned is a harpooner. [2]", heard: [1, 2]).chapter == 2)
+        #expect(RecapAnswer("The book has not told it yet. [0]", heard: [1, 2]).chapter == nil)
+        #expect(RecapAnswer("He leaves. [30]", heard: [1, 2]).chapter == nil)
+        #expect(RecapAnswer("He leaves. [3", heard: [3], isWhole: false).text == "He leaves.")
     }
 }

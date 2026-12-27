@@ -77,14 +77,13 @@ final class ScreenshotUITests: AudiobookUITestCase {
     /// What Ondelia keeps around an audiobook: the Librarian, Want to Read, the recap, "About the Book".
     func testCaptureBookLeftAside() throws {
         libraryTab.tap()
-        let librarianRow = app.buttons[AccessibilityIdentifiers.Library.librarianRow]
-        XCTAssertTrue(librarianRow.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(audiobookRows.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         snap("10-library-arrival")
 
         // Tabs of their own on iPad.
         let librarianTab = app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.librarianTab].firstMatch
         let hasSidebar = librarianTab.exists
-        if hasSidebar { librarianTab.tap() } else { librarianRow.tap() }
+        if hasSidebar { librarianTab.tap() } else { app.buttons[AccessibilityIdentifiers.Library.librarianButton].tap() }
         snap("11-librarian")
         if hasSidebar {
             app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.wantToReadTab].firstMatch.tap()
@@ -122,10 +121,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
         scroll(to: recapButton, down: false)
         recapButton.tap()
         snap("19-previously")
-        // Beside the audiobook on a large screen, a screen of its own elsewhere.
-        let closeButton = app.buttons[AccessibilityIdentifiers.Recap.closeButton]
-        let skipButton = app.buttons[AccessibilityIdentifiers.Recap.skipButton]
-        if closeButton.waitForExistence(timeout: 5) { closeButton.tap() } else { skipButton.tap() }
+        goBack()
 
         settingsTab.tap()
         // One category at a time beside the list of them, on a large screen.
@@ -141,10 +137,9 @@ final class ScreenshotUITests: AudiobookUITestCase {
     /// The Librarian once ChatGPT answers for it, from the first yes on.
     func testCaptureLeftAsideWithChatGPT() throws {
         libraryTab.tap()
-        let librarianRow = app.buttons[AccessibilityIdentifiers.Library.librarianRow]
-        XCTAssertTrue(librarianRow.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(audiobookRows.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         let librarianTab = app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.librarianTab].firstMatch
-        if librarianTab.exists { librarianTab.tap() } else { librarianRow.tap() }
+        if librarianTab.exists { librarianTab.tap() } else { app.buttons[AccessibilityIdentifiers.Library.librarianButton].tap() }
 
         // Under the opening question, above what was said since.
         let connectButton = app.buttons[AccessibilityIdentifiers.ChatGPT.connectButton]

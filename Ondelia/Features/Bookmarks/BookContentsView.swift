@@ -9,7 +9,7 @@ import TipKit
 /// Equatable on the audiobook, and presented with `.equatable()`: whatever makes the player's body
 /// run, this sheet is not rebuilt under the listener's finger.
 struct BookContentsView: View, Equatable {
-    enum Page { case chapters, bookmarks }
+    enum Page { case chapters, bookmarks, text }
 
     let audiobook: AudiobookModel
     /// Beside the player rather than over it: there is nothing to close.
@@ -38,7 +38,7 @@ struct BookContentsView: View, Equatable {
     }
 
     /// The panel stays as audiobooks go by, and one may have no chapters.
-    private var shownPage: Page { isPanel && audiobook.chapters.isEmpty ? .bookmarks : page }
+    private var shownPage: Page { isPanel && audiobook.chapters.isEmpty && page == .chapters ? .bookmarks : page }
 
     private var bookmarks: [BookmarkModel] {
         audiobook.bookmarks.sorted { $0.timestamp < $1.timestamp }
@@ -100,6 +100,8 @@ struct BookContentsView: View, Equatable {
             case .bookmarks:
                 bookmarkList
                 bookmarkFooter
+            case .text:
+                ReadAlongView(audiobook: audiobook).id(audiobook.id).padding(.horizontal, 10)
             }
         }
         .sheet(isPresented: $showingAdd) {
@@ -127,15 +129,26 @@ struct BookContentsView: View, Equatable {
     }
 
     private var tabs: some View {
-        HStack(spacing: 4) {
-            if !audiobook.chapters.isEmpty {
-                tab(NSLocalizedString("Chapters", comment: "Chapter list sheet title"), .chapters)
-            }
-            tab(
-                "\(NSLocalizedString("Bookmarks", comment: "Bookmarks view title")) · \(audiobook.bookmarks.count)",
-                .bookmarks
-            )
+        var items: [GlidingTabs<Page>.Item] = []
+        if !audiobook.chapters.isEmpty {
+            items.append(.init(
+                id: .chapters, name: NSLocalizedString("Chapters", comment: "Chapter list sheet title"),
+                identifier: AccessibilityIdentifiers.Player.chaptersTab
+            ))
         }
+        items.append(.init(
+            id: .bookmarks,
+            name: "\(NSLocalizedString("Bookmarks", comment: "Bookmarks view title")) · \(audiobook.bookmarks.count)",
+            identifier: AccessibilityIdentifiers.Player.bookmarksTab
+        ))
+        // On a phone it takes the cover's place.
+        if isPanel {
+            items.append(.init(
+                id: .text, name: NSLocalizedString("Text", comment: "Beside the player: what is being said, to read along"),
+                identifier: AccessibilityIdentifiers.Player.textTab
+            ))
+        }
+        return GlidingTabs(items: items, shown: shownPage, pillFill: .primary.opacity(0.12)) { page = $0 }
     }
 
     /// "14 of 42 · 12h 14m left". Not from the player's clock, which ticks too often.
@@ -152,26 +165,6 @@ struct BookContentsView: View, Equatable {
             format: NSLocalizedString("%d of %d", comment: "Position in a count: chapter 51 of 75, book 1 of 3"),
             index + 1, chapters.count
         ) + " · " + left
-    }
-
-    private func tab(_ title: String, _ target: Page) -> some View {
-        Button {
-            withHapticFeedback { page = target }
-        } label: {
-            Text(title)
-                .scaledFont(15.5, weight: .semibold)
-                .foregroundStyle(shownPage == target ? .primary : .secondary)
-                .lineLimit(1)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .background(.primary.opacity(shownPage == target ? 0.12 : 0), in: Capsule())
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(shownPage == target ? .isSelected : [])
-        .accessibilityIdentifier(target == .bookmarks
-            ? AccessibilityIdentifiers.Player.bookmarksTab
-            : AccessibilityIdentifiers.Player.chaptersTab)
     }
 
     // MARK: Bookmarks
@@ -225,129 +218,6 @@ struct BookContentsView: View, Equatable {
         .padding(.horizontal, 24)
         .padding(.vertical, 8)
         .overlay(alignment: .top) { SheetHairline() }
-    }
-}
-
-struct BookmarkRowView: View {
-    let bookmark: BookmarkModel
-    let onTap: () -> Void
-    let onDelete: () -> Void
-    @State private var showingDeleteAlert = false
-    @State private var isEditing = false
-    @State private var title = ""
-    @State private var note = ""
-
-    private func edit() {
-        title = bookmark.title ?? ""
-        note = bookmark.note ?? ""
-        isEditing = true
-    }
-
-    var body: some View {
-        Button(action: { withHapticFeedback { onTap() } }) {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Image(systemName: "bookmark.fill")
-                    .font(.system(size: 14))
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 10) {
-                        Text(bookmark.displayTitle)
-                            .scaledFont(15.5, weight: .semibold)
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(bookmark.timestamp.clockFormatted)
-                            .scaledFont(13, weight: .medium)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    Text(bookmark.note.flatMap { $0.isEmpty ? nil : $0 } ?? formatDate(bookmark.dateCreated))
-                        .scaledFont(13.5)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(NSLocalizedString("Delete", comment: "Delete bookmark button")) {
-                withHapticFeedback { showingDeleteAlert = true }
-            }
-            .tint(.red)
-            Button(NSLocalizedString("Edit", comment: "Edit bookmark button")) { withHapticFeedback { edit() } }
-                .tint(.chosenAccent)
-        }
-        .contextMenu {
-            Button(NSLocalizedString("Edit", comment: "Edit bookmark button"), systemImage: "pencil") {
-                withHapticFeedback { edit() }
-            }
-            ShareLink(item: BookmarkExport.text(for: bookmark))
-            Button(NSLocalizedString("Delete", comment: "Delete bookmark button"), systemImage: "trash", role: .destructive) {
-                withHapticFeedback { showingDeleteAlert = true }
-            }
-        }
-        .sheet(isPresented: $isEditing) {
-            BookmarkFormView(
-                heading: NSLocalizedString("Edit Bookmark", comment: "Edit bookmark view title"),
-                title: $title, note: $note
-            ) {
-                AudiobookManager.shared.updateBookmark(bookmark, title: title, note: note)
-            }
-        }
-        .alert(NSLocalizedString("Delete Bookmark", comment: "Delete bookmark alert title"), isPresented: $showingDeleteAlert) {
-            Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) { withHapticFeedback {} }
-            Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
-                withHapticFeedback { onDelete() }
-            }
-        } message: {
-            Text(NSLocalizedString("Are you sure you want to delete this bookmark?", comment: "Delete bookmark confirmation message"))
-        }
-    }
-    
-    
-    private func formatDate(_ date: Date?) -> String {
-        guard let date = date else { return "" }
-        
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
-    }
-}
-
-/// The title and note of a bookmark, new or not.
-struct BookmarkFormView: View {
-    let heading: String
-    @Binding var title: String
-    @Binding var note: String
-    let onSave: () -> Void
-    @Environment(\.dismiss) private var dismiss
-    
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section(NSLocalizedString("Bookmark Details", comment: "Bookmark details form section header")) {
-                    TextField(NSLocalizedString("Bookmark Title", comment: "Bookmark title text field placeholder"), text: $title)
-                    TextField(NSLocalizedString("Note (Optional)", comment: "Bookmark note text field placeholder"), text: $note, axis: .vertical)
-                        .lineLimit(3...6)
-                }
-                .cardRows()
-            }
-            .navigationTitle(heading)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(NSLocalizedString("Cancel", comment: "Cancel button")) { withHapticFeedback { dismiss() } }
-                }
-                
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Save", comment: "Save button")) { withHapticFeedback { onSave(); dismiss() } }
-                    .fontWeight(.semibold)
-                }
-            }
-        }
-        .tintedSheet()
     }
 }
 

@@ -11,14 +11,28 @@ struct LibrarianOrb: View {
     var body: some View {
         ZStack {
             glow
-            Circle()
-                .fill(RadialGradient(
-                    colors: [.white, .chosenAccent, Color(red: 0.56, green: 0.42, blue: 1)],
-                    center: UnitPoint(x: 0.34, y: 0.3), startRadius: 0, endRadius: size * 0.9
-                ))
+            Self.sphere(size)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+
+    /// Its sphere alone, for the sidebar: a tab draws an image and nothing else.
+    @MainActor static func icon(side: CGFloat = 20) -> UIImage? {
+        let renderer = ImageRenderer(content: sphere(side).frame(width: side, height: side))
+        renderer.scale = 3
+        return renderer.uiImage?.withRenderingMode(.alwaysOriginal)
+    }
+
+    /// With room for its light, which a picture of it would cut.
+    static func flying(_ size: CGFloat) -> some View { LibrarianOrb(size: size).padding(size) }
+
+    private static func sphere(_ size: CGFloat) -> some View {
+        Circle()
+            .fill(RadialGradient(
+                colors: [.white, .chosenAccent, Color(red: 0.56, green: 0.42, blue: 1)],
+                center: UnitPoint(x: 0.34, y: 0.3), startRadius: 0, endRadius: size * 0.9
+            ))
     }
 
     @ViewBuilder

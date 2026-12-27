@@ -8,23 +8,30 @@ import Testing
 @MainActor
 struct ChapterNotesTests {
     /// Writes what it was told, so a test can see it.
-    private struct Scribe: RecapMind {
+    struct Scribe: RecapMind {
         var writer = ChapterNoteModel.Writer.device
         let version = 1
         /// The chapters it fails on, and how.
         var failures: [Int: RecapFailure] = [:]
         /// Where it stops before it writes a recap.
         var gate: Gate?
+        /// What it answers to anything else.
+        var answers: @Sendable (String) -> String = { _ in "" }
+        let room = 9_000
 
         func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String {
             if let failure = failures[chapter.number] { throw failure }
             return ChapterNotesTests.told(chapter.number)
         }
 
-        func recap(of notes: [String], in book: RecapBook) async throws -> String {
+        func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String {
+            // The first note is written, the second one begun.
+            await soFar(notes[0] + " Then")
             await gate?.pass()
             return notes.joined(separator: " ")
         }
+
+        func answer(_ request: String, soFar: SoFar?) async throws -> String { answers(request) }
     }
 
     /// In words: a figure before a full stop may not end a sentence.
@@ -33,9 +40,9 @@ struct ChapterNotesTests {
     }
 
     private let controller = SwiftDataController.inMemory()
-    private let notes: ChapterNotes
+    let notes: ChapterNotes
     /// Five chapters of ten minutes, the listener at the start of the fifth.
-    private let audiobook: AudiobookModel
+    let audiobook: AudiobookModel
 
     init() {
         let files = URL.temporaryDirectory.appending(path: "recaps-\(UUID().uuidString)")
@@ -52,7 +59,7 @@ struct ChapterNotesTests {
         notes.mind = { Scribe() }
     }
 
-    private func prepared() async throws {
+    func prepared() async throws {
         notes.prepare(audiobook)
         for _ in 0..<500 where notes.isWriting(about: audiobook.id) { try await Task.sleep(for: .milliseconds(10)) }
         try #require(!notes.isWriting(about: audiobook.id))
@@ -109,9 +116,63 @@ struct ChapterNotesTests {
         await #expect(throws: RecapFailure.unavailable) { try await notes.recap(of: audiobook) }
     }
 
+    @Test("What is written of it can be said before the rest, and before the last part is heard")
+    func drafts() async throws {
+        try await prepared()
+        let gate = Gate()
+        hear(through: gate)
+        audiobook.currentPosition = 2_700
+        let recap = Task { try await notes.recap(of: audiobook) }
+        try await gate.reached()
+        for _ in 0..<500 where notes.drafts[audiobook.id]?.sentences.count != 4 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(notes.drafts[audiobook.id]?.sentences == (1...4).map { Self.told($0) })
+        #expect(notes.ready.isEmpty)
+        gate.open()
+        #expect(try await recap.value.sentences == (1...5).map { Self.told($0) })
+        #expect(notes.drafts.isEmpty)
+    }
+
+    @Test("A chapter is heard while the one before it is written, and one that waits is not lost")
+    func hearsAhead() async throws {
+        let id = audiobook.id
+        var heard: [TimeInterval] = []
+        var written = 0
+        notes.openEar = { _, _ in
+            { range in
+                heard.append(range.lowerBound)
+                if heard.count == 2 { written = notes.notes(for: id).count }
+                return Array(repeating: "word", count: 60).joined(separator: " ")
+            }
+        }
+        try await prepared()
+        // The last chapter first: the one before it was asked for with no note there yet.
+        #expect(heard == [1_800, 1_200, 600, 0])
+        #expect(written == 0)
+    }
+
+    @Test("Every five minutes played are heard as they pass, once")
+    func played() async throws {
+        var heard: [Range<TimeInterval>] = []
+        notes.openEar = { _, _ in
+            { range in
+                heard.append(range)
+                return ""
+            }
+        }
+        for position in [2_402.0, 2_699, 2_701, 2_705, 2_720] {
+            notes.played(audiobook, to: position)
+            for _ in 0..<100 where notes.listening != nil { try await Task.sleep(for: .milliseconds(5)) }
+        }
+        #expect(heard == [2_400..<2_700])
+    }
+
     @Test("Offered after the days chosen, never for a finished audiobook")
     func offers() async throws {
+        // Without notes, its page offers to write them, if somebody can.
+        #expect(notes.offersRecap(of: audiobook))
+        notes.mind = { nil }
         #expect(!notes.offersRecap(of: audiobook))
+        notes.mind = { Scribe() }
         try await prepared()
         #expect(notes.offersRecap(of: audiobook))
         audiobook.lastPlayed = Date()
@@ -142,31 +203,6 @@ struct ChapterNotesTests {
         #expect(try await notes.recap(of: audiobook).sentences.first == Self.told(1, name: "Ned Land"))
         audiobook.currentPosition = 2_900
         #expect(try await notes.recap(of: audiobook).sentences.last == Self.told(5, name: "Ned Land"))
-    }
-
-    /// Holds whoever comes until it is opened.
-    @MainActor
-    private final class Gate {
-        private(set) var isReached = false
-        private var waiting: [CheckedContinuation<Void, Never>] = []
-        private var isOpen = false
-
-        func pass() async {
-            isReached = true
-            guard !isOpen else { return }
-            await withCheckedContinuation { waiting.append($0) }
-        }
-
-        func open() {
-            isOpen = true
-            for one in waiting { one.resume() }
-            waiting = []
-        }
-
-        func reached() async throws {
-            for _ in 0..<500 where !isReached { try await Task.sleep(for: .milliseconds(10)) }
-            try #require(isReached)
-        }
     }
 
     /// Chapters are heard as before, once `gate` opens.

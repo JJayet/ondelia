@@ -50,6 +50,8 @@ final class PlayerFlight {
         window.layer.cornerCurve = .continuous
         // Not `player.mask`, which adds the view to SwiftUI's: its layer alone does.
         player.layer.mask = window.layer
+        // It fades as one: its black would show through its page.
+        player.layer.allowsGroupOpacity = true
         draw(route, with: morph, traits: container.traitCollection)
         for copy in [shadow, cover, playerTitle, miniTitle] { container.addSubview(copy) }
     }
@@ -130,7 +132,8 @@ final class PlayerFlight {
             bar: bar,
             cover: Ends(miniPlayer: miniCover, player: cover),
             coverCornerRadius: Ends(
-                miniPlayer: side.coverCornerRadius, player: PlayerMorph.Side.player.coverCornerRadius
+                // Small while reading along.
+                miniPlayer: side.coverCornerRadius, player: min(PlayerMorph.Side.player.coverCornerRadius, cover.width / 4)
             ),
             title: Ends(miniPlayer: miniTitle, player: title)
         )

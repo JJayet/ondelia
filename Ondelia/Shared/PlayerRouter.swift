@@ -16,20 +16,25 @@ final class PlayerRouter {
     @ObservationIgnored let morph = PlayerMorph()
 
     enum Page: Equatable {
-        case book(AudiobookModel), upNext, librarian
+        case book(AudiobookModel), collection(CollectionModel), upNext, librarian
     }
 
     /// The page the tabs are asked to show; whichever shows it clears this.
     var requestedPage: Page?
 
-    /// iPad, Mac and iPhone Duo open have a page for Up Next. A phone, and iPhone Duo closed, show it as
-    /// a sheet over whichever screen asked for it.
+    /// iPad and Mac have a page for Up Next. A phone, iPhone Duo open or closed too, shows it as a sheet
+    /// over whichever screen asked for it.
     var hasUpNextPage = false
 
     /// Closes the player on the audiobook's page.
     func openPage(of audiobook: AudiobookModel) {
         presented = nil
         requestedPage = .book(audiobook)
+    }
+
+    func openPage(of collection: CollectionModel) {
+        presented = nil
+        requestedPage = .collection(collection)
     }
 
     /// Closes the player on Up Next, where that is a page.

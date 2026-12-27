@@ -32,6 +32,7 @@ struct WantedBook: Identifiable, Hashable {
         case .librarian: NSLocalizedString("Suggested by the Librarian, %@", comment: "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"")
         case .tidbits: NSLocalizedString("Seen in “About the Book”, %@", comment: "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"")
         case .hardcover: NSLocalizedString("Added on Hardcover, %@", comment: "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"")
+        case .collection: NSLocalizedString("Added from a collection, %@", comment: "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"")
         }
         return String(format: format, day)
     }

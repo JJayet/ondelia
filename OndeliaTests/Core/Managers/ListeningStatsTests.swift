@@ -86,6 +86,9 @@ struct ListeningStatsTests {
         ], now: now, calendar: calendar)
         #expect(stats.finishDurations.sorted() == [TimeInterval(7 * 86_400), TimeInterval(10 * 86_400)])
         #expect(stats.fastestFinish == TimeInterval(7 * 86_400))
+        // Shown at the end of the audiobook: the two hours of this listen, not the four of both.
+        #expect(stats.lastListen(of: book.id)?.seconds == 7_200)
+        #expect(stats.lastListen(of: UUID()) == nil)
     }
 
     @Test("Heatmap ends today, has 7 rows per week, and marks future days")

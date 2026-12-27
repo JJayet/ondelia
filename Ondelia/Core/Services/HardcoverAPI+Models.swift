@@ -111,10 +111,12 @@ extension HardcoverAPI {
     }
 
     /// Where one book sits in one series.
-    struct SeriesRef: Hashable, Sendable, Identifiable {
+    struct SeriesRef: Codable, Hashable, Sendable, Identifiable {
         let id: Int
         let name: String
         let position: Double?
+        /// How many main books it has, without what goes around them; all of them when Hardcover has not said.
+        var mainCount: Int?
     }
 
     struct SeriesVolumesResponse: Decodable {
@@ -122,14 +124,23 @@ extension HardcoverAPI {
 
         struct Entry: Decodable {
             let bookSeries: [Volume]
+            /// Those with no place in it, the most read first.
+            let unnumbered: [Volume]
 
             enum CodingKeys: String, CodingKey {
                 case bookSeries = "book_series"
+                case unnumbered
             }
 
             init(from decoder: Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
                 bookSeries = (try? container.decode([Volume].self, forKey: .bookSeries)) ?? []
+                unnumbered = (try? container.decode([Volume].self, forKey: .unnumbered)) ?? []
+            }
+
+            /// Every book once.
+            var volumes: [Volume] {
+                bookSeries.filter { $0.position != nil } + (unnumbered.isEmpty ? bookSeries.filter { $0.position == nil } : unnumbered)
             }
         }
 
@@ -179,6 +190,14 @@ extension HardcoverAPI {
             struct Series: Decodable {
                 let id: Int
                 let name: String
+                let booksCount: Int?
+                let primaryBooksCount: Int?
+
+                enum CodingKeys: String, CodingKey {
+                    case id, name
+                    case booksCount = "books_count"
+                    case primaryBooksCount = "primary_books_count"
+                }
             }
 
             enum CodingKeys: String, CodingKey {

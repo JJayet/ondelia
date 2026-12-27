@@ -14,13 +14,9 @@ struct LibraryView: View {
     @State var audiobookForDetail: AudiobookModel?
     @State var collectionForDetail: CollectionModel?
     @State var bookFromCollection: AudiobookModel?
-    /// Up Next as a phone's sheet, or pushed on the shelf or on a collection, and a book opened from it.
     @State var showingUpNextSheet = false
-    @State var showsUpNext = false
     @State var showsLibrarian = false
-    @AppStorage(LibrarianConversation.isOnKey) private var isLibrarianOn = true
-    @State var upNextFromCollection = false
-    @State var bookFromUpNext: AudiobookModel?
+    @AppStorage(LibrarianConversation.isOnKey) var isLibrarianOn = true
     /// One of the sidebar's collections, with the shelf behind it.
     let opensOnCollection: Bool
     @State var audiobookForHardcover: AudiobookModel?
@@ -59,6 +55,12 @@ struct LibraryView: View {
     @State var collectionFromAll: CollectionModel?
     /// What the phone's shelf was last put on. Read it through `shownSection`.
     @State var section: ShelfSection = .books
+    /// Which side the tab picked comes from, and where each was left.
+    @State var shelfScroll = ShelfScroll()
+    @State var gridHeight: CGFloat = 0
+    /// The Librarian's button, in the window, and the tip under it.
+    @State var orbFrame = CGRect.zero
+    @State var showsLibrarianTip = false
     @State var openedWanted: WantedBook?
     let catalog = AudiobookShelfCatalog.shared
     /// Selection mode: taps toggle books instead of opening them, and the toolbar offers
@@ -141,10 +143,13 @@ struct LibraryView: View {
         let shelf = shelf
         return shelfView(shelf)
         .background(PageBackground())
+        .fliesPages()
+        .background { TabBarOpening() }
+        .modifier(LeavingHero(hero: shelf.hero))
         .navigationTitle(screenTitle)
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar(isWide ? .hidden : .visible, for: .navigationBar)
-        .toolbar { libraryToolbar(shelf.books) }
+        .navigationBarTitleDisplayMode(isWide ? .inline : .large)
+        .hidesNavigationBar(isWide)
+        .toolbar { if !isWide { libraryToolbar(shelf.books) } }
         // A swipe can delete the last book while selecting; nothing is left to select.
         .onChange(of: shelf.books.isEmpty) { _, empty in
             if empty { endSelecting() }
@@ -156,7 +161,6 @@ struct LibraryView: View {
         }
         .navigationDestination(item: $audiobookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
         .onChange(of: playerRouter?.requestedPage) { openRequestedPage() }
-        .navigationDestination(isPresented: $showsUpNext) { upNext }
         .navigationDestination(isPresented: $showsLibrarian) { LibrarianView() }
         // Switched off in Settings while its page was open here.
         .onChange(of: isLibrarianOn) { _, isOn in if !isOn { showsLibrarian = false } }
@@ -193,6 +197,7 @@ struct LibraryView: View {
             fullShelf(shelf)
         }
         .modifier(LibraryRefresh())
+        .modifier(librarianTip)
         .wantedBookSheet($openedWanted)
     }
 
@@ -282,20 +287,5 @@ struct LibraryView: View {
             actions: alertActions,
             message: alertMessage
         )
-    }
-}
-
-/// Pulling down reads the Library and the servers' audiobooks again. Each list has it for itself:
-/// on the stack, every screen opened from there had it too, and pulling an audiobook's page down
-/// looked like reloading that audiobook.
-struct LibraryRefresh: ViewModifier {
-    func body(content: Content) -> some View {
-        content.refreshable {
-            withAnimation(.easeInOut(duration: 0.5)) {
-                AudiobookManager.shared.fetchAudiobooks()
-            }
-            await AudiobookShelfCatalog.shared.refresh(force: true)
-            await WantedBooks.shared.syncHardcover(force: true)
-        }
     }
 }

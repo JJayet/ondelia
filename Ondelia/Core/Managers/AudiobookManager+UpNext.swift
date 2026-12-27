@@ -51,8 +51,16 @@ extension CollectionGroup {
         let playing = GlobalAudioManager.shared.currentAudiobook?.id
         return volumes(showMissing: false).compactMap { volume -> LibraryEntry? in
             switch volume {
-            case .owned(let book): book.isFinished || book.id == playing ? nil : .book(book)
-            case .server(let item): service.isFinished(item.id) ? nil : .server(item)
+            case .owned(let book, _): book.isFinished || book.id == playing ? nil : .book(book)
+            // It may be in the Library already, on its way into the collection.
+            case .server(let item, _):
+                if service.isFinished(item.id) {
+                    nil
+                } else if let book = service.libraryBooks[item.id] {
+                    book.isFinished || book.id == playing ? nil : .book(book)
+                } else {
+                    .server(item)
+                }
             case .missing: nil
             }
         }
@@ -82,14 +90,21 @@ extension CollectionGroup {
 }
 
 extension AudiobookShelfAPI.Series {
+    /// What there is still to hear of it, in its order.
+    @MainActor
+    var toHear: [LibraryEntry] {
+        let service = AudiobookShelfService.shared
+        let linked = service.libraryBooks
+        return (books ?? []).compactMap { item in
+            guard !service.isFinished(item.id) else { return nil }
+            guard let book = linked[item.id] else { return .server(item) }
+            return book.isFinished ? nil : .book(book)
+        }
+    }
+
     /// On the end of Up Next, for a server series or collection with nothing in the Library yet.
     @MainActor
     func addToUpNext() {
-        let service = AudiobookShelfService.shared
-        let linked = service.libraryBooks
-        let entries = (books ?? []).filter { !service.isFinished($0.id) }.map { item in
-            linked[item.id].map(LibraryEntry.book) ?? .server(item)
-        }
-        AudiobookManager.shared.addToUpNext(entries, of: AudiobookShelfCatalog.collectionID(for: self), named: name, next: false)
+        AudiobookManager.shared.addToUpNext(toHear, of: AudiobookShelfCatalog.collectionID(for: self), named: name, next: false)
     }
 }

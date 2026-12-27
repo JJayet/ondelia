@@ -110,13 +110,27 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 
 - Offered after a pause of 3 or 7 days, or never; 7 by default. Under Resume, about 30 seconds, then the audiobook goes
   on from where it was.
+- Its page has three tabs. **Story**: in brief, or in detail from the first chapter, in parts with a title; words light up
+  with the voice, a tap on a sentence goes there, and each one leads to the chapter it comes from. **Characters**: who
+  they are, what they did, their last scene. **Chapters**: the notes, which open the audiobook at that chapter.
+- The listener may ask a question about the story. The answer comes from the notes alone, says which chapter, and says so
+  when they do not tell.
+- From headphones, the lock screen or the player, the same page comes up over what is there. The audiobook goes on at the
+  end, unless the listener is reading something else of the page.
 - It never tells what comes after the listener's place, the step back on resuming aside: gone back while it is
   written, they get another.
+- What is heard is written down in blocks of five minutes (`HeardWords`), three at once whatever the number of chapters
+  they belong to, one at a time in the background. They stay in the caches of this device until their chapter has its note: an interruption loses nothing.
+- The chapter playing is heard every five minutes as it passes, for audiobooks on the device. A chapter is heard while
+  the one before it is written.
+- The recap is said as it is written: first what the last notes say, then, once heard and written, the part of the chapter
+  under way. Sentences given are never changed. Cut short after its first ones, it ends there.
 - `ChapterNoteModel` (synced): a few lines per chapter listened to. A chapter that failed says so and is left out.
-- `NameFixModel` (synced): a name the transcript got wrong, put right everywhere in that audiobook.
+- `NameFixModel` (synced): a name the transcript got wrong, put right everywhere in that audiobook, its transcript too.
 - "Start on its own" plays it first from headphones, the car or the lock screen, as a track that can be skipped. Off by
   default.
-- An audiobook already started has its past chapters prepared in one go, when the listener asks.
+- An audiobook already started has its past chapters prepared in one go, when the listener asks. The system keeps the app
+  running for it, and shows how far it is in the Dynamic Island and on the Lock Screen (`ContinuedActivity`).
 
 ## Credits, through ChatGPT
 

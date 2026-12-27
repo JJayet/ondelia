@@ -205,7 +205,10 @@ extension HardcoverAPI {
             as: BookSeriesResponse.self
         )
         return (response.books.first?.bookSeries ?? []).map {
-            SeriesRef(id: $0.series.id, name: $0.series.name, position: $0.position)
+            SeriesRef(
+                id: $0.series.id, name: $0.series.name, position: $0.position,
+                mainCount: $0.series.primaryBooksCount ?? $0.series.booksCount
+            )
         }
     }
 
@@ -249,7 +252,7 @@ extension HardcoverAPI {
             token: token,
             as: SeriesVolumesResponse.self
         )
-        return (response.series.first?.bookSeries ?? []).map {
+        return (response.series.first?.volumes ?? []).map {
             SeriesVolume(
                 bookID: $0.book.id,
                 title: $0.book.title,

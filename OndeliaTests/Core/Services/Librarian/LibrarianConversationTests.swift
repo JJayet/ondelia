@@ -208,6 +208,16 @@ struct LibrarianConversationTests {
         #expect(LibrarianHistory(folder: folder).conversations.isEmpty)
     }
 
+    @Test("A collection offered whole is kept as one")
+    func keptCollection() throws {
+        let collection = ShelfCollection(id: "tides", name: "Tides", author: "Susanna Clarke", bookCount: 2, duration: 7_200)
+        let kept = LibrarianHistory.Offer(.init(book: .collection(collection), why: "It is long."))
+        let read = try JSONDecoder().decode(LibrarianHistory.Offer.self, from: JSONEncoder().encode(kept)).offer
+        guard case .collection(let found) = read.book else { Issue.record("No longer a collection"); return }
+        #expect(found == collection)
+        #expect(read.why == "It is long.")
+    }
+
     @Test("A conversation without an answer is not kept, nor one in which the listener was in distress")
     func notKept() async throws {
         let failing = conversation { _ in throw LibrarianFailure.refused }

@@ -32,6 +32,7 @@ struct AudiobookGridItemView: View {
                                 .accessibilityLabel(NSLocalizedString("Not on this device", comment: "Missing audio badge"))
                         }
                     }
+                    .coverPlace(.shelf, of: .book(audiobook), cornerRadius: 16, pops: 1.08)
 
                 Text(audiobook.title ?? AudiobookModel.unknownTitle)
                     .scaledFont(titleFontSize, weight: .semibold)

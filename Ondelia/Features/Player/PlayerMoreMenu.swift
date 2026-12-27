@@ -7,26 +7,46 @@ struct PlayerMoreMenu: View, Equatable {
     let audiobook: AudiobookModel
     /// None where the bookmarks are already in sight.
     let showsBookmarks: Binding<Bool>?
-    @Binding var showsTranscript: Bool
-    /// The audiobook's id, held as a value so `==` can read it off the main actor.
+    /// None where the text has its own tab, beside the player.
+    let readsAlong: Binding<Bool>?
+    /// The audiobook's id and whether its text shows, held as values so `==` can read them off the main actor.
     private let audiobookID: UUID
+    private let isReading: Bool
+    /// A bookmark was just added: the button says so for a moment.
+    @State private var addedAt: Date?
     @Environment(\.playerRouter) private var playerRouter
 
-    init(audiobook: AudiobookModel, showsBookmarks: Binding<Bool>?, showsTranscript: Binding<Bool>) {
+    init(audiobook: AudiobookModel, showsBookmarks: Binding<Bool>?, readsAlong: Binding<Bool>?) {
         self.audiobook = audiobook
         self.audiobookID = audiobook.id
         self.showsBookmarks = showsBookmarks
-        _showsTranscript = showsTranscript
+        self.readsAlong = readsAlong
+        isReading = readsAlong?.wrappedValue == true
     }
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.audiobookID == rhs.audiobookID && (lhs.showsBookmarks == nil) == (rhs.showsBookmarks == nil)
+        lhs.audiobookID == rhs.audiobookID && lhs.isReading == rhs.isReading
+            && (lhs.readsAlong == nil) == (rhs.readsAlong == nil)
+            && (lhs.showsBookmarks == nil) == (rhs.showsBookmarks == nil)
     }
 
     var body: some View {
         Menu {
+            if let readsAlong {
+                Button {
+                    withHapticFeedback { readsAlong.wrappedValue.toggle() }
+                } label: {
+                    Label(
+                        isReading
+                            ? NSLocalizedString("Back to the Cover", comment: "Player: stop reading along")
+                            : NSLocalizedString("Read Along", comment: "Player: show what is being said in place of the cover"),
+                        systemImage: isReading ? "photo" : "text.alignleft"
+                    )
+                }
+            }
             Button {
                 withHapticFeedback {
+                    addedAt = .now
                     let time = GlobalAudioManager.shared.getCurrentTime()
                     AudiobookManager.shared.createBookmark(
                         for: audiobook, at: time, title: BookmarkModel.defaultTitle(at: time), note: nil
@@ -47,11 +67,6 @@ struct PlayerMoreMenu: View, Equatable {
                 }
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.bookmarksButton)
             }
-            Button {
-                withHapticFeedback { showsTranscript = true }
-            } label: {
-                Label(NSLocalizedString("Transcript", comment: "Transcription button title"), systemImage: "text.alignleft")
-            }
             if let playerRouter {
                 Button {
                     withHapticFeedback { playerRouter.openPage(of: audiobook) }
@@ -60,12 +75,19 @@ struct PlayerMoreMenu: View, Equatable {
                 }
             }
         } label: {
-            Image(systemName: "ellipsis")
+            Image(systemName: addedAt == nil ? "ellipsis" : "bookmark.fill")
                 .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(addedAt == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                .nudges(from: CGSize(width: 0, height: -13), scale: 1.18, fades: true, trigger: addedAt)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .task(id: addedAt) {
+            guard addedAt != nil else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled { addedAt = nil }
+        }
         .accessibilityLabel(NSLocalizedString("More", comment: "Book actions menu"))
         .accessibilityIdentifier(AccessibilityIdentifiers.Player.moreButton)
     }

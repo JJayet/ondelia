@@ -90,8 +90,11 @@ enum ChatGPTAPI {
         return listing.models.filter { $0.visibility == "list" }.map(\.slug)
     }
 
-    /// The whole answer, once it is written. It always comes as a stream: a plan allows nothing else.
-    static func reply(to question: Question, model: String, token: String) async throws -> Reply {
+    /// The whole answer, once it is written. It always comes as a stream: a plan allows nothing else. `soFar` gets
+    /// all there is each time more is written.
+    static func reply(
+        to question: Question, model: String, token: String, soFar: RecapMind.SoFar? = nil
+    ) async throws -> Reply {
         let (bytes, response) = try await HTTPSession.current.bytes(for: request(question, model: model, token: token))
         if (response as? HTTPURLResponse)?.statusCode != 200 {
             var body = Data()
@@ -100,7 +103,9 @@ enum ChatGPTAPI {
         }
         var reader = Reader()
         for try await line in bytes.lines {
+            let length = reader.text.utf8.count
             if try reader.read(line) { break }
+            if let soFar, reader.text.utf8.count > length { await soFar(reader.text) }
         }
         return try reader.reply()
     }
@@ -222,7 +227,7 @@ enum ChatGPTAPI {
             let annotation: Page?
         }
 
-        private var text = ""
+        private(set) var text = ""
         private var pages: [URL] = []
         private var isRefusal = false
         private var isComplete = false

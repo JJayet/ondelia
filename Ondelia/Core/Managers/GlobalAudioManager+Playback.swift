@@ -45,6 +45,7 @@ extension GlobalAudioManager {
             // stays in the listening log (only the listener's own unmarking retracts it).
             ListenerState.shared.apply(.unfinish, to: book, from: .player)
         }
+        dropNext()
         // Before the play, so the seek lands while the book is still silent.
         applySmartRewind()
         player.play()
@@ -135,6 +136,7 @@ extension GlobalAudioManager {
     /// Playing, a skip is written on the next tick rather than at once: the button is often
     /// tapped several times in a row, and every write is an upload.
     private func didSkip() {
+        jumps += 1
         hasPlayedToPosition = false
         lastProgressSave = .distantPast
         playbackStateDidChange()
@@ -174,7 +176,10 @@ extension GlobalAudioManager {
         // A chapter or bookmark tapped while the book is still loading has nothing to seek yet;
         // the load applies it when the player exists.
         guard let player else {
-            if isLoading { pendingSeek = time }
+            if isLoading {
+                pendingSeek = time
+                pendingSeekIsUndoable = rememberOrigin
+            }
             return
         }
         if rememberOrigin {
@@ -189,6 +194,7 @@ extension GlobalAudioManager {
     func performSeek(to time: TimeInterval, silently: Bool = false) {
         guard let player else { return }
         if silently { player.jump(to: time) } else { player.seek(to: time) }
+        jumps += 1
         hasPlayedToPosition = false
         // A deliberate jump is worth writing straight away rather than waiting for the save timer.
         // Not playing, `playbackStateDidChange` does it.

@@ -102,7 +102,7 @@ struct CoverPlaceholder: View {
     }
 }
 
-/// The cover at the size it is drawn. A plain square while it is being decoded, and `placeholder`
+/// The cover at the size it is drawn. The nearest one in memory while it is being decoded, or a plain square, and `placeholder`
 /// for an audiobook that has none.
 private struct CoverThumbnail<Placeholder: View>: View {
     let audiobook: AudiobookModel
@@ -139,7 +139,7 @@ private struct CoverThumbnail<Placeholder: View>: View {
         // Read only when there is nothing to draw: it brings the whole file in from the store.
         let isWaiting = image == nil && unreadable != request && audiobook.coverImageData != nil
         Group {
-            if let image {
+            if let image = image ?? (isWaiting ? CoverImageCache.nearest(request.bookID, tier: request.tier) : nil) {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
             } else if isWaiting {
                 Rectangle().fill(.quaternary)

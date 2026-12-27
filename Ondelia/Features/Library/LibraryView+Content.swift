@@ -21,6 +21,10 @@ extension LibraryView {
 
     private var gridSpacing: CGFloat { gridColumns >= 4 ? 10 : hasUpNextTab ? 18 : 16 }
 
+    /// What leaves and joins the shelf as it is narrowed or sorted does so in sight.
+    private var narrowing: Animation? { reduceMotion ? nil : .snappy(duration: 0.25) }
+    private var narrowedBy: [String] { [filterOption.rawValue, sortOption.rawValue, person?.name ?? ""] }
+
     /// An empty Library can still have books wanted.
     private var showsShelfBar: Bool { !isShelfEmpty || (!hasUpNextTab && !WantedBooks.shared.books.isEmpty) }
 
@@ -68,51 +72,66 @@ extension LibraryView {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 4, leading: shelfMargin, bottom: 4, trailing: shelfMargin))
 
-            if showsShelfBar {
-                shelfBar(shelf)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: shelfMargin, bottom: 8, trailing: shelfMargin))
-            }
+            // Over the tabs: what is on its way may be a book as well as a collection.
+            LibraryActivityView(manager: audiobookManager, margin: shelfMargin, isInList: true).opens(2)
 
-            // Library Items
-            if shownSection(shelf) == .wanted {
-                Group {
-                    ForEach(WantedBooks.shared.books) { book in WantedBookRow(book: book) { openedWanted = book } }
-                    WantToReadFooter()
-                }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: shelfMargin, bottom: 0, trailing: shelfMargin))
-            } else if isShelfEmpty && !audiobookManager.isImporting
-                && AudiobookShelfService.shared.downloads.isEmpty {
-                EmptyLibraryView(onImport: { showingImporter = true }, onAudiobookShelf: openServerShelf)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 40, leading: 0, bottom: 40, trailing: 0))
-            } else if shownSection(shelf) == .collections {
-                shelfCollections(shelf)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: shelfMargin, bottom: 8, trailing: shelfMargin))
-            } else {
-                LibraryActivityView(manager: audiobookManager, margin: shelfMargin, isInList: true)
-
-                if asTable {
-                    LibraryTableHeading(sort: $sortOption)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 0, leading: shelfMargin - 10, bottom: 0, trailing: shelfMargin - 10))
-                    ForEach(Array(shelfEntries(shelf.books).enumerated()), id: \.element.id) { index, entry in
-                        listRow(entry, line: index)
-                    }
-                } else {
-                    ForEach(shelfEntries(shelf.books)) { listRow($0) }
+            Section {
+                listSection(shelf, asTable: asTable)
+            } header: {
+                if showsShelfBar {
+                    shelfBar(shelf)
+                        .textCase(nil)
+                        .foregroundStyle(.primary)
+                        .background { ShelfScrollReader(scroll: shelfScroll).accessibilityHidden(true) }
+                        .listRowInsets(EdgeInsets(top: 4, leading: shelfMargin, bottom: 4, trailing: shelfMargin))
                 }
             }
         }
+        .animation(narrowing, value: narrowedBy)
         .listStyle(PlainListStyle())
         .scrollContentBackground(.hidden)
+        .scrollEdgeEffectStyle(.soft, for: .top)
+    }
+
+    /// The rows of the tab shown.
+    @ViewBuilder
+    private func listSection(_ shelf: LibraryShelf.Content, asTable: Bool) -> some View {
+        if shownSection(shelf) == .wanted {
+            Group {
+                ForEach(WantedBooks.shared.books) { book in
+                    WantedBookRow(book: book) { openedWanted = book }.slidesInRow(shelfScroll)
+                }
+                WantToReadFooter().slidesInRow(shelfScroll)
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: shelfMargin, bottom: 0, trailing: shelfMargin))
+        } else if isShelfEmpty && !audiobookManager.isImporting
+            && AudiobookShelfService.shared.downloads.isEmpty {
+            EmptyLibraryView(onImport: { showingImporter = true }, onAudiobookShelf: openServerShelf)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 40, leading: 0, bottom: 40, trailing: 0))
+        } else if shownSection(shelf) == .collections {
+            shelfCollections(shelf)
+                .slidesInRow(shelfScroll)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 8, leading: shelfMargin, bottom: 8, trailing: shelfMargin))
+        } else {
+            if asTable {
+                LibraryTableHeading(sort: $sortOption)
+                    .slidesInRow(shelfScroll)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 0, leading: shelfMargin - 10, bottom: 0, trailing: shelfMargin - 10))
+                ForEach(Array(shelfEntries(shelf.books).enumerated()), id: \.element.id) { index, entry in
+                    listRow(entry, line: index).slidesInRow(shelfScroll)
+                }
+            } else {
+                ForEach(shelfEntries(shelf.books)) { listRow($0).opens(AppOpening.nextCell()).slidesInRow(shelfScroll) }
+            }
+        }
     }
 
     // Grid mode - use ScrollView
@@ -122,7 +141,8 @@ extension LibraryView {
             // The grid is the only lazy container. Inside a lazy stack, a row of another height
             // than expected had the whole stack laid out again mid-scroll, and the sections above
             // were built anew on the way back up.
-            VStack(spacing: 24) {
+            // The rows that end the top part on a phone have a margin of their own.
+            VStack(spacing: isWide ? 24 : 12) {
                 if !shelfOnly, !isShelfEmpty { shelfTop(shelf).padding(.horizontal, shelfMargin) }
 
                 // Main Library Section
@@ -130,37 +150,53 @@ extension LibraryView {
                     TipView(LongPressBookTip())
                         .padding(.horizontal, shelfMargin)
 
-                    if showsShelfBar { shelfBar(shelf).padding(.horizontal, shelfMargin) }
+                    // Over the tabs: what is on its way may be a book as well as a collection.
+                    LibraryActivityView(manager: audiobookManager, margin: shelfMargin, isInList: false).opens(2)
 
-                    // Content
-                    if shownSection(shelf) == .wanted {
-                        LazyVStack(spacing: 0) {
-                            ForEach(WantedBooks.shared.books) { book in WantedBookRow(book: book) { openedWanted = book } }
-                            WantToReadFooter()
-                        }
-                        .padding(.horizontal, shelfMargin)
-                    } else if isShelfEmpty && !audiobookManager.isImporting
-                        && AudiobookShelfService.shared.downloads.isEmpty {
-                        EmptyLibraryView(onImport: { showingImporter = true }, onAudiobookShelf: openServerShelf)
-                        .padding(.horizontal)
-                    } else if shownSection(shelf) == .collections {
-                        shelfCollections(shelf).padding(.horizontal, shelfMargin)
-                    } else {
-                        VStack(spacing: 16) {
-                            LibraryActivityView(manager: audiobookManager, margin: shelfMargin, isInList: false)
-
-                            // The preference sets the density at phone width; a wider window
-                            // (iPad, Split View, iPhone Duo open) keeps that cover size and fits
-                            // more columns, so the grid follows the space rather than the idiom.
-                            LazyVGrid(columns: gridColumnsLayout, spacing: hasUpNextTab ? 24 : gridSpacing) {
-                                ForEach(shelfEntries(shelf.books), content: gridCell)
-                            }
+                    if showsShelfBar {
+                        shelfBar(shelf)
+                            .sticksToTop(margin: shelfMargin)
+                            .background { ShelfScrollReader(scroll: shelfScroll).accessibilityHidden(true) }
                             .padding(.horizontal, shelfMargin)
-                        }
                     }
+
+                    gridSection(shelf)
+                        // Tall enough for the tabs to stay at the top, whichever is shown.
+                        .frame(minHeight: showsShelfBar ? max(gridHeight - 70, 0) : 0, alignment: .top)
+                        .slidesIn(from: shelfScroll.side)
+                        .id(shownSection(shelf))
                 }
+                .animation(narrowing, value: narrowedBy)
             }
             .padding(.vertical)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { gridHeight = $0 }
+    }
+
+    /// What the tab shown holds.
+    @ViewBuilder
+    private func gridSection(_ shelf: LibraryShelf.Content) -> some View {
+        if shownSection(shelf) == .wanted {
+            LazyVStack(spacing: 0) {
+                ForEach(WantedBooks.shared.books) { book in WantedBookRow(book: book) { openedWanted = book } }
+                WantToReadFooter()
+            }
+            .padding(.horizontal, shelfMargin)
+        } else if isShelfEmpty && !audiobookManager.isImporting
+            && AudiobookShelfService.shared.downloads.isEmpty {
+            EmptyLibraryView(onImport: { showingImporter = true }, onAudiobookShelf: openServerShelf)
+            .padding(.horizontal)
+        } else if shownSection(shelf) == .collections {
+            shelfCollections(shelf).padding(.horizontal, shelfMargin)
+        } else {
+            // The preference sets the density at phone width; a wider window
+            // (iPad, Split View, iPhone Duo open) keeps that cover size and fits
+            // more columns, so the grid follows the space rather than the idiom.
+            LazyVGrid(columns: gridColumnsLayout, spacing: hasUpNextTab ? 24 : gridSpacing) {
+                ForEach(shelfEntries(shelf.books)) { gridCell($0).opens(AppOpening.nextCell()).transition(.shelfCell) }
+            }
+            .padding(.horizontal, shelfMargin)
         }
     }
 }
@@ -241,6 +277,7 @@ extension LibraryView {
                 isBanded: line.isMultiple(of: 2)
             ) {
                 CoverArtView(audiobook: audiobook, size: 36, cornerRadius: 6, shadowOpacity: 0)
+                    .coverPlace(.shelf, of: .book(audiobook), cornerRadius: 6, pops: 1.08)
                     .overlay { if selecting { SelectionMark(isSelected: isSelected) } }
             } marks: {
                 if !audiobookManager.isOnDevice(audiobook) {

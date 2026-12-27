@@ -3,14 +3,18 @@ import LibraryModels
 
 // MARK: - The recap
 //
-// Made from the notes on the last chapters and from the part of the one under way that was heard, so it
-// ends where the listener stopped. Kept in a file on this device: a play from the lock screen cannot wait
-// for one to be written.
+// Made from the notes on the last chapters, then from the part of the one under way that was heard, so it
+// ends where the listener stopped. That part is heard and written while the voice says the rest. Kept in a file
+// on this device: a play from the lock screen cannot wait for one to be written.
 extension ChapterNotes {
     /// Whether to offer "Previously…" for `audiobook` now.
     func offersRecap(of audiobook: AudiobookModel) -> Bool {
-        guard isDue(audiobook) else { return false }
-        return ready[audiobook.id] != nil
+        isDue(audiobook) && hasStory(of: audiobook)
+    }
+
+    /// Whether there is something to tell, or could be once it is prepared.
+    func hasStory(of audiobook: AudiobookModel) -> Bool {
+        ready[audiobook.id] != nil || !unwritten(in: audiobook).isEmpty
             || !RecapPlan.told(Self.heard(in: audiobook), in: notes(for: audiobook.id)).isEmpty
     }
 
@@ -21,11 +25,20 @@ extension ChapterNotes {
 
     /// Gets a recap ready if one is due: the audiobook's page is open, or the app is.
     func prepareRecap(of audiobook: AudiobookModel) async {
-        guard isDue(audiobook), canWrite else { return }
+        guard isDue(audiobook) else { return }
         let id = audiobook.id
+        findKept(of: audiobook)
+        guard canWrite else { return }
         await catchUp(on: audiobook)
-        guard !Task.isCancelled, isInLibrary(id), offersRecap(of: audiobook) else { return }
+        guard !Task.isCancelled, isInLibrary(id), isUpToDate(on: audiobook), offersRecap(of: audiobook) else { return }
         _ = try? await recap(of: audiobook)
+    }
+
+    /// The recap written before, when it still ends where the listener is.
+    func findKept(of audiobook: AudiobookModel) {
+        guard ready[audiobook.id] == nil, let kept = keptRecap(of: audiobook.id),
+              kept.isCurrent(at: audiobook.latestPosition) else { return }
+        ready[audiobook.id] = kept
     }
 
     /// The recap that ends where the listener is, written now if need be.
@@ -53,31 +66,50 @@ extension ChapterNotes {
     }
 
     private func write(_ audiobook: AudiobookModel, upTo position: TimeInterval) async throws -> Recap {
-        guard canWrite else { throw RecapFailure.unavailable }
-        let id = audiobook.id
-        let book = RecapBook(title: audiobook.title ?? AudiobookModel.unknownTitle, author: audiobook.author)
-        var told = RecapPlan.told(Self.heard(in: audiobook), in: notes(for: id)).map(\.text)
-        if let stretch = RecapPlan.stretch(of: Self.chapters(of: audiobook), upTo: position), let audio = audio(audiobook) {
-            // Without it the recap ends with the last whole chapter: still true, a little early.
-            if let hear = try? await openEar(audio, false),
-               let text = try? await note(on: stretch, of: book, hearing: hear).text, !text.isEmpty {
-                told.append(text)
-            }
-            try Task.checkCancellation()
-        }
-        guard !told.isEmpty else { throw RecapFailure.unwritable }
-        let fixes = fixes(for: id)
         guard let mind = mind() else { throw RecapFailure.unavailable }
-        let text = try await mind.recap(of: told.map { fixes.applied(to: $0) }, in: book)
-        let recap = Recap(
-            sentences: RecapText.spoken(text), position: position, language: Self.language, writer: mind.writer.rawValue
-        )
+        let id = audiobook.id
+        defer { drafts[id] = nil }
+        let book = RecapBook(of: audiobook)
+        let fixes = fixes(for: id)
+        let told = RecapPlan.told(Self.heard(in: audiobook), in: notes(for: id)).map { ($0.number, fixes.applied(to: $0.text)) }
+        let audio = audio(audiobook)
+        let stretch = audio == nil ? nil : RecapPlan.stretch(of: Self.chapters(of: audiobook), upTo: position)
+        async let heard = words(of: stretch, in: audio)
+
+        var recap = Recap(sentences: [], position: position, language: Self.language, writer: mind.writer.rawValue)
+        if !told.isEmpty {
+            let empty = recap
+            let text = try await mind.recap(of: told.map(\.1), in: book, goesOn: stretch != nil) { [weak self] text in
+                guard let self, !Task.isCancelled else { return }
+                var draft = drafts[id] ?? empty
+                draft.sentences = RecapText.spoken(text, after: draft.sentences, isWhole: false)
+                draft.chapters = RecapText.chapters(of: draft.sentences, in: told)
+                if !draft.sentences.isEmpty, draft != drafts[id] { drafts[id] = draft }
+            }
+            recap.sentences = RecapText.spoken(text, after: drafts[id]?.sentences ?? [])
+            recap.chapters = RecapText.chapters(of: recap.sentences, in: told)
+            try Task.checkCancellation()
+            drafts[id] = recap
+        }
+        // Without it the recap ends with the last whole chapter: still true, a little early.
+        if let stretch, let words = await heard, let end = try? await note(on: stretch, of: book, from: words) {
+            recap.writer = recap.sentences.isEmpty ? end.mind.writer.rawValue : recap.writer
+            let sentences = RecapText.spoken(fixes.applied(to: end.text))
+            recap.sentences += sentences
+            recap.chapters += sentences.map { _ in stretch.number }
+        }
         guard !recap.sentences.isEmpty else { throw RecapFailure.unwritable }
         // The audiobook may have left the Library meanwhile, and its recap with it.
         try Task.checkCancellation()
         guard isInLibrary(id) else { throw CancellationError() }
-        keep(recap, of: id)
+        ready[id] = recap
+        keep(recap, as: .recap, of: id)
         return recap
+    }
+
+    private func words(of stretch: RecapChapter?, in audio: RecapAudio?) async -> String? {
+        guard let stretch, let audio else { return nil }
+        return try? await openEar(audio, false)(stretch.range)
     }
 
     /// The recap for a play nobody waits on: ending where the listener is, or in the same chapter.
@@ -91,32 +123,39 @@ extension ChapterNotes {
 
     // MARK: Files
 
-    private func file(of audiobookID: UUID) -> URL { files.appending(path: "\(audiobookID.uuidString).json") }
+    /// What is kept in a file of its own for each audiobook.
+    enum Kept: String, CaseIterable { case recap = "", story = "-story", people = "-people" }
 
-    private func keptRecap(of audiobookID: UUID) -> Recap? {
-        guard let data = try? Data(contentsOf: file(of: audiobookID)),
-              var recap = try? JSONDecoder().decode(Recap.self, from: data),
-              // The app changed language since.
-              recap.language == Self.language else { return nil }
-        let fixes = fixes(for: audiobookID)
-        recap.sentences = recap.sentences.map { fixes.applied(to: $0) }
-        return recap
+    private func file(_ kept: Kept, of audiobookID: UUID) -> URL {
+        files.appending(path: "\(audiobookID.uuidString)\(kept.rawValue).json")
     }
 
-    private func keep(_ recap: Recap, of audiobookID: UUID) {
-        ready[audiobookID] = recap
+    func kept<Value: Decodable>(_ kept: Kept, of audiobookID: UUID, as type: Value.Type = Value.self) -> Value? {
+        (try? Data(contentsOf: file(kept, of: audiobookID))).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+    }
+
+    func keep(_ value: some Encodable, as kept: Kept, of audiobookID: UUID) {
         do {
             try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
-            try JSONEncoder().encode(recap).write(to: file(of: audiobookID), options: .atomic)
+            try JSONEncoder().encode(value).write(to: file(kept, of: audiobookID), options: .atomic)
         } catch {
             Log.transcription.error("The recap was not kept: \(error.localizedDescription)")
         }
     }
 
+    private func keptRecap(of audiobookID: UUID) -> Recap? {
+        guard let recap: Recap = kept(.recap, of: audiobookID),
+              // The app changed language since.
+              recap.language == Self.language else { return nil }
+        return recap.fixed(by: fixes(for: audiobookID))
+    }
+
     /// The audiobook left the Library.
     func forget(_ audiobookID: UUID) {
         stop(about: audiobookID)
-        ready[audiobookID] = nil
-        try? FileManager.default.removeItem(at: file(of: audiobookID))
+        (ready[audiobookID], stories[audiobookID], people[audiobookID]) = (nil, nil, nil)
+        known = Known()
+        HeardWords(of: audiobookID, in: files).forget()
+        for kept in Kept.allCases { try? FileManager.default.removeItem(at: file(kept, of: audiobookID)) }
     }
 }

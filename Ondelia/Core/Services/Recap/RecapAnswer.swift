@@ -1,0 +1,106 @@
+import Foundation
+import LibraryModels
+import Observation
+
+/// An answer about the story, and the chapter it comes from.
+struct RecapAnswer: Equatable, Sendable {
+    var text: String
+    var chapter: Int?
+
+    /// The number in brackets at the end, "[12]", counts only when the listener heard that chapter.
+    init(_ written: String, heard: [Int], isWhole: Bool = true) {
+        let tidied = RecapText.tidy(written)
+        let number = tidied.matches(of: /\[(\d+)\]/).last.flatMap { Int($0.1) }
+        chapter = number.flatMap { heard.contains($0) ? $0 : nil }
+        let bare = tidied.replacing(/\s*\[[^\]]*\]/, with: "")
+        // A bracket that is being written.
+        text = (isWhole ? bare : String(bare.prefix { $0 != "[" })).trimmingCharacters(in: .whitespaces)
+    }
+}
+
+/// The questions asked about one audiobook, for as long as its page is open.
+@MainActor
+@Observable
+final class RecapQuestions {
+    struct Turn: Identifiable, Equatable {
+        enum State: Equatable {
+            case waiting
+            case answered(RecapAnswer)
+            case failed(RecapFailure)
+        }
+
+        let id = UUID()
+        let question: String
+        var state = State.waiting
+    }
+
+    /// The longest question there can be.
+    static let limit = 300
+    /// How many answers back the next question may refer to.
+    private static let remembered = 3
+
+    private(set) var turns: [Turn] = []
+    private let audiobook: AudiobookModel
+    @ObservationIgnored private let notes: ChapterNotes
+    @ObservationIgnored private var asking: Task<Void, Never>?
+
+    init(about audiobook: AudiobookModel, notes: ChapterNotes = .shared) {
+        (self.audiobook, self.notes) = (audiobook, notes)
+    }
+
+    var isBusy: Bool { turns.last?.state == .waiting || asking != nil }
+
+    func ask(_ question: String) {
+        let question = String(question.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.limit))
+        guard !question.isEmpty, !isBusy else { return }
+        turns.removeAll { if case .failed = $0.state { true } else { false } }
+        // What was said in distress is not repeated to a model either.
+        let before = turns.filter { !Distress.isVoiced(in: $0.question) }.suffix(Self.remembered)
+            .compactMap { turn -> (question: String, answer: String)? in
+                guard case .answered(let answer) = turn.state else { return nil }
+                return (turn.question, answer.text)
+            }
+        let turn = Turn(question: question)
+        turns.append(turn)
+        // Nobody else is told, and no model answers it.
+        if Distress.isVoiced(in: question) {
+            set(.answered(RecapAnswer(Distress.answer(), heard: [])), for: turn.id)
+            return
+        }
+        asking = Task {
+            defer { asking = nil }
+            do {
+                set(.answered(try await answer(question, after: before, in: turn.id)), for: turn.id)
+            } catch {
+                set(.failed(error as? RecapFailure ?? .unwritable), for: turn.id)
+            }
+        }
+    }
+
+    /// The page is gone.
+    func stop() { asking?.cancel() }
+
+    private func answer(
+        _ question: String, after before: [(question: String, answer: String)], in turn: UUID
+    ) async throws -> RecapAnswer {
+        guard let mind = notes.mind() else { throw RecapFailure.unavailable }
+        let fixes = notes.fixes(for: audiobook.id)
+        let known = RecapPlan.written(ChapterNotes.heard(in: audiobook), in: notes.notes(for: audiobook.id)).map {
+            (number: $0.number, text: fixes.applied(to: $0.text))
+        }
+        let heard = known.map(\.number)
+        let request = mind.answer(to: question, before: before, from: known, in: RecapBook(of: audiobook))
+        let text = try await mind.answer(request) { [weak self] text in
+            let answer = RecapAnswer(text, heard: heard, isWhole: false)
+            if !answer.text.isEmpty, !Task.isCancelled { self?.set(.answered(answer), for: turn) }
+        }
+        let answer = RecapAnswer(text, heard: heard)
+        guard !answer.text.isEmpty else { throw RecapFailure.unwritable }
+        return answer
+    }
+
+    private func set(_ state: Turn.State, for id: UUID) {
+        guard let index = turns.firstIndex(where: { $0.id == id }) else { return }
+        turns[index].state = state
+    }
+}

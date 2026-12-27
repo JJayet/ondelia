@@ -7,36 +7,39 @@ struct CollectionTileView: View {
     let onOpen: () -> Void
     /// nil fills a grid cell.
     var width: CGFloat? = 200
+    /// Larger on iPad and Mac.
+    var coverSize: CGFloat = 62
 
     var body: some View {
+        let card = group.card
         Button {
             withHapticFeedback { onOpen() }
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                CollectionCovers(sources: group.coverSources, size: 62, overlap: 38 / 62)
+                CollectionCovers(sources: card.covers, size: coverSize, overlap: 37 / 62, collection: group.id)
 
                 Text(group.name)
                     .scaledFont(14.5, weight: .semibold)
                     .lineLimit(1)
                     .padding(.top, 11)
 
-                Text("\(group.countLabel) · \(group.totalDuration.hoursMinutesFormatted)")
+                Text(card.summary)
                     .scaledFont(12.5)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .padding(.top, 3)
 
-                ProgressLine(value: group.progressFraction, height: 3)
+                ProgressLine(value: group.progressFraction, height: 4)
                     .padding(.top, 9)
             }
             .padding(13)
             .frame(width: width, alignment: .leading)
             .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
             .contentShape(Rectangle())
-            .card(cornerRadius: 17)
+            .card(cornerRadius: 22)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(group.name)
-        .accessibilityValue(group.countLabel)
+        .accessibilityValue(card.count)
     }
 }

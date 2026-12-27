@@ -92,6 +92,7 @@ struct RecapSettingsView: View {
                     isOn: $startsAlone
                 )
             }
+            RecapVoiceRow()
             writer
             if let audiobook = GlobalAudioManager.shared.currentAudiobook {
                 NotesToPrepare(audiobook: audiobook, showsTitle: true)

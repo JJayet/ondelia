@@ -52,83 +52,67 @@ enum RecapText {
     }
 
     /// The sentences to read: about half a minute, whatever was written.
-    static func spoken(_ text: String) -> [String] {
-        var kept: [String] = []
-        var seconds: TimeInterval = 0
-        for sentence in sentences(in: tidy(text)).prefix(8) {
+    ///
+    /// - Parameters:
+    ///   - given: the first ones, given while the text was being written. They stay as they were: a voice may
+    ///     have said them.
+    ///   - isWhole: off while it is being written, when its last sentence may not be at its end.
+    static func spoken(_ text: String, after given: [String] = [], isWhole: Bool = true) -> [String] {
+        var kept = given
+        var seconds = given.reduce(0) { $0 + Recap.seconds(toSay: $1) }
+        for sentence in sentences(in: tidy(text)).dropLast(isWhole ? 0 : 1).prefix(8).dropFirst(given.count) {
             seconds += Recap.seconds(toSay: sentence)
-            if !kept.isEmpty, seconds > 50 { break }
+            // A small model can start over and never stop.
+            if kept.contains(sentence) || !kept.isEmpty && seconds > 50 { break }
             kept.append(sentence)
         }
         return kept
     }
-}
 
-/// A name the transcript misheard, put right.
-struct NameFix: Equatable, Sendable {
-    let heard: String
-    let written: String
-}
-
-extension [NameFix] {
-    /// `text` with every fixed name in it, whole words only: "Ned" leaves "Nedra" alone.
-    func applied(to text: String) -> String {
-        reduce(text) { text, fix in
-            let pattern = "(?<![\\p{L}\\p{N}])\(NSRegularExpression.escapedPattern(for: fix.heard))(?![\\p{L}\\p{N}])"
-            return text.replacingOccurrences(
-                of: pattern,
-                with: NSRegularExpression.escapedTemplate(for: fix.written),
-                options: [.regularExpression, .caseInsensitive]
-            )
+    /// A title on a line of its own, then the text. No title when there is none, or when it is a sentence.
+    static func titled(_ text: String, isWhole: Bool = true) -> (title: String?, text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let end = text.firstIndex(where: \.isNewline) else {
+            // The line may be the title, not written to its end yet.
+            return (nil, isWhole ? text : "")
         }
-    }
-}
-
-/// The names in some notes, for the listener to pick the one to put right.
-enum RecapNames {
-    /// The most frequent first. Off the main actor: the tagger loads its model the first time.
-    @concurrent
-    static func names(in notes: [String], limit: Int = 24) async -> [String] {
-        var counts: [String: Int] = [:]
-        for note in notes {
-            for name in names(in: note) { counts[name, default: 0] += 1 }
-        }
-        return counts.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.prefix(limit).map(\.key)
+        let line = tidy(String(text[..<end])).trimmingCharacters(in: CharacterSet(charactersIn: " :*#"))
+        guard !line.isEmpty, line.count <= 60, let last = line.last, !".!?…".contains(last) else { return (nil, text) }
+        return (line, String(text[end...]))
     }
 
-    private static func names(in note: String) -> [String] {
-        let tagger = NLTagger(tagSchemes: [.nameType])
-        tagger.string = note
-        var found: [String] = []
-        tagger.enumerateTags(
-            in: note.startIndex..<note.endIndex, unit: .word, scheme: .nameType,
-            options: [.omitWhitespace, .omitPunctuation, .joinNames]
-        ) { tag, range in
-            if let tag, [.personalName, .placeName, .organizationName].contains(tag) { found.append(String(note[range])) }
-            return true
-        }
-        return found + capitalized(in: note).filter { name in !found.contains { $0.contains(name) } }
-    }
-
-    /// Words with a capital inside a sentence. The tagger misses the names an author made up.
-    static func capitalized(in note: String) -> [String] {
-        RecapText.sentences(in: note).flatMap { sentence in
-            var names: [String] = []
-            var name: [Substring] = []
-            for (index, word) in sentence.split(separator: " ").enumerated() {
-                let bare = word.drop { !$0.isLetter }
-                let core = bare.prefix { $0.isLetter || $0 == "-" || $0 == "’" || $0 == "'" }
-                // "d’Aronnax", "l’Atlantique": the name is after the apostrophe.
-                let proper = core.split(whereSeparator: { "’'".contains($0) }).last { $0.first?.isUppercase == true }
-                if index > 0, let proper, proper.count > 1 {
-                    name.append(proper)
-                    if bare.count == core.count { continue }
-                }
-                if !name.isEmpty { names.append(name.joined(separator: " ")) }
-                name = []
+    /// The chapter each sentence was made from, by the words they share. The story is told in order, so none comes
+    /// from before the one it follows.
+    static func chapters(of sentences: [String], in notes: [(number: Int, text: String)]) -> [Int] {
+        guard !notes.isEmpty else { return [] }
+        let told = notes.map { words(in: $0.text) }
+        // For each sentence and each note, the most words shared so far when the sentence comes from that note.
+        var best = [Int](repeating: 0, count: notes.count)
+        var origins: [[Int]] = []
+        for sentence in sentences {
+            let words = words(in: sentence)
+            var (from, reach) = ([Int](), [Int]())
+            for index in notes.indices {
+                let previous = index > 0 && best[from[index - 1]] >= best[index] ? from[index - 1] : index
+                from.append(previous)
+                reach.append(best[previous] + words.intersection(told[index]).count)
             }
-            if !name.isEmpty { names.append(name.joined(separator: " ")) }
-            return names
+            origins.append(from)
+            best = reach
         }
+        // The first of the best ones, then back to where each came from.
+        var place = best.indices.max { best[$0] < best[$1] || best[$0] == best[$1] && $0 > $1 } ?? 0
+        var chapters: [Int] = []
+        for from in origins.reversed() {
+            chapters.append(notes[place].number)
+            place = from[place]
+        }
+        return chapters.reversed()
+    }
+
+    /// The words that say something, for comparing.
+    static func words(in text: String) -> Set<String> {
+        Set(text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split { !$0.isLetter && !$0.isNumber }.filter { $0.count > 3 }.map(String.init))
     }
 }

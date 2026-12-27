@@ -34,6 +34,9 @@ final class LibrarianHistory {
         let duration: TimeInterval
         let coverURL: URL?
         let hardcoverID: Int?
+        /// A server's series or collection, offered whole.
+        var collectionID: String?
+        var bookCount: Int?
         let why: String
     }
 
@@ -93,14 +96,23 @@ extension LibrarianHistory.Offer {
         let (ownedID, wanted): (String?, WantedBook?) = switch offer.book {
         case .owned(let book): (book.id, nil)
         case .elsewhere(let book): (nil, book)
+        case .collection: (nil, nil)
         }
+        let collection: ShelfCollection? = if case .collection(let collection) = offer.book { collection } else { nil }
         self.init(
             ownedID: ownedID, title: offer.title, author: offer.author, duration: offer.duration,
-            coverURL: wanted?.coverURL, hardcoverID: wanted?.hardcoverID, why: offer.why
+            coverURL: wanted?.coverURL, hardcoverID: wanted?.hardcoverID,
+            collectionID: collection?.id, bookCount: collection?.bookCount, why: offer.why
         )
     }
 
     var offer: LibrarianConversation.Offer {
+        if let collectionID {
+            let collection = ShelfCollection(
+                id: collectionID, name: title, author: author, bookCount: bookCount ?? 0, duration: duration
+            )
+            return .init(book: .collection(collection), why: why)
+        }
         guard let ownedID else {
             return .init(book: .elsewhere(WantedBook(
                 title: title, author: author, duration: duration, coverURL: coverURL,

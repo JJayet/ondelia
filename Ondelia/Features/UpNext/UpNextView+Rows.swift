@@ -27,13 +27,14 @@ extension UpNextView {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
 
-            ForEach(rows) { row in
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 Group {
                     switch row {
                     case .book(let book): single(book, row: row, among: rows, showsRemove: showsRemove)
-                    case .group(let group, let books): block(group, books: books, row: row, among: rows)
+                    case .group(let group, let books): block(group, books: books, row: row, among: rows, showsRemove: showsRemove)
                     }
                 }
+                .rises(min(index, 12), by: 84, every: 0.04, after: 0.08, when: isEntering)
                 .swipeActions(edge: .trailing) {
                     // A Mac's swipe leaves the row pushed aside, and its rows have a button.
                     if !Platform.isMac { removeButton(row) }
@@ -55,22 +56,24 @@ extension UpNextView {
     ) -> some View {
         HStack(spacing: 13) {
             bookRow(.book(book)).contextMenu { menu(row, among: rows) }
-            if showsRemove {
-                Button { withHapticFeedback { remove(row) } } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 32, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Self.removeTitle)
-                .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextRemoveBook)
-            }
+            if showsRemove { cross(row) }
             handle(row, among: rows)
         }
         .listRowInsets(Self.insets)
         .listRowBackground(Color.clear)
+    }
+
+    private func cross(_ row: PlayQueue.Row) -> some View {
+        Button { withHapticFeedback { remove(row) } } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 32, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Self.removeTitle)
+        .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextRemoveBook)
     }
 
     /// Says that a row moves. Drawn here rather than the list's own, which come with its edit mode:
@@ -125,73 +128,44 @@ extension UpNextView {
         removeButton(row)
     }
 
-    /// A Collection added whole: its covers, its name and what is left of it, then, opened, its
-    /// books and what can be done with them all.
+    /// A Collection added whole: its covers, its name and what is left of it. A tap opens its page.
     private func block(
-        _ group: PlayQueue.Group, books: [AudiobookModel], row: PlayQueue.Row, among rows: [PlayQueue.Row]
+        _ group: PlayQueue.Group, books: [AudiobookModel], row: PlayQueue.Row, among rows: [PlayQueue.Row], showsRemove: Bool
     ) -> some View {
-        let isExpanded = expandedID == group.id
         // Renamed since, it goes by its new name.
-        let name = library.collections.first { $0.id == group.id }?.name ?? group.name
+        let collection = library.collections.first { $0.id == group.id }
         let left = listeningTime(books.map(LibraryEntry.book)).hoursMinutesFormatted
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 13) {
-                Button {
-                    withHapticFeedback { withAnimation { expandedID = isExpanded ? nil : group.id } }
-                } label: {
-                    HStack(spacing: 13) {
-                        CollectionStack(sources: books.prefix(3).map(CollectionCovers.Source.book), size: 54)
-                        labels(title: name, line: Self.countLabel(books.count) + " · " + left)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                    }
-                    .contentShape(Rectangle())
+        return HStack(spacing: 13) {
+            Button {
+                withHapticFeedback {
+                    // Deleted while its books wait, it has no page left: they are shown here.
+                    guard let collection else { return withAnimation { queue.separate(group) } }
+                    if isSheet { dismiss() }
+                    playerRouter?.openPage(of: collection)
                 }
-                .buttonStyle(.plain)
-                .contextMenu { menu(row, among: rows) }
-                .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextGroup)
-                .accessibilityHint(isExpanded
-                    ? NSLocalizedString("Hides its books", comment: "Up Next: hint of an open collection")
-                    : NSLocalizedString("Shows its books", comment: "Up Next: hint of a closed collection"))
-                handle(row, among: rows)
+            } label: {
+                HStack(spacing: 13) {
+                    CollectionStack(sources: books.prefix(3).map(CollectionCovers.Source.book), size: 52)
+                    labels(title: collection?.name ?? group.name, line: Self.countLabel(books.count) + " · " + left)
+                }
+                .contentShape(Rectangle())
             }
-
-            if isExpanded {
-                VStack(alignment: .leading, spacing: 16) {
-                    ForEach(books, id: \.id) { bookRow(.book($0), size: 42, showsAuthor: false) }
-                }
-                .padding(.top, 18)
-                .padding(.leading, 10)
-
-                HStack(spacing: 20) {
-                    textButton(NSLocalizedString("Separate Books", comment: "Up Next: a collection's books become rows like the others")) {
-                        queue.separate(group)
-                    }
-                    .accentText()
-                    .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextSeparate)
-                    textButton(Self.removeTitle) { remove(row) }
-                        .foregroundStyle(Color.deleteRed)
-                        .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextRemoveGroup)
-                }
-                .padding(.top, 6)
-                .padding(.leading, 10)
-            }
+            .buttonStyle(.plain)
+            .contextMenu { menu(row, among: rows) }
+            .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextGroup)
+            if showsRemove { cross(row) }
+            handle(row, among: rows)
         }
-        .listRowInsets(EdgeInsets(top: 12, leading: 24, bottom: isExpanded ? 4 : 12, trailing: 24))
-        .listRowBackground(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color.calmFill)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 3)
-        )
+        .listRowInsets(Self.insets)
+        .listRowBackground(Color.clear)
     }
 
     private func bookRow(
-        _ entry: LibraryEntry, above: String? = nil, size: CGFloat = 54, showsAuthor: Bool = true
+        _ entry: LibraryEntry, above: String? = nil, size: CGFloat = 52
     ) -> some View {
         Button {
+            // The list takes a swipe for a tap while the row swiped just before is still leaving.
+            guard removedAt.timeIntervalSinceNow < -0.6 else { return }
             withHapticFeedback {
                 switch entry {
                 case .book(let book): pick(book)
@@ -203,13 +177,15 @@ extension UpNextView {
         } label: {
             HStack(spacing: 13) {
                 switch entry {
-                case .book(let book): CoverArtView(audiobook: book, size: size, cornerRadius: 10, shadowOpacity: 0.3)
-                case .server(let item): AudiobookShelfCover(item: item.id, title: item.title, size: size, cornerRadius: 10)
+                case .book(let book):
+                    CoverArtView(audiobook: book, size: size, cornerRadius: 11, shadowOpacity: 0.3)
+                        .coverPlace(.shelf, of: .book(book), cornerRadius: 11)
+                case .server(let item): AudiobookShelfCover(item: item.id, title: item.title, size: size, cornerRadius: 11)
                 }
                 labels(
                     above: above,
                     title: entry.title.isEmpty ? AudiobookModel.unknownTitle : entry.title,
-                    line: line(entry, showsAuthor: showsAuthor)
+                    line: line(entry)
                 )
             }
             .contentShape(Rectangle())
@@ -222,10 +198,10 @@ extension UpNextView {
     }
 
     /// "10h 6m left" once started, "Patrick Radden Keefe · 12h 59m" before.
-    private func line(_ entry: LibraryEntry, showsAuthor: Bool) -> String {
+    private func line(_ entry: LibraryEntry) -> String {
         if let book = entry.book, book.latestPosition > 0, !book.isFinished { return book.timeLeft.timeLeftLabel }
         let time = listeningTime(entry).hoursMinutesFormatted
-        return showsAuthor && !entry.author.isEmpty ? entry.author + " · " + time : time
+        return !entry.author.isEmpty ? entry.author + " · " + time : time
     }
 
     private func labels(above: String? = nil, title: String, line: String) -> some View {
@@ -250,32 +226,53 @@ extension UpNextView {
     }
 
     private func removeButton(_ row: PlayQueue.Row) -> some View {
-        Button(role: .destructive) { remove(row) } label: {
-            Label(Self.removeTitle, systemImage: "minus.circle")
+        Button(role: .destructive) { withHapticFeedback { remove(row) } } label: {
+            Label(NSLocalizedString("Remove", comment: "Up Next: take an audiobook or a collection out"), systemImage: "minus.circle")
         }
         .tint(.red)
+        .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextRemove)
     }
 
     private func remove(_ row: PlayQueue.Row) {
+        removedAt = .now
         withAnimation { removed = queue.remove(row) }
     }
 
-    func undoCard(_ removed: PlayQueue.Removed) -> some View {
-        HStack(spacing: 12) {
+    /// For a few seconds, over the end of the list: what was taken out, and the way back.
+    func undoPill(_ removed: PlayQueue.Removed) -> some View {
+        HStack(spacing: 6) {
             Text(removedLabel(removed.row))
-                .scaledFont(14.5)
+                .scaledFont(15, weight: .medium)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            textButton(NSLocalizedString("Undo", comment: "Up Next: put back what was just taken out")) {
-                queue.putBack(removed)
-                self.removed = nil
+            Button {
+                withHapticFeedback {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.44, dampingFraction: 0.82)) {
+                        queue.putBack(removed)
+                        self.removed = nil
+                    }
+                }
+            } label: {
+                Text(NSLocalizedString("Undo", comment: "Up Next: put back what was just taken out"))
+                    .scaledFont(15, weight: .bold)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .accentText()
+            .buttonStyle(.plain)
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextUndo)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 4)
-        .background(Color.calmFill, in: .rect(cornerRadius: 18))
+        .foregroundStyle(Color(uiColor: .systemBackground))
+        .padding(.leading, 18)
+        .padding(.trailing, 6)
+        .padding(.vertical, 3)
+        .background(Color.primary, in: .rect(cornerRadius: 25))
+        .shadow(color: .black.opacity(0.3), radius: 15, y: 10)
+        .frame(maxWidth: 460)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+        .id(removed.row.id)
+        .transition(reduceMotion ? .opacity : .scale(scale: 0.86).combined(with: .opacity))
     }
 
     private func removedLabel(_ row: PlayQueue.Row) -> String {
@@ -287,72 +284,6 @@ extension UpNextView {
                 format: NSLocalizedString("%@ is no longer in Up Next", comment: "Up Next: an audiobook was taken out"),
                 book.title ?? AudiobookModel.unknownTitle
             )
-        }
-    }
-
-    private func textButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button {
-            withHapticFeedback { withAnimation { action() } }
-        } label: {
-            Text(title)
-                .scaledFont(14.5, weight: .semibold)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// The audiobook in the player, over what follows it in the sheet, filled as far as it has been heard.
-/// A view of its own: it reads the position, and the list has no need to redraw with it.
-struct PlayingRow: View {
-    let audiobook: AudiobookModel
-
-    var body: some View {
-        HStack(spacing: 13) {
-            CoverArtView(audiobook: audiobook, size: 54, cornerRadius: 10, shadowOpacity: 0)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(audiobook.title ?? AudiobookModel.unknownTitle).scaledFont(15.5, weight: .semibold)
-                Text(audiobook.timeLeft.timeLeftLabel)
-                    .scaledFont(13)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background {
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Color.calmFill
-                    Rectangle()
-                        .fill(.tint.opacity(0.22))
-                        .frame(width: geometry.size.width * audiobook.latestProgress)
-                }
-            }
-            .clipShape(.rect(cornerRadius: 18))
-        }
-        .accessibilityElement(children: .combine)
-        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 6, trailing: 12))
-    }
-}
-
-/// On a Mac, a handle takes the focus and the arrow keys move its row.
-private struct ArrowKeys: ViewModifier {
-    let move: (Int) -> Void
-
-    func body(content: Content) -> some View {
-        if Platform.isMac {
-            content
-                .focusable()
-                .onKeyPress(keys: [.upArrow, .downArrow]) { press in
-                    move(press.key == .upArrow ? -1 : 1)
-                    return .handled
-                }
-        } else {
-            content
         }
     }
 }

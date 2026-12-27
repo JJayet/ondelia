@@ -104,6 +104,10 @@ private struct ChapterRows: View, Equatable {
     let onTap: (ChapterListItem) -> Void
     /// The listener marks a chapter as opening or closing credits, or, with nil, as neither.
     let onMark: (ChapterListItem, CreditsSpan.Kind?) -> Void
+    /// In a sheet, the rows come up one after another as it opens.
+    @State private var isEntering = true
+    /// The chapter the mark comes from, once there is another.
+    @State private var previousID: ChapterListItem.ID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
@@ -111,11 +115,20 @@ private struct ChapterRows: View, Equatable {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            List(items) { item in
-                ChapterRowView(chapter: item, isCurrent: item.id == currentID, isPlaying: isPlaying) {
+        let current = items.firstIndex { $0.id == currentID }
+        let previous = items.firstIndex { $0.id == previousID }
+        // Clear of the rows far from both.
+        let glide = CGFloat(min(max((previous ?? current ?? 0) - (current ?? 0), -8), 8)) * 54
+        return ScrollViewReader { proxy in
+            List(Array(items.enumerated()), id: \.element.id) { index, item in
+                ChapterRowView(chapter: item, isCurrent: item.id == currentID, isPlaying: isPlaying, markGlide: glide) {
                     onTap(item)
                 }
+                .rises(
+                    // About five rows show over the one it opens on.
+                    min(max(index - max((current ?? 0) - 5, 0), 0), 14), by: 84, every: 0.028, after: 0.04,
+                    when: isEntering && !followsPlayback
+                )
                 .contextMenu { creditsMenu(for: item) }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -132,6 +145,11 @@ private struct ChapterRows: View, Equatable {
             }
             // The position is still 0 as the player opens: the chapter is known once the audiobook
             // has loaded.
+            .task {
+                try? await Task.sleep(for: .seconds(1))
+                isEntering = false
+            }
+            .onChange(of: currentID, initial: true) { old, _ in previousID = old }
             .onChange(of: currentID) { _, id in
                 guard followsPlayback, let id else { return }
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
@@ -190,6 +208,8 @@ struct ChapterRowView: View {
     var isCurrent = false
     /// False rests the playing mark: playback is paused, or this audiobook is not the one loaded.
     var isPlaying = false
+    /// How far from here the mark was before this chapter became the current one.
+    var markGlide: CGFloat = 0
     let onTap: () -> Void
 
     var body: some View {
@@ -227,9 +247,9 @@ struct ChapterRowView: View {
             .padding(.horizontal, 12)
             .frame(minHeight: 54)
             .background {
-                if isCurrent {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.primary.opacity(0.1))
-                }
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(.primary.opacity(isCurrent ? 0.1 : 0))
+                    .nudges(from: CGSize(width: 0, height: isCurrent ? markGlide : 0), trigger: isCurrent)
             }
             .contentShape(Rectangle())
         }

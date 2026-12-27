@@ -36,6 +36,8 @@ final class LibrarianConversation {
         enum Book {
             case owned(ShelfBook)
             case elsewhere(WantedBook)
+            /// Not one book but a server's series or collection.
+            case collection(ShelfCollection)
         }
 
         let book: Book
@@ -45,6 +47,7 @@ final class LibrarianConversation {
             switch book {
             case .owned(let book): book.title
             case .elsewhere(let book): book.title
+            case .collection(let collection): collection.name
             }
         }
 
@@ -52,6 +55,7 @@ final class LibrarianConversation {
             switch book {
             case .owned(let book): book.author
             case .elsewhere(let book): book.author
+            case .collection(let collection): collection.author
             }
         }
 
@@ -59,6 +63,7 @@ final class LibrarianConversation {
             switch book {
             case .owned(let book): book.duration
             case .elsewhere(let book): book.duration
+            case .collection(let collection): collection.duration
             }
         }
     }
@@ -90,6 +95,10 @@ final class LibrarianConversation {
         if isStaged { return nil }
         #endif
         return hasChatGPT ? nil : DeviceLibrarian.unavailability
+    }
+    /// The listener came to the end of the one in the player: they are after what to start now.
+    static var finishedBook: AudiobookModel? {
+        GlobalAudioManager.shared.currentAudiobook.flatMap { $0.isFinished ? $0 : nil }
     }
     static var hasChatGPT: Bool { ChatGPTAccount.shared.answers(for: .librarian) }
 
@@ -215,6 +224,7 @@ final class LibrarianConversation {
             switch reply.offer?.book {
             case .owned(let book): request.offered.insert(book.id)
             case .elsewhere(let book): request.offeredElsewhere.append(book.identity)
+            case .collection(let collection): request.offered.insert(collection.id)
             case nil: break
             }
         }
@@ -225,6 +235,7 @@ final class LibrarianConversation {
     private func receive(_ answer: LibrarianAnswer, to turn: UUID, on shelf: LibrarianShelf) {
         let book: Offer.Book? = switch answer.book {
         case .shelf(let id): shelf[id].map(Offer.Book.owned)
+        case .collection(let id): shelf.collections.first { $0.id == id }.map(Offer.Book.collection)
         case .elsewhere(let title, let author, let duration):
             .elsewhere(WantedBook(
                 title: title, author: author, duration: duration, reason: answer.why.isEmpty ? nil : answer.why, source: .librarian

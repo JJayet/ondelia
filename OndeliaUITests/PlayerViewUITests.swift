@@ -114,7 +114,11 @@ final class PlayerViewUITests: PlayerViewUITestCase {
         for control in controls {
             XCTAssertTrue(control.waitForExistence(timeout: 5), app.debugDescription)
             let start = control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 110)))
+            // Let go on the move: a finger that stops first has changed its mind.
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 110)),
+                withVelocity: .fast, thenHoldForDuration: 0
+            )
 
             XCTAssertTrue(playPause.waitForNonExistence(timeout: 3), "Still open after a swipe from \(control)")
             XCTAssertTrue(mini.waitForExistence(timeout: 3), app.debugDescription)

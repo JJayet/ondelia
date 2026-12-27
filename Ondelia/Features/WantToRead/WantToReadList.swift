@@ -13,6 +13,10 @@ struct WantedBookRow: View {
         } label: {
             HStack(alignment: .top, spacing: 15) {
                 WantedCoverView(book: book, size: isCard ? 92 : 68)
+                    .coverPlace(CoverSpot(spot: .wanted, cover: book.id.uuidString), cornerRadius: 12) { _ in
+                        // None lands here.
+                        AnyView(EmptyView())
+                    }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(book.title)
                         .scaledFont(16, weight: .semibold)

@@ -7,24 +7,26 @@ import UIKit
 
 struct MainTabView: View {
     private let themeManager = ThemeManager.shared
-    private let globalAudioManager = GlobalAudioManager.shared
+    let globalAudioManager = GlobalAudioManager.shared
     private let statistics = ReadingStatistics.shared
-    private let audiobookManager = AudiobookManager.shared
-    @State private var playerRouter = PlayerRouter()
-    @State private var selectedTab = "library"
+    let audiobookManager = AudiobookManager.shared
+    @State var playerRouter = PlayerRouter()
+    @State var selectedTab = "library"
     @AppStorage(LibrarianConversation.isOnKey) private var isLibrarianOn = true
     @State private var searchText: String = ""
     /// Bumped when the Search tab is tapped while already shown; the search field takes focus.
     @State private var searchFocusRequest = 0
     @State private var showingImporter = false
     /// iPhone Duo laid out around its fold: the mini player is a row of the left half then.
-    @State private var isFoldSplit = false
+    @State var isFoldSplit = false
+    @State private var librarianIcon: UIImage?
     @State private var isShortScreen = false
+    @State private var windowTop: CGFloat = 0
     /// iPad's tabs are a sidebar, as opposed to a bar at the top.
-    @State private var showsSidebar = false
-    @State private var sidebarCovers = SidebarCovers()
+    @State var showsSidebar = false
+    @State var sidebarCovers = SidebarCovers()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.openWindow) private var openWindow
     @AppStorage(OnboardingView.completedKey) private var onboardingCompleted = false
 
@@ -34,10 +36,15 @@ struct MainTabView: View {
         themedTabs
             .presentsWhatsNew()
             .presentsRecap(over: playerRouter)
-            .onGeometryChange(for: Bool.self) { FoldDivision.band(in: $0) != nil } action: { isFoldSplit = $0 }
+            .onGeometryChange(for: Fold.self) { Fold(in: $0) } action: { old, new in
+                // Under the player, the tabs are out of the window: no fold is found there.
+                if new.isThere || new.width != old.width || playerRouter.presented == nil { isFoldSplit = new.isThere }
+            }
             .environment(\.isFoldSplit, isFoldSplit)
             .onGeometryChange(for: Bool.self) { $0.isShortScreen } action: { isShortScreen = $0 }
             .environment(\.isShortScreen, isShortScreen)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { windowTop = $0 }
+            .environment(\.windowTop, windowTop)
             .preferredColorScheme(themeManager.currentTheme.colorScheme)
             .tint(themeManager.accentColor.color)
             .overlay(alignment: .top) {
@@ -82,34 +89,13 @@ struct MainTabView: View {
         }
     }
 
-    @ViewBuilder
-    private var themedTabs: some View {
-        // Accessory modifier reserves an empty bar even with no content, so apply it only when
-        // there is a mini player to put in it — a stopped book leaves one behind. Around the
-        // fold the system would centre it on the crease; `FoldSplit` docks it instead.
-        let showsMiniPlayer = globalAudioManager.showMiniPlayer && !isFoldSplit
-        if #available(iOS 26.1, *) {
-            tabs.tabViewBottomAccessory(isEnabled: showsMiniPlayer) { miniPlayer }
-        } else if showsMiniPlayer {
-            // 26.0 cannot switch the bar off, so the tabs are built again as it comes and goes.
-            tabs.tabViewBottomAccessory { miniPlayer }
-        } else {
-            tabs
-        }
-    }
+    private struct Fold: Equatable {
+        let isThere: Bool
+        let width: CGFloat
 
-    @ViewBuilder
-    private var miniPlayer: some View {
-        if let book = globalAudioManager.currentAudiobook {
-            MiniPlayerBar(morph: playerRouter.morph)
-                .onTapGesture { withHapticFeedback { playerRouter.present(book) } }
-                // The tap gesture is invisible to VoiceOver, which reaches the bar as a
-                // container of buttons and would otherwise have no way to expand it.
-                .accessibilityAction(
-                    named: Text(NSLocalizedString("Open Player", comment: "Accessibility action: expand the mini player"))
-                ) {
-                    playerRouter.present(book)
-                }
+        init(in geometry: GeometryProxy) {
+            isThere = FoldDivision.band(in: geometry) != nil
+            width = geometry.size.width + geometry.safeAreaInsets.leading + geometry.safeAreaInsets.trailing
         }
     }
 
@@ -149,7 +135,11 @@ struct MainTabView: View {
                     Tab(value: "librarian") {
                         LibrarianTabView().reportsSidebar($showsSidebar)
                     } label: {
-                        Label(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"), systemImage: "sparkles")
+                        Label {
+                            Text(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"))
+                        } icon: {
+                            if let librarianIcon { Image(uiImage: librarianIcon) } else { Image(systemName: "sparkles") }
+                        }
                     }
                     .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.librarianTab)
                 }
@@ -197,7 +187,7 @@ struct MainTabView: View {
         })
     }
 
-    private var tabs: some View {
+    var tabs: some View {
         tabView
         // Minimized, the bar leaves the middle to the mini player: with none there it was a hole.
         .tabBarMinimizeBehavior(globalAudioManager.showMiniPlayer ? .onScrollDown : .never)
@@ -233,7 +223,7 @@ struct MainTabView: View {
             selectedTab = tab ?? "library"
             if tab != nil { playerRouter.requestedPage = nil }
         }
-        .onChange(of: isLargeScreen || isFoldSplit, initial: true) { _, hasPage in
+        .onChange(of: isLargeScreen, initial: true) { _, hasPage in
             playerRouter.hasUpNextPage = hasPage
         }
         // iPhone Duo folded, or a window made narrow: the tab may be gone.
@@ -247,6 +237,7 @@ struct MainTabView: View {
         .onChange(of: isLibrarianOn) { _, isOn in
             if !isOn, selectedTab == "librarian" { selectedTab = "library" }
         }
+        .onChange(of: themeManager.accentColor, initial: true) { librarianIcon = LibrarianOrb.icon() }
         // The covers of the collections in the sidebar.
         .task(id: sidebarCoversKey) {
             if horizontalSizeClass == .regular { await sidebarCovers.draw(audiobookManager.collections) }
@@ -297,144 +288,5 @@ struct MainTabView: View {
             Label(NSLocalizedString("Settings", comment: "Settings tab title"), systemImage: "gear")
         }
         .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.settingsTab)
-    }
-
-    /// What the covers in the sidebar depend on.
-    private var sidebarCoversKey: [Int] {
-        [audiobookManager.libraryVersion, CoverRevision.shared.value, horizontalSizeClass == .regular ? 1 : 0]
-    }
-
-    @TabContentBuilder<String>
-    private var collectionTabs: some TabContent<String> {
-        TabSection(NSLocalizedString("Collections", comment: "Section title for collections")) {
-            ForEach(audiobookManager.collections, id: \.id) { collection in
-                // A server series or collection counts the server's books, not only the
-                // Library's: one joined book of sixteen reads as 16.
-                let server = AudiobookShelfCatalog.shared.seriesByCollection[collection.id]
-                Tab(value: "collection:\(collection.id.uuidString)") {
-                    LibraryView(collection: collection).reportsSidebar($showsSidebar)
-                } label: {
-                    if let cover = sidebarCovers[collection] {
-                        Label { Text(collection.name) } icon: { Image(uiImage: cover) }
-                    } else {
-                        Label(collection.name, systemImage: Self.sidebarIcon(collection, server: server))
-                    }
-                }
-                .badge(max(collection.bookIDs.count, server?.books?.count ?? 0))
-            }
-        }
-        .tabPlacement(.sidebarOnly)
-    }
-
-    // MARK: - Links
-
-    /// Shows an audiobook in the player, moved to `position` when one is given.
-    private func openBook(_ id: UUID, at position: TimeInterval? = nil) {
-        selectedTab = "library"
-        var descriptor = FetchDescriptor<AudiobookModel>(predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        guard let book = try? SwiftDataController.shared.context.fetch(descriptor).first else { return }
-        globalAudioManager.loadAudiobook(book)
-        if let position { globalAudioManager.seek(to: position) }
-        playerRouter.present(book)
-    }
-
-    private func follow(_ url: URL) {
-        // "Open in Ondelia" from Files, Mail or AirDrop hands over a file URL.
-        guard !url.isFileURL else {
-            selectedTab = "library"
-            AudiobookManager.shared.handleImportRequest(urls: [url])
-            return
-        }
-        // "isora" is the app's former name: links made then still open.
-        guard let scheme = url.scheme?.lowercased(), ["ondelia", "isora"].contains(scheme) else { return }
-        switch url.host {
-        case "player":
-            selectedTab = "library"
-            if let book = globalAudioManager.currentAudiobook { playerRouter.present(book) }
-        case "resume":
-            // The watch complication's "Resume": the loaded book, else the last one played.
-            selectedTab = "library"
-            Task {
-                guard let book = await PlaybackCommands.loadedBook() else { return }
-                globalAudioManager.resumePlayback()
-                playerRouter.present(book)
-            }
-        default:
-            return
-        }
-    }
-}
-
-extension MainTabView {
-    /// A series, Hardcover's or a server's, gets the shelf of books; a server collection the
-    /// stack its Library card shows; a hand-made collection the folder.
-    static func sidebarIcon(_ collection: CollectionModel, server: AudiobookShelfAPI.Series?) -> String {
-        if let server { return server.isServerCollection ? "rectangle.stack" : "books.vertical" }
-        return collection.isSeries ? "books.vertical" : "folder"
-    }
-}
-
-/// The one activity type the watch publishes and the phone continues.
-enum WatchHandoff {
-    static let activityType = "io.jayet.Isora.listening"
-    static let bookIDKey = "bookID"
-    static let positionKey = "position"
-
-    static func bookID(from userInfo: [AnyHashable: Any]?) -> UUID? {
-        guard let raw = userInfo?[bookIDKey] as? String else { return nil }
-        return UUID(uuidString: raw)
-    }
-}
-
-private extension View {
-    /// Whether the tabs are a sidebar at the moment, which only what a tab shows can tell.
-    func reportsSidebar(_ isSidebar: Binding<Bool>) -> some View { modifier(SidebarReader(isSidebar: isSidebar)) }
-}
-
-private struct SidebarReader: ViewModifier {
-    @Binding var isSidebar: Bool
-    @Environment(\.tabBarPlacement) private var placement
-
-    func body(content: Content) -> some View {
-        content.onChange(of: placement, initial: true) { _, placement in
-            isSidebar = placement == .sidebar
-        }
-    }
-}
-
-/// Under the sidebar's tabs: the Hardcover sync state, the import button and, on a Mac, Settings.
-private struct SidebarFooterView: View {
-    let onImport: () -> Void
-    let onSettings: (() -> Void)?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 5) {
-                Text(verbatim: "Hardcover ·")
-                    .scaledFont(11.5)
-                    .foregroundStyle(.secondary)
-                HardcoverStatusLine()
-            }
-            Button(action: onImport) {
-                Label(NSLocalizedString("Import Files", comment: "Sidebar: import audiobook files"), systemImage: "square.and.arrow.down")
-                    .scaledFont(13.5, weight: .medium)
-            }
-            .foregroundStyle(.secondary)
-            if let onSettings {
-                Button(action: onSettings) {
-                    Label(NSLocalizedString("Settings", comment: "Settings tab title"), systemImage: "gear")
-                        .scaledFont(13.5, weight: .medium)
-                }
-                .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.settingsTab)
-            }
-        }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // Under the rows above, which the system insets and this bar it does not.
-        .padding(.horizontal, Platform.isMac ? 8 : 34)
-        // The bar sits flush on the window edge on the Mac; without this the import row is cut.
-        .padding(.top, 6)
-        .padding(.bottom, 14)
     }
 }

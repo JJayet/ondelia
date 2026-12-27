@@ -22,7 +22,14 @@ struct PlayerView: View {
 
     @State var showingBookmarks = false
     @State var showingChapterList = false
-    @State var showingTranscription = false
+    /// The same list, beside the fold.
+    @State var showingChapterPopover = false
+    /// What is being said is in the cover's place.
+    @State var readsAlong = false
+    /// Pointed at the cover, once.
+    @State var showsReadAlongTip = false
+    /// Where the cover is, for the end of the audiobook to start from.
+    @State var coverFrame = CGRect.zero
     @Environment(\.dismiss) var dismiss
     @Environment(\.playerRouter) var playerRouter
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -51,12 +58,27 @@ struct PlayerView: View {
     var body: some View {
         GeometryReader { geometry in
             fullPlayerView(geometry: geometry)
+                // Behind its lists.
+                .scaleEffect(showingChapterList || showingBookmarks ? 0.955 : 1)
+                .animation(reduceMotion ? nil : Motion.view, value: showingChapterList || showingBookmarks)
         }
+        .accessibilityHidden(audioManager.bookFinish != nil)
+        .overlay {
+            if let finish = audioManager.bookFinish {
+                FinishView(finish: finish, cover: coverFrame, onClose: closePlayer).transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.22), value: audioManager.bookFinish == nil)
         // One screen that never scrolls. Its lists open as sheets, which take any text size.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .onAppear {
             audioManager.loadAudiobook(openedBook)
+            audioManager.isPlayerOpen = true
             Task { await AppTips.playerOpened.donate() }
+        }
+        .onDisappear {
+            audioManager.isPlayerOpen = false
+            audioManager.leaveFinish()
         }
         .onChange(of: SortedChapterCache.Key(audiobook), initial: true) { _, key in
             sortedChapterCache = SortedChapterCache(audiobookID: key.audiobookID, chapters: audiobook.sortedChapters)
@@ -69,9 +91,6 @@ struct PlayerView: View {
         }
         .sheet(isPresented: $showingChapterList) {
             BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
-        }
-        .sheet(isPresented: $showingTranscription) {
-            TranscriptionView(audiobook: audiobook)
         }
         .presentsRecap(over: playerRouter, isPlayer: true)
     }

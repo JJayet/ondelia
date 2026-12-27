@@ -92,8 +92,11 @@ extension View {
         modifier(FlyingPart(part: part, side: side, book: book, morph: morph))
     }
 
-    /// The rest of the player, which fades rather than flies.
-    func fadesInFlight(with morph: PlayerMorph?) -> some View { modifier(FlightFade(morph: morph)) }
+    /// The rest of the player, which fades rather than flies. With an `order`, it then comes back up into
+    /// place that many steps after the first.
+    func fadesInFlight(_ order: Int? = nil, with morph: PlayerMorph?) -> some View {
+        modifier(FlightFade(order: order, morph: morph))
+    }
 }
 
 private struct FlyingPart: ViewModifier {
@@ -114,10 +117,17 @@ private struct FlyingPart: ViewModifier {
 }
 
 private struct FlightFade: ViewModifier {
+    let order: Int?
     let morph: PlayerMorph?
 
     func body(content: Content) -> some View {
-        content.animation(.easeInOut(duration: 0.2)) { $0.opacity(morph?.showsControls == false ? 0 : 1) }
+        let shows = morph?.showsControls != false
+        let delay = Double(order ?? 0) * 0.045
+        content
+            .animation(shows ? .spring(response: 0.36, dampingFraction: 0.56).delay(delay) : .easeInOut(duration: 0.2)) {
+                $0.offset(y: shows || order == nil ? 0 : 26).scaleEffect(shows || order == nil ? 1 : 0.94)
+            }
+            .animation(.easeInOut(duration: 0.2).delay(shows ? delay : 0)) { $0.opacity(shows ? 1 : 0) }
     }
 }
 

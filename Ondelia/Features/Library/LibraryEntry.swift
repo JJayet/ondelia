@@ -19,6 +19,13 @@ enum LibraryEntry: Identifiable {
         if case .book(let book) = self { book } else { nil }
     }
 
+    var cover: CollectionCovers.Source {
+        switch self {
+        case .book(let book): .book(book)
+        case .server(let item): .server(item.id)
+        }
+    }
+
     var duration: TimeInterval {
         switch self {
         case .book(let book): book.duration

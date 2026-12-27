@@ -129,11 +129,13 @@ final class AudiobookShelfCatalog {
         }
     }
 
+    /// The last copies kept on disk, before the Library first shows: it would come up in two goes.
+    func loadStored() async {
+        for account in shownAccounts where loadedSnapshots.insert(account.id).inserted { await loadSnapshot(account) }
+    }
+
     private func refresh(_ account: AudiobookShelfAccount, force: Bool) async {
-        if !loadedSnapshots.contains(account.id) {
-            loadedSnapshots.insert(account.id)
-            await loadSnapshot(account)
-        }
+        if loadedSnapshots.insert(account.id).inserted { await loadSnapshot(account) }
         let part = parts[account.id]
         let fresh = part.map { Date().timeIntervalSince($0.fetchedAt) < Self.maxAge } ?? false
         let sameLibrary = part != nil && part?.library == account.library

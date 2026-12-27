@@ -1,3 +1,4 @@
+import AudiobookShelfClient
 import SwiftUI
 
 /// The conversation with the Librarian: how the listener feels, and one audiobook at a time. On a large
@@ -7,6 +8,9 @@ struct LibrarianView: View {
     @State private var pickedTurn: UUID?
     @State private var showsMemory = false
     @State private var showsHistory = false
+    @State private var openedSeries: AudiobookShelfAPI.Series?
+    /// What was there with the page does not come in by itself.
+    @State private var isOpen = false
     @Environment(\.isFoldSplit) private var isFoldSplit
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private let conversation = LibrarianConversation.shared
@@ -74,6 +78,12 @@ struct LibrarianView: View {
         .sheet(isPresented: $showsMemory) { LibrarianMemorySheet() }
         .sheet(isPresented: $showsHistory) { LibrarianHistorySheet() }
         .onChange(of: conversation.turns.last?.id) { pickedTurn = nil }
+        .onAppear { isOpen = true }
+        .environment(\.openedServerSeries, $openedSeries)
+        .navigationDestination(item: $openedSeries) { series in
+            let library = AudiobookShelfService.shared.primary?.library ?? ""
+            AudiobookShelfSeriesView(series: series, library: library).environment(\.audiobookShelfLibrary, library)
+        }
     }
 
     /// `margin` is inside what scrolls, which cuts at its edges the light of the orb and the bar over it.
@@ -88,7 +98,7 @@ struct LibrarianView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let shown {
-                    LibrarianOfferView(offer: shown.offer, layout: .beside(cover: coverSize)).id(shown.turn)
+                    LibrarianOfferView(offer: shown.offer, layout: .beside(cover: coverSize)).arrives(1, when: isOpen).id(shown.turn)
                 } else {
                     Text(NSLocalizedString(
                         "My advice will show here, with a way to listen to it at once.",
@@ -124,7 +134,11 @@ struct LibrarianView: View {
 
 /// The Librarian as a tab of its own, in the sidebar of iPad and Mac.
 struct LibrarianTabView: View {
-    var body: some View { NavigationStack { LibrarianView() } }
+    var body: some View {
+        NavigationStack {
+            LibrarianView().serverSeriesDestinations(library: AudiobookShelfService.shared.primary?.library ?? "")
+        }
+    }
 }
 
 /// Who speaks, and who answers for them.
@@ -132,6 +146,7 @@ private struct LibrarianHeading: View {
     var body: some View {
         HStack(spacing: 10) {
             LibrarianOrb(size: 24)
+                .coverPlace(CoverSpot(spot: .headingOrb, cover: CoverSpot.orb), cornerRadius: 0) { AnyView(LibrarianOrb.flying($0)) }
             VStack(alignment: .leading, spacing: 0) {
                 Text(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"))
                     .scaledFont(15, weight: .semibold)
@@ -143,6 +158,7 @@ private struct LibrarianHeading: View {
             }
             .lineLimit(1)
         }
+        .rises(by: 0, after: 0.2, when: PageFlights.shared.isArriving)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }

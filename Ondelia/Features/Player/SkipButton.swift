@@ -10,6 +10,7 @@ struct SkipButton<Label: View>: View {
 
     private let themeManager = ThemeManager.shared
     private let audioManager = GlobalAudioManager.shared
+    @State private var taps = 0
 
     init(_ direction: Direction, label: @escaping @MainActor (_ systemImage: String) -> Label) {
         self.direction = direction
@@ -23,6 +24,8 @@ struct SkipButton<Label: View>: View {
             }
         } label: {
             label("\(symbol).\(interval.rawValue)")
+                // Its arrow turns, not its number.
+                .symbolEffect(direction == .backward ? .rotate.counterClockwise : .rotate.clockwise, value: taps)
         } primaryAction: {
             withHapticFeedback(.light, skip)
         }
@@ -53,6 +56,7 @@ struct SkipButton<Label: View>: View {
     }
 
     private func skip() {
+        taps += 1
         switch direction {
         case .backward: audioManager.skipBackward(interval.seconds)
         case .forward: audioManager.skipForward(interval.seconds)
@@ -93,6 +97,8 @@ extension View {
 }
 
 private struct SkipLengthTipModifier: ViewModifier {
+    nonisolated private static let arrowMiddle: CGFloat = 60
+
     @AppStorage(SkipLengthTip.dueKey) private var isDue = false
     /// The player settles before it appears.
     @State private var isReady = false
@@ -103,7 +109,7 @@ private struct SkipLengthTipModifier: ViewModifier {
             .overlay(alignment: .top) {
                 ZStack {
                     if isDue, isReady {
-                        SkipLengthBubble { withAnimation { isDue = false } }
+                        bubble
                             .transition(
                                 reduceMotion
                                     ? .opacity
@@ -113,7 +119,7 @@ private struct SkipLengthTipModifier: ViewModifier {
                 }
                 // Its bottom on the button's top, its arrow over the button's middle.
                 .alignmentGuide(.top) { $0[.bottom] - 6 }
-                .alignmentGuide(HorizontalAlignment.center) { _ in SkipLengthBubble.arrowMiddle }
+                .alignmentGuide(HorizontalAlignment.center) { _ in Self.arrowMiddle }
             }
             // Over the play button beside it.
             .zIndex(1)
@@ -123,59 +129,15 @@ private struct SkipLengthTipModifier: ViewModifier {
                 withAnimation(.spring(duration: 0.35)) { isReady = true }
             }
     }
-}
 
-private struct SkipLengthBubble: View {
-    nonisolated static let arrowMiddle: CGFloat = 60
-
-    let onDismiss: () -> Void
-    private let interval = ThemeManager.shared.skipBackInterval
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(String(
+    private var bubble: some View {
+        TipBubble(
+            title: String(
                 format: NSLocalizedString("Is %@ too short?", comment: "Tip title: skip length. %@ is “15 seconds”"),
-                interval.spelledOut
-            ))
-            .scaledFont(15, weight: .bold)
-            Text(NSLocalizedString("Touch and hold the button to change the length.", comment: "Tip message: skip length"))
-                .scaledFont(14.5)
-                .opacity(0.8)
-            Button {
-                withHapticFeedback { onDismiss() }
-            } label: {
-                Text(NSLocalizedString("Got It", comment: "Dismiss the skip length tip"))
-                    .scaledFont(14.5, weight: .bold)
-                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-        }
-        .foregroundStyle(Color(uiColor: .systemBackground))
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 14)
-        .padding(.bottom, 4)
-        .padding(.horizontal, 16)
-        .frame(width: 262, alignment: .leading)
-        .background(Color.primary, in: .rect(cornerRadius: 18))
-        .overlay(alignment: .bottomLeading) {
-            Arrow()
-                .fill(Color.primary)
-                .frame(width: 20, height: 9)
-                .offset(x: Self.arrowMiddle - 10, y: 8.5)
-        }
-        .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
-        .accessibilityElement(children: .contain)
-    }
-
-    private struct Arrow: Shape {
-        func path(in rect: CGRect) -> Path {
-            Path { path in
-                path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-                path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-                path.closeSubpath()
-            }
-        }
+                ThemeManager.shared.skipBackInterval.spelledOut
+            ),
+            message: NSLocalizedString("Touch and hold the button to change the length.", comment: "Tip message: skip length"),
+            arrowMiddle: Self.arrowMiddle
+        ) { withAnimation { isDue = false } }
     }
 }

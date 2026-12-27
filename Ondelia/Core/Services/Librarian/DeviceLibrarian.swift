@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import Synchronization
 
 /// Apple's model, on this device. It knows little about books by itself, so it only ever picks a number in
 /// a list of the listener's own, and nothing leaves the device.
@@ -15,14 +16,30 @@ struct DeviceLibrarian: LibrarianMind {
         return Locale(identifier: "en").localizedString(forLanguageCode: code) ?? "English"
     }
 
-    /// Why it cannot answer here; nil when it can.
+    private static let known = Mutex<(failure: LibrarianFailure?, at: Date)?>(nil)
+
+    /// Why it cannot answer here; nil when it can. As of a few seconds ago: screens ask each time they are
+    /// drawn, and iOS takes longer than an image to say.
     static var unavailability: LibrarianFailure? {
-        switch SystemLanguageModel.default.availability {
+        guard let last = known.withLock({ $0 }) else { return askUnavailability() }
+        if last.at.timeIntervalSinceNow < -5 {
+            // One at a time.
+            known.withLock { $0?.at = .now }
+            Task.detached(priority: .utility) { askUnavailability() }
+        }
+        return last.failure
+    }
+
+    @discardableResult
+    private static func askUnavailability() -> LibrarianFailure? {
+        let failure: LibrarianFailure? = switch SystemLanguageModel.default.availability {
         case .available: nil
         case .unavailable(.deviceNotEligible): .deviceUnsupported
         case .unavailable(.appleIntelligenceNotEnabled): .deviceOff
         case .unavailable: .deviceNotReady
         }
+        known.withLock { $0 = (failure, .now) }
+        return failure
     }
 
     func answer(_ request: LibrarianRequest) async throws -> LibrarianAnswer {
@@ -32,15 +49,16 @@ struct DeviceLibrarian: LibrarianMind {
             var shortlist = request.shelf.shortlist(matching: keywords, offered: request.offered)
             do {
                 return try await reply(to: request, from: shortlist)
-            } catch LanguageModelSession.GenerationError.exceededContextWindowSize {
+            } catch where DeviceModelFailure(error) == .tooLong {
                 shortlist = Array(shortlist.prefix(shortlist.count / 2))
                 return try await reply(to: request, from: shortlist)
             }
-        } catch let error as LanguageModelSession.GenerationError {
+        } catch {
+            guard let failure = DeviceModelFailure(error) else { throw error }
             Log.ui.error("The on-device model failed: \(error.localizedDescription)")
-            switch error {
-            case .guardrailViolation, .refusal: throw LibrarianFailure.refused
-            case .assetsUnavailable: throw LibrarianFailure.deviceNotReady
+            switch failure {
+            case .refused: throw LibrarianFailure.refused
+            case .unavailable: throw LibrarianFailure.deviceNotReady
             default: throw LibrarianFailure.unreadable
             }
         }
@@ -96,7 +114,7 @@ struct DeviceLibrarian: LibrarianMind {
     }
 
     static func prompt(_ request: LibrarianRequest, shortlist: [ShelfBook], language: String) -> String {
-        var sections: [String] = []
+        var sections = [request.situation]
         let history = request.shelf.history.prefix(8)
         if !history.isEmpty {
             sections.append("What they listened to, the last one first:\n" + history.map(line).joined(separator: "\n"))

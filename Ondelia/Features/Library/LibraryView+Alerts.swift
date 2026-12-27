@@ -92,9 +92,6 @@ extension LibraryView {
                 if bookFromCollection?.id == audiobook.id {
                     bookFromCollection = nil
                 }
-                if bookFromUpNext?.id == audiobook.id {
-                    bookFromUpNext = nil
-                }
             }
 
         case .confirmDeleteMany(let books):

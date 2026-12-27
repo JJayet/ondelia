@@ -110,6 +110,7 @@ struct TranscriptionEmptyView: View {
             Text(NSLocalizedString("No transcription available", comment: "No transcription available title"))
                 .font(.title2)
                 .fontWeight(.semibold)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(Color.primaryText)
 
             Button(NSLocalizedString("Try Again", comment: "Retry button"), action: onStartTranscription)

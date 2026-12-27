@@ -203,6 +203,7 @@ struct SearchView: View {
             .onTapGesture {
                 withHapticFeedback(.medium) {
                     rememberSearch()
+                    PageFlights.shared.open(.book(book.id))
                     bookForDetail = book
                 }
             }

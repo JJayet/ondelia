@@ -55,6 +55,8 @@ struct MiniPlayerBar: View {
         Group {
             if let notice = audio.playbackNotice {
                 Text(notice)
+            } else if book?.isFinished == true, audio.playbackState != .playing {
+                Text(NSLocalizedString("Completed", comment: "Filter: completed books"))
             } else if let timeLeft = book?.timeLeft {
                 if let chapterTitle {
                     ViewThatFits(in: .horizontal) {

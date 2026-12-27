@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// What was said, from the opening question on.
@@ -68,7 +69,7 @@ struct LibrarianTranscript: View {
 }
 
 /// The question everything starts from.
-private struct LibrarianOpening: View {
+struct LibrarianOpening: View {
     let isTight: Bool
     @State private var isConnecting = false
     @Environment(\.isShortScreen) private var isShort
@@ -76,11 +77,14 @@ private struct LibrarianOpening: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LibrarianOrb(size: isShort ? 50 : 62, breath: .calm)
-            Text(NSLocalizedString("How are you feeling today?", comment: "The Librarian's opening question"))
+                .coverPlace(CoverSpot(spot: .orb, cover: CoverSpot.orb), cornerRadius: 0) { AnyView(LibrarianOrb.flying($0)) }
+                .background { if arrives { LibrarianRipple() } }
+            RisingWords(Self.question, when: arrives)
                 .scaledFont(isShort ? 28 : 34, weight: .bold)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 26)
             Text(introduction).scaledFont(16.5).foregroundStyle(.secondary).padding(.top, 12)
+                .rises(by: 30, after: Self.wordsEnd + 0.08, when: arrives)
             if !LibrarianConversation.hasChatGPT {
                 Button(NSLocalizedString("Connect ChatGPT", comment: "The Librarian: answer with the listener's ChatGPT")) {
                     withHapticFeedback { isConnecting = true }
@@ -90,12 +94,28 @@ private struct LibrarianOpening: View {
                 .accentText()
                 .frame(minHeight: 44)
                 .padding(.top, 6)
+                .rises(by: 30, after: Self.wordsEnd + 0.14, when: arrives)
                 .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.connectButton)
             }
         }
         .padding(.top, isShort || isTight ? 26 : 54)
         .padding(.bottom, 40)
         .sheet(isPresented: $isConnecting) { ChatGPTConsentSheet(use: .librarian) }
+    }
+
+    private var arrives: Bool { PageFlights.shared.isArriving }
+
+    /// Seconds after the page opens.
+    static var wordsEnd: Double { 0.3 + Double(RisingWords.count(in: question)) * RisingWords.step }
+
+    private static var question: String {
+        guard let finished = LibrarianConversation.finishedBook else {
+            return NSLocalizedString("How are you feeling today?", comment: "The Librarian's opening question")
+        }
+        return String(
+            format: NSLocalizedString("You finished %@. What now?", comment: "The Librarian's opening question, after an audiobook"),
+            finished.title ?? AudiobookModel.unknownTitle
+        )
     }
 
     private var introduction: String {
@@ -115,6 +135,22 @@ private struct LibrarianOpening: View {
     }
 }
 
+/// Goes out from the orb as it lands.
+private struct LibrarianRipple: View {
+    @State private var isOut = false
+
+    var body: some View {
+        Circle()
+            .stroke(Color.chosenAccent, lineWidth: 1.5)
+            .scaleEffect(isOut ? 3.4 : 0.6)
+            .opacity(isOut ? 0 : 0.7)
+            // Nothing to see before it starts.
+            .animation(.easeOut(duration: 1.1).delay(0.43), value: isOut)
+            .onAppear { isOut = true }
+            .accessibilityHidden(true)
+    }
+}
+
 /// One message and its answer.
 private struct LibrarianTurnView: View {
     let turn: LibrarianConversation.Turn
@@ -124,10 +160,18 @@ private struct LibrarianTurnView: View {
     let isShown: Bool
     let onPick: (UUID) -> Void
     @State private var isConnecting = false
+    /// Asked with the conversation on screen, as opposed to found there: what it shows comes in.
+    @State private var isNew: Bool
     @Environment(\.isShortScreen) private var isShort
     @Environment(\.openURL) private var openURL
     private let conversation = LibrarianConversation.shared
     private let tastes = LibrarianTastes.shared
+
+    init(turn: LibrarianConversation.Turn, isLast: Bool, isBeside: Bool, isShown: Bool, onPick: @escaping (UUID) -> Void) {
+        (self.turn, self.isLast, self.isBeside, self.isShown, self.onPick) = (turn, isLast, isBeside, isShown, onPick)
+        let isThinking = if case .thinking = turn.state { true } else { false }
+        _isNew = State(initialValue: isThinking)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -140,10 +184,11 @@ private struct LibrarianTurnView: View {
                 // Clear of the bar, which blurs what is right under it.
                 .padding(.top, 24)
                 .padding(.bottom, 16)
+                .arrives(when: isNew)
             switch turn.state {
-            case .thinking: thinking
+            case .thinking: thinking.arrives(1, when: isNew)
             case .answered(let reply): answer(reply)
-            case .failed(let failure): failed(failure)
+            case .failed(let failure): failed(failure).arrives(when: isNew)
             }
         }
         .padding(.bottom, isLast ? 20 : 30)
@@ -167,14 +212,15 @@ private struct LibrarianTurnView: View {
             .scaledFont(isShort ? 21 : 23, weight: .bold)
             .textSelection(.enabled)
             .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.answer)
+            .arrives(when: isNew)
         if let offer = reply.offer {
             if !isBeside {
-                LibrarianOfferView(offer: offer, layout: .inline(cover: isShort ? 104 : 116)).padding(.top, 18)
+                LibrarianOfferView(offer: offer, layout: .inline(cover: isShort ? 104 : 116)).padding(.top, 18).arrives(1, when: isNew)
             } else if !(isShown && isLast) {
                 chip(offer).padding(.top, 14)
             }
         }
-        if let taste = reply.taste, tastes.notes.contains(taste) { note(taste).padding(.top, 12) }
+        if let taste = reply.taste, tastes.notes.contains(taste) { note(taste).padding(.top, 12).arrives(2, when: isNew) }
     }
 
     /// An older offer: a tap brings it beside the conversation again.

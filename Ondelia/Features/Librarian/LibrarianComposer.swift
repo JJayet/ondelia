@@ -15,8 +15,17 @@ struct LibrarianComposer: View {
         return conversation.turns.isEmpty ? Self.openers : conversation.replies
     }
 
+    private var arrives: Bool { PageFlights.shared.isArriving }
+
     private static var openers: [String] {
-        [
+        if LibrarianConversation.finishedBook != nil {
+            return [
+                NSLocalizedString("The same mood", comment: "The Librarian: an answer to tap, to You finished X. What now?"),
+                NSLocalizedString("Something else entirely", comment: "The Librarian: an answer to tap, to You finished X. What now?"),
+                NSLocalizedString("Something short", comment: "The Librarian: an answer to tap, to You finished X. What now?")
+            ]
+        }
+        return [
             NSLocalizedString("Tired", comment: "The Librarian: an answer to tap, to How are you feeling today?"),
             NSLocalizedString("In the mood to laugh", comment: "The Librarian: an answer to tap, to How are you feeling today?"),
             NSLocalizedString("Three hours on the road", comment: "The Librarian: an answer to tap, to How are you feeling today?"),
@@ -29,7 +38,7 @@ struct LibrarianComposer: View {
     var body: some View {
         VStack(spacing: 10) {
             if !suggestions.isEmpty { chips }
-            field
+            field.rises(by: 120, after: 0.38, when: arrives)
             if LibrarianConversation.hasChatGPT { plan }
         }
         .padding(.top, 8)
@@ -79,7 +88,7 @@ struct LibrarianComposer: View {
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(suggestions, id: \.self) { reply in
+                ForEach(Array(suggestions.enumerated()), id: \.element) { index, reply in
                     Button(reply) { send(reply) }
                         .buttonStyle(.plain)
                         .scaledFont(14.5, weight: .semibold)
@@ -87,6 +96,7 @@ struct LibrarianComposer: View {
                         .frame(minHeight: 44)
                         .background(.primary.opacity(0.11), in: Capsule())
                         .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.reply)
+                        .rises(index, by: 40, every: 0.055, after: LibrarianOpening.wordsEnd + 0.14, when: arrives)
                 }
             }
         }

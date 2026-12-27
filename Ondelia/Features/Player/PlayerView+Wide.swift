@@ -43,12 +43,16 @@ extension PlayerView {
     /// What there is to look through in the audiobook, always in sight.
     private var contentsPanel: some View {
         BookContentsView(audiobook: audiobook, opensOn: .chapters, isPanel: true).equatable()
+            .fadesInFlight(2, with: playerRouter?.morph)
     }
 
     // MARK: Either side of the fold
 
     var foldCover: some View {
-        flexibleCover(maxSide: 384)
+        ZStack {
+            readAlong.padding(.top, 44)
+            flexibleCover(maxSide: readsAlong ? .infinity : 384, readingMiddle: 10)
+        }
             .padding(.horizontal, 12)
             .padding(.vertical, 20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -57,7 +61,7 @@ extension PlayerView {
     }
 
     var foldControls: some View {
-        controls(opensChapters: true)
+        controls(hasPanel: false)
             .frame(maxWidth: 356, maxHeight: .infinity)
             .frame(maxWidth: .infinity)
             .closesOnSwipe(closePlayer)
@@ -68,19 +72,21 @@ extension PlayerView {
     private func stage(@ViewBuilder cover: () -> some View) -> some View {
         VStack(spacing: 0) {
             cover()
-            controls(opensChapters: false).padding(.top, 24)
+            controls(hasPanel: true).padding(.top, 24)
         }
         .frame(maxWidth: 440)
     }
 
-    private func controls(opensChapters: Bool) -> some View {
-        VStack(spacing: 0) {
-            titleAndTimeLeft
-            chapterRow(opensList: opensChapters).padding(.top, 18)
-            ChapterScrubber(chapters: chapters).padding(.top, 20)
-            transport(playSize: 78).padding(.top, 16)
-            actions(showsBookmarks: opensChapters).padding(.top, 10)
-            PlayerSlot(audiobook: audiobook)
+    /// `hasPanel`: the chapters, the bookmarks and the text are beside them.
+    private func controls(hasPanel: Bool) -> some View {
+        let morph = playerRouter?.morph
+        return VStack(spacing: 0) {
+            titleAndTimeLeft.fadesInFlight(with: morph)
+            chapterRow(opensList: !hasPanel, inPopover: true).padding(.top, 18).fadesInFlight(0, with: morph)
+            ChapterScrubber(chapters: chapters).padding(.top, 20).fadesInFlight(1, with: morph)
+            transport(playSize: 78).padding(.top, 16).fadesInFlight(2, with: morph)
+            actions(hasPanel: hasPanel).padding(.top, 10).fadesInFlight(3, with: morph)
+            PlayerSlot(audiobook: audiobook).fadesInFlight(4, with: morph)
             playerTips
         }
     }
@@ -96,6 +102,7 @@ extension PlayerView {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .fadesInFlight(with: playerRouter?.morph)
         .keyboardShortcut(.cancelAction)
         .padding(.top, 12)
         .padding(.leading, 20)

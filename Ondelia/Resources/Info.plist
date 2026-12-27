@@ -6,7 +6,10 @@
 	<array>
 		<string>com.apple.coredata.cloudkit.activity</string>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).downloads.*</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).recap.*</string>
 	</array>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

@@ -62,6 +62,7 @@ struct SearchResultRow: View {
             AudiobookShelfCover(item: item.id, title: item.title, size: 60, cornerRadius: 8)
         case .book(let audiobook):
             CoverArtView(audiobook: audiobook, size: 60, cornerRadius: 8)
+                .coverPlace(.shelf, of: .book(audiobook), cornerRadius: 8)
         }
     }
 

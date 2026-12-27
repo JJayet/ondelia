@@ -58,6 +58,7 @@ extension GlobalAudioManager {
             // Played through, not jumped out of: there is a note to write on the one behind. Told once, while the
             // write above can wait for several ticks.
             if leavesChapter, hasPlayedToPosition { ChapterNotes.shared.chapterEnded(in: book) }
+            if hasPlayedToPosition { ChapterNotes.shared.played(book, to: position) }
             WatchSyncService.shared.phoneIsPlaying(book, at: position)
             AudiobookShelfService.shared.downloadNextIfDue(after: book, at: position)
         }

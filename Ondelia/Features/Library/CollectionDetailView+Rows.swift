@@ -5,21 +5,59 @@ import SwiftUI
 // MARK: - The books
 extension CollectionDetailContent {
     var booksSection: some View {
-        VStack(spacing: 0) {
-            ForEach(group.volumes(showMissing: showMissing)) { volume in
-                switch volume {
-                case .owned(let book): bookRow(book)
-                case .missing(let listing): missingRow(listing)
-                case .server(let item): CollectionServerRow(item: item)
-                }
+        let parts = group.parts(showMissing: showMissing)
+        let flying = Set(group.coverSources.map(\.id))
+        let changed = firstSeries != nil && firstSeries != group.seriesID
+        // Lazy: a series of twenty is as quick to open as one of three.
+        return LazyVStack(spacing: 0) {
+            ForEach(Array(parts.main.enumerated()), id: \.element.id) { index, volume in
+                row(volume, entry: RowEntry(order: index, isFlying: flying.contains(volume.id), enters: arrives || changed))
             }
+            if !parts.side.isEmpty { sideStories(parts.side).rises(min(parts.main.count, 9), after: 0.22, when: arrives || changed) }
+        }
+        .id(group.seriesID)
+    }
+
+    /// What Hardcover lists around the series: those in the library, then a couple of the others until the
+    /// listener wants them all.
+    private func sideStories(_ volumes: [CollectionGroup.Volume]) -> some View {
+        let (held, missing) = (volumes.filter { !$0.isMissing }, volumes.filter(\.isMissing))
+        let shown = showsAllSide || volumes.count <= 3 ? volumes : Array((held + missing).prefix(max(held.count, 2)))
+        return VStack(spacing: 0) {
+            Text(NSLocalizedString("Side Stories", comment: "Collection page: novellas, prequels and guides around a series"))
+                .scaledFont(18, weight: .bold)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 24)
+                .padding(.bottom, 4)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(AccessibilityIdentifiers.Library.sideStories)
+            ForEach(shown) { row($0, entry: RowEntry()) }
+            if shown.count < volumes.count {
+                Button(String(format: NSLocalizedString("And %d more", comment: "Collection page: show the other side stories"), volumes.count - shown.count)) {
+                    withHapticFeedback { withAnimation(.snappy) { showsAllSide = true } }
+                }
+                .scaledFont(14.5, weight: .semibold)
+                .accentText()
+                .buttonStyle(.plain)
+                .frame(minHeight: 44)
+                .padding(.top, 6)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ volume: CollectionGroup.Volume, entry: RowEntry) -> some View {
+        switch volume {
+        case .owned(let book, _): bookRow(book, entry: entry)
+        case .missing(let listing): MissingVolumeRow(volume: listing, author: group.author, entry: entry)
+        case .server(let item, _): CollectionServerRow(item: item, collection: group.id, entry: entry)
         }
     }
 
     private var isManual: Bool { collection.sort == .manual }
 
     @ViewBuilder
-    private func bookRow(_ book: AudiobookModel) -> some View {
+    private func bookRow(_ book: AudiobookModel, entry: RowEntry) -> some View {
         let index = group.books.firstIndex { $0.id == book.id } ?? 0
         let isStarted = book.currentPosition > 0 && !book.isFinished
         Button {
@@ -28,9 +66,12 @@ extension CollectionDetailContent {
             CollectionLine(
                 title: book.title ?? AudiobookModel.unknownTitle,
                 status: status(book),
-                progress: isStarted ? book.latestProgress : 0
+                progress: isStarted ? book.latestProgress : 0,
+                entry: entry
             ) {
                 CoverArtView(audiobook: book, size: 54, cornerRadius: 11, shadowOpacity: 0)
+                    .modifier(RowCoverEntry(entry: entry))
+                    .coverPlace(.row(group.id), of: .book(book), cornerRadius: 11)
             } trailing: {
                 if book.isFinished {
                     Image(systemName: "checkmark")
@@ -84,12 +125,22 @@ extension CollectionDetailContent {
         }
         return book.currentPosition > 0 ? book.timeLeft.timeLeftLabel : duration
     }
+}
 
-    /// A volume Hardcover lists that the shelf does not hold.
-    private func missingRow(_ volume: SeriesVolume) -> some View {
+/// A volume Hardcover lists that the shelf does not hold, dimmed, with the way to want it.
+private struct MissingVolumeRow: View {
+    let volume: SeriesVolume
+    let author: String?
+    let entry: RowEntry
+
+    var body: some View {
+        let wanted = WantedBooks.shared.wanted(book.identity)
         CollectionLine(
             title: volume.title,
-            status: NSLocalizedString("Not in your library", comment: "Series volume the reader does not own")
+            status: wanted == nil
+                ? NSLocalizedString("Not in your library", comment: "Series volume the reader does not own")
+                : NSLocalizedString("In “Want to Read”", comment: "Series volume the reader wants"),
+            entry: entry
         ) {
             AsyncImage(url: volume.artworkURL) { image in
                 image.resizable().aspectRatio(contentMode: .fill)
@@ -104,11 +155,56 @@ extension CollectionDetailContent {
             }
             .frame(width: 54, height: 54)
             .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .opacity(0.55)
+            .modifier(RowCoverEntry(entry: entry))
         } trailing: {
-            EmptyView()
+            Button {
+                withHapticFeedback {
+                    withAnimation(.spring(response: 0.36, dampingFraction: 0.52)) {
+                        if let wanted { WantedBooks.shared.remove(wanted.id) } else { WantedBooks.shared.add(book) }
+                    }
+                }
+            } label: {
+                Image(systemName: wanted == nil ? "plus" : "checkmark")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(wanted == nil ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.okGreen))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, -12)
+            .accessibilityLabel(String(
+                format: wanted == nil
+                    ? NSLocalizedString("Add to Want to Read: %@", comment: "Collection page: want a missing volume")
+                    : NSLocalizedString("Remove from Want to Read: %@", comment: "Collection page: no longer want a missing volume"),
+                volume.title
+            ))
+            .accessibilityIdentifier(AccessibilityIdentifiers.Library.wantVolume)
         }
-        .opacity(0.65)
-        .accessibilityElement(children: .combine)
+        .foregroundStyle(.primary.opacity(0.72))
+    }
+
+    private var book: WantedBook {
+        WantedBook(
+            title: volume.title, author: author, coverURL: volume.artworkURL, source: .collection, hardcoverID: volume.bookID
+        )
+    }
+}
+
+/// How a row comes in as its page opens, or follows another series.
+struct RowEntry {
+    var order = 0
+    /// Its cover flies there from the collection's tile.
+    var isFlying = false
+    var enters = false
+}
+
+private struct RowCoverEntry: ViewModifier {
+    let entry: RowEntry
+
+    func body(content: Content) -> some View {
+        content.rises(entry.order, by: 40, after: 0.22, when: entry.enters && !entry.isFlying)
     }
 }
 
@@ -118,29 +214,33 @@ private struct CollectionLine<Cover: View, Trailing: View>: View {
     let status: String
     /// Drawn once the book is started.
     var progress: Double = 0
+    let entry: RowEntry
     @ViewBuilder let cover: Cover
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
         HStack(spacing: 14) {
             cover
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .scaledFont(15.5, weight: .semibold)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                Text(status)
-                    .scaledFont(13.5)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                if progress > 0 { ProgressLine(value: progress).padding(.top, 4) }
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .scaledFont(16, weight: .semibold)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Text(status)
+                        .scaledFont(13.5)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    if progress > 0 { ProgressLine(value: progress, height: 4).padding(.top, 4) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                trailing
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            trailing
+            .rises(entry.order + 4, after: 0.09, when: entry.enters)
         }
         .padding(.vertical, 9)
-        .frame(minHeight: 72)
+        .frame(minHeight: 74)
         .overlay(alignment: .bottom) { RowHairline() }
         .contentShape(Rectangle())
     }
@@ -150,20 +250,25 @@ private struct CollectionLine<Cover: View, Trailing: View>: View {
 /// which makes it join, or downloads it, as `TapAction` says; a long press offers the other.
 private struct CollectionServerRow: View {
     let item: AudiobookShelfAPI.Item
+    let collection: UUID
+    let entry: RowEntry
 
     @Environment(\.audiobookShelfPlay) private var play
     private let service = AudiobookShelfService.shared
 
     var body: some View {
         Button {
-            withHapticFeedback { service.open(item, local: nil, with: play?.run) }
+            withHapticFeedback { service.open(item, local: service.libraryBooks[item.id], with: play?.run) }
         } label: {
             CollectionLine(
                 title: item.title.isEmpty ? AudiobookModel.unknownTitle : item.title,
-                status: (item.media.duration ?? 0).hoursMinutesFormatted
+                status: (item.media.duration ?? 0).hoursMinutesFormatted,
+                entry: entry
             ) {
                 AudiobookShelfCover(item: item.id, title: item.title, size: 54, cornerRadius: 11)
                     .overlay { transferOverlay }
+                    .modifier(RowCoverEntry(entry: entry))
+                    .coverPlace(.row(collection), of: .server(item.id), cornerRadius: 11)
             } trailing: {
                 if service.preparingStreams.contains(item.id) {
                     ProgressView()
