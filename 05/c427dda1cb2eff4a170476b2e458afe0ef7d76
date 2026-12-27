@@ -1,0 +1,269 @@
+OndeliaUITests/ScreenshotUITests.swift
+  s_4a7fc31ed58fe7::t_f42e661933ea7c 119
+Ondelia/Features/Librarian/LibrarianTranscript.swift
+  s_4a7fc31ed58fe7::t_c3c72885334bde 86-89,123-124
+  s_4a7fc31ed58fe7::t_3e65b610eb1696 125-127
+Ondelia/Features/Recap/RecapStory.swift
+  s_4a7fc31ed58fe7::t_6ee6fac3237a9b 128-129,187-188,193,197-198,208-210
+Ondelia/Core/Managers/GlobalAudioManager+Finish.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 85-94
+Ondelia/Core/Services/CreditsClassifier.swift
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 25-26
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 32-33,118-120
+Config/Base.xcconfig
+  s_4a7fc31ed58fe7::t_3ccf45b5db6234 4
+Ondelia/Core/Services/ChatGPT/ChatGPTCredits.swift
+  s_4a7fc31ed58fe7::t_ada4d0dd9de573 134-136
+  s_4a7fc31ed58fe7::t_d6f6f85285b1e9 139-140
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 129-133,137-138,142-145
+  s_4a7fc31ed58fe7::t_23e1f751376d54 185-189,196-210
+  s_4a7fc31ed58fe7::t_a2bcb368b5aae3 141
+Ondelia/Core/Services/CreditsCandidates.swift
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 27-29,31-33,55-66
+  s_4a7fc31ed58fe7::t_23e1f751376d54 24-25,41-44
+  s_4a7fc31ed58fe7::t_10898eaa39f183 26,45-46,67-68
+Ondelia/Features/Librarian/LibrarianHistorySheet.swift
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 22-27
+  s_4a7fc31ed58fe7::t_fb669736d1782f 71-72
+"OndeliaWatch Watch App/Views/WatchChaptersView.swift"
+  s_4a7fc31ed58fe7::t_0be6240bac0a7b 11,13-14
+docs/specs/librarian-tidbits-recap.md
+  s_4a7fc31ed58fe7::t_3ccf45b5db6234 1,10,176
+  s_4a7fc31ed58fe7::t_f42e661933ea7c 82,151-152
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 156
+  s_4a7fc31ed58fe7::t_cd51c24f5f4009 132-138
+  s_4a7fc31ed58fe7::t_fc09d5e431472a 111-114,118-121,127-129,142-143
+Ondelia/Features/Player/ReadAlongView.swift
+  s_4a7fc31ed58fe7::t_6ee6fac3237a9b 83,89,101,107,111-115,126-127,134,138,140,156,161-164,171
+Ondelia/Core/Services/HardcoverService+Series.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 36-38,45,76-79
+OndeliaTests/Core/Services/Recap/RecapPassageTests.swift
+  s_4a7fc31ed58fe7::t_fc09d5e431472a 1-44
+OndeliaTests/Core/Services/ChatGPT/ChatGPTCreditsTests.swift
+  s_4a7fc31ed58fe7::t_23e1f751376d54 116-142
+Ondelia/Core/Services/Recap/RecapNames.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 15,22-29
+  s_4a7fc31ed58fe7::t_8bd2f731108707 30
+Ondelia/Core/Services/Recap/RecapPlan.swift
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 32,34
+Ondelia/Core/Services/Tidbits/TidbitSearch.swift
+  s_4a7fc31ed58fe7::t_8e2bfc3e82eed6 61-62
+Ondelia/Core/Services/Recap/RecapSource.swift
+  s_4a7fc31ed58fe7::t_8e2bfc3e82eed6 1,3-62,65,68,76-78
+  s_4a7fc31ed58fe7::t_ed0443db6b7601 2,63-64,66-67,69-75
+Packages/LibraryModels/Sources/LibraryModels/CreditsSpan.swift
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 5-7
+Ondelia/Features/Library/LibraryView+Shelf.swift
+  s_4a7fc31ed58fe7::t_9128b2c47e673e 110-111
+Ondelia/Shared/AccessibilityIdentifiers.swift
+  s_4a7fc31ed58fe7::t_6ee6fac3237a9b 141
+Ondelia/Core/Services/Recap/RecapPrompts.swift
+  s_4a7fc31ed58fe7::t_8e2bfc3e82eed6 9-18,21,29-36,38
+  s_4a7fc31ed58fe7::t_788f35ef39b739 51-52,55,57,61-66,68,71,82-84
+  s_4a7fc31ed58fe7::t_fc09d5e431472a 58-59
+Ondelia/Features/Library/BookActionsMenu.swift
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 68-69
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 10,50-58
+  s_4a7fc31ed58fe7::t_3190ac6fc10c9b 59-61
+Ondelia/Features/Library/BookDetailView+Series.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 8
+Ondelia/Features/Settings/SettingsView+Playback.swift
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 70,165-173,175,178,181-190
+Ondelia/Features/Library/BookDetailView.swift
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 16-19,91,98,100-101
+Ondelia/Core/Managers/GlobalAudioManager+Playback.swift
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 89,96-97
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 87-88,90-95,98-101
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 42
+Ondelia/Shared/CoverArtView.swift
+  s_4a7fc31ed58fe7::t_42c30ab827a7ef 110-111,148
+Ondelia/Features/Player/ChapterTranscript.swift
+  s_4a7fc31ed58fe7::t_039590b84e5343 39,41-44,68-74,95
+Ondelia/Core/Services/Recap/ChapterNotes+Names.swift
+  s_4a7fc31ed58fe7::t_039590b84e5343 16-17,25-30
+  s_4a7fc31ed58fe7::t_788f35ef39b739 18-24
+Ondelia/Core/Services/Recap/RecapPlayer+System.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 14
+Packages/LibraryModels/Sources/LibraryModels/AudiobookModel.swift
+  s_4a7fc31ed58fe7::t_05313abf30d505 53-54
+Ondelia/Features/Library/BookDetailView+Playback.swift
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 13
+OndeliaUITests/RecapUITests.swift
+  s_4a7fc31ed58fe7::t_f42e661933ea7c 58-73
+Ondelia/Features/Library/BookDetailView+Rows.swift
+  s_4a7fc31ed58fe7::t_23e1f751376d54 210-211,214
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 168-170
+OndeliaTests/Core/Services/Recap/ChapterNotesTests+Texts.swift
+  s_4a7fc31ed58fe7::t_a14af0ecf89a8d 1-23,25,29-33,39,41-73
+  s_4a7fc31ed58fe7::t_ed0443db6b7601 34-38
+  s_4a7fc31ed58fe7::t_cd51c24f5f4009 24,26-28,40
+Ondelia/Core/Services/Recap/StoryNames.swift
+  s_4a7fc31ed58fe7::t_039590b84e5343 1-48
+Ondelia/Core/Services/CreditsDetector.swift
+  s_4a7fc31ed58fe7::t_23e1f751376d54 16,46,206,221,224,228,238,253
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 169
+Ondelia/Features/Search/SearchView+Actions.swift
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 8
+Ondelia/Features/Library/BookPageRow.swift
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 249
+  s_4a7fc31ed58fe7::t_35af91a30f5964 166,169,181-183,186-187,203-207
+  s_4a7fc31ed58fe7::t_c3b194cbeac34d 208
+Ondelia/Features/Library/LibraryTabs.swift
+  s_4a7fc31ed58fe7::t_9128b2c47e673e 45,47,54,66
+Ondelia/Core/Services/CreditsDetector+Words.swift
+  s_4a7fc31ed58fe7::t_da7d7beeb36062 1-28
+OndeliaTests/Core/Services/Recap/HeardWordsTests.swift
+  s_4a7fc31ed58fe7::t_cd51c24f5f4009 134-136
+  s_4a7fc31ed58fe7::t_f8813058794bd1 17,25,59-78
+Ondelia/Core/Services/Recap/RecapPassage.swift
+  s_4a7fc31ed58fe7::t_788f35ef39b739 1-47
+Ondelia/Core/Services/Recap/HeardWords.swift
+  s_4a7fc31ed58fe7::t_c9a12543a3899d 81-87,125
+  s_4a7fc31ed58fe7::t_f8813058794bd1 3-4,9,45,74-76,88-108,111-112,115-116,122-123,126-132,137-142
+  s_4a7fc31ed58fe7::t_8bb19c5ed6e5cd 124
+Ondelia/Core/Services/Recap/ChapterNotes+Recap.swift
+  s_4a7fc31ed58fe7::t_8e2bfc3e82eed6 44-46,58,69,80,82-91
+  s_4a7fc31ed58fe7::t_ed0443db6b7601 129
+  s_4a7fc31ed58fe7::t_fbdbb86d84f625 75-76,81,95,115-128,130-134
+  s_4a7fc31ed58fe7::t_b9f90cd42794b7 135-137
+OndeliaTests/Core/Services/Recap/ChapterNotesTests.swift
+  s_4a7fc31ed58fe7::t_a14af0ecf89a8d 19,21,35
+Ondelia/Features/Player/ChaptersListView.swift
+  s_4a7fc31ed58fe7::t_0be6240bac0a7b 80
+OndeliaTests/Core/Services/Recap/RecapPlayerTests.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 244-268
+Ondelia/Shared/LatestPosition.swift
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 17-18,20-22
+  s_4a7fc31ed58fe7::t_0be6240bac0a7b 19,23-24
+Ondelia/Features/Library/CollectionDetailView+Series.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 60
+Ondelia/Features/Library/DetectingCreditsIndicatorView.swift
+  s_4a7fc31ed58fe7::t_23e1f751376d54 1,51-81
+  s_4a7fc31ed58fe7::t_1021118c6ed4f2 82-83
+Ondelia/Core/Services/ChatGPT/ChatGPTAPI.swift
+  s_4a7fc31ed58fe7::t_ed0443db6b7601 184
+Ondelia/Features/Settings/SettingsView+Sections.swift
+  s_4a7fc31ed58fe7::t_bb9bc131a0a72e 10-11
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 80-93
+Ondelia/Core/Services/SpeechTranscriptionManager.swift
+  s_4a7fc31ed58fe7::t_f8813058794bd1 168-172,177-178
+OndeliaTests/Features/Player/ChapterListItemTests.swift
+  s_4a7fc31ed58fe7::t_0be6240bac0a7b 36-43
+OndeliaTests/Core/Managers/BookFinishTests.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 42-53,71-82
+  s_4a7fc31ed58fe7::t_fef7005e99d29b 54-70
+OndeliaTests/Core/Services/CreditsClassifierTests.swift
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 215-238
+Ondelia/Features/Recap/RecapSettingsView.swift
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 4-5,11-12,16,23,27-44,56-60,79,86-100
+Ondelia/Features/Librarian/LibrarianView.swift
+  s_4a7fc31ed58fe7::t_c3c72885334bde 69,144,147-152
+Ondelia/Features/Library/BookPageHost.swift
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 5-8,14,21-22,24-25,27-43,45-49,56,63,66
+  s_4a7fc31ed58fe7::t_fef7005e99d29b 44
+Ondelia/Core/Services/Recap/RecapEar.swift
+  s_4a7fc31ed58fe7::t_f8813058794bd1 60,72-73,81,83
+Ondelia/Core/Services/Recap/RecapText.swift
+  s_4a7fc31ed58fe7::t_788f35ef39b739 113-114,116
+Ondelia/Features/Settings/SettingsView.swift
+  s_4a7fc31ed58fe7::t_a01690597495fe 40-41,66,112-118,157-179,184-185
+OndeliaUITests/WhatsNewUITests.swift
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 11
+Ondelia/Core/Services/Recap/ChapterNotes+Listening.swift
+  s_4a7fc31ed58fe7::t_8e2bfc3e82eed6 15
+OndeliaTests/Core/Services/Recap/RecapPlanTests.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 158-165
+Ondelia/Features/Bookmarks/BookContentsView.swift
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 125
+Ondelia/Core/Services/ChatGPT/ChatGPTRecapMind.swift
+  s_4a7fc31ed58fe7::t_8e2bfc3e82eed6 35-36,41-43,51-53
+  s_4a7fc31ed58fe7::t_788f35ef39b739 33-34,40
+Ondelia/Core/Services/Recap/RecapPlayer.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 66-67,193,216,249-251,256-258
+  s_4a7fc31ed58fe7::t_a671e0255acde6 259-260
+OndeliaTests/Core/Services/CollectionSeriesTests.swift
+  s_4a7fc31ed58fe7::t_73d9ab17a0eaea 76-94
+Ondelia/Core/Services/Recap/RecapAnswer.swift
+  s_4a7fc31ed58fe7::t_788f35ef39b739 92-96
+CONTEXT.md
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 140,144
+Ondelia/Features/Library/LibraryView.swift
+  s_4a7fc31ed58fe7::t_9128b2c47e673e 60
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 32,115,292
+Ondelia/Features/UpNext/UpNextView.swift
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 173,182
+Ondelia/Core/Services/Recap/ChapterNotes.swift
+  s_4a7fc31ed58fe7::t_039590b84e5343 102
+Ondelia/Core/Services/TranscriptionResult.swift
+  s_4a7fc31ed58fe7::t_788f35ef39b739 1-63
+OndeliaTests/Core/Services/Recap/StoryNamesTests.swift
+  s_4a7fc31ed58fe7::t_fc09d5e431472a 1-33
+OndeliaUITests/AccessibilityIdentifiers+UITests.swift
+  s_4a7fc31ed58fe7::t_fc09d5e431472a 129
+OndeliaUITests/LibrarianSettingsUITests.swift
+  s_4a7fc31ed58fe7::t_0b1696a9b5deae 26,28-29
+  s_4a7fc31ed58fe7::t_f42e661933ea7c 23-25,30-38
+Ondelia/Core/Services/Recap/ChapterNotes+Story.swift
+  s_4a7fc31ed58fe7::t_8e2bfc3e82eed6 11-12,63-67,69-74,100-101,105-107,114,120-121
+  s_4a7fc31ed58fe7::t_ed0443db6b7601 122-124
+  s_4a7fc31ed58fe7::t_09baccea07c174 125
+  s_4a7fc31ed58fe7::t_81db26a3f413a9 126
+Ondelia/Core/Managers/AudiobookManager+RemoteChanges.swift
+  s_4a7fc31ed58fe7::t_4edf528b695a7f 3,29-30,36,40
+  s_4a7fc31ed58fe7::t_a51bf8b5786cf7 41
+docs/adr/0005-credits-are-timeline-spans.md
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 7,11
+Ondelia/Features/Search/SearchView.swift
+  s_4a7fc31ed58fe7::t_8dedb2a4e0b99b 26,158
+Ondelia/Core/Services/Recap/ChapterNotes+People.swift
+  s_4a7fc31ed58fe7::t_039590b84e5343 55-61
+OndeliaTests/Core/Services/Recap/ChapterNotesTests+Story.swift
+  s_4a7fc31ed58fe7::t_fc09d5e431472a 94-100,104-109,111-113
+  s_4a7fc31ed58fe7::t_77cef25d3d77d4 101-103,110
+Ondelia/Features/WhatsNew/WhatsNew.swift
+  s_4a7fc31ed58fe7::t_3ccf45b5db6234 9,23,25-26,31,34,39,41-42,47,49-53
+  s_4a7fc31ed58fe7::t_6dacf57bf5df7a 22,30,33,46
+OndeliaTests/Core/Managers/RemoteChangesTests.swift
+  s_4a7fc31ed58fe7::t_4edf528b695a7f 1-48
+CHANGELOG.md
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 69,76,142,149
+  s_4a7fc31ed58fe7::t_f42e661933ea7c 45,118
+  s_4a7fc31ed58fe7::t_3ccf45b5db6234 8,13,19,23-31,34,38,40,42,44,46,48,50-51,53,55-57,59,61-64,68,70-71,73,75,77-81,86,92,96,98-103,105,107-109,111,113,115,117,119,121,123-124,126,128-130,135-136,141,143-144,146,148,150,153
+Ondelia/Features/Recap/RecapPage.swift
+  s_4a7fc31ed58fe7::t_5a1a49fc61dd66 14,39
+Ondelia/Features/Library/BookDetailView+Page.swift
+  s_4a7fc31ed58fe7::t_35af91a30f5964 70,74,76,111
+  s_4a7fc31ed58fe7::t_23e1f751376d54 41,62,98
+Ondelia/Features/Settings/StorageView.swift
+  s_4a7fc31ed58fe7::t_f8813058794bd1 114
+Ondelia/Features/Library/LibraryView+Content.swift
+  s_4a7fc31ed58fe7::t_9128b2c47e673e 78-83,85,99,101,114,121,126,129,153,156,158
+Ondelia/Core/Services/Recap/ChapterNotes+Passages.swift
+  s_4a7fc31ed58fe7::t_788f35ef39b739 1-36,38,40,42-45,47-64,66-67,70-77
+  s_4a7fc31ed58fe7::t_8e2bfc3e82eed6 37,46
+  s_4a7fc31ed58fe7::t_c9a12543a3899d 39,41,65,68-69
+Ondelia/Core/Services/Recap/RecapMind.swift
+  s_4a7fc31ed58fe7::t_8e2bfc3e82eed6 37-38,44
+Ondelia/Features/WhatsNew/WhatsNewView.swift
+  s_4a7fc31ed58fe7::t_ea4a4f2b25e8fd 101,103-107
+  s_4a7fc31ed58fe7::t_dcda8c4b5471fd 9
+  s_4a7fc31ed58fe7::t_59acc2e9c2f651 13,15-16,18,41,47-57,60-62,69,71-74
+Ondelia/Resources/Localizable.xcstrings
+  s_4a7fc31ed58fe7::t_67007e642f6e40 221-242,430-440,538,559-560,565,626,1022,1109-1119,2448-2469,2514-2515,2520,2800-2821,3162-3172,3184-3205,3272-3282,10729
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "05c427dda1cb2eff4a170476b2e458afe0ef7d76",
+  "prompts": {},
+  "sessions": {
+    "s_4a7fc31ed58fe7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9cf2da60-1937-4118-af26-baceebd41157",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
