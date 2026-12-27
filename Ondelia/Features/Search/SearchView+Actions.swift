@@ -5,7 +5,7 @@ import SwiftUI
 extension SearchView {
     /// The Library's own actions, their sheets hosted here.
     var bookActions: BookActions {
-        BookActions(sheet: $actionSheet, deleting: $pendingDelete)
+        BookActions(sheet: $actionSheet, resetting: $pendingReset, deleting: $pendingDelete)
     }
 
     func present(_ book: AudiobookModel) {

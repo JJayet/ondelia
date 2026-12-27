@@ -29,6 +29,7 @@ struct LibraryView: View {
     @State var showingCollectionPicker = false
     /// One presentation slot for every alert this screen raises: SwiftUI only reliably drives one.
     @State var activeAlert: ActiveAlert?
+    @State private var resetting: AudiobookModel?
     // Kept across launches: re-picking the same sort and view on every cold start was noise.
     @AppStorage("library.viewMode") var viewMode: ViewMode = .grid
     @AppStorage("library.sortOption") var sortOption: SortOption = .lastPlayed
@@ -56,7 +57,7 @@ struct LibraryView: View {
     /// What the phone's shelf was last put on. Read it through `shownSection`.
     @State var section: ShelfSection = .books
     /// Which side the tab picked comes from, and where each was left.
-    @State var shelfScroll = ShelfScroll()
+    @State var shelfSlide = ShelfSlide()
     @State var gridHeight: CGFloat = 0
     /// The Librarian's button, in the window, and the tip under it.
     @State var orbFrame = CGRect.zero
@@ -111,6 +112,7 @@ struct LibraryView: View {
             linkHardcover: { audiobookForHardcover = $0 },
             addToCollection: { openCollectionPicker(for: [$0]) },
             linkServer: { audiobookForServerLink = $0 },
+            reset: { resetting = $0 },
             delete: { activeAlert = .confirmDelete($0) }
         )
     }
@@ -287,5 +289,6 @@ struct LibraryView: View {
             actions: alertActions,
             message: alertMessage
         )
+        .asksToReset($resetting)
     }
 }

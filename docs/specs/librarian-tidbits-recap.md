@@ -1,4 +1,4 @@
-# Spec: the Librarian, tidbits, the recap and Want to Read (3.0)
+# Spec: the Librarian, tidbits, the recap and Want to Read (2.0)
 
 Status: in progress · 2026-12-25. See ADR 0007. Design: "iOS audiobook player design", sections 4 and 5 of
 "Premiers pas et couleurs", 3 and 9 of "Toutes les tailles", all of "Autour du livre".
@@ -7,7 +7,7 @@ Status: in progress · 2026-12-25. See ADR 0007. Design: "iOS audiobook player d
 
 | Topic | Decision |
 |---|---|
-| Scope | Want to Read, ChatGPT, the Librarian, tidbits and the recap all ship in 3.0. |
+| Scope | Want to Read, ChatGPT, the Librarian, tidbits and the recap all ship in 2.0. |
 | Who writes | This device by default, the listener's ChatGPT once connected. Settings say which. |
 | Tidbits | Facts from Wikipedia, with the credit and a link to the article. Models pick and translate. With the listener's ChatGPT, also from the web, each with a link to its page. |
 | Narrators | A page like the author's: their other audiobooks in the Library and on the servers, then Wikipedia when there is an article. |
@@ -79,7 +79,7 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 
 ## Tidbits
 
-- Off until the listener switches them on, from the audiobook's page. Settings > Connections turns them on and off
+- Off until the listener switches them on, from the audiobook's page. Settings > Appearance > Library turns them on and off
   again; off forgets what was found.
 - Found through the author on Wikidata: a book counts only among what that person wrote, so a title alone never settles
   it. When the book is not known there, its author is, if another audiobook of theirs is. A doubt means no tidbits.
@@ -108,25 +108,39 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 
 ## The recap
 
-- Offered after a pause of 3 or 7 days, or never; 7 by default. Under Resume, about 30 seconds, then the audiobook goes
-  on from where it was.
+- **Settings > Navigation > Summary** turns it all on or off, on by default. Off, nothing is heard or written, and the
+  audiobook's page says nothing of it.
+- Offered after a pause of 3 or 7 days; 7 by default. Under Resume, about 30 seconds, then the audiobook goes on from
+  where it was. A row of the audiobook's page opens the same page at any time, without the voice.
 - Its page has three tabs. **Story**: in brief, or in detail from the first chapter, in parts with a title; words light up
   with the voice, a tap on a sentence goes there, and each one leads to the chapter it comes from. **Characters**: who
   they are, what they did, their last scene. **Chapters**: the notes, which open the audiobook at that chapter.
-- The listener may ask a question about the story. The answer comes from the notes alone, says which chapter, and says so
-  when they do not tell.
+- The listener may ask a question about the story. The answer comes from the notes and from what was said: the passages
+  that share the question's words, those of the chapters whose note does, then the last ones (`RecapPassage`), an hour
+  of text at most with ChatGPT. It says which chapter, and says so when they do not tell. When the text of the two
+  likeliest chapters is missing, up to 15 seconds are spent hearing them again.
 - From headphones, the lock screen or the player, the same page comes up over what is there. The audiobook goes on at the
   end, unless the listener is reading something else of the page.
 - It never tells what comes after the listener's place, the step back on resuming aside: gone back while it is
   written, they get another.
 - What is heard is written down in blocks of five minutes (`HeardWords`), three at once whatever the number of chapters
-  they belong to, one at a time in the background. They stay in the caches of this device until their chapter has its note: an interruption loses nothing.
+  they belong to, one at a time in the background. They stay in the caches of this device, each word with its time: an
+  interruption loses nothing, questions are answered from them, and the transcript shows them without hearing the
+  chapter again. What the transcript hears serves the notes the same way.
 - The chapter playing is heard every five minutes as it passes, for audiobooks on the device. A chapter is heard while
   the one before it is written.
-- The recap is said as it is written: first what the last notes say, then, once heard and written, the part of the chapter
+- With ChatGPT, the recap and each part of the story are written from the chapters themselves, word for word
+  (`RecapSource`): 400,000 characters at once, about seven hours, the last chapters first. The notes only tell what came
+  before, and stand in for a chapter whose words are missing or do not fit, or when ChatGPT refuses the text. Words
+  missing for the recap are heard again first, for up to 15 seconds. A part written before the words of its chapters
+  were there is written again. Apple's model has no room for a chapter: it writes from the notes.
+- A recap written by itself after each chapter ("Start on its own") reads an eighth of that: about an hour.
+- The recap is said as it is written: first the last whole chapters, then, once heard and written, the part of the chapter
   under way. Sentences given are never changed. Cut short after its first ones, it ends there.
 - `ChapterNoteModel` (synced): a few lines per chapter listened to. A chapter that failed says so and is left out.
 - `NameFixModel` (synced): a name the transcript got wrong, put right everywhere in that audiobook, its transcript too.
+  Without it, a name the transcript writes otherwise than the characters or the notes ("Hecla", "Hekla") takes their
+  spelling when both sound the same (`StoryNames`).
 - "Start on its own" plays it first from headphones, the car or the lock screen, as a track that can be skipped. Off by
   default.
 - An audiobook already started has its past chapters prepared in one go, when the listener asks. The system keeps the app
@@ -134,11 +148,12 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 
 ## Credits, through ChatGPT
 
-- **Settings > Speed and Credits > Who Detects Credits**: this device by default. Once the listener picked ChatGPT, every
+- **Settings > Speed and Credits > Detect credits** comes first; off, credits play like the rest and what is under it goes.
+- **Who Detects Credits**, under it: this device by default. Once the listener picked ChatGPT, every
   scan ends with it: on import, at the first play, or asked for from the ⋯ menu. Audiobooks already scanned are not
   scanned again by themselves.
 - The device finds credits as before, so the first ones are skipped at once, then ChatGPT is asked about all it heard
-  (`ChatGPTCredits`), and has the last word. One question for most audiobooks, more when there are many short chapters.
+  (`ChatGPTCredits`): it corrects them and adds others, such as a dedication, an epigraph or a notice before the story. Where it says nothing, what the device was sure of stays. One question for most audiobooks, more when there are many short chapters.
 - Sent: the title, the author, the narrator, the titles of the chapters heard, and the words heard at the start and end of
   the audiobook, in chapters named after credits, and in the first and last minute of the short ones.
 - It answers with the numbers of the lines. The app sets the times, and drops what touches neither end of a chapter or
@@ -158,4 +173,4 @@ deployed to the CloudKit production schema before a release that contains them.
 3. The Librarian.
 4. Tidbits.
 5. The recap.
-6. Release notes, What's New, version 3.0.0.
+6. Release notes, What's New, version 2.0.0.

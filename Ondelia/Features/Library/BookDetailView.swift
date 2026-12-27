@@ -13,8 +13,10 @@ struct BookDetailView: View {
 
     @State var showingChapters = false
     @State var showingBookmarks = false
-    /// The page of the story so far, and the part it opens on.
-    @State var openedRecap: RecapPage.Tab?
+    @State private var showingRecap = false
+    /// The voice starts with the page of the story so far.
+    @State private var recapSpeaks = true
+    @AppStorage(RecapPlan.daysKey) var recapDays = RecapPlan.defaultDays
     @State private var showingOptions = false
     @State private var pendingOption: (() -> Void)?
     /// No Hardcover link when the page opened: its row stays put when one is made.
@@ -86,18 +88,17 @@ struct BookDetailView: View {
         .sheet(isPresented: $showingBookmarks) {
             BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable()
         }
-        .navigationDestination(item: $openedRecap) { tab in
-            RecapPage(audiobook: audiobook, opensOn: tab, speaks: tab == .story)
-        }
+        .navigationDestination(isPresented: $showingRecap) { RecapPage(audiobook: audiobook, speaks: recapSpeaks) }
         .onAppear {
             wasUnlinked = audiobook.hardcover == nil
             wasRemote = !AudiobookManager.shared.hasFile(audiobook)
         }
     }
 
-    func openRecap(on tab: RecapPage.Tab) {
+    func openRecap(speaking: Bool) {
         PageFlights.shared.open(.recap(audiobook.id))
-        openedRecap = tab
+        recapSpeaks = speaking
+        showingRecap = true
     }
 
     private func runPendingOption() {

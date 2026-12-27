@@ -52,6 +52,13 @@ extension ChapterNotes {
         guard !found.isEmpty else { throw RecapFailure.unwritable }
         people[id] = found
         keep(RecapCast(people: found, notes: raw.map(\.text), language: Self.language), as: .people, of: id)
+        // The transcript writes their names as they are here.
+        reload()
+    }
+
+    /// Those found last, whoever they are by now.
+    func castKept(of audiobookID: UUID) -> [RecapPerson] {
+        (kept(.people, of: audiobookID) as RecapCast?)?.people ?? []
     }
 
     /// Those not known yet, after the others.

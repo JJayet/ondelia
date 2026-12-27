@@ -91,6 +91,26 @@ extension ChapterNotesTests {
         #expect(asked.questions.last?.contains(Distress.answer()) == false)
     }
 
+    @Test("A question is answered from what was said too, with the names right and nothing past the listener")
+    func questionFromTheText() async throws {
+        let asked = Asked()
+        answering(asked)
+        try await prepared()
+        say("Then Ned Landde hid the key.", at: 300)
+        say("Half of this was heard.", at: 2_400)
+        say("The other secret comes next.", at: 2_700)
+        // Two words into the last stretch.
+        audiobook.currentPosition = 2_702
+        let questions = RecapQuestions(about: audiobook, notes: notes)
+        questions.ask("Where is the key?")
+        for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        let request = try #require(asked.questions.first)
+        #expect(request.contains("[1] Then Ned Lande hid the key."))
+        #expect(request.contains("[5] Half of this was heard."))
+        #expect(request.contains("The other"))
+        #expect(!request.contains("secret"))
+    }
+
     @Test("A failure leaves what another writer left: its words, or that it tried")
     func failuresOfTwoWriters() throws {
         let chapter = try #require(ChapterNotes.heard(in: audiobook).first)

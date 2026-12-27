@@ -99,6 +99,7 @@ final class ChapterNotes {
         var context: ObjectIdentifier?
         var notes: [UUID: [ChapterNote]] = [:]
         var fixes: [UUID: [NameFix]] = [:]
+        var names: [UUID: StoryNames] = [:]
     }
 
     init(store: SwiftDataController = .shared, files: URL = ChapterNotes.folder) {

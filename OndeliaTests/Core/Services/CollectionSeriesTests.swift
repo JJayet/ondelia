@@ -73,6 +73,25 @@ extension CollectionGroupTests {
         #expect(tides.hardcover?.seriesPosition == 4)
     }
 
+    @Test("Another series is not followed while Hardcover does not say whether each of the books is in it")
+    func waitsForEveryBook() async throws {
+        UserDefaults.standard.removeObject(forKey: AudiobookManager.autoSeriesCollectionsKey)
+        let tides = book("Tides", series: "Sea", position: 1, bookID: 11, seriesID: Self.sea)
+        let ebb = book("Ebb", series: "Sea", position: 2, bookID: 14, seriesID: Self.sea)
+        let manager = manager(with: [tides, ebb])
+        let collection = try seaCollection(manager)
+        let world = HardcoverAPI.SeriesRef(id: .random(in: 1_000_000...9_000_000), name: "World", position: nil)
+        SeriesCatalog.store([SeriesVolume(bookID: 11, title: "Tides", position: 4)], for: world.id)
+        defer { for id in [Self.sea, world.id] { SeriesCatalog.store([], for: id) } }
+
+        // Nobody is signed in here: there is no answer about the second one.
+        #expect(await !HardcoverService.shared.follow(world, in: collection, of: manager))
+        #expect(!SeriesCatalog.isChosen(world.id))
+        #expect(collection.hardcoverSeriesID == Self.sea)
+        #expect(Set(collection.bookIDs) == [tides.id, ebb.id])
+        #expect(tides.hardcover?.seriesID == Self.sea)
+    }
+
     @Test("A collection the listener added stays when its last audiobook leaves the Library")
     func addedCollectionStays() throws {
         UserDefaults.standard.removeObject(forKey: AudiobookManager.autoSeriesCollectionsKey)

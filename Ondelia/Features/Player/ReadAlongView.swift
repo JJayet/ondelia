@@ -80,15 +80,13 @@ struct ReadAlongView: View {
 }
 
 /// One sentence, each of its words lit as it is said. The one being spoken is the only one that watches
-/// the clock.
+/// the clock. All are the same view, spoken or not: another one in its place would fade in over its neighbours.
 struct SpokenLine: View {
     let sentence: TranscriptSentence
     let isActive: Bool
 
     var body: some View {
-        Group {
-            if isActive { SpokenWords(sentence: sentence) } else { Text(sentence.text).opacity(LitWords.unlit) }
-        }
+        SpokenWords(sentence: sentence, isActive: isActive)
         .scaledFont(22, weight: .bold)
         .tracking(-0.45)
         .lineSpacing(3)
@@ -100,18 +98,22 @@ struct SpokenLine: View {
 
 private struct SpokenWords: View {
     let sentence: TranscriptSentence
+    let isActive: Bool
     private let audio = GlobalAudioManager.shared
     /// The player's clock moves four times a second, and a word may be shorter than that.
     @State private var tick = (time: TimeInterval(0), date: Date.now)
 
     var body: some View {
-        let isPlaying = audio.playbackState == .playing
+        let isPlaying = isActive && audio.playbackState == .playing
         TimelineView(.animation(minimumInterval: 0.08, paused: !isPlaying)) { timeline in
             let ahead = isPlaying ? min(max(timeline.date.timeIntervalSince(tick.date), 0), 0.5) : 0
             let time = tick.time + ahead * Double(audio.getPlaybackRate()) + 0.05
-            LitText(words: words, lit: sentence.words.count { $0.start <= time })
+            // No longer spoken, its words go out together, as they were.
+            LitText(words: words, lit: sentence.words.count { $0.start <= time }, isCurrent: isActive)
         }
-        .onChange(of: audio.getCurrentTime(), initial: true) { _, time in tick = (time, .now) }
+        .onChange(of: isActive ? audio.getCurrentTime() : nil, initial: true) { _, time in
+            if let time { tick = (time, .now) }
+        }
     }
 
     private var words: [String] {
@@ -121,18 +123,21 @@ private struct SpokenWords: View {
     }
 }
 
-/// A sentence, the first `lit` of its words brighter than those still to be said.
+/// A sentence, the first `lit` of its words brighter than those still to be said. None is once it is not the
+/// current one.
 struct LitText: View {
     static let unlit = LitWords.unlit
 
     /// Spaces included.
     let words: [String]
     let lit: Int
+    var isCurrent = true
 
     var body: some View {
         text
-            .textRenderer(LitWords(lit: Double(lit)))
+            .textRenderer(LitWords(lit: Double(lit), level: isCurrent ? 1 : 0))
             .animation(.easeOut(duration: 0.2), value: lit)
+            .animation(.easeInOut(duration: 0.3), value: isCurrent)
     }
 
     private var text: Text {
@@ -148,21 +153,22 @@ private struct WordIndex: TextAttribute {
     let value: Int
 }
 
-/// Draws the first `lit` words whole and the others faded.
+/// Draws the first `lit` words whole and the others faded. At `level` 0, all are.
 private struct LitWords: TextRenderer {
     static let unlit = 0.38
 
     var lit: Double
-    var animatableData: Double {
-        get { lit }
-        set { lit = newValue }
+    var level: Double
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(lit, level) }
+        set { (lit, level) = (newValue.first, newValue.second) }
     }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         for run in layout.flatMap({ $0 }) {
             let index = Double(run[WordIndex.self]?.value ?? 0)
             var word = context
-            word.opacity = Self.unlit + (1 - Self.unlit) * min(max(lit - index, 0), 1)
+            word.opacity = Self.unlit + (1 - Self.unlit) * min(max(lit - index, 0), 1) * level
             word.draw(run)
         }
     }

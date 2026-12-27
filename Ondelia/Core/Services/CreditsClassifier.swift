@@ -22,13 +22,15 @@ enum CreditsClassifier {
         var narrator: String?
     }
 
-    /// A chapter whose title says it is credits. Never proof alone, but once the words agree,
-    /// the whole chapter is: a cast list read out between two credit lines sounds like
+    /// A chapter whose title says it is credits. Not proof alone, `isProof` aside, but once the words
+    /// agree, the whole chapter is: a cast list read out between two credit lines sounds like
     /// narration, and the title is what tells them apart.
     struct Titled: Equatable, Sendable {
         let range: Range<TimeInterval>
         /// What the title says they are, when it does.
         let kind: CreditsSpan.Kind?
+        /// The title is enough, whatever the words: "Dedication", before the story.
+        var isProof = false
     }
 
     /// Ordinary narration this long between two credit lines ends the credits.
@@ -113,6 +115,9 @@ enum CreditsClassifier {
         titled: Titled?,
         duration: TimeInterval
     ) -> [CreditsSpan] {
+        if let titled, titled.isProof, stretch.startKnown, stretch.endKnown {
+            return [span(stretch.range, kind: titled.kind ?? .opening, score: 4)].compactMap { $0 }
+        }
         let groups = clusters(in: lines)
         guard let first = groups.first, let last = groups.last else { return [] }
         let spoken = lines.reduce(0) { $0 + $1.sentence.length }

@@ -36,9 +36,12 @@ final class ChapterTranscript {
 
     /// Grouped once per transcript.
     private var grouped: [TranscriptSentence] = [] { didSet { correct() } }
-    /// The same, with the names the listener put right.
+    /// The same, with the names put right, by the listener or as the notes write them.
     private var corrected: [TranscriptSentence] = []
-    private var fixes: [NameFix] = [] { didSet { if fixes != oldValue { correct() } } }
+    private var fixes: [NameFix] = []
+    /// What the notes were when the names were last put right.
+    @ObservationIgnored private var revision = -1
+    private let notes = ChapterNotes.shared
     private let audio = GlobalAudioManager.shared
     private let manager = SpeechTranscriptionManager.shared
 
@@ -62,7 +65,13 @@ final class ChapterTranscript {
             : TranscriptSentence.group(live?.segments ?? [], offset: request?.trackStart ?? 0).map { $0.applying(fixes) }
     }
 
-    private func correct() { corrected = fixes.isEmpty ? grouped : grouped.map { $0.applying(fixes) } }
+    private func correct() {
+        revision = notes.revision
+        let fixes = notes.fixes(for: audiobook.id, heardIn: grouped.map(\.text))
+        if fixes != self.fixes { self.fixes = fixes }
+        let sentences = fixes.isEmpty ? grouped : grouped.map { $0.applying(fixes) }
+        if sentences != corrected { corrected = sentences }
+    }
 
     var title: String {
         if let chapter { return chapter.displayTitle }
@@ -83,7 +92,7 @@ final class ChapterTranscript {
     }
 
     func updateRequest() {
-        fixes = ChapterNotes.shared.fixes(for: audiobook.id)
+        if notes.revision != revision { correct() }
         let time = audio.getCurrentTime()
         let now = audiobook.sortedChapters.current(at: time)
         if now?.id != chapter?.id { chapter = now }

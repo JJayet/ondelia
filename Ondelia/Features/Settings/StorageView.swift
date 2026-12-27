@@ -111,6 +111,7 @@ struct StorageView: View {
                 Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
                     Task {
                         await transcriptStore()?.deleteAll()
+                        HeardWords.forgetAll()
                         await refresh()
                     }
                 }

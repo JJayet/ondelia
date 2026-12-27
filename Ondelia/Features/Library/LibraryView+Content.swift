@@ -75,17 +75,14 @@ extension LibraryView {
             // Over the tabs: what is on its way may be a book as well as a collection.
             LibraryActivityView(manager: audiobookManager, margin: shelfMargin, isInList: true).opens(2)
 
-            Section {
-                listSection(shelf, asTable: asTable)
-            } header: {
-                if showsShelfBar {
-                    shelfBar(shelf)
-                        .textCase(nil)
-                        .foregroundStyle(.primary)
-                        .background { ShelfScrollReader(scroll: shelfScroll).accessibilityHidden(true) }
-                        .listRowInsets(EdgeInsets(top: 4, leading: shelfMargin, bottom: 4, trailing: shelfMargin))
-                }
+            // A row, not a section's header: the list would hold that at the top.
+            if showsShelfBar {
+                shelfBar(shelf)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 4, leading: shelfMargin, bottom: 4, trailing: shelfMargin))
             }
+            listSection(shelf, asTable: asTable)
         }
         .animation(narrowing, value: narrowedBy)
         .listStyle(PlainListStyle())
@@ -99,9 +96,9 @@ extension LibraryView {
         if shownSection(shelf) == .wanted {
             Group {
                 ForEach(WantedBooks.shared.books) { book in
-                    WantedBookRow(book: book) { openedWanted = book }.slidesInRow(shelfScroll)
+                    WantedBookRow(book: book) { openedWanted = book }.slidesInRow(shelfSlide)
                 }
-                WantToReadFooter().slidesInRow(shelfScroll)
+                WantToReadFooter().slidesInRow(shelfSlide)
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -114,22 +111,22 @@ extension LibraryView {
                 .listRowInsets(EdgeInsets(top: 40, leading: 0, bottom: 40, trailing: 0))
         } else if shownSection(shelf) == .collections {
             shelfCollections(shelf)
-                .slidesInRow(shelfScroll)
+                .slidesInRow(shelfSlide)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 8, leading: shelfMargin, bottom: 8, trailing: shelfMargin))
         } else {
             if asTable {
                 LibraryTableHeading(sort: $sortOption)
-                    .slidesInRow(shelfScroll)
+                    .slidesInRow(shelfSlide)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 0, leading: shelfMargin - 10, bottom: 0, trailing: shelfMargin - 10))
                 ForEach(Array(shelfEntries(shelf.books).enumerated()), id: \.element.id) { index, entry in
-                    listRow(entry, line: index).slidesInRow(shelfScroll)
+                    listRow(entry, line: index).slidesInRow(shelfSlide)
                 }
             } else {
-                ForEach(shelfEntries(shelf.books)) { listRow($0).opens(AppOpening.nextCell()).slidesInRow(shelfScroll) }
+                ForEach(shelfEntries(shelf.books)) { listRow($0).opens(AppOpening.nextCell()).slidesInRow(shelfSlide) }
             }
         }
     }
@@ -153,17 +150,12 @@ extension LibraryView {
                     // Over the tabs: what is on its way may be a book as well as a collection.
                     LibraryActivityView(manager: audiobookManager, margin: shelfMargin, isInList: false).opens(2)
 
-                    if showsShelfBar {
-                        shelfBar(shelf)
-                            .sticksToTop(margin: shelfMargin)
-                            .background { ShelfScrollReader(scroll: shelfScroll).accessibilityHidden(true) }
-                            .padding(.horizontal, shelfMargin)
-                    }
+                    if showsShelfBar { shelfBar(shelf).padding(.horizontal, shelfMargin) }
 
                     gridSection(shelf)
-                        // Tall enough for the tabs to stay at the top, whichever is shown.
+                        // Tall enough for the tabs to stay where they are, whichever is picked.
                         .frame(minHeight: showsShelfBar ? max(gridHeight - 70, 0) : 0, alignment: .top)
-                        .slidesIn(from: shelfScroll.side)
+                        .slidesIn(from: shelfSlide.side)
                         .id(shownSection(shelf))
                 }
                 .animation(narrowing, value: narrowedBy)

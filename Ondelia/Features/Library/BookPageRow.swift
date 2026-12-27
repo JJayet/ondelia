@@ -163,10 +163,10 @@ struct BookCreditsLine: View {
     }
 }
 
-/// The blurb: whole before listening, three lines and "Read more" once started.
+/// The blurb: three lines, and all of it at a tap. Whole where there is room for it.
 struct BookSummaryView: View {
     let text: String
-    let isClamped: Bool
+    var isClamped = true
     var size: CGFloat = 14.5
     @State private var isExpanded = false
 
@@ -178,12 +178,13 @@ struct BookSummaryView: View {
                     .lineSpacing(4)
                     .foregroundStyle(.secondary)
                     .lineLimit(isClamped && !isExpanded ? 3 : nil)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: toggle)
+                    .allowsHitTesting(isFoldable)
                 // shortcut: offered from a length, not from what was cut off; measure the text
                 // if a blurb just over three lines shows a button that adds nothing.
-                if isClamped, text.count > 130 {
-                    Button {
-                        withHapticFeedback { withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() } }
-                    } label: {
+                if isFoldable {
+                    Button(action: toggle) {
                         Text(isExpanded
                             ? NSLocalizedString("Show less", comment: "Book page: fold the summary")
                             : NSLocalizedString("Read more", comment: "Book page: unfold the summary"))
@@ -198,6 +199,12 @@ struct BookSummaryView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 16)
         }
+    }
+
+    private var isFoldable: Bool { isClamped && text.count > 130 }
+
+    private func toggle() {
+        withHapticFeedback { withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() } }
     }
 }
 
@@ -239,6 +246,7 @@ struct BookOptionsSheet: View {
             linkHardcover: { book in pending = { actions.linkHardcover(book) } },
             addToCollection: { book in pending = { actions.addToCollection(book) } },
             linkServer: { book in pending = { actions.linkServer(book) } },
+            reset: { book in pending = { actions.reset(book) } },
             delete: { book in pending = { actions.delete(book) } }
         )
     }

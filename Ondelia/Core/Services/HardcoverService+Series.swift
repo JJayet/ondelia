@@ -33,16 +33,16 @@ extension HardcoverService {
         options.first { $0.id == seriesID } ?? options.first
     }
 
-    /// Every series Hardcover lists the linked book in, featured first. For the picker.
-    func seriesOptions(for audiobook: AudiobookModel) async -> [HardcoverAPI.SeriesRef] {
-        guard let link = audiobook.hardcover, let token = await validToken() else { return [] }
+    /// Every series Hardcover lists the linked book in, featured first. For the picker. Nil when it did not answer.
+    func seriesOptions(for audiobook: AudiobookModel) async -> [HardcoverAPI.SeriesRef]? {
+        guard let link = audiobook.hardcover, let token = await validToken() else { return nil }
         do {
             let options = try await HardcoverAPI.seriesOptions(bookID: link.id, token: token)
             SeriesCatalog.store(options, forBook: link.id)
             return options
         } catch {
             Log.hardcover.error("Failed to read series: \(error.localizedDescription)")
-            return []
+            return nil
         }
     }
 
@@ -73,8 +73,10 @@ extension HardcoverService {
             guard let link = book.hardcover else { continue }
             if let volume = listed[link.id] {
                 places.append((book, HardcoverAPI.SeriesRef(id: series.id, name: series.name, position: volume.position)))
-            } else if let place = await seriesOptions(for: book).first(where: { $0.id == series.id }) {
-                places.append((book, place))
+            } else {
+                // Without an answer, the book would be left behind in its old series.
+                guard let options = await seriesOptions(for: book) else { return false }
+                if let place = options.first(where: { $0.id == series.id }) { places.append((book, place)) }
             }
         }
         guard !places.isEmpty else { return false }

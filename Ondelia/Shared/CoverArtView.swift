@@ -107,7 +107,8 @@ struct CoverPlaceholder: View {
 private struct CoverThumbnail<Placeholder: View>: View {
     let audiobook: AudiobookModel
     let side: CGFloat
-    @ViewBuilder let placeholder: Placeholder
+    /// Built only when it is drawn: its colours are read from the cover, which decodes it here and now.
+    @ViewBuilder let placeholder: () -> Placeholder
     @Environment(\.displayScale) private var displayScale
     /// Held here as well as in the cache, which may drop it while it is on screen.
     @State private var loaded: (request: Request, image: UIImage)?
@@ -144,7 +145,7 @@ private struct CoverThumbnail<Placeholder: View>: View {
             } else if isWaiting {
                 Rectangle().fill(.quaternary)
             } else {
-                placeholder
+                placeholder()
             }
         }
         .task(id: isWaiting ? request : nil) {

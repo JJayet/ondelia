@@ -38,6 +38,7 @@ extension BookDetailView {
                 .frame(maxWidth: 760 + bleed * 2)
                 // The way back from a jump pushes the rows down, then lets them up again.
                 .animation(.snappy(duration: 0.2), value: audioManager.undoSeekOrigin)
+                .animation(.snappy(duration: 0.2), value: CreditsDetector.shared.isBusy(with: audiobook.id))
                 .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, -bleed)
@@ -58,6 +59,7 @@ extension BookDetailView {
                 VStack(spacing: 0) {
                     RisingParts(after: 3) {
                         UndoSeekRow(audiobook: audiobook)
+                        BookCreditsActivityRow(audiobook: audiobook)
                         listenAfterRow
                         if audiobook.currentPosition > 0 {
                             downloadRow
@@ -65,12 +67,13 @@ extension BookDetailView {
                             if !audiobook.bookmarks.isEmpty { bookmarksRow }
                             notesRow
                             hardcoverRow
-                            BookSummaryView(text: summary, isClamped: true)
+                            BookSummaryView(text: summary)
                             AboutTheBookSection(audiobook: audiobook)
                             details
                         } else {
-                            BookSummaryView(text: summary, isClamped: false)
+                            // Over the summary, even unfolded: how far a download is shows without scrolling.
                             downloadRow
+                            BookSummaryView(text: summary)
                             chaptersRow
                             hardcoverRow
                             AboutTheBookSection(audiobook: audiobook)
@@ -92,6 +95,7 @@ extension BookDetailView {
         RisingParts(after: 2) {
             pagePlayback.padding(.top, 20)
             UndoSeekRow(audiobook: audiobook).padding(.top, 12)
+            BookCreditsActivityRow(audiobook: audiobook).padding(.top, 12)
             listenAfterRow.padding(.top, 12)
             WatchSendRowView(audiobook: audiobook).padding(.top, 18)
         }
@@ -104,7 +108,7 @@ extension BookDetailView {
         notesRow
         downloadRow
         hardcoverRow
-        BookSummaryView(text: summary, isClamped: false, size: 15.5)
+        BookSummaryView(text: summary, size: 15.5)
         AboutTheBookSection(audiobook: audiobook)
         details
     }

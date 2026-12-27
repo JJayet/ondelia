@@ -126,6 +126,7 @@ enum AccessibilityIdentifiers {
         static let nameField = "chapter_notes_name_field"
         static let prepareButton = "chapter_notes_prepare"
         static let settingsRow = "settings_recap_row"
+        static let settingsToggle = "settings_recap_toggle"
         static let settingsCloseButton = "settings_recap_close"
     }
 

@@ -19,15 +19,12 @@ struct LibrarianHistorySheet: View {
             }
             List {
                 Group {
-                    Text(previous.isEmpty
-                        ? NSLocalizedString("Nothing for now.", comment: "The Librarian: no taste of the listener was noted")
-                        : NSLocalizedString(
-                            "They stay on this device. Swipe one to delete it.",
-                            comment: "The Librarian: over the previous conversations"
-                        ))
-                        .scaledFont(15)
-                        .foregroundStyle(.secondary)
-                        .listRowSeparator(.hidden)
+                    if previous.isEmpty {
+                        Text(NSLocalizedString("Nothing for now.", comment: "The Librarian: no taste of the listener was noted"))
+                            .scaledFont(15)
+                            .foregroundStyle(.secondary)
+                            .listRowSeparator(.hidden)
+                    }
                     if !conversation.turns.isEmpty { startOver }
                     ForEach(previous) { row($0) }
                 }
@@ -71,6 +68,8 @@ struct LibrarianHistorySheet: View {
             } label: {
                 Label(NSLocalizedString("Delete", comment: "Delete button"), systemImage: "trash")
             }
+            // The app-wide accent tint wins over the destructive role's red without this.
+            .tint(.red)
         }
     }
 

@@ -67,7 +67,7 @@ extension SettingsView {
             Button {
                 withHapticFeedback { showingRecap = true }
             } label: {
-                SettingsRow(title: RecapButton.title) { SettingsValue(text: RecapSettingsView.name(of: recapDays)) }
+                SettingsRow(title: RecapSettingsView.title) { SettingsValue(text: RecapSettingsView.name(of: recapDays)) }
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(AccessibilityIdentifiers.Recap.settingsRow)
@@ -162,34 +162,36 @@ extension SettingsView {
     @ViewBuilder private var creditsRows: some View {
         SettingsDivider()
 
-        // What playback does with opening and closing credits. The button by default: a
-        // skip the listener did not ask for can cost them a piece of the story.
-        SettingsPicker(
-            title: NSLocalizedString("Opening and Closing Credits", comment: "Settings: what playback does with opening and closing credits"),
-            selection: $creditsMode,
-            choices: [.off, .button, .automatic],
-            name: {
-                switch $0 {
-                case .off: NSLocalizedString("Play them", comment: "Credits setting: play credits like the rest")
-                case .button: NSLocalizedString("Skip button", comment: "Credits setting: offer a Skip button while credits play")
-                case .automatic: NSLocalizedString("Skip", comment: "Onboarding: skip button")
+        // On: an audiobook is listened through for its credits when it is imported or first played, on this
+        // device. Off: they play like the rest.
+        SettingsToggle(
+            title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
+            isOn: Binding(
+                get: { detectsCredits && creditsMode != .off },
+                set: { isOn in
+                    if isOn { detectsCredits = true }
+                    if !isOn { creditsMode = .off } else if creditsMode == .off { creditsMode = .fallback }
                 }
-            }
+            )
         )
 
-        if creditsMode != .off {
+        if detectsCredits, creditsMode != .off {
             SettingsDivider()
 
-            // On: an audiobook is listened through for its credits when it is imported or
-            // first played, on this device. Off: only the chapters the listener marks.
-            SettingsToggle(
-                title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
-                isOn: $detectsCredits
+            // The button by default: a skip the listener did not ask for can cost them a piece of the story.
+            SettingsPicker(
+                title: NSLocalizedString("Opening and Closing Credits", comment: "Settings: what playback does with opening and closing credits"),
+                selection: $creditsMode,
+                choices: [.button, .automatic],
+                name: {
+                    $0 == .automatic
+                        ? NSLocalizedString("Skip", comment: "Onboarding: skip button")
+                        : NSLocalizedString("Skip button", comment: "Credits setting: offer a Skip button while credits play")
+                }
             )
 
             SettingsDivider()
 
-            // Whatever the switch above says: the listener can still ask for one audiobook.
             ChatGPTPicker(
                 title: NSLocalizedString("Who Detects Credits", comment: "Setting: this device, or the listener's ChatGPT"),
                 use: .credits

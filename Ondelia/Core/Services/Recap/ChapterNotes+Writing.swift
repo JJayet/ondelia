@@ -141,8 +141,6 @@ extension ChapterNotes {
             language: Self.language, writer: mind.writer, writerVersion: mind.version
         ))
         store.save()
-        // Another writer may do better with them than none.
-        if !text.isEmpty { HeardWords(of: audiobookID, in: files).drop(chapter.range) }
         revision += 1
     }
 

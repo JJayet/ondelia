@@ -89,7 +89,11 @@ final class RecapQuestions {
             (number: $0.number, text: fixes.applied(to: $0.text))
         }
         let heard = known.map(\.number)
-        let request = mind.answer(to: question, before: before, from: known, in: RecapBook(of: audiobook))
+        // "And then?" is about what was just said.
+        let subject = ([question] + before.suffix(1).flatMap { [$0.question, $0.answer] }).joined(separator: " ")
+        let passages = await notes.passages(about: subject, in: audiobook, notes: known, room: mind.room / 2)
+        try Task.checkCancellation()
+        let request = mind.answer(to: question, before: before, from: known, passages: passages, in: RecapBook(of: audiobook))
         let text = try await mind.answer(request) { [weak self] text in
             let answer = RecapAnswer(text, heard: heard, isWhole: false)
             if !answer.text.isEmpty, !Task.isCancelled { self?.set(.answered(answer), for: turn) }

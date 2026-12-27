@@ -11,7 +11,7 @@ struct RecapPage: View {
     /// On a screen that came up for the voice, not a page the listener opened.
     var isCover = false
 
-    @State var tab: Tab
+    @State var tab = Tab.story
     /// Where the tab shown came from: see `slidesIn(from:)`.
     @State var side: CGFloat?
     @State var length: RecapLength
@@ -36,11 +36,9 @@ struct RecapPage: View {
     let notes = ChapterNotes.shared
 
     init(
-        audiobook: AudiobookModel, opensOn tab: Tab = .story, length: RecapLength = .brief, speaks: Bool = true,
-        isCover: Bool = false
+        audiobook: AudiobookModel, length: RecapLength = .brief, speaks: Bool = true, isCover: Bool = false
     ) {
         (self.audiobook, self.speaks, self.isCover) = (audiobook, speaks, isCover)
-        _tab = State(initialValue: tab)
         _length = State(initialValue: length)
         _questions = State(initialValue: RecapQuestions(about: audiobook))
     }

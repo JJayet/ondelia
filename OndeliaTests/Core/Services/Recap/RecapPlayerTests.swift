@@ -241,6 +241,31 @@ struct RecapPlayerTests {
         #expect(!player.interrupt(resumes: true))
     }
 
+    @Test("Interrupted or paused right after its last word, the audiobook does not start by itself")
+    func interruptedAtTheEnd() async throws {
+        try await started()
+        player.isOnScreen = true
+        func end() {
+            player.go(to: 2)
+            voice.finish()
+        }
+        end()
+        #expect(player.interrupt(resumes: false))
+        try await Task.sleep(for: RecapPlayer.lastWord + .milliseconds(200))
+        player.interruptionEnded()
+        #expect(player.state == .ended && stage.plays == 0)
+        end()
+        player.pause()
+        try await Task.sleep(for: RecapPlayer.lastWord + .milliseconds(200))
+        #expect(player.state == .ended && stage.plays == 0)
+        // A call: the audiobook goes on after it.
+        end()
+        #expect(player.interrupt(resumes: true))
+        #expect(stage.plays == 0)
+        player.interruptionEnded()
+        #expect(stage.plays == 1)
+    }
+
     @Test("The lock screen shows it as a track")
     func nowPlaying() async throws {
         #expect(player.nowPlayingInfo == nil)

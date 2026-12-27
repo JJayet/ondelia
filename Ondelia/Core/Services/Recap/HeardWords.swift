@@ -1,11 +1,12 @@
 import Foundation
 
-/// What was heard of an audiobook, written down in blocks of five minutes until their chapter has its note.
+/// What was heard of an audiobook, each word with its time, in blocks of five minutes: for the notes, the questions
+/// about the story and the transcript, whichever asks first.
 ///
 /// In blocks, several are heard at once, and nothing is heard twice when the work stops short. They are files in
 /// the caches of this device: the system may drop them, and they are then heard again.
 struct HeardWords: Sendable {
-    typealias Recogniser = @MainActor (Range<TimeInterval>) async throws -> String
+    typealias Recogniser = @MainActor (Range<TimeInterval>) async throws -> [TranscriptionSegment]
 
     static let block: TimeInterval = 5 * 60
 
@@ -41,7 +42,7 @@ struct HeardWords: Sendable {
         _ range: Range<TimeInterval>, in language: String, atOnce width: Int, with recognise: @escaping Recogniser
     ) async throws -> String {
         let blocks = Self.blocks(of: range)
-        var texts = blocks.map { try? String(contentsOf: file(of: $0, in: language), encoding: .utf8) }
+        var texts = blocks.map { words(in: $0, language: language)?.text }
         let missing = blocks.indices.filter { texts[$0] == nil }
 
         try await withThrowingTaskGroup(of: (Int, String?).self) { group in
@@ -70,36 +71,73 @@ struct HeardWords: Sendable {
     private func words(
         of block: Range<TimeInterval>, in language: String, with recognise: Recogniser
     ) async throws -> String {
-        let text = try await recognise(block)
-        keep(text, of: block, in: language)
-        return text
+        let words = try await recognise(block)
+        keep(words, of: block, in: language)
+        return words.text
     }
 
     // MARK: - Files
 
-    /// The start comes first in the name: `drop` reads it.
-    private func file(of block: Range<TimeInterval>, in language: String) -> URL {
-        folder.appending(path: "\(Int(block.lowerBound))-\(Int(block.upperBound))-\(language).txt")
+    /// What was heard at one time.
+    typealias Kept = (range: Range<TimeInterval>, language: String, file: URL)
+
+    /// The words of `range` when all of it was heard, whatever it was cut in. Whoever asks for many gives what is
+    /// `kept`, listed once.
+    func words(in range: Range<TimeInterval>, language: String, among kept: [Kept]? = nil) -> [TranscriptionSegment]? {
+        let kept = (kept ?? self.kept()).filter { $0.language == language }
+        var words: [TranscriptionSegment] = []
+        var reached = range.lowerBound
+        // Less than a second is not worth hearing.
+        while reached < range.upperBound - 1 {
+            guard let next = kept.filter({ $0.range.lowerBound <= reached + 1 && $0.range.upperBound > reached + 1 })
+                .max(by: { $0.range.upperBound < $1.range.upperBound }),
+                let data = try? Data(contentsOf: next.file),
+                let heard = try? JSONDecoder().decode([TranscriptionSegment].self, from: data) else { return nil }
+            let end = min(next.range.upperBound, range.upperBound)
+            words += heard.filter { $0.start >= reached && $0.start < end }
+            reached = next.range.upperBound
+        }
+        return words
     }
 
-    private func keep(_ text: String, of block: Range<TimeInterval>, in language: String) {
+    /// The language it was last heard in.
+    var language: String? {
+        func date(_ file: URL) -> Date {
+            (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        }
+        return kept().max { date($0.file) < date($1.file) }?.language
+    }
+
+    /// `words` are on the audiobook's timeline.
+    func keep(_ words: [TranscriptionSegment], of range: Range<TimeInterval>, in language: String) {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try text.write(to: file(of: block, in: language), atomically: true, encoding: .utf8)
+            let file = folder.appending(path: "\(Self.name(range.lowerBound))-\(Self.name(range.upperBound))-\(language).json")
+            try JSONEncoder().encode(words).write(to: file, options: .atomic)
         } catch {
             Log.transcription.error("The words heard were not kept: \(error.localizedDescription)")
         }
     }
 
-    /// A note was made of what is in `range`.
-    func drop(_ range: Range<TimeInterval>) {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        for file in files {
-            guard let start = file.lastPathComponent.split(separator: "-").first.flatMap({ Int($0) }),
-                  (Int(range.lowerBound)..<Int(range.upperBound)).contains(start) else { continue }
-            try? FileManager.default.removeItem(at: file)
+    /// In milliseconds.
+    private static func name(_ time: TimeInterval) -> Int { Int((time * 1_000).rounded()) }
+
+    func kept() -> [Kept] {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: [.contentModificationDateKey]
+        )) ?? []
+        return files.filter { $0.pathExtension == "json" }.compactMap { file in
+            let parts = file.deletingPathExtension().lastPathComponent.split(separator: "-", maxSplits: 2)
+            guard parts.count == 3, let start = Double(parts[0]), let end = Double(parts[1]), start < end else { return nil }
+            return (start / 1_000..<end / 1_000, String(parts[2]), file)
         }
     }
 
     func forget() { try? FileManager.default.removeItem(at: folder) }
+
+    /// Of every audiobook.
+    static func forgetAll(in files: URL = ChapterNotes.folder) {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: files, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        for folder in folders where folder.hasDirectoryPath { try? FileManager.default.removeItem(at: folder) }
+    }
 }

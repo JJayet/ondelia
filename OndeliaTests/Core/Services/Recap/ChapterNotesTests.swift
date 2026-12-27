@@ -16,8 +16,9 @@ struct ChapterNotesTests {
         /// Where it stops before it writes a recap.
         var gate: Gate?
         /// What it answers to anything else.
-        var answers: @Sendable (String) -> String = { _ in "" }
+        var answers: @Sendable (String) throws -> String = { _ in "" }
         let room = 9_000
+        var textRoom = 0
 
         func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String {
             if let failure = failures[chapter.number] { throw failure }
@@ -31,7 +32,7 @@ struct ChapterNotesTests {
             return notes.joined(separator: " ")
         }
 
-        func answer(_ request: String, soFar: SoFar?) async throws -> String { answers(request) }
+        func answer(_ request: String, soFar: SoFar?) async throws -> String { try answers(request) }
     }
 
     /// In words: a figure before a full stop may not end a sentence.

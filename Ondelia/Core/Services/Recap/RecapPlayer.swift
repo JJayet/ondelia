@@ -63,7 +63,8 @@ final class RecapPlayer {
     @ObservationIgnored private var preparing: Task<Void, Never>?
     @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private var opening: Task<Void, Never>?
-    @ObservationIgnored private var closing: Task<Void, Never>?
+    /// The last word was said, and the audiobook is about to go on.
+    @ObservationIgnored private(set) var closing: Task<Void, Never>?
     private var isWhole = false
     @ObservationIgnored private var forgetting: Task<Void, Never>?
     @ObservationIgnored private var last: Recap?
@@ -189,7 +190,7 @@ final class RecapPlayer {
 
     private func say(_ index: Int) {
         guard let recap, recap.sentences.indices.contains(index) else { return }
-        closing?.cancel()
+        stopClosing()
         (self.index, spoken) = (index, 0)
         isWaiting = false
         state = .speaking
@@ -212,6 +213,7 @@ final class RecapPlayer {
     }
 
     func pause() {
+        stopClosing()
         guard state == .speaking else { return }
         voice.pause()
         state = .paused
@@ -244,9 +246,16 @@ final class RecapPlayer {
             audio.recapDidChange()
             closing = Task {
                 try? await Task.sleep(for: Self.lastWord)
-                if !Task.isCancelled, !isHeld { goOnWithBook() }
+                guard !Task.isCancelled else { return }
+                closing = nil
+                if !isHeld { goOnWithBook() }
             }
         }
+    }
+
+    private func stopClosing() {
+        closing?.cancel()
+        closing = nil
     }
 
     /// The end of it, or enough of it: the audiobook goes on.

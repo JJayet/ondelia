@@ -57,7 +57,7 @@ extension CollectionDetailContent {
         let volumes = SeriesCatalog.volumes(for: seriesID)
         await service.refreshCatalog(seriesID: seriesID)
         if SeriesCatalog.volumes(for: seriesID) != volumes { catalogueReads += 1 }
-        if known == nil { show(await service.seriesOptions(for: book), for: seriesID) }
+        if known == nil { show(await service.seriesOptions(for: book) ?? [], for: seriesID) }
     }
 
     private func show(_ options: [HardcoverAPI.SeriesRef], for seriesID: Int) {

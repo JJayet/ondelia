@@ -7,6 +7,7 @@ struct BookActions {
     var linkHardcover: (AudiobookModel) -> Void
     var addToCollection: (AudiobookModel) -> Void
     var linkServer: (AudiobookModel) -> Void
+    var reset: (AudiobookModel) -> Void
     var delete: (AudiobookModel) -> Void
 }
 
@@ -46,14 +47,26 @@ struct BookActionsMenu: View {
             }
         }
 
+        // Finished, unmarking it does the same.
+        if audiobook.latestPosition > 0, !audiobook.isFinished {
+            Button {
+                actions.reset(audiobook)
+            } label: {
+                Label(
+                    NSLocalizedString("Reset Progress", comment: "Book menu: send an audiobook back to its start"),
+                    systemImage: "arrow.counterclockwise"
+                )
+            }
+        }
+
         Button {
             actions.addToCollection(audiobook)
         } label: {
             Label(NSLocalizedString("Add to Collection", comment: "Collection picker title"), systemImage: "folder.badge.plus")
         }
 
-        // Only a file on this device can be listened through.
-        if AudiobookManager.shared.hasFile(audiobook) {
+        // Only a file on this device can be listened through, and only for credits the listener wants out of the way.
+        if AudiobookManager.shared.hasFile(audiobook), CreditsSkipMode.current != .off {
             Button {
                 CreditsDetector.shared.detect(audiobook, near: audiobook.currentPosition, asked: true)
             } label: {

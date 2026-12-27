@@ -110,9 +110,9 @@ enum RecapText {
         return chapters.reversed()
     }
 
-    /// The words that say something, for comparing.
-    static func words(in text: String) -> Set<String> {
+    /// The words that say something, for comparing: those of `length` letters or more.
+    static func words(in text: String, from length: Int = 4) -> Set<String> {
         Set(text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-            .split { !$0.isLetter && !$0.isNumber }.filter { $0.count > 3 }.map(String.init))
+            .split { !$0.isLetter && !$0.isNumber }.filter { $0.count >= length }.map(String.init))
     }
 }

@@ -5,45 +5,10 @@ import SwiftUI
 // Each section is one card of hairline-separated rows. Pickers keep the `.menu` style:
 // its value reads as the design's tinted "Système ⌄" on the right of the row.
 extension SettingsView {
-    // MARK: Categories
-
-    @ViewBuilder var appearanceSections: some View {
-        appearanceSection
-        iconSection
-        librarySection
-    }
-
-    @ViewBuilder var listeningSections: some View {
-        playbackSections
-        goalsSection
-        WatchSettingsSection()
-    }
-
-    @ViewBuilder var connectionSections: some View {
-        integrationsSection
-        iCloudSection
-    }
-
-    @ViewBuilder var aboutSections: some View {
-        dataSection
-        // TipJarSection() // Hidden until the products exist in App Store Connect.
-        aboutSection
-    }
-
-    // MARK: Sections
-
     var appearanceSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                SectionLabel(NSLocalizedString("Appearance", comment: "Settings section: Appearance"))
-                Text(themeManager.accentColor.displayName)
-                    .scaledFont(15)
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                    // The chosen dot says it.
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 6)
+            SectionLabel(NSLocalizedString("Appearance", comment: "Settings section: Appearance"))
+                .padding(.horizontal, 6)
 
             VStack(alignment: .leading, spacing: 14) {
                 SegmentedChoice(
@@ -109,6 +74,20 @@ extension SettingsView {
                 title: NSLocalizedString("Show series books you don't own", comment: "Toggle for catalogue volumes in series cards"),
                 isOn: $showMissingSeriesBooks
             )
+
+            SettingsDivider()
+
+            SettingsToggle(
+                title: AboutTheBookSection.title,
+                subtitle: ChatGPTAccount.shared.answers(for: .librarian)
+                    ? NSLocalizedString(
+                        "Tidbits from Wikipedia and your ChatGPT on each book’s page.",
+                        comment: "Settings: explains About the Book, when ChatGPT is connected"
+                    )
+                    : NSLocalizedString("Tidbits from Wikipedia on each book’s page.", comment: "Settings: explains About the Book"),
+                isOn: Binding(get: { BookTidbits.shared.isOn == true }, set: { BookTidbits.shared.setOn($0) })
+            )
+            .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.settingsToggle)
 
             SettingsDivider()
 
@@ -183,23 +162,6 @@ extension SettingsView {
 
             SettingsDivider()
             ChatGPTAccountRow()
-
-            SettingsDivider()
-            // Not an account, but something this app talks to all the same.
-            SettingsToggle(
-                title: AboutTheBookSection.title,
-                subtitle: ChatGPTAccount.shared.answers(for: .librarian)
-                    ? NSLocalizedString(
-                        "Tidbits from Wikipedia and your ChatGPT on each audiobook’s page. They get the title, the author and the narrator.",
-                        comment: "Settings: explains About the Book, when ChatGPT is connected"
-                    )
-                    : NSLocalizedString(
-                        "Tidbits from Wikipedia on each audiobook’s page. It gets the title, the author and the narrator.",
-                        comment: "Settings: explains About the Book"
-                    ),
-                isOn: Binding(get: { BookTidbits.shared.isOn == true }, set: { BookTidbits.shared.setOn($0) })
-            )
-            .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.settingsToggle)
         }
     }
 

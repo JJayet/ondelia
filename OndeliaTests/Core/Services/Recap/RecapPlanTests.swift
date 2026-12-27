@@ -155,6 +155,14 @@ struct RecapTextTests {
         #expect(fixes.applied(to: "Conseil waits.") == "Council $1 waits.")
     }
 
+    @Test("A name that is an everyday word too leaves the word alone, and can be put back")
+    func everydayNames() {
+        let text = "Rose cueille une rose. ROSE rit."
+        let fix = NameFix(heard: "Rose", written: "Roze")
+        #expect([fix].applied(to: text) == "Roze cueille une rose. Roze rit.")
+        #expect([fix, NameFix(heard: "Roze", written: "Rose")].applied(to: text) == "Rose cueille une rose. Rose rit.")
+    }
+
     @Test("Names are found inside sentences, after an apostrophe too")
     func names() async {
         #expect(RecapNames.capitalized(in: "Le matin, Ned Lande suit l’Aronnax jusqu’au Nautilus.") == ["Ned Lande", "Aronnax", "Nautilus"])

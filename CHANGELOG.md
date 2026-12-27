@@ -5,395 +5,153 @@ ready to paste into App Store Connect, in English and French: promotional text (
 subtitle (max 30), keywords (max 100, comma-separated, no spaces, no words already in the name
 or subtitle) and "What's New".
 
-## 3.0.0 (1) — 2026-12-25
+## 2.0.0 (1) — 2026-12-27
 
 ### English
 
 Promotional text
-Ask the Librarian for your next book, hear a short recap when you come back to one, and learn what is behind it. With your own ChatGPT if you like.
+A whole new design, a Librarian who finds your next audiobook, tidbits on what is behind it, and a short summary of the story when you come back to one.
 
 Subtitle
 Audiobooks & AudiobookShelf
 
 Keywords
-m4b,mp3,player,recap,chatgpt,wikipedia,chapters,sleep,bookmarks,carplay,watch,sso,hardcover,wishlist
+m4b,mp3,player,recap,summary,chapters,silence,sleep,bookmarks,carplay,watch,widget,sso,hardcover
 
 What's New
+
+A whole new design
+
+- The whole app is redrawn: calmer, smoother, and in the color you choose, from eight. There are seven app icons too.
+- The Library opens on the audiobook you are listening to, with Up Next below it, then your books, your collections and Want to Read.
+- Every audiobook has its own page, with its chapters, summary, series and details.
+- Tap the cover in the player to read along.
+- When an audiobook ends, the next one is ready. With none to follow, the Librarian has an idea.
+- On iPad, Mac and iPhone Duo, the app uses the full width.
 
 The Librarian
 
-- Say how you feel, or how long the drive is, and the Librarian finds the audiobook for it. Type it, or dictate it.
-- One book at a time, with the reason for it: listen to it now, after the current one, or ask for another.
+- Say how you feel, or how long the drive is, and it finds the audiobook for it, with the reason. Type it, or dictate it.
 - See what it remembers of your tastes, and make it forget any of them.
 - Not for you? Turn off Show the Librarian in Settings.
 
-Previously…
+Behind the book
+
+- Turn on About the Book on an audiobook's page for tidbits from Wikipedia on the book, its author, its characters and its narrator. What gives the story away waits until you finish.
+
+The summary
 
 - When you come back to an audiobook after some days, listen to about 30 seconds of what happened so far. It never tells what comes next.
-- The Story So Far, on the audiobook's page, keeps a few lines for each chapter you heard. Correct a name there and it is right everywhere.
-- Offer a Recap After, in Settings, sets how long it waits. With Start It on Its Own, it also plays from your headphones or your car.
+- “Previously…”, on the audiobook's page, holds the story, its characters and a few lines for each chapter you heard. Ask it a question: who is that, again?
+- Correct a name there and it is right everywhere.
 
-About the Book
+Apple Intelligence, or your ChatGPT
 
-- Turn it on from an audiobook's page for tidbits from Wikipedia about the book, its author, its characters and its narrator.
-- See the author's other books, the films a character is in, and what else you have by the same narrator.
-- What gives the story away waits until you finish the audiobook.
-- With your ChatGPT, it also looks on the web: more about recent books, and the narrator's other audiobooks. Each one links to its page.
+- The Librarian and the summaries work on your device, with Apple Intelligence.
+- If you like, sign in with your own ChatGPT account in Settings. You choose what it is used for, after seeing what goes to OpenAI. Your audio files and your bookmarks stay on your device.
 
-Want to Read
+Collections and Want to Read
 
-- A list for the books you do not have yet, in the Library. It follows Want to Read on Hardcover, both ways.
-- When one of them arrives, by import or on your server, Ondelia tells you.
-
-ChatGPT, if you want it
-
-- Sign in with your own account in Settings, and your plan answers for the Librarian, finds more tidbits and writes the recaps. The Librarian can then recommend books you do not have.
-- It can also tell the opening and closing credits from the story: see Who Detects Credits in Settings › Speed and Credits.
-- You choose for each, after seeing what goes to OpenAI. Your audio files and your bookmarks stay on your device.
-- Without ChatGPT, it all happens on your device, with Apple Intelligence.
-
-Library
-
-- The narrators named by your server have their page too, and you can filter and search by them.
-
-### Français
-
-Texte promotionnel
-Demandez votre prochain livre au Libraire, écoutez un court résumé quand vous en reprenez un, et découvrez ses coulisses. Avec votre ChatGPT si vous voulez.
-
-Sous-titre
-Livre audio & AudiobookShelf
-
-Mots-clés
-m4b,mp3,lecteur,résumé,chatgpt,wikipédia,chapitre,sommeil,signets,montre,carplay,sso,hardcover
-
-Nouveautés
-
-Le Libraire
-
-- Dites comment vous vous sentez, ou combien de temps dure la route, et le Libraire trouve le livre qu'il vous faut. À l'écrit ou à la voix.
-- Un livre à la fois, avec sa raison : écoutez-le tout de suite, après celui en cours, ou demandez-en un autre.
-- Voyez ce qu'il retient de vos goûts, et faites-lui oublier ce que vous voulez.
-- Vous n'en voulez pas ? Désactivez Afficher le Libraire dans les Réglages.
-
-Précédemment…
-
-- Quand vous reprenez un livre après quelques jours, écoutez en 30 secondes environ ce qui s'est passé. Rien sur la suite.
-- Où j'en suis, sur la page du livre, garde quelques lignes par chapitre écouté. Corrigez-y un nom, et il est juste partout.
-- Proposer un résumé après, dans les Réglages, choisit le délai. Avec Le lancer tout seul, il se lance aussi depuis vos écouteurs ou votre voiture.
-
-Autour du livre
-
-- Activez-le sur la page d'un livre pour lire des anecdotes de Wikipédia sur le livre, son auteur, ses personnages et son narrateur.
-- Voyez les autres livres de l'auteur, les films où joue un personnage, et ce que vous avez d'autre par la même voix.
-- Ce qui dévoile l'histoire attend la fin du livre.
-- Avec votre ChatGPT, il cherche aussi sur le web : plus d'anecdotes sur les livres récents, et les autres lectures du narrateur. Chacune mène à sa page.
-
-À lire
-
-- Une liste pour les livres que vous n'avez pas encore, dans la Bibliothèque. Elle suit celle de Hardcover, dans les deux sens.
-- Quand l'un d'eux arrive, par import ou sur votre serveur, Ondelia vous le dit.
-
-ChatGPT, si vous le voulez
-
-- Connectez votre compte dans les Réglages : votre abonnement répond pour le Libraire, trouve plus d'anecdotes et écrit les résumés. Le Libraire peut alors conseiller des livres que vous n'avez pas.
-- Il peut aussi distinguer les génériques de l'histoire : voyez Qui détecte les génériques dans Réglages › Vitesse et génériques.
-- Vous choisissez pour chacun, après avoir vu ce qui part chez OpenAI. Vos fichiers audio et vos signets restent sur votre appareil.
-- Sans ChatGPT, tout se passe sur votre appareil, avec Apple Intelligence.
-
-Bibliothèque
-
-- Les narrateurs indiqués par votre serveur ont leur page aussi, et vous pouvez filtrer et chercher par narrateur.
-
-## 2.0.0 (1) — 2026-12-24
-
-### English
-
-Promotional text
-A new design in the color you choose, from eight, with new icons. Every book has its own page, and a whole collection can now go into Up Next.
-
-Subtitle
-Audiobooks & AudiobookShelf
-
-Keywords
-m4b,mp3,player,chapters,silence,speed,sleep,bookmarks,carplay,watch,widget,sso,hardcover,airplay
-
-What's New
-
-Ondelia has a new design, calmer and in the color you choose, in light and dark.
-
-Colors and icons
-
-- Choose one of eight colors in Settings. The whole app takes it on, backgrounds and sheets included.
-- The book page and the player take the colors of the cover, or yours: see Book Background in Settings.
-- The player follows the light and dark themes like the rest of the app.
-- Seven app icons to choose from in Settings.
-
-Welcome
-
-- The first screens are new: pick your color, then bring in your books from Files, your Mac or your server. See them again with Show Welcome Screen in Settings.
-
-Library
-
-- The book you are listening to comes first with its play button, then the others in progress.
-- The grid shows three columns by default. Change it with Grid density in Settings.
-
-Book page
-
-- One page for each book: Resume, chapters, summary, series and details, one under the other.
-- A book on your server shows its size before you download it, then its progress.
-- When you come back to a book after a while, its page says when you last listened to it.
-
-Collections and Up Next
-
-- Add a whole collection to Up Next, after the current book or at the end. It stays together and moves as one. Tap it to see its books, separate them or take it out.
-- Books still on your server join it in their place, and you can add a server series the same way.
-- Up Next shows the time left in each book. Touch and hold a book to move it, or swipe it to remove it. Undo puts it back.
-- A collection's page shows what to listen to next and what is left. "Play back to back" is now in its ··· menu.
-
-Player
-
-- The chapter comes first, and its time left always shows.
-- Speed, sleep timer and AirPlay stay at hand. The rest is in the ··· menu.
-- Chapters and bookmarks share one sheet. History is no longer next to them; your listening statistics stay.
-- When you start another book, the one you were listening to goes to the top of Up Next.
-- The player grows out of the mini player, and back into it as you close it. Swipe down and it follows your finger.
-- The mini player shows the book's name, then the chapter and the time left.
-- Touch and hold a skip button to change its length.
-
-iPhone Duo, iPad and Mac
-
-- The player fills the window. On iPad and Mac, chapters and bookmarks stay beside the controls. On an open iPhone Duo, the cover does.
-- Books, collections, Stats and Settings use the full width, in two columns.
-- Up Next has its own page in the sidebar, where your collections show their covers.
-- The bar at the bottom shows your progress in the book.
-- On Mac, Ondelia has its own volume, its Settings have their own window, and the Library can show a table.
-
-Stats
-
-- Stats opens on the time you listened this week, this month or this year. Tap a bar to see its time.
-- The month shows your goal as a line across its weeks.
-- Your streak, your finished books and your milestones come next. Your Year holds the rest, year by year.
-
-Search
-
-- Tap a result to open the book's page. Touch and hold it to listen, download it or mark it as read.
-
-Hardcover
-
-- Ondelia suggests a match for each book not linked yet.
-- A button in the Library tells you when to sign in to Hardcover again. If you were already signed in, you may see it once after this update.
-
-Fixes
-
-- Settings rows respond wherever you tap them.
-- A finished book shows as fully listened, wherever you stopped.
-- Moving a paused book close to its end no longer marks it as finished.
-- With a filter on, a collection still counts all of its books.
-- Swipe down anywhere on the player to close it, even from a button.
-- The player's menus, such as the sleep timer, no longer flicker while a book plays.
-- The book you are listening to can no longer be added to Up Next.
-
-### Français
-
-Texte promotionnel
-Un nouveau design dans la couleur de votre choix, parmi huit, et de nouvelles icônes. Chaque livre a sa page, et une collection entière peut rejoindre À suivre.
-
-Sous-titre
-Livre audio & AudiobookShelf
-
-Mots-clés
-m4b,mp3,lecteur,chapitre,silence,vitesse,sommeil,signets,montre,carplay,widget,sso,hardcover,airplay
-
-Nouveautés
-
-Ondelia a un nouveau design, plus calme et dans la couleur de votre choix, en clair comme en sombre.
-
-Couleurs et icônes
-
-- Choisissez parmi huit couleurs dans les Réglages. Toute l'app prend la vôtre.
-- La page du livre et le lecteur prennent les couleurs de la pochette, ou la vôtre : voyez Fond des livres.
-- Le lecteur suit les thèmes clair et sombre comme le reste de l'app.
-- Sept icônes au choix.
-
-Bienvenue
-
-- Les premiers écrans sont nouveaux : choisissez votre couleur, puis ajoutez vos livres depuis Fichiers, votre Mac ou votre serveur. Revoyez-les depuis les Réglages.
-
-Bibliothèque
-
-- Le livre que vous écoutez vient en premier avec son bouton de lecture, puis les autres en cours.
-- La grille affiche trois colonnes par défaut. Changez-le avec Densité de la grille dans les Réglages.
-
-Page du livre
-
-- Une page pour chaque livre : Reprendre, chapitres, résumé, série et détails, les uns sous les autres.
-- Un livre de votre serveur affiche sa taille avant le téléchargement, puis sa progression.
-- Après une pause, sa page dit quand vous avez écouté le livre pour la dernière fois.
-
-Collections et À suivre
-
-- Ajoutez une collection entière à la file, après le livre en cours ou à la fin. Elle se déplace d'un bloc. Touchez-la pour voir ses livres, les séparer ou la retirer.
-- Les livres encore sur votre serveur la rejoignent à leur place. Une série du serveur s'ajoute de la même façon.
-- À suivre affiche le temps restant de chaque livre. Maintenez le doigt sur un livre pour le déplacer, ou balayez-le pour le retirer. Annuler le remet en place.
-- La page d'une collection montre ce qui vient ensuite et ce qu'il reste. « Enchaîner les tomes » est maintenant dans son menu ···.
-
-Lecteur
-
-- Le chapitre vient en premier, et son temps restant est toujours affiché.
-- La vitesse, le minuteur de sommeil et AirPlay restent à portée de main. Le reste est dans le menu ···.
-- Les chapitres et les signets sont réunis. L'Historique n'y est plus ; vos statistiques restent.
-- Quand vous lancez un autre livre, celui que vous écoutiez passe en tête d'À suivre.
-- Le lecteur naît du mini-lecteur, et y retourne quand vous le fermez. Balayez vers le bas : il suit votre doigt.
-- Le mini-lecteur affiche le nom du livre, puis le chapitre et le temps restant.
-- Maintenez le doigt sur un bouton de saut pour changer sa durée.
-
-iPhone Duo, iPad et Mac
-
-- Le lecteur occupe toute la fenêtre. Sur iPad et Mac, les chapitres et les signets restent à côté des commandes. Sur iPhone Duo ouvert, c'est la pochette.
-- Les livres, les collections, Stats et les Réglages profitent de la largeur, sur deux colonnes.
-- À suivre a sa page dans la barre latérale, où vos collections montrent leurs pochettes.
-- La barre du bas montre où vous en êtes dans le livre.
-- Sur Mac, Ondelia a son propre volume, ses Réglages ont leur fenêtre, et la Bibliothèque peut s'afficher en tableau.
-
-Stats
-
-- Stats s'ouvre sur votre temps d'écoute de la semaine, du mois ou de l'année. Touchez une barre pour lire son temps.
-- Le mois montre votre objectif par une ligne.
-- Votre série, vos livres terminés et vos étapes viennent ensuite. Votre année contient le reste.
-
-Recherche
-
-- Touchez un résultat pour ouvrir la page du livre. Maintenez le doigt dessus pour l'écouter, le télécharger ou le marquer comme terminé.
-
-Hardcover
-
-- Ondelia propose une correspondance pour chaque livre pas encore relié.
-- Un bouton dans la Bibliothèque vous dit quand vous reconnecter. Il peut apparaître une fois après cette mise à jour.
-
-Corrections
-
-- Les lignes des Réglages répondent où que vous les touchiez.
-- Un livre terminé s'affiche comme entièrement écouté.
-- Avancer un livre en pause jusque près de sa fin ne le marque plus comme terminé.
-- Avec un filtre actif, une collection compte toujours tous ses livres.
-- Balayez le lecteur vers le bas pour le fermer, même depuis un bouton.
-- Les menus du lecteur ne clignotent plus pendant la lecture.
-- Le livre que vous écoutez ne peut plus être placé dans À suivre.
-
-
-## 1.51.0 (1) — 2026-12-22
-
-### English
-
-Promotional text
-AudiobookShelf 3 is supported. Follow downloads on the Lock Screen, shorten silences, edit titles and covers, and find your place again in the listening history.
-
-Subtitle
-Audiobooks & AudiobookShelf
-
-Keywords
-m4b,mp3,player,chapters,silence,speed,sleep,bookmarks,carplay,watch,widget,sso,hardcover,airplay
-
-What's New
+- With Hardcover, a collection keeps the side stories apart and shows the books you do not have. Listen in a Row puts what is left in Up Next.
+- Want to Read lists the books you do not have yet, and follows your list on Hardcover. Ondelia tells you when one arrives.
+- Ondelia may ask you to sign in to Hardcover again, once.
 
 AudiobookShelf
 
 - Works with AudiobookShelf 3. If your server was updated, enter your password once on each device: your books and progress stay as they are.
-- Sign in with Single Sign-On. Your server's administrator first has to allow ondelia://oauth/audiobookshelf as a mobile redirect URI.
-- Custom Headers, for a server behind a proxy that asks for them.
-- Downloads show their progress on the Lock Screen and in the Dynamic Island. Pause and resume them, Download over Wi-Fi Only, or let Download Next Audiobook fetch the next book during the last hour of the current one.
+- Single Sign-On and Custom Headers.
+- Downloads show their progress on the Lock Screen, and can wait for Wi-Fi.
 - Bookmarks sync with your server.
 
 Player
 
-- Shorten Silences plays long pauses in the narration faster, for audiobooks on your device. It is in the speed menu and in Settings › Speed and Credits.
-- Speeds from 0.5× to 3×, in steps of 0.05.
-- Sleep Timer: choose any length with Other Length…, add minutes or One More Chapter while it runs, or shake your iPhone to start it again.
-- The next and previous buttons of a car or headphones now skip by the seconds you chose. To change chapter instead, set Bluetooth Behavior to Change chapter in Settings › Navigation.
-- An AirPlay button in the player.
-- History, next to Bookmarks, shows where each time you listened started and stopped, to find your place after falling asleep.
-- Edit your bookmarks, and share them all as text.
-- Playback settings are in smaller groups, with clearer names.
+- Shorten Silences plays long pauses faster. Speeds go from 0.5× to 3×.
+- Opening credits now include the dedication and the epigraph before the story.
+- Sleep Timer: any length, One More Chapter, or shake your iPhone to start it again.
+- The next and previous buttons of a car or headphones now skip by the seconds you chose. To change chapter instead, see Bluetooth Behavior in Settings › Navigation.
 
-Credits
+And also
 
-- Ondelia hears which language a book is in, so detecting credits and transcribing no longer ask for it.
-- An icon marks the books whose credits detection is done.
-- Skipping credits on its own no longer lets a moment of them through.
-
-Library
-
-- Edit a book's title, author, narrator and cover.
-- Browse by author or narrator from the filter menu.
-- Drop files, folders and ZIP files on the Library, on iPad and Mac.
-- Up Next follows you between your devices.
+- Edit a book's title, author, narrator and cover, and your bookmarks.
+- Start a book afresh with Reset Progress, in its menu.
+- Up Next follows you between your devices, and takes whole collections.
 - Lock Screen widgets on iPhone.
-
-Fixes
-
-- Apple Watch: skipping while a book was loading no longer sends you back to the beginning, and playback continues with your wrist down.
-- An import that fails says why, and one that lacks space can be tried again.
 - Importing or deleting a book never replaces or removes the audio of another one.
-- When playback stops because a file or the network fails, Ondelia says so, and Play picks up where you were.
-- The Library scrolls and opens faster with many books.
+- Apple Watch: skipping while a book loads no longer sends you back to the beginning.
 - VoiceOver names every control, and more text follows your text size.
 
 ### Français
 
 Texte promotionnel
-AudiobookShelf 3 est pris en charge. Suivez vos téléchargements sur l'écran verrouillé, raccourcissez les silences et retrouvez votre place dans l'historique d'écoute.
+Un tout nouveau design, un Libraire qui trouve votre prochain livre, des anecdotes sur ses coulisses, et un court résumé de l'histoire quand vous en reprenez un.
 
 Sous-titre
 Livre audio & AudiobookShelf
 
 Mots-clés
-m4b,mp3,lecteur,chapitre,silence,vitesse,sommeil,signets,montre,carplay,widget,sso,hardcover,airplay
+m4b,mp3,lecteur,résumé,anecdotes,chapitre,silence,sommeil,signets,montre,carplay,sso,hardcover
 
 Nouveautés
+
+Un tout nouveau design
+
+- Toute l'app est redessinée : plus calme, plus fluide, et dans la couleur de votre choix, parmi huit. Sept icônes au choix aussi.
+- La Bibliothèque s'ouvre sur le livre que vous écoutez, avec À suivre en dessous, puis vos livres, vos collections et À lire.
+- Chaque livre a sa page, avec ses chapitres, son résumé, sa série et ses détails.
+- Touchez la pochette dans le lecteur pour lire en écoutant.
+- Quand un livre se termine, le suivant est prêt. S'il n'y en a pas, le Libraire a une idée.
+- Sur iPad, Mac et iPhone Duo, l'app profite de toute la largeur.
+
+Le Libraire
+
+- Dites comment vous vous sentez, ou combien de temps dure la route : il trouve le livre qu'il vous faut, et vous dit pourquoi. À l'écrit ou à la voix.
+- Voyez ce qu'il retient de vos goûts, et faites-lui oublier ce que vous voulez.
+- Vous n'en voulez pas ? Désactivez Afficher le Libraire dans les Réglages.
+
+Les coulisses du livre
+
+- Activez Autour du livre sur la page d'un livre pour lire des anecdotes de Wikipédia sur le livre, son auteur, ses personnages et son narrateur. Ce qui dévoile l'histoire attend la fin.
+
+Le résumé
+
+- Quand vous reprenez un livre après quelques jours, écoutez en 30 secondes environ ce qui s'est passé. Jamais la suite.
+- « Précédemment… », sur la page du livre, réunit l'histoire, ses personnages et quelques lignes par chapitre écouté. Posez-lui une question : qui est-ce, déjà ?
+- Corrigez-y un nom, et il est juste partout.
+
+Apple Intelligence, ou votre ChatGPT
+
+- Le Libraire et les résumés fonctionnent sur votre appareil, avec Apple Intelligence.
+- Si vous voulez, connectez votre compte ChatGPT dans les Réglages. Vous choisissez à quoi il sert, après avoir vu ce qui part chez OpenAI. Vos fichiers audio et vos signets restent sur votre appareil.
+
+Collections et À lire
+
+- Avec Hardcover, une collection met les histoires annexes à part et montre les livres qui vous manquent. Écouter à la suite met ce qu'il en reste dans À suivre.
+- À lire réunit les livres que vous n'avez pas encore, et suit votre liste Hardcover. Ondelia vous dit quand l'un d'eux arrive.
+- Ondelia peut vous demander, une fois, de vous reconnecter à Hardcover.
 
 AudiobookShelf
 
 - Fonctionne avec AudiobookShelf 3. Si votre serveur a été mis à jour, saisissez votre mot de passe une fois sur chaque appareil : vos livres et votre progression restent inchangés.
-- Connectez-vous avec l'Authentification unique. L'administrateur de votre serveur doit d'abord autoriser ondelia://oauth/audiobookshelf comme URI de redirection mobile.
-- En-têtes personnalisés, pour un serveur derrière un proxy qui les demande.
-- Les téléchargements affichent leur progression sur l'écran verrouillé et dans la Dynamic Island. Suspendez-les et reprenez-les, choisissez Télécharger en Wi-Fi uniquement, ou laissez Télécharger le livre audio suivant récupérer le prochain livre pendant la dernière heure de celui en cours.
+- Authentification unique et En-têtes personnalisés.
+- Les téléchargements affichent leur progression sur l'écran verrouillé, et peuvent attendre le Wi-Fi.
 - Les signets se synchronisent avec votre serveur.
 
 Lecteur
 
-- Raccourcir les silences passe plus vite les longues pauses de la narration, pour les livres audio présents sur votre appareil. L'option est dans le menu de vitesse et dans Réglages › Vitesse et génériques.
-- Des vitesses de 0,5× à 3×, par pas de 0,05.
-- Minuteur de sommeil : choisissez n'importe quelle durée avec Autre durée…, ajoutez des minutes ou Un chapitre de plus pendant qu'il tourne, ou secouez votre iPhone pour le relancer.
-- Les boutons suivant et précédent d'une voiture ou d'écouteurs avancent et reculent maintenant du nombre de secondes choisi. Pour changer plutôt de chapitre, réglez Comportement en Bluetooth sur Changer de chapitre, dans Réglages › Navigation.
-- Un bouton AirPlay dans le lecteur.
-- Historique, à côté de Signets, montre où chaque écoute a commencé et s'est arrêtée, pour retrouver votre place après vous être endormi.
-- Modifiez vos signets, et partagez-les tous sous forme de texte.
-- Les réglages de lecture sont en petits groupes, avec des noms plus clairs.
+- Raccourcir les silences passe plus vite les longues pauses. Les vitesses vont de 0,5× à 3×.
+- Le générique de début comprend désormais la dédicace et l'épigraphe qui précèdent l'histoire.
+- Minuteur de sommeil : la durée de votre choix, Un chapitre de plus, ou secouez votre iPhone pour le relancer.
+- Les boutons suivant et précédent d'une voiture ou d'écouteurs avancent et reculent du nombre de secondes choisi. Pour changer plutôt de chapitre, voyez Comportement en Bluetooth dans Réglages › Navigation.
 
-Génériques
+Et aussi
 
-- Ondelia reconnaît à l'écoute la langue d'un livre : détecter les génériques et transcrire ne la demandent plus.
-- Une icône signale les livres dont la détection des génériques est effectuée.
-- Un générique passé automatiquement ne laisse plus rien entendre.
-
-Bibliothèque
-
-- Modifiez le titre, l'auteur, le narrateur et la couverture d'un livre.
-- Parcourez par auteur ou narrateur depuis le menu de filtre.
-- Déposez des fichiers, des dossiers et des fichiers ZIP sur la Bibliothèque, sur iPad et Mac.
-- À suivre vous accompagne d'un appareil à l'autre.
+- Modifiez le titre, l'auteur, le narrateur et la couverture d'un livre, et vos signets.
+- Reprenez un livre à zéro avec Réinitialiser la progression, dans son menu.
+- À suivre vous accompagne d'un appareil à l'autre, et accepte une collection entière.
 - Des widgets pour l'écran verrouillé de l'iPhone.
-
-Corrections
-
-- Apple Watch : avancer ou reculer pendant le chargement d'un livre ne vous ramène plus au début, et la lecture continue poignet baissé.
-- Un import qui échoue dit pourquoi, et peut être relancé s'il manquait de place.
 - Importer ou supprimer un livre ne remplace ni ne supprime jamais l'audio d'un autre.
-- Quand la lecture s'arrête à cause d'un fichier ou du réseau, Ondelia le signale, et Lecture reprend là où vous en étiez.
-- La Bibliothèque s'ouvre et défile plus vite avec beaucoup de livres.
+- Apple Watch : avancer ou reculer pendant le chargement d'un livre ne vous ramène plus au début.
 - VoiceOver nomme chaque commande, et davantage de textes suivent la taille que vous avez choisie.
-
 
 ## 1.50.0 (1) — 2026-12-14
 

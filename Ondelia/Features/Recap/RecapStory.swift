@@ -125,7 +125,8 @@ struct RecapStory: View {
                     withHapticFeedback { say(index) }
                 } label: {
                     RecapSentence(
-                        text: sentence, isCurrent: isActive && index == player.index, isDimmed: isSpeaking && index != player.index
+                        text: sentence, isCurrent: isActive && index == player.index, isDimmed: isSpeaking && index != player.index,
+                        isPast: index < player.index
                     )
                 }
                 .buttonStyle(.plain)
@@ -183,22 +184,18 @@ struct RecapStory: View {
     }
 }
 
-/// One sentence. The one being said is the only one that follows the voice.
+/// One sentence. The one being said is the only one that follows the voice. The same view for all of them: another one
+/// in its place would fade in.
 private struct RecapSentence: View {
     let text: String
     let isCurrent: Bool
     let isDimmed: Bool
+    let isPast: Bool
     private let player = RecapPlayer.shared
 
     var body: some View {
-        Group {
-            if isCurrent {
-                let words = Self.words(in: text)
-                LitText(words: words.map(\.text), lit: lit(of: words))
-            } else {
-                Text(text).opacity(isDimmed ? LitText.unlit : 1).animation(.easeInOut(duration: 0.4), value: isDimmed)
-            }
-        }
+        let words = Self.words(in: text)
+        LitText(words: words.map(\.text), lit: lit(of: words), isCurrent: !isDimmed)
         .scaledFont(22, weight: .bold)
         .tracking(-0.45)
         .lineSpacing(3)
@@ -208,7 +205,9 @@ private struct RecapSentence: View {
     }
 
     private func lit(of words: [(text: String, start: Int)]) -> Int {
-        player.state == .speaking ? words.count { $0.start <= player.spoken } : words.count
+        // To come, it starts dark. Said, it goes out whole.
+        guard isCurrent else { return isDimmed && !isPast ? 0 : words.count }
+        return player.state == .speaking ? words.count { $0.start <= player.spoken } : words.count
     }
 
     /// Each with the space before it, and how many characters come before it: the voice counts in UTF-16.

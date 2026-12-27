@@ -34,11 +34,14 @@ protocol RecapMind: Sendable {
     func answer(_ request: String, soFar: SoFar?) async throws -> String
     /// How many characters of notes it reads at once.
     var room: Int { get }
+    /// How many characters of the audiobook's own text it reads at once, for a summary. 0 when a chapter would not fit.
+    var textRoom: Int { get }
     /// The listener is about to ask for something.
     func warmUp()
 }
 
 extension RecapMind {
+    var textRoom: Int { 0 }
     func warmUp() {}
 }
 

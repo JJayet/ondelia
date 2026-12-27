@@ -39,6 +39,7 @@ extension GlobalAudioManager {
         // A finished book sits at its end: playing it again means from the start.
         if let book = currentAudiobook, book.isFinished {
             if player.currentTime >= player.duration - ListenerState.finishThreshold {
+                if goesOnToNext() { return }
                 player.seek(to: 0)
             }
             // Playing it again is a re-listen: it is In Progress again. The earlier Finish
@@ -81,6 +82,21 @@ extension GlobalAudioManager {
         // While it loads, this is where the load will go.
         seek(to: 0, rememberOrigin: false)
         startPlaybackAfterOpeningBook()
+    }
+
+    /// Sends an audiobook back to its start, for the listener to begin it again one day. In the player, it stops.
+    func resetProgress(of audiobook: AudiobookModel) {
+        if RecapPlayer.shared.audiobook?.id == audiobook.id { RecapPlayer.shared.end() }
+        if currentAudiobook?.id == audiobook.id {
+            // Playing, the next save would write the old place back.
+            if playbackState == .playing || isLoading { pausePlayback() }
+            pendingSeek = nil
+            clearUndoSeek()
+            heldCredits = []
+            // The end of a chapter now far ahead.
+            if sleepChapterEnd != nil { cancelSleepTimer() }
+        }
+        ListenerState.shared.apply(.reset, to: audiobook, from: .listener)
     }
 
     func stopPlayback() {

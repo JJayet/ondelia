@@ -181,6 +181,7 @@ enum ChatGPTAPI {
         case "subscription_sharing_user_not_eligible": return .notEligible
         case "subscription_sharing_invalid_user": return .signedOut
         case "subscription_sharing_unsupported_capability": return .unsupported
+        case "context_length_exceeded": return .unreadable
         default: break
         }
         switch status {

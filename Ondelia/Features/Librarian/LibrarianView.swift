@@ -66,7 +66,7 @@ struct LibrarianView: View {
                     Button {
                         withHapticFeedback { showsMemory = true }
                     } label: {
-                        Image(systemName: "bookmark")
+                        Image(systemName: "gearshape")
                     }
                     .accessibilityLabel(LibrarianMemorySheet.title)
                     .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.tastesButton)
@@ -141,26 +141,15 @@ struct LibrarianTabView: View {
     }
 }
 
-/// Who speaks, and who answers for them.
+/// Who speaks: the orb is enough to see it, and VoiceOver says it.
 private struct LibrarianHeading: View {
     var body: some View {
-        HStack(spacing: 10) {
-            LibrarianOrb(size: 24)
-                .coverPlace(CoverSpot(spot: .headingOrb, cover: CoverSpot.orb), cornerRadius: 0) { AnyView(LibrarianOrb.flying($0)) }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"))
-                    .scaledFont(15, weight: .semibold)
-                Text(LibrarianConversation.hasChatGPT
-                    ? NSLocalizedString("with your ChatGPT", comment: "Under The Librarian: who writes the answers")
-                    : NSLocalizedString("on this device", comment: "Under The Librarian: who writes the answers"))
-                    .scaledFont(12.5)
-                    .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
-        }
-        .rises(by: 0, after: 0.2, when: PageFlights.shared.isArriving)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        LibrarianOrb(size: 24)
+            .coverPlace(CoverSpot(spot: .headingOrb, cover: CoverSpot.orb), cornerRadius: 0) { AnyView(LibrarianOrb.flying($0)) }
+            .rises(by: 0, after: 0.2, when: PageFlights.shared.isArriving)
+            .accessibilityElement()
+            .accessibilityLabel(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

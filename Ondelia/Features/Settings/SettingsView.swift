@@ -37,6 +37,8 @@ struct SettingsView: View {
 
     /// The Mac's Settings window: its categories are tabs across the top.
     var isWindow = false
+    /// Past its first display, the screen has what is further down too.
+    @State private var isShown = false
     /// What a wide window's right column shows.
     @State private var category = SettingsCategory.appearance
 
@@ -61,6 +63,7 @@ struct SettingsView: View {
             .sheet(isPresented: $showingRecap) { RecapSettingsView() }
             .sheet(isPresented: $showingWhatsNew) { WhatsNewView() }
             .task {
+                isShown = true
                 let url = AudiobookModel.libraryFolderURL
                 diagnosticReports = Diagnostics.reports()
                 storageBytes = await Task.detached { StorageUsage.bytes(at: url) }.value
@@ -106,10 +109,13 @@ struct SettingsView: View {
                 } narrow: {
                     settingsColumn(maxWidth: 640) {
                         appearanceSections
-                        listeningSections
-                        LibrarianSettingsSection()
-                        connectionSections
-                        aboutSections
+                        // A dozen switches and as many menus, all below the screen, held up its first display.
+                        if isShown {
+                            listeningSections
+                            LibrarianSettingsSection()
+                            connectionSections
+                            aboutSections
+                        }
                     }
                 }
             }
@@ -148,13 +154,35 @@ struct SettingsView: View {
         }
     }
 
+    @ViewBuilder var appearanceSections: some View {
+        appearanceSection
+        iconSection
+        librarySection
+    }
+
+    @ViewBuilder var listeningSections: some View {
+        playbackSections
+        goalsSection
+        WatchSettingsSection()
+    }
+
+    @ViewBuilder var connectionSections: some View {
+        integrationsSection
+        iCloudSection
+    }
+
+    @ViewBuilder var aboutSections: some View {
+        dataSection
+        // TipJarSection() // Hidden until the products exist in App Store Connect.
+        aboutSection
+    }
+
     private func settingsColumn(
         maxWidth: CGFloat? = nil, alignment: Alignment = .center, @ViewBuilder _ sections: () -> some View
     ) -> some View {
         ScrollView {
-            // Lazy: a dozen switches and as many menus, most of them below the screen, held up its
-            // first display.
-            LazyVStack(spacing: 22) { sections() }
+            // Not a `LazyVStack`: on iOS 26 it lays itself out without end once a section gets shorter.
+            VStack(spacing: 22) { sections() }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
                 .frame(maxWidth: maxWidth)

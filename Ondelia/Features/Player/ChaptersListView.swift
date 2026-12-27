@@ -77,7 +77,7 @@ private struct ChapterListClock: View {
     var body: some View {
         ChapterRows(
             items: items,
-            currentID: items.current(at: audio.position(in: audiobook))?.id,
+            currentID: audiobook.hasCurrentChapter ? items.current(at: audio.position(in: audiobook))?.id : nil,
             isPlaying: audio.currentAudiobook?.id == audiobook.id && audio.playbackState == .playing,
             followsPlayback: followsPlayback,
             onTap: onTap,

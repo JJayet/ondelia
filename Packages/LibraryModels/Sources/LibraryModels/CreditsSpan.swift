@@ -2,9 +2,9 @@ import Foundation
 
 /// Opening or closing credits on an audiobook's timeline, as a value.
 ///
-/// The publisher's bumper, the spoken title, author and narrator, production and copyright
-/// lines, and the music around them. Never a prologue, a foreword or an epilogue: those are
-/// the audiobook.
+/// The publisher's bumper, the spoken title, author and narrator, a dedication, an epigraph,
+/// production and copyright lines, acknowledgements, and the music around them. Never a
+/// prologue, a foreword or an epilogue: those are the audiobook.
 public struct CreditsSpan: Identifiable, Equatable, Sendable {
     public enum Kind: String, Sendable {
         case opening, closing

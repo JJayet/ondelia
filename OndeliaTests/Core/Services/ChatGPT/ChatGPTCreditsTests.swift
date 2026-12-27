@@ -113,6 +113,33 @@ struct ChatGPTCreditsTests {
         #expect(found.map(\.range) == [3300..<3330, 3330..<3600])
     }
 
+    @Test("A chapter called credits is taken whole once a line of it is, away from its edges too")
+    func namedCredits() throws {
+        func found(_ title: String, _ answer: String) throws -> [CreditsSpan] {
+            let chapters = [("Uno", 0.0..<1000), (title, 1000..<1240), ("Tres", 1240..<3600)].map {
+                CreditsCandidates.Chapter(title: $0.0, range: $0.1)
+            }
+            return try spans(answer, in: passages(words(story(48), from: 1000), in: 1000..<1240, chapters: chapters))
+        }
+        let middle = #"{"credits": [{"first": 20, "last": 22, "kind": "opening"}, {"first": 30, "last": 31, "kind": "opening"}]}"#
+        let whole = try found("06 - Closing Credits", middle)
+        #expect(whole.map(\.range) == [1000..<1240])
+        #expect(whole.first?.kind == .closing)
+        #expect(try found("06 - Closing Credits", #"{"credits": []}"#).isEmpty)
+        // These may go on with the story: only the lines it points at.
+        #expect(try found("Opening", middle).isEmpty)
+        #expect(try found("Opening", #"{"credits": [{"first": 1, "last": 2, "kind": "opening"}]}"#).first?.end == 1009.8)
+    }
+
+    @Test("What this device was sure of stays where ChatGPT says nothing, and gives way where it does")
+    func neverFewer() {
+        func span(_ range: Range<TimeInterval>, _ confidence: Double = 0.9) -> CreditsSpan {
+            CreditsSpan(id: UUID(), start: range.lowerBound, end: range.upperBound, kind: .closing, source: .detected, confidence: confidence)
+        }
+        let merged = ChatGPTCredits.merged([span(0..<30)], with: [span(0..<45), span(900..<1100), span(2000..<2010, 0.5)])
+        #expect(merged.map(\.range) == [0..<30, 900..<1100])
+    }
+
     @Test("Inside the audiobook, only what is near the ends of a chapter is sent, unless its title says credits")
     func reach() throws {
         func heard(_ title: String) throws -> ChatGPTCredits.Passage {

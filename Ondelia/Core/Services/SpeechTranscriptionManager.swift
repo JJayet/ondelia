@@ -165,10 +165,17 @@ final class SpeechTranscriptionManager {
             Log.transcription.debug("📖 SpeechTranscriptionManager: Using cached transcription")
             return cached
         }
+        // Heard already, for the notes on its chapter.
+        let heard = HeardWords(of: request.audiobookID)
+        if !bypassCache, let words = heard.words(in: request.bookRange, language: locale.identifier), !words.isEmpty {
+            return TranscriptionResult(text: words.text, segments: words.moved(by: -request.trackStart), language: locale.identifier)
+        }
 
         // The recogniser reads files only; a transcript cached before the book went is still fine.
         guard request.url.isFileURL else { throw TranscriptionError.streamed }
         let result = try await transcribeWindow(request, locale: locale)
+        // The notes will not have to hear it again.
+        heard.keep(result.segments.moved(by: request.trackStart), of: request.bookRange, in: locale.identifier)
         await store()?.save(result, for: request, engine: "SpeechAnalyzer")
         return result
     }
@@ -271,54 +278,6 @@ final class SpeechTranscriptionManager {
                   segment.start >= 0,
                   segment.end >= segment.start else { return nil }
             return TranscriptionSegment(text: segment.text, start: segment.start, end: segment.end)
-        }
-    }
-}
-
-// MARK: - Data Structures
-struct TranscriptionResult: Sendable {
-    let text: String
-    let segments: [TranscriptionSegment]
-    let language: String
-}
-
-struct TranscriptionSegment: Codable, Equatable, Sendable {
-    let text: String
-    let start: Double
-    let end: Double
-}
-
-// MARK: - Error Types
-enum TranscriptionError: Error, LocalizedError {
-    case chapterNotFound
-    case recognizerUnavailable
-    case audioUnreadable
-    case transcriptionFailed(Error)
-    case assetInstallationFailed
-    /// The book plays from the server, and only a file on this device can be transcribed.
-    case streamed
-
-    var errorDescription: String? {
-        switch self {
-        case .recognizerUnavailable:
-            return NSLocalizedString("Speech recognizer unavailable", comment: "Transcription error")
-        case .chapterNotFound, .audioUnreadable:
-            return NSLocalizedString("Chapter file not found", comment: "Transcription error")
-        case .transcriptionFailed(let error):
-            return String(
-                format: NSLocalizedString("Transcription failed: %@", comment: "Transcription error"),
-                error.localizedDescription
-            )
-        case .streamed:
-            return NSLocalizedString(
-                "Download this book to transcribe it.",
-                comment: "Transcription: the book is streamed"
-            )
-        case .assetInstallationFailed:
-            return NSLocalizedString(
-                "The language model could not be downloaded",
-                comment: "Transcription error"
-            )
         }
     }
 }

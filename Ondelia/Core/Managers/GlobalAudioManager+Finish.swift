@@ -82,6 +82,16 @@ extension GlobalAudioManager {
         if finish.startsNext, let next = finish.next, joining == nil { play(next) }
     }
 
+    /// Play was pressed on headphones or in a car while the end is on screen: that is for the next one. False when
+    /// there is none.
+    func goesOnToNext() -> Bool {
+        // Asked for already, it is on its way.
+        if joining != nil { return true }
+        guard let next = bookFinish?.next, next.book?.id != currentAudiobook?.id else { return false }
+        play(next)
+        return true
+    }
+
     /// The listener wants something else than the next one, or nothing.
     func dropNext() {
         joining?.cancel()

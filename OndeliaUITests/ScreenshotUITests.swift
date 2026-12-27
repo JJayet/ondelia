@@ -116,6 +116,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
         let notesRow = app.buttons[AccessibilityIdentifiers.Recap.notesRow]
         scroll(to: notesRow, down: false)
         notesRow.tap()
+        app.buttons[AccessibilityIdentifiers.Recap.chaptersTab].tap()
         snap("18-story-so-far")
         goBack()
         scroll(to: recapButton, down: false)

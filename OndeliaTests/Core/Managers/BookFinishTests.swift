@@ -39,6 +39,47 @@ struct BookFinishTests {
         #expect(manager.currentAudiobook?.id == next.id)
     }
 
+    @Test("Play pressed on headphones starts the next one, and leaves the finished one finished")
+    func playingFromHeadphones() async throws {
+        defer { manager.unload() }
+        let ended = try await loadFixtureBook(into: manager)
+        ended.isFinished = true
+        manager.bookFinish = BookFinish(book: ended, next: .book(next), startsNext: true)
+        manager.remotePlay()
+        #expect(manager.currentAudiobook?.id == next.id)
+        #expect(manager.bookFinish == nil)
+        #expect(ended.isFinished)
+    }
+
+    @Test("Reset while it plays, an audiobook stops at its start, and the next save keeps it there")
+    func resettingWhilePlaying() async throws {
+        defer { manager.unload() }
+        let book = try await loadFixtureBook(into: manager)
+        manager.seek(to: 1)
+        manager.resumePlayback()
+        try #require(await waitUntil { manager.isPlaying() })
+        manager.resetProgress(of: book)
+        #expect(!manager.isPlaying())
+        #expect(book.currentPosition == 0)
+        #expect(await waitUntil { manager.getCurrentTime() == 0 })
+        #expect(!book.hasCurrentChapter)
+        #expect(manager.undoSeekOrigin == nil)
+        manager.persistProgress()
+        #expect(book.currentPosition == 0)
+    }
+
+    @Test("With nothing to follow, play starts the finished one over")
+    func playingAgain() async throws {
+        defer { manager.unload() }
+        let ended = try await loadFixtureBook(into: manager)
+        ended.isFinished = true
+        manager.bookFinish = BookFinish(book: ended, next: nil, startsNext: true)
+        manager.remotePlay()
+        #expect(manager.currentAudiobook?.id == ended.id)
+        #expect(manager.bookFinish == nil)
+        #expect(!ended.isFinished)
+    }
+
     @Test("Put off, nothing starts when the player closes")
     func puttingOff() {
         defer { manager.unload() }

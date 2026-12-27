@@ -122,7 +122,7 @@ struct BookContentsView: View, Equatable {
                 .padding([.horizontal, .top], 12)
                 .padding(.bottom, 4)
         } else {
-            SheetHeader(subtitle: subtitle, closeIdentifier: AccessibilityIdentifiers.Player.contentsCloseButton) {
+            SheetHeader(closeIdentifier: AccessibilityIdentifiers.Player.contentsCloseButton) {
                 tabs.padding(.leading, -12)
             }
         }
@@ -149,22 +149,6 @@ struct BookContentsView: View, Equatable {
             ))
         }
         return GlidingTabs(items: items, shown: shownPage, pillFill: .primary.opacity(0.12)) { page = $0 }
-    }
-
-    /// "14 of 42 · 12h 14m left". Not from the player's clock, which ticks too often.
-    private var subtitle: String {
-        if page == .bookmarks {
-            return NSLocalizedString("Tap a bookmark to go back to it.", comment: "Bookmarks sheet: subtitle")
-        }
-        let left = String(
-            format: NSLocalizedString("%@ left", comment: "Remaining listening time"), audiobook.timeLeft.hoursMinutesFormatted
-        )
-        let chapters = audiobook.sortedChapters
-        guard let index = chapters.currentIndex(at: audiobook.latestPosition) else { return left }
-        return String(
-            format: NSLocalizedString("%d of %d", comment: "Position in a count: chapter 51 of 75, book 1 of 3"),
-            index + 1, chapters.count
-        ) + " · " + left
     }
 
     // MARK: Bookmarks

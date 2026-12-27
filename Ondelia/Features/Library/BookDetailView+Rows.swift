@@ -165,14 +165,9 @@ extension BookDetailView {
     /// What was kept of the chapters heard, or can be.
     @ViewBuilder
     var notesRow: some View {
-        let notes = ChapterNotes.shared
-        // Two devices, or two writers, may each have one on a chapter.
-        let written = Set(notes.notes(for: audiobook.id).map { Int($0.range.lowerBound) }).count
-        if written > 0 || !notes.unwritten(in: audiobook).isEmpty {
-            BookPageRow(
-                title: NSLocalizedString("The Story So Far", comment: "The page with a few lines on each chapter heard"),
-                value: written > 0 ? "\(written)" : ""
-            ) { openRecap(on: .chapters) }
+        if recapDays > 0, ChapterNotes.shared.hasStory(of: audiobook) {
+            // To read: a voice nobody asked for is a surprise.
+            BookPageRow(title: RecapButton.title, value: "") { openRecap(speaking: false) }
                 .accessibilityIdentifier(AccessibilityIdentifiers.Recap.notesRow)
         }
     }
@@ -212,14 +207,11 @@ extension BookDetailView {
                     value: fileBytes.formatted(.byteCount(style: .file))
                 )
             }
-            // Asked for from the menu, a scan shows nothing else on this page.
-            let isDetecting = CreditsDetector.shared.isBusy(with: audiobook.id)
-            if isDetecting || CreditsScanMark.isShown(for: audiobook) {
+            // While it runs, `BookCreditsActivityRow` says so.
+            if !CreditsDetector.shared.isBusy(with: audiobook.id), CreditsScanMark.isShown(for: audiobook) {
                 BookDetailLine(
                     title: NSLocalizedString("Credits", comment: "Book page: whether opening and closing credits were looked for"),
-                    value: isDetecting
-                        ? NSLocalizedString("Detecting…", comment: "Book page: the credits scan is running")
-                        : NSLocalizedString("Detected", comment: "Book page: the credits scan is done")
+                    value: NSLocalizedString("Detected", comment: "Book page: the credits scan is done")
                 )
             }
             if let date = audiobook.hardcover?.releaseDate {

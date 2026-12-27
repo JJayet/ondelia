@@ -137,11 +137,11 @@ A position in an audiobook the listener saved on purpose, optionally titled and 
 _Avoid_: Clip, highlight, marker
 
 **Opening credits**:
-A stretch of an audiobook's timeline, at its start or at the start of one of its parts, that is not the audiobook itself: the publisher's announcement, the spoken title, author and narrator, and the music around them. A prologue, foreword or introduction is not opening credits.
+A stretch of an audiobook's timeline, at its start or at the start of one of its parts, before the book begins: the publisher's announcement, the spoken title, author and narrator, a dedication, an epigraph, a notice such as "What follows is a true story", and the music around them. A prologue, foreword or introduction is not opening credits.
 _Avoid_: Intro, introduction, preroll
 
 **Closing credits**:
-The same at the end of an audiobook or of one of its parts: production and copyright lines, thanks for listening. An epilogue, afterword or preview of another audiobook is not closing credits.
+The same at the end of an audiobook or of one of its parts: production and copyright lines, acknowledgements, thanks for listening. An epilogue, afterword or preview of another audiobook is not closing credits.
 _Avoid_: Outro, end credits, postroll
 
 **Transcript**:

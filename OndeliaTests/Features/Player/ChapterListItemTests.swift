@@ -33,6 +33,14 @@ struct ChapterListItemTests {
         #expect(items([]).current(at: 2) == nil)
     }
 
+    @MainActor
+    @Test("Out of the player, an audiobook never started, or finished, has no chapter being heard")
+    func noCurrentChapterUnlessListening() {
+        #expect(!AudiobookModel(duration: 100, currentPosition: 0).hasCurrentChapter)
+        #expect(AudiobookModel(duration: 100, currentPosition: 40).hasCurrentChapter)
+        #expect(!AudiobookModel(duration: 100, currentPosition: 100, isFinished: true).hasCurrentChapter)
+    }
+
     @Test("An English placeholder stored by an old import reads as no title, a real one stays")
     func placeholderTitles() {
         let numbered = ChapterModel.displayTitle(nil, number: 3)

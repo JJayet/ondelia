@@ -12,12 +12,21 @@ struct NameFix: Equatable, Sendable {
     /// The right name is looked for too, and stays as it is: "Ned", put right as "Ned Land", is not to become
     /// "Ned Land Land" the second time.
     var expression: NSRegularExpression? {
-        let names = [written, heard].map(NSRegularExpression.escapedPattern).joined(separator: "|")
+        let names = [written, heard].map(Self.pattern).joined(separator: "|")
         if let known = Self.known.object(forKey: names as NSString) { return known }
         let pattern = "(?<![\\p{L}\\p{N}])(?:\(names))(?![\\p{L}\\p{N}])"
         guard let expression = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
         Self.known.setObject(expression, forKey: names as NSString)
         return expression
+    }
+
+    /// In any case, except for the capital of a name that is a single word: "Rose" leaves "a rose" alone.
+    private static func pattern(for name: String) -> String {
+        guard let first = name.first, first.isUppercase, !name.contains(where: \.isWhitespace) else {
+            return NSRegularExpression.escapedPattern(for: name)
+        }
+        let (capital, rest) = (String(first), String(name.dropFirst()))
+        return "(?-i:\(NSRegularExpression.escapedPattern(for: capital)))" + NSRegularExpression.escapedPattern(for: rest)
     }
 }
 

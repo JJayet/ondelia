@@ -41,8 +41,9 @@ extension ChapterNotes {
         ready[audiobook.id] = kept
     }
 
-    /// The recap that ends where the listener is, written now if need be.
-    func recap(of audiobook: AudiobookModel) async throws -> Recap {
+    /// The recap that ends where the listener is, written now if need be. Unasked, it is written again after each
+    /// chapter: it reads less of the text then.
+    func recap(of audiobook: AudiobookModel, isAsked: Bool = true) async throws -> Recap {
         let id = audiobook.id
         while true {
             let position = audiobook.latestPosition
@@ -54,7 +55,7 @@ extension ChapterNotes {
             let task = making[id] ?? Task {
                 defer { making[id] = nil }
                 guard isInLibrary(id) else { throw CancellationError() }
-                return try await write(audiobook, upTo: position)
+                return try await write(audiobook, upTo: position, isAsked: isAsked)
             }
             making[id] = task
             let recap = try await task.value
@@ -65,29 +66,33 @@ extension ChapterNotes {
         }
     }
 
-    private func write(_ audiobook: AudiobookModel, upTo position: TimeInterval) async throws -> Recap {
+    private func write(_ audiobook: AudiobookModel, upTo position: TimeInterval, isAsked: Bool) async throws -> Recap {
         guard let mind = mind() else { throw RecapFailure.unavailable }
         let id = audiobook.id
         defer { drafts[id] = nil }
         let book = RecapBook(of: audiobook)
         let fixes = fixes(for: id)
-        let told = RecapPlan.told(Self.heard(in: audiobook), in: notes(for: id)).map { ($0.number, fixes.applied(to: $0.text)) }
+        let told = RecapPlan.told(Self.heard(in: audiobook), in: notes(for: id))
+            .map { (number: $0.number, text: fixes.applied(to: $0.text)) }
         let audio = audio(audiobook)
         let stretch = audio == nil ? nil : RecapPlan.stretch(of: Self.chapters(of: audiobook), upTo: position)
         async let heard = words(of: stretch, in: audio)
+        if isAsked, mind.textRoom > 0, let audio, !isWriting(about: id), !isInBackground() {
+            let numbers = Set(told.map(\.number))
+            let missing = await Self.missing(
+                in: Self.heard(in: audiobook).filter { numbers.contains($0.number) }, from: HeardWords(of: id, in: files)
+            )
+            if !missing.isEmpty {
+                _ = await heard
+                // The last ones first: they matter most.
+                await hear(missing.reversed(), in: audio)
+            }
+        }
+        let source = await source(of: told, in: audiobook, room: isAsked ? mind.textRoom : mind.textRoom / 8)
 
         var recap = Recap(sentences: [], position: position, language: Self.language, writer: mind.writer.rawValue)
         if !told.isEmpty {
-            let empty = recap
-            let text = try await mind.recap(of: told.map(\.1), in: book, goesOn: stretch != nil) { [weak self] text in
-                guard let self, !Task.isCancelled else { return }
-                var draft = drafts[id] ?? empty
-                draft.sentences = RecapText.spoken(text, after: draft.sentences, isWhole: false)
-                draft.chapters = RecapText.chapters(of: draft.sentences, in: told)
-                if !draft.sentences.isEmpty, draft != drafts[id] { drafts[id] = draft }
-            }
-            recap.sentences = RecapText.spoken(text, after: drafts[id]?.sentences ?? [])
-            recap.chapters = RecapText.chapters(of: recap.sentences, in: told)
+            recap = try await tell(told, from: source, of: book, by: mind, in: id, goesOn: stretch != nil, as: recap)
             try Task.checkCancellation()
             drafts[id] = recap
         }
@@ -104,6 +109,29 @@ extension ChapterNotes {
         guard isInLibrary(id) else { throw CancellationError() }
         ready[id] = recap
         keep(recap, as: .recap, of: id)
+        return recap
+    }
+
+    /// `empty` with the whole chapters in it, and a draft of it as they are written.
+    private func tell(
+        _ told: [(number: Int, text: String)], from source: RecapSource?, of book: RecapBook, by mind: any RecapMind, in id: UUID,
+        goesOn: Bool, as empty: Recap
+    ) async throws -> Recap {
+        let soFar: RecapMind.SoFar = { [weak self] text in
+            guard let self, !Task.isCancelled else { return }
+            var draft = drafts[id] ?? empty
+            draft.sentences = RecapText.spoken(text, after: draft.sentences, isWhole: false)
+            draft.chapters = RecapText.chapters(of: draft.sentences, in: told)
+            if !draft.sentences.isEmpty, draft != drafts[id] { drafts[id] = draft }
+        }
+        let text = try await write(from: source) { source in
+            try await mind.answer(mind.question(about: source, in: book, goesOn: goesOn), soFar: soFar)
+        } orNotes: { _ in
+            try await mind.recap(of: told.map(\.text), in: book, goesOn: goesOn, soFar: soFar)
+        }
+        var recap = empty
+        recap.sentences = RecapText.spoken(text, after: drafts[id]?.sentences ?? [])
+        recap.chapters = RecapText.chapters(of: recap.sentences, in: told)
         return recap
     }
 

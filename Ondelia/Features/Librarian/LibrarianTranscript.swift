@@ -83,8 +83,10 @@ struct LibrarianOpening: View {
                 .scaledFont(isShort ? 28 : 34, weight: .bold)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 26)
-            Text(introduction).scaledFont(16.5).foregroundStyle(.secondary).padding(.top, 12)
-                .rises(by: 30, after: Self.wordsEnd + 0.08, when: arrives)
+            if let apology {
+                Text(apology).scaledFont(16.5).foregroundStyle(.secondary).padding(.top, 12)
+                    .rises(by: 30, after: Self.wordsEnd + 0.08, when: arrives)
+            }
             if !LibrarianConversation.hasChatGPT {
                 Button(NSLocalizedString("Connect ChatGPT", comment: "The Librarian: answer with the listener's ChatGPT")) {
                     withHapticFeedback { isConnecting = true }
@@ -118,20 +120,12 @@ struct LibrarianOpening: View {
         )
     }
 
-    private var introduction: String {
-        if LibrarianConversation.hasChatGPT {
-            return NSLocalizedString(
-                "Say it however it comes. I’ll take care of the book.", comment: "The Librarian's opening, when ChatGPT answers"
-            )
+    /// Why nobody can answer on this device, if so.
+    private var apology: String? {
+        LibrarianConversation.silence.map {
+            $0.message + " "
+                + NSLocalizedString("With ChatGPT, I can answer all the same.", comment: "The Librarian's opening, after why this device cannot answer")
         }
-        guard let silence = LibrarianConversation.silence else {
-            return NSLocalizedString(
-                "I pick from your own books. With ChatGPT, I also know all the others.",
-                comment: "The Librarian's opening, when only this device answers"
-            )
-        }
-        return silence.message + " "
-            + NSLocalizedString("With ChatGPT, I can answer all the same.", comment: "The Librarian's opening, after why this device cannot answer")
     }
 }
 

@@ -8,6 +8,8 @@ private struct RecapPart: Codable {
     var chapters: [Int]
     /// What it was made of: with other notes, it is another part.
     let notes: [String]
+    /// The chapters it was written from the text of, by number.
+    var read: [Int]?
     let language: String
 }
 
@@ -58,10 +60,18 @@ extension ChapterNotes {
         for group in groups {
             try Task.checkCancellation()
             let texts = group.map(\.text)
-            if let part = known.first(where: { $0.notes == texts && $0.language == Self.language }) {
-                parts.append(part)
+            let source = await source(of: group, in: audiobook, room: mind()?.textRoom ?? 0)
+            let old = known.first { $0.notes == texts && $0.language == Self.language }
+            // Written from fewer of its chapters, it is written again.
+            if let old, source?.texts.keys.allSatisfy((old.read ?? []).contains) ?? true {
+                parts.append(old)
             } else {
-                parts.append(try await writePart(on: group, of: book, after: parts, in: id, at: position))
+                do {
+                    parts.append(try await writePart(on: group, from: source, of: book, after: parts, in: id, at: position))
+                } catch let failure as RecapFailure {
+                    guard let old else { throw failure }
+                    parts.append(old)
+                }
                 guard isInLibrary(id) else { throw CancellationError() }
                 // Those after it are still to come. One that has grown since is of no more use.
                 keep(parts + known.filter { old in
@@ -87,24 +97,32 @@ extension ChapterNotes {
     }
 
     private func writePart(
-        on notes: [(number: Int, text: String)], of book: RecapBook, after parts: [RecapPart], in id: UUID,
-        at position: TimeInterval
+        on notes: [(number: Int, text: String)], from source: RecapSource?, of book: RecapBook, after parts: [RecapPart],
+        in id: UUID, at position: TimeInterval
     ) async throws -> RecapPart {
         guard let mind = mind() else { throw RecapFailure.unavailable }
         let fixes = fixes(for: id)
-        var part = RecapPart(sentences: [], chapters: [], notes: notes.map(\.text), language: Self.language)
+        var part = RecapPart(
+            sentences: [], chapters: [], notes: notes.map(\.text), read: source?.texts.keys.sorted(), language: Self.language
+        )
         func read(_ text: String, isWhole: Bool) {
             let (title, text) = RecapText.titled(text, isWhole: isWhole)
             part.title = title
             part.sentences = RecapText.spoken(text, after: part.sentences, isWhole: isWhole)
             part.chapters = RecapText.chapters(of: part.sentences, in: notes)
         }
-        let request = mind.part(of: notes.map { fixes.applied(to: $0.text) }, in: book)
-        let text = try await mind.answer(request) { [weak self] text in
+        let soFar: RecapMind.SoFar = { [weak self] text in
             guard let self, !Task.isCancelled else { return }
             let count = part.sentences.count
             read(text, isWhole: false)
             if part.sentences.count > count { storyDrafts[id] = recap(of: parts + [part], in: id, at: position) }
+        }
+        let text = try await write(from: source) { source in
+            try await mind.answer(mind.part(of: source, in: book), soFar: soFar)
+        } orNotes: { failure in
+            // The text is tried again next time.
+            if failure == .later { part.read = nil }
+            return try await mind.answer(mind.part(of: notes.map { fixes.applied(to: $0.text) }, in: book), soFar: soFar)
         }
         read(text, isWhole: true)
         guard !part.sentences.isEmpty else { throw RecapFailure.unwritable }

@@ -8,7 +8,7 @@ final class WhatsNewUITests: AudiobookUITestCase {
     }
 
     private var title: XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'What’s New in Ondelia'")).firstMatch
+        app.staticTexts["What’s new with Ondelia?"]
     }
 
     func testShownAfterAnUpdateAndFromSettings() {

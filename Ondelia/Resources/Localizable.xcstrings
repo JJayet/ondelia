@@ -218,6 +218,28 @@
         }
       }
     },
+    "A summary of the story in about 30 seconds, its characters, and answers to your questions. Never what comes next." : {
+      "comment" : "What's New 2.0: the recap",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un résumé de l’histoire en 30 secondes environ, ses personnages, et des réponses à vos questions. Jamais la suite."
+          }
+        }
+      }
+    },
+    "A whole new design" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un tout nouveau design"
+          }
+        }
+      }
+    },
     "About the Book" : {
       "comment" : "Tidbits from Wikipedia, on the audiobook's page",
       "localizations" : {
@@ -339,17 +361,6 @@
         }
       }
     },
-    "After some days away, hear about 30 seconds of the story so far." : {
-      "comment" : "What's New 3.0: the recap",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Après quelques jours, écoutez en 30 secondes environ où vous en étiez."
-          }
-        }
-      }
-    },
     "After This Book" : {
       "comment" : "Chapters sheet: over the audiobook that plays next",
       "localizations" : {
@@ -412,6 +423,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ambre"
+          }
+        }
+      }
+    },
+    "An intelligent Librarian" : {
+      "comment" : "What's New 2.0: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un Libraire intelligent"
           }
         }
       }
@@ -513,7 +535,7 @@
       }
     },
     "Ask the Librarian" : {
-      "comment" : "What's New 3.0: title",
+      "comment" : "What's New 2.0: title",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -534,24 +556,13 @@
         }
       }
     },
-    "At the end of each chapter, Ondelia keeps a few lines about it. It is all done on this device." : {
-      "comment" : "Settings: what the recap is",
+    "At the end of each one, Ondelia keeps a few lines." : {
+      "comment" : "Settings: explains Summarize the Chapters You Hear",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À la fin de chaque chapitre, Ondélie en garde quelques lignes. Tout se fait sur cet appareil."
-          }
-        }
-      }
-    },
-    "At the end of each chapter, Ondelia keeps a few lines about it. The audio stays on this device, the text goes through ChatGPT." : {
-      "comment" : "Settings: what the recap is, when ChatGPT writes it",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À la fin de chaque chapitre, Ondélie en garde quelques lignes. Le son reste sur cet appareil, le texte passe par ChatGPT."
+            "value" : "À la fin de chacun, Ondélie en garde quelques lignes."
           }
         }
       }
@@ -612,7 +623,7 @@
       }
     },
     "Behind the book" : {
-      "comment" : "What's New 3.0: title",
+      "comment" : "What's New 2.0: title",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -673,17 +684,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "terminés en %@"
-          }
-        }
-      }
-    },
-    "Books you want to read" : {
-      "comment" : "What's New 3.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les livres que vous voulez lire"
           }
         }
       }
@@ -1019,7 +1019,7 @@
       }
     },
     "Find the thread again" : {
-      "comment" : "What's New 3.0: title",
+      "comment" : "What's New 2.0: title",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1102,6 +1102,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "D'après %@, CC BY-SA 4.0"
+          }
+        }
+      }
+    },
+    "Go back to the start of “%@” on all your devices? Its bookmarks and your listening stats stay." : {
+      "comment" : "Reset confirmation alert message",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir au début de « %@ » sur tous vos appareils ? Ses signets et vos statistiques d’écoute sont conservés."
           }
         }
       }
@@ -1256,17 +1267,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "J'ai ce livre, l'importer"
-          }
-        }
-      }
-    },
-    "I pick from your own books. With ChatGPT, I also know all the others." : {
-      "comment" : "The Librarian's opening, when only this device answers",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je choisis parmi vos livres. Avec ChatGPT, je connais aussi tous les autres."
           }
         }
       }
@@ -1620,17 +1620,6 @@
         }
       }
     },
-    "Keep them in one list, and Ondelia tells you when one arrives." : {
-      "comment" : "What's New 3.0: Want to Read",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gardez-les dans une liste : Ondélie vous dit quand l'un d'eux arrive."
-          }
-        }
-      }
-    },
     "Kept on this device." : {
       "comment" : "Want to Read: not shared with anything",
       "localizations" : {
@@ -1939,17 +1928,6 @@
         }
       }
     },
-    "Never" : {
-      "comment" : "Setting: the recap is not offered",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jamais"
-          }
-        }
-      }
-    },
     "New" : {
       "comment" : "The Librarian: over an offered book the listener does not have",
       "localizations" : {
@@ -2166,17 +2144,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À l'écran"
-          }
-        }
-      }
-    },
-    "on this device" : {
-      "comment" : "Under The Librarian: who writes the answers",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur cet appareil"
           }
         }
       }
@@ -2478,6 +2445,28 @@
         }
       }
     },
+    "Reset Progress" : {
+      "comment" : "Book menu: send an audiobook back to its start",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser la progression"
+          }
+        }
+      }
+    },
+    "Reset Progress?" : {
+      "comment" : "Reset confirmation alert title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser la progression ?"
+          }
+        }
+      }
+    },
     "Resume at chapter %d" : {
       "comment" : "The story so far: go on with the audiobook",
       "localizations" : {
@@ -2522,24 +2511,13 @@
         }
       }
     },
-    "Say how you feel. It answers with one audiobook, and why." : {
-      "comment" : "What's New 3.0: the Librarian",
+    "Say how you feel, and it finds your next audiobook. With Apple Intelligence, or your ChatGPT." : {
+      "comment" : "What's New 2.0: the Librarian",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dites comment vous vous sentez. Il répond avec un livre, et pourquoi."
-          }
-        }
-      }
-    },
-    "Say it however it comes. I’ll take care of the book." : {
-      "comment" : "The Librarian's opening, when ChatGPT answers",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dites-le comme ça vous vient. Je m'occupe du livre."
+            "value" : "Dites comment vous vous sentez, il trouve votre prochain livre. Avec Apple Intelligence, ou votre ChatGPT."
           }
         }
       }
@@ -2819,6 +2797,28 @@
         }
       }
     },
+    "Summarize the Chapters You Hear" : {
+      "comment" : "Setting: turns the summaries on and off",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumer les chapitres écoutés"
+          }
+        }
+      }
+    },
+    "Summary" : {
+      "comment" : "Settings: the summaries of the chapters heard",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé"
+          }
+        }
+      }
+    },
     "Summary Settings" : {
       "comment" : "The story so far: opens its settings",
       "localizations" : {
@@ -2889,17 +2889,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Tap a bookmark to go back to it." : {
-      "comment" : "Bookmarks sheet: subtitle",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez un signet pour y revenir."
           }
         }
       }
@@ -3170,6 +3159,17 @@
         }
       }
     },
+    "The whole app is redrawn: calmer, smoother, and in the color you choose." : {
+      "comment" : "What's New 2.0: the design",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toute l’app est redessinée : plus calme, plus fluide, et dans la couleur de votre choix."
+          }
+        }
+      }
+    },
     "This sentence comes from chapter %d, see its notes" : {
       "comment" : "The story so far",
       "localizations" : {
@@ -3177,6 +3177,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette phrase vient du chapitre %d, voir ses notes"
+          }
+        }
+      }
+    },
+    "Tidbits from Wikipedia and your ChatGPT on each book’s page." : {
+      "comment" : "Settings: explains About the Book, when ChatGPT is connected",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des anecdotes de Wikipédia et de votre ChatGPT sur la page de chaque livre."
+          }
+        }
+      }
+    },
+    "Tidbits from Wikipedia on each book’s page." : {
+      "comment" : "Settings: explains About the Book",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des anecdotes de Wikipédia sur la page de chaque livre."
           }
         }
       }
@@ -3243,6 +3265,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Et maintenant ?"
+          }
+        }
+      }
+    },
+    "What’s new with Ondelia?" : {
+      "comment" : "What's New title, which never says the version",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quoi de neuf dans Ondélie ?"
           }
         }
       }
@@ -6166,17 +6199,6 @@
         }
       }
     },
-    "Detecting…" : {
-      "comment" : "Book page: the credits scan is running",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Détection…"
-          }
-        }
-      }
-    },
     "Detecting credits…" : {
       "comment" : "An audiobook is being scanned for its credits",
       "localizations" : {
@@ -8330,17 +8352,6 @@
         }
       }
     },
-    "Play them" : {
-      "comment" : "Credits setting: play credits like the rest",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écouter"
-          }
-        }
-      }
-    },
     "Play/Pause" : {
       "localizations" : {
         "fr" : {
@@ -10384,17 +10395,6 @@
         }
       }
     },
-    "The Story So Far" : {
-      "comment" : "The page with a few lines on each chapter heard",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Où j'en suis"
-          }
-        }
-      }
-    },
     "The summary could not be written just now. Try again in a while." : {
       "comment" : "Recap: why none can be written",
       "localizations" : {
@@ -10545,17 +10545,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il n'y a rien d'autre à régler."
-          }
-        }
-      }
-    },
-    "They stay on this device. Swipe one to delete it." : {
-      "comment" : "The Librarian: over the previous conversations",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elles restent sur cet appareil. Pour en supprimer une, faites-la glisser."
           }
         }
       }
@@ -10736,30 +10725,8 @@
         }
       }
     },
-    "Tidbits from Wikipedia and your ChatGPT on each audiobook’s page. They get the title, the author and the narrator." : {
-      "comment" : "Settings: explains About the Book, when ChatGPT is connected",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des anecdotes de Wikipédia et de votre ChatGPT sur la page de chaque livre audio. On leur envoie le titre, l'auteur et le narrateur."
-          }
-        }
-      }
-    },
-    "Tidbits from Wikipedia on each audiobook’s page. It gets the title, the author and the narrator." : {
-      "comment" : "Settings: explains About the Book",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des anecdotes de Wikipédia sur la page de chaque livre audio. On lui envoie le titre, l'auteur et le narrateur."
-          }
-        }
-      }
-    },
     "Tidbits on the author, the characters and the narrator, from Wikipedia." : {
-      "comment" : "What's New 3.0: About the Book",
+      "comment" : "What's New 2.0: About the Book",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -11522,17 +11489,6 @@
         }
       }
     },
-    "What’s New in Ondelia %@" : {
-      "comment" : "What's New title, %@ is the version",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveautés d’Ondelia %@"
-          }
-        }
-      }
-    },
     "Where are your books?" : {
       "comment" : "Onboarding: import title",
       "localizations" : {
@@ -11672,28 +11628,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avec des écouteurs, en voiture ou depuis l'écran verrouillé."
-          }
-        }
-      }
-    },
-    "with your ChatGPT" : {
-      "comment" : "Under The Librarian: who writes the answers",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "avec votre ChatGPT"
-          }
-        }
-      }
-    },
-    "With your ChatGPT, if you like" : {
-      "comment" : "What's New 3.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec votre ChatGPT, si vous voulez"
           }
         }
       }
@@ -11941,17 +11875,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos messages, vos titres et où vous en êtes partent chez OpenAI. Vos fichiers audio et vos signets restent ici."
-          }
-        }
-      }
-    },
-    "Your own plan answers for the Librarian, finds tidbits and writes the recaps. Sign in from Settings." : {
-      "comment" : "What's New 3.0: ChatGPT",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre abonnement répond pour le Libraire, trouve des anecdotes et écrit les résumés. Connectez-le dans les Réglages."
           }
         }
       }

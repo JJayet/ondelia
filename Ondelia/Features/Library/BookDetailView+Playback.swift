@@ -10,7 +10,7 @@ extension BookDetailView {
         if hasFile || AudiobookShelfService.shared.canStream(audiobook) {
             VStack(spacing: 0) {
                 pagePlayButton
-                RecapButton(audiobook: audiobook) { openRecap(on: .story) }.padding(.top, 10)
+                RecapButton(audiobook: audiobook) { openRecap(speaking: true) }.padding(.top, 10)
                 progressLine
             }
         } else {

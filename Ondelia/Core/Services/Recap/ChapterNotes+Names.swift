@@ -13,6 +13,21 @@ extension ChapterNotes {
         }
     }
 
+    /// What to put right in a transcript: what the listener did, then the names it writes otherwise than the notes.
+    func fixes(for audiobookID: UUID, heardIn sentences: [String]) -> [NameFix] {
+        fixes(for: audiobookID) + names(for: audiobookID).misheard(in: sentences)
+    }
+
+    func names(for audiobookID: UUID) -> StoryNames {
+        once(\.names, for: audiobookID) {
+            let fixes = fixes(for: audiobookID)
+            return StoryNames(
+                people: fixes.map(\.written) + castKept(of: audiobookID).compactMap { $0.fixed(by: fixes).properName },
+                notes: notes(for: audiobookID).flatMap { RecapNames.capitalized(in: fixes.applied(to: $0.text)) }
+            )
+        }
+    }
+
     /// Puts `heard` right in every note of the audiobook, those to come included.
     func fix(_ heard: String, as written: String, in audiobookID: UUID) {
         let heard = heard.trimmingCharacters(in: .whitespaces)

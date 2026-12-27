@@ -57,7 +57,7 @@ struct RecapEar {
     }
 
     /// Across every file it spans.
-    private func recognise(_ range: Range<TimeInterval>) async throws -> String {
+    private func recognise(_ range: Range<TimeInterval>) async throws -> [TranscriptionSegment] {
         try await turnstile.enter()
         defer { turnstile.leave() }
         do {
@@ -69,8 +69,8 @@ struct RecapEar {
         }
     }
 
-    private func recogniseAlone(_ range: Range<TimeInterval>) async throws -> String {
-        var text = ""
+    private func recogniseAlone(_ range: Range<TimeInterval>) async throws -> [TranscriptionSegment] {
+        var words: [TranscriptionSegment] = []
         for track in tracks where track.end > range.lowerBound && track.start < range.upperBound {
             let start = max(range.lowerBound, track.start) - track.start
             let end = min(range.upperBound, track.end) - track.start
@@ -78,9 +78,9 @@ struct RecapEar {
             let segments = try await SpeechTranscriptionManager.recogniseForDetection(
                 url: track.url, start: start, end: end, locale: locale, downloads: downloads
             )
-            text += segments.map(\.text).joined() + " "
+            words += segments.moved(by: track.start)
         }
-        return text.trimmingCharacters(in: .whitespaces)
+        return words
     }
 }
 

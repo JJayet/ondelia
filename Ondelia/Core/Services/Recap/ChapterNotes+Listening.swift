@@ -12,7 +12,7 @@ extension ChapterNotes {
         let id = audiobook.id
         Task {
             await catchUp(on: audiobook)
-            if RecapPlan.startsAlone, isInLibrary(id) { _ = try? await recap(of: audiobook) }
+            if RecapPlan.startsAlone, isInLibrary(id) { _ = try? await recap(of: audiobook, isAsked: false) }
         }
     }
 

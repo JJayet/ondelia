@@ -1,3 +1,4 @@
+import LibraryModels
 import SwiftUI
 
 /// The scan for credits in flight, as a row above the shelf, like a download.
@@ -44,6 +45,39 @@ struct DetectingCreditsIndicatorView: View {
             .padding()
             .glassEffect(in: .rect(cornerRadius: 12))
         }
+    }
+}
+
+/// The same on the audiobook's own page, a row like its download's, and why ChatGPT did not answer. A view of its
+/// own, so its progress redraws this row and not the page.
+struct BookCreditsActivityRow: View {
+    let audiobook: AudiobookModel
+    private let detector = CreditsDetector.shared
+
+    var body: some View {
+        if detector.isBusy(with: audiobook.id) {
+            BookPageRow(
+                title: NSLocalizedString("Detecting credits…", comment: "An audiobook is being scanned for its credits"),
+                value: fraction?.formatted(.percent.precision(.fractionLength(0))) ?? "",
+                symbol: "xmark.circle.fill",
+                symbolStyle: AnyShapeStyle(.secondary)
+            )
+            // The cross alone: a tap elsewhere on the row would stop it by mistake.
+            .overlay(alignment: .trailing) {
+                Button { withHapticFeedback { detector.cancel(audiobook.id) } } label: {
+                    Color.clear.frame(width: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(NSLocalizedString("Cancel", comment: "Cancel button"))
+            }
+        } else if let missed = detector.missedAnswer, missed.audiobookID == audiobook.id {
+            MissedCreditsAnswerView(missed: missed).padding(.vertical, 12)
+        }
+    }
+
+    /// Nil while it waits for another audiobook's scan, or for its files to be measured.
+    private var fraction: Double? {
+        detector.progress.flatMap { $0.audiobookID == audiobook.id ? $0.fraction : nil }
     }
 }
 

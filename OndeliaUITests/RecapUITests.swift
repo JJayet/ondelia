@@ -55,6 +55,22 @@ final class RecapUITests: AudiobookUITestCase {
         XCTAssertTrue(recap(AccessibilityIdentifiers.Recap.startButton).waitForExistence(timeout: 3), app.debugDescription)
     }
 
+    /// From its row, the page is there to read: it opens on the story and says nothing.
+    func testTheRowOpensTheStoryWithoutTheVoice() {
+        openBook()
+        let row = recap(AccessibilityIdentifiers.Recap.notesRow)
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        row.tap()
+        let storyTab = recap(AccessibilityIdentifiers.Recap.storyTab)
+        XCTAssertTrue(storyTab.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(storyTab.isSelected, app.debugDescription)
+        let voice = recap(AccessibilityIdentifiers.Recap.playPauseButton)
+        let speaks = expectation(for: NSPredicate(format: "label == 'Pause the Summary'"), evaluatedWith: voice)
+        speaks.isInverted = true
+        wait(for: [speaks], timeout: 3)
+        XCTAssertEqual(voice.label, "Listen to the Summary")
+    }
+
     /// Over the player, the page once took itself for off screen, and went away under the listener's finger.
     func testTheAudiobookWaitsForWhoeverReadsThePage() {
         openPage()

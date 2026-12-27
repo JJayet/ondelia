@@ -23,6 +23,7 @@ struct SearchView: View {
     /// An author picked from the results around the fold: only their books are shown.
     @State var pickedAuthor: String?
     /// The book a swipe asked to delete, waiting on the confirmation.
+    @State var pendingReset: AudiobookModel?
     @State var pendingDelete: AudiobookModel?
     /// The audiobook whose page is pushed, and the sheet one of its actions opened.
     @State var bookForDetail: AudiobookModel?
@@ -154,7 +155,7 @@ struct SearchView: View {
                     self.pickedAuthor = nil
                 }
             }
-            .bookPage($bookForDetail, sheet: $actionSheet, deleting: $pendingDelete)
+            .bookPage($bookForDetail, sheet: $actionSheet, resetting: $pendingReset, deleting: $pendingDelete)
         }
     }
 

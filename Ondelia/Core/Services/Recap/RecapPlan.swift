@@ -29,9 +29,9 @@ struct ChapterNote: Equatable, Sendable {
 
 /// What a recap is about, and when to offer one. Pure: nothing here reads audio or asks a model.
 enum RecapPlan {
-    /// Settings key: how many days away before a recap is offered, 0 for never. Synced.
+    /// Settings key: how many days away before a recap is offered, 0 when there are no summaries at all. Synced.
     static let daysKey = "recap.afterDays"
-    static let daysChoices = [3, 7, 0]
+    static let daysChoices = [3, 7]
     static let defaultDays = 7
     /// Settings key: a play from headphones, a car or the lock screen starts with the recap. Synced.
     static let startsAloneKey = "recap.startsAlone"

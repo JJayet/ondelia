@@ -107,7 +107,8 @@ extension LibraryView {
 
     private func pick(_ picked: ShelfSection, from shown: ShelfSection) {
         guard picked != shown else { return }
-        shelfScroll.pick(picked, from: shown) { section = picked }
+        shelfSlide.pick(picked, from: shown)
+        section = picked
     }
 
     /// What the shelf is narrowed to, each a tap away from everything again.

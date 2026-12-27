@@ -11,7 +11,7 @@ extension RecapPlayer {
             end()
             return true
         }
-        wasInterrupted = resumes && state == .speaking
+        wasInterrupted = resumes && (state == .speaking || closing != nil)
         pause()
         return true
     }

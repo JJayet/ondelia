@@ -170,6 +170,7 @@ struct UpNextView: View {
 struct UpNextTabView: View {
     @State private var book: AudiobookModel?
     @State private var sheet: BookActionSheet?
+    @State private var resetting: AudiobookModel?
     @State private var deleting: AudiobookModel?
 
     var body: some View {
@@ -178,7 +179,7 @@ struct UpNextTabView: View {
                 PageFlights.shared.open(.book($0.id))
                 book = $0
             }
-                .bookPage($book, sheet: $sheet, deleting: $deleting)
+                .bookPage($book, sheet: $sheet, resetting: $resetting, deleting: $deleting)
         }
     }
 }
