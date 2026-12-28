@@ -131,6 +131,8 @@ enum AccessibilityIdentifiers {
         static let questionCloseButton = "recap_question_close"
         static let passageButton = "recap_passage"
         static let storyTab = "recap_tab_story"
+        static let plotTab = "recap_tab_plot"
+        static let plotline = "recap_plotline"
         static let peopleTab = "recap_tab_people"
         static let chaptersTab = "recap_tab_chapters"
         /// The audiobook page's row for the chapter notes, and what the notes offer.

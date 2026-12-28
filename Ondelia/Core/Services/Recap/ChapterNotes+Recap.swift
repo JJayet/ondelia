@@ -152,7 +152,7 @@ extension ChapterNotes {
     // MARK: Files
 
     /// What is kept in a file of its own for each audiobook.
-    enum Kept: String, CaseIterable { case recap = "", story = "-story", people = "-people" }
+    enum Kept: String, CaseIterable { case recap = "", story = "-story", people = "-people", plot = "-plot" }
 
     private func file(_ kept: Kept, of audiobookID: UUID) -> URL {
         files.appending(path: "\(audiobookID.uuidString)\(kept.rawValue).json")
@@ -182,6 +182,7 @@ extension ChapterNotes {
     func forget(_ audiobookID: UUID) {
         stop(about: audiobookID)
         (ready[audiobookID], stories[audiobookID], lately[audiobookID], people[audiobookID]) = (nil, nil, nil, nil)
+        ledgers[audiobookID] = nil
         known = Known()
         HeardWords(of: audiobookID, in: files).forget()
         for kept in Kept.allCases { try? FileManager.default.removeItem(at: file(kept, of: audiobookID)) }

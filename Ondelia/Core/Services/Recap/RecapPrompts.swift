@@ -59,6 +59,38 @@ extension RecapMind {
             + "without a name."
     }
 
+    /// See `PlotLedger.read`. `notes` come right after what the `ledger` has.
+    func plot(in notes: [PlotLedger.Note], after ledger: PlotLedger, of book: RecapBook) -> String {
+        let (open, unit) = (ledger.open, book.unit.word)
+        let known = open.enumerated().map { place, plotline in
+            "\(PlotLedger.letter(place)). \(plotline.title) \(plotline.steps.last?.text ?? "")"
+        }
+        let told = notes.map { "\(unit.capitalized) \($0.number): \($0.text)" }.joined(separator: "\n")
+        let limit = ledger.newOnes(in: notes.count)
+        var request = """
+            Follow the plotlines of \(book.line): the questions its story raises and leaves open for a while, such as a mystery, \
+            a secret, a threat, a search, a promise or a quarrel.
+
+
+            """
+        if !known.isEmpty {
+            request += "These are open, each after its letter, with what was last told of it:\n\n\(known.joined(separator: "\n"))\n\n"
+        }
+        request += "These notes tell what happens \(ledger.count == 0 ? "first" : "next"), in order:\n\n\(told)\n\n"
+        request += known.isEmpty
+            ? "Write one line each time a note raises a plotline or moves it forward, "
+            : "Write one line each time a note moves a plotline forward, and one for each new plotline a note raises, "
+        request += """
+            \(limit) new \(limit == 1 ? "one" : "ones") at most, only what matters to the whole story. Each line has four parts with a \
+            vertical bar between them: \(known.isEmpty ? "" : "the letter of the plotline, or for a new one ")its question in four to \
+            nine words | the number of the \(unit) | what the note on this \(unit) tells of it, in one short sentence | ? if it is \
+            still open after that, or ! if the note gives the answer outright
+            Say only what the notes say. Never guess an answer or hint at one. If they raise nothing and move nothing forward, \
+            write: none
+            """
+        return request
+    }
+
     /// See `RecapAnswer`. `before` is what was asked and answered already. The notes and the `passages` have half of the
     /// room each.
     func answer(

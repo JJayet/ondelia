@@ -48,6 +48,9 @@ final class ChapterNotes {
     /// Who is in them. See `+People`.
     var people: [UUID: [RecapPerson]] = [:]
 
+    /// What it left open. See `+Plot`.
+    var ledgers: [UUID: PlotLedger] = [:]
+
     /// Who writes, as the listener chose. Nil when nobody can.
     @ObservationIgnored var mind: @MainActor () -> (any RecapMind)? = { ChapterNotes.defaultMind }
     @ObservationIgnored var audio: @MainActor (AudiobookModel) -> RecapAudio? = { RecapAudio.of($0) }
@@ -65,6 +68,7 @@ final class ChapterNotes {
     @ObservationIgnored var telling: [UUID: Task<Recap, any Error>] = [:]
     @ObservationIgnored var catchingUp: [UUID: Task<Recap, any Error>] = [:]
     @ObservationIgnored var meeting: [UUID: Task<Void, any Error>] = [:]
+    @ObservationIgnored var following: [UUID: Task<Void, any Error>] = [:]
 
     /// How many of the last chapters are written down unasked: one may have been skipped on a hot device,
     /// or heard before there were notes.
@@ -171,9 +175,12 @@ final class ChapterNotes {
 
     /// Hears and writes nothing more, about any audiobook. What there is stays.
     func stop() {
-        let underWay = waiting.map(\.audiobookID) + [working].compactMap { $0?.audiobookID }
-            + Array(making.keys) + Array(telling.keys) + Array(catchingUp.keys) + Array(meeting.keys)
-        for id in Set(underWay) { stop(about: id) }
+        var underWay = Set(waiting.map(\.audiobookID))
+        if let working { underWay.insert(working.audiobookID) }
+        for ids in [Set(making.keys), Set(telling.keys), Set(catchingUp.keys), Set(meeting.keys), Set(following.keys)] {
+            underWay.formUnion(ids)
+        }
+        for id in underWay { stop(about: id) }
         listening?.cancel()
     }
 
@@ -185,6 +192,7 @@ final class ChapterNotes {
         telling[audiobookID]?.cancel()
         catchingUp[audiobookID]?.cancel()
         meeting[audiobookID]?.cancel()
+        following[audiobookID]?.cancel()
         listening?.cancel()
     }
 
@@ -249,6 +257,8 @@ final class ChapterNotes {
         _ = try? await story(of: audiobook)
         guard !Task.isCancelled, isInLibrary(audiobookID) else { return }
         try? await meetPeople(of: audiobook)
+        guard !Task.isCancelled, isInLibrary(audiobookID) else { return }
+        try? await followPlot(of: audiobook)
     }
 
     private var activityContent: ContinuedActivity.Content? {

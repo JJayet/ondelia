@@ -10,6 +10,7 @@ struct RecapStory: View {
     let failure: RecapFailure?
     let onLength: (RecapLength) -> Void
     let onQuestion: () -> Void
+    let onPlotline: (Int) -> Void
 
     @State private var isFollowing = true
     /// Stays while the next one is being written.
@@ -175,7 +176,8 @@ struct RecapStory: View {
     }
 
     private var foot: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 22) {
+            if length != .lately { OpenPlotlines(audiobook: audiobook, onOpen: onPlotline) }
             RecapQuestionButton(action: onQuestion)
             Text(origin).scaledFont(14).foregroundStyle(.secondary)
         }

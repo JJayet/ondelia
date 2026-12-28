@@ -520,6 +520,17 @@
         }
       }
     },
+    "An answer shows here only once you have heard it." : {
+      "comment" : "The story so far: under the plotlines",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une réponse n'apparaît ici qu'une fois que vous l'avez entendue."
+          }
+        }
+      }
+    },
     "An intelligent Librarian" : {
       "comment" : "What's New 2.0: title",
       "localizations" : {
@@ -616,6 +627,17 @@
         }
       }
     },
+    "Answered" : {
+      "comment" : "Plotlines the story has answered",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Élucidées"
+          }
+        }
+      }
+    },
     "Apple Intelligence is still getting ready. Try again in a while." : {
       "comment" : "The Librarian cannot answer",
       "localizations" : {
@@ -623,6 +645,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Intelligence se prépare encore. Réessayez dans un moment."
+          }
+        }
+      }
+    },
+    "Ask About It" : {
+      "comment" : "The story so far: a question about a plotline",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poser une question"
           }
         }
       }
@@ -1151,6 +1184,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "terminé en %@"
+          }
+        }
+      }
+    },
+    "Following the plotlines…" : {
+      "comment" : "The story so far: a model is reading the notes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je suis les intrigues…"
           }
         }
       }
@@ -2131,6 +2175,17 @@
         }
       }
     },
+    "No plotline stands out yet. They come up as the story goes." : {
+      "comment" : "The story so far: none was found",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune intrigue ne se dégage encore. Elles apparaissent au fil de l'histoire."
+          }
+        }
+      }
+    },
     "No, Another One" : {
       "comment" : "The audiobook that came is not the one the listener wanted",
       "localizations" : {
@@ -2512,6 +2567,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Période"
+          }
+        }
+      }
+    },
+    "Plotlines" : {
+      "comment" : "The story so far: tab",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intrigues"
           }
         }
       }
@@ -2985,6 +3051,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rester sur cet appareil"
+          }
+        }
+      }
+    },
+    "Still Open" : {
+      "comment" : "Plotlines the story has not answered",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours en suspens"
           }
         }
       }
@@ -3578,6 +3655,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quoi de neuf dans Ondélie ?"
+          }
+        }
+      }
+    },
+    "Where do things stand? %@" : {
+      "comment" : "The story so far: a question about a plotline, which follows",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où en est-on ? %@"
           }
         }
       }

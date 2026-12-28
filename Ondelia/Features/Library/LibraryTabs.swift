@@ -12,6 +12,8 @@ struct GlidingTabs<ID: Hashable>: View {
     let items: [Item]
     let shown: ID
     var pillFill = Color.calmFill
+    /// On each side of a name.
+    var gap: CGFloat = 13
     let onPick: (ID) -> Void
     @Namespace private var pill
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,7 +27,7 @@ struct GlidingTabs<ID: Hashable>: View {
                         .foregroundStyle(item.id == shown ? .primary : .secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .padding(.horizontal, 13)
+                        .padding(.horizontal, gap)
                         .frame(minHeight: 44)
                         .contentShape(Capsule())
                 }

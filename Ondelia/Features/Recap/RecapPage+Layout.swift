@@ -104,7 +104,7 @@ extension RecapPage {
                         .padding(.horizontal, margin)
                         .padding(.bottom, 10)
                 }
-                if hasNotes { tabs.padding(.horizontal, max(margin - 13, 0)).rises(1, by: 40, after: 0.05, when: arrives) }
+                if hasNotes { tabs.padding(.horizontal, max(margin - 10, 0)).rises(1, by: 40, after: 0.05, when: arrives) }
                 page(margin: margin)
                     .mask(fade)
                     .slidesIn(from: side)
@@ -137,10 +137,12 @@ extension RecapPage {
         return GlidingTabs(
             items: [
                 .init(id: Tab.story, name: NSLocalizedString("The Story", comment: "The story so far: tab"), identifier: IDs.storyTab),
+                .init(id: .plot, name: NSLocalizedString("Plotlines", comment: "The story so far: tab"), identifier: IDs.plotTab),
                 .init(id: .people, name: NSLocalizedString("Characters", comment: "The story so far: tab"), identifier: IDs.peopleTab),
                 .init(id: .chapters, name: ChapterNotes.unit(of: audiobook).all, identifier: IDs.chaptersTab)
             ],
-            shown: tab, pillFill: .primary.opacity(0.13)
+            // Four of them, on a phone.
+            shown: tab, pillFill: .primary.opacity(0.13), gap: 10
         ) { show($0) }
     }
 
@@ -149,10 +151,13 @@ extension RecapPage {
         switch tab {
         case .story:
             RecapStory(
-                audiobook: audiobook, length: length, margin: margin, failure: failure, onLength: change, onQuestion: ask
+                audiobook: audiobook, length: length, margin: margin, failure: failure, onLength: change, onQuestion: { ask() },
+                onPlotline: { show(.plot, at: $0) }
             )
+        case .plot:
+            RecapPlot(audiobook: audiobook, margin: margin, target: plotline, onAsk: { ask($0) }, onChapter: { show(.chapters, at: $0) })
         case .people:
-            RecapPeople(audiobook: audiobook, margin: margin, onQuestion: ask, onListen: listen)
+            RecapPeople(audiobook: audiobook, margin: margin, onQuestion: { ask() }, onListen: listen)
         case .chapters:
             RecapChapters(audiobook: audiobook, margin: margin, target: chapter, onListen: listen)
         }

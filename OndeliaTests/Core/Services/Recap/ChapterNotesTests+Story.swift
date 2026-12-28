@@ -18,6 +18,7 @@ extension ChapterNotesTests {
                 asked.casts += 1
                 return "Ned Lande | a harpooner | wants to leave\nA sailor | a man | sleeps\nNobody | a ghost | is in no note"
             }
+            if request.contains("Follow the plotlines") { return "none" }
             asked.questions.append(request)
             return answer
         }

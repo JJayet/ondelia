@@ -110,6 +110,14 @@ enum RecapText {
         return chapters.reversed()
     }
 
+    static func capitalized(_ text: String) -> String { text.prefix(1).localizedUppercase + text.dropFirst() }
+
+    /// With its capital and its full stop.
+    static func sentence(_ text: String) -> String {
+        let text = capitalized(text)
+        return text.last.map { ".!?…".contains($0) } == true ? text : text + "."
+    }
+
     /// The words that say something, for comparing: those of `length` letters or more.
     static func words(in text: String, from length: Int = 4) -> Set<String> {
         Set(text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)

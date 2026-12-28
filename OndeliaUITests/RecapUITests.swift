@@ -55,6 +55,20 @@ final class RecapUITests: AudiobookUITestCase {
         XCTAssertTrue(recap(AccessibilityIdentifiers.Recap.startButton).waitForExistence(timeout: 3), app.debugDescription)
     }
 
+    /// A question the story left open unfolds on its steps, and a step leads to the note it comes from.
+    func testAPlotlineLeadsToItsChapters() {
+        openPage()
+        recap(AccessibilityIdentifiers.Recap.plotTab).tap()
+        let plotline = app.buttons.matching(identifier: AccessibilityIdentifiers.Recap.plotline)
+            .matching(NSPredicate(format: "label CONTAINS 'Will Ned Land manage to escape?'")).firstMatch
+        XCTAssertTrue(plotline.waitForExistence(timeout: 3), app.debugDescription)
+        plotline.tap()
+        let step = app.buttons.matching(NSPredicate(format: "label CONTAINS 'harpoons a dugong'")).firstMatch
+        XCTAssertTrue(step.waitForExistence(timeout: 3), app.debugDescription)
+        step.tap()
+        XCTAssertTrue(app.staticTexts["The Red Sea"].firstMatch.waitForExistence(timeout: 3), app.debugDescription)
+    }
+
     /// From its row, the page is there to read: it opens on the story and says nothing.
     func testTheRowOpensTheStoryWithoutTheVoice() {
         openBook()

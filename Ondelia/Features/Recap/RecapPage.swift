@@ -1,9 +1,9 @@
 import LibraryModels
 import SwiftUI
 
-/// "Previously…": the story so far, told and written, who is in it, and the notes on each chapter.
+/// "Previously…": the story so far, told and written, what it leaves open, who is in it, and the notes on each chapter.
 struct RecapPage: View {
-    enum Tab: Int, Hashable { case story, people, chapters }
+    enum Tab: Int, Hashable { case story, plot, people, chapters }
 
     let audiobook: AudiobookModel
     /// The voice starts with the page.
@@ -17,6 +17,8 @@ struct RecapPage: View {
     @State var length: RecapLength
     /// The chapter whose note the listener asked to see.
     @State var chapter: Int?
+    /// The plotline they asked to see.
+    @State var plotline: Int?
     @State var showsQuestion = false
     @State var showsSettings = false
     @State var questions: RecapQuestions
@@ -98,6 +100,7 @@ struct RecapPage: View {
         if tab != .story || !speaks { await PageFlights.shared.landed() }
         failure = nil
         notes.findKept(of: audiobook)
+        notes.findPlot(of: audiobook)
         notes.mind()?.warmUp()
         if length != .lately, !notes.isUpToDate(on: audiobook), !notes.isPreparing(audiobook.id) { await notes.catchUp(on: audiobook) }
         guard !Task.isCancelled, notes.isInLibrary(audiobook.id), isReady else { return }
@@ -132,8 +135,9 @@ struct RecapPage: View {
 
     // MARK: - Going places
 
+    /// `number` is that of a chapter or of a plotline.
     func show(_ next: Tab, at number: Int? = nil) {
-        chapter = number
+        (chapter, plotline) = (next == .chapters ? number : nil, next == .plot ? number : nil)
         guard next != tab else { return }
         side = next.rawValue > tab.rawValue ? 1 : -1
         tab = next
@@ -147,8 +151,9 @@ struct RecapPage: View {
         if wasSpeaking || isCover { player.start(audiobook, next, inPage: !isCover) } else { player.end() }
     }
 
-    func ask() {
+    func ask(_ question: String? = nil) {
         player.pause()
+        if let question { questions.ask(question) }
         showsQuestion = true
     }
 

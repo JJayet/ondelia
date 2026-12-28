@@ -1,15 +1,19 @@
 import LibraryModels
 import SwiftUI
 
-/// "Listen to the passage": about a minute of the audiobook, on the spot. The listener keeps their place in it.
+/// "Listen to the Passage": about a minute of the audiobook, on the spot. The listener keeps their place in it.
 struct PassageButton: View {
     let audiobook: AudiobookModel
     let start: TimeInterval
-    var title = NSLocalizedString("Listen to the Passage", comment: "The story so far: hear again where this was told")
+    /// Beside the words it is about, with none of its own.
+    var isCompact = false
     private let player = PassagePlayer.shared
 
     var body: some View {
         let isPlaying = player.isPlaying(audiobook, from: start)
+        let title = isPlaying
+            ? NSLocalizedString("Stop", comment: "Stop what is in progress")
+            : NSLocalizedString("Listen to the Passage", comment: "The story so far: hear again where this was told")
         Button {
             withHapticFeedback { player.toggle(audiobook, from: start) }
         } label: {
@@ -19,16 +23,14 @@ struct PassageButton: View {
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 26, height: 26)
                     .overlay { PassageRing(isPlaying: isPlaying) }
-                    .accessibilityHidden(true)
-                Text(isPlaying ? NSLocalizedString("Stop", comment: "Stop what is in progress") : title)
-                    .scaledFont(14.5, weight: .semibold)
-                    .lineLimit(1)
+                if !isCompact { Text(title).scaledFont(14.5, weight: .semibold).lineLimit(1) }
             }
             .accentText()
-            .frame(minHeight: 44)
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
         .accessibilityIdentifier(AccessibilityIdentifiers.Recap.passageButton)
     }
 }
