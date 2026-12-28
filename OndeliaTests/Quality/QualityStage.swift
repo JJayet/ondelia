@@ -1,6 +1,7 @@
 import Foundation
 @testable import Isora
 import LibraryModels
+import SwiftData
 
 /// Who is put to the test. Nobody, unless it is asked for: it takes minutes, and part of a plan with ChatGPT.
 ///

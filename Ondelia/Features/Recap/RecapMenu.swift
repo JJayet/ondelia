@@ -7,6 +7,7 @@ enum RecapEntry: String, Identifiable, CaseIterable {
 
     var id: Self { self }
 
+    @MainActor
     var name: String {
         switch self {
         case .lately: NSLocalizedString("I Lost Track", comment: "Player and Siri: sums up the last five minutes")
