@@ -63,7 +63,7 @@ final class PlayerPresenterController: UIViewController {
         self.router = router
         super.init(nibName: nil, bundle: nil)
         watch = Task { [weak self] in
-            for await _ in Observations({ router.presented?.id }) {
+            for await _ in Observations({ (router.presented?.id, ThemeManager.shared.currentTheme) }) {
                 guard let self else { return }
                 settle()
             }
@@ -86,6 +86,7 @@ final class PlayerPresenterController: UIViewController {
     }
 
     private func settle() {
+        wearTheme()
         guard let player else {
             if let id = router.presented?.id { present(id) }
             return
@@ -101,6 +102,13 @@ final class PlayerPresenterController: UIViewController {
             playing = id
             player.rootView = content(id)
         }
+    }
+
+    /// On the window: the appearance SwiftUI is told to prefer stops at the tabs, and the player and its sheets
+    /// kept the device's.
+    private func wearTheme() {
+        let window = player?.viewIfLoaded?.window ?? viewIfLoaded?.window
+        window?.overrideUserInterfaceStyle = UIUserInterfaceStyle(ThemeManager.shared.currentTheme.colorScheme)
     }
 
     private func present(_ id: UUID) {

@@ -247,7 +247,6 @@ struct MainTabView: View {
                 PlayerSheetView(bookID: bookID)
                     .environment(\.playerRouter, playerRouter)
                     .tint(themeManager.accentColor.color)
-                    .preferredColorScheme(themeManager.currentTheme.colorScheme)
                     #if DEBUG
                     .uiTestDynamicTypeSize()
                     #endif

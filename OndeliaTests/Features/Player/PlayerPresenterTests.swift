@@ -93,6 +93,23 @@ struct PlayerPresenterTests {
         #expect(router.morph.showsControls)
     }
 
+    @Test("The player wears the appearance chosen in the app, and changes with it")
+    func wearsTheme() async {
+        let theme = ThemeManager.shared.currentTheme
+        defer {
+            ThemeManager.shared.currentTheme = theme
+            window.isHidden = true
+        }
+        ThemeManager.shared.currentTheme = .dark
+        showTabs()
+        router.present(book)
+        #expect(await isOpen())
+        #expect(player?.traitCollection.userInterfaceStyle == .dark)
+
+        ThemeManager.shared.currentTheme = .light
+        #expect(await waitUntil { player?.traitCollection.userInterfaceStyle == .light })
+    }
+
     @Test("Asked for again while it closes, the player comes back")
     func reopensWhileClosing() async {
         defer { window.isHidden = true }
