@@ -46,17 +46,13 @@ struct RecapPreparation: View {
         .animation(.easeInOut(duration: 0.3), value: progress)
     }
 
+    private var unit: RecapUnit { ChapterNotes.unit(of: audiobook) }
+
     private var title: String {
         if let progress {
-            return String(
-                format: NSLocalizedString("Chapter %d of %d", comment: "Writing the notes on the chapters heard"),
-                min(progress.done + 1, progress.total), progress.total
-            )
+            return unit.progress(min(progress.done + 1, progress.total), of: progress.total)
         }
-        return String(
-            format: NSLocalizedString("%d chapters to sum up", comment: "The story so far: chapters without notes yet"),
-            service.unwritten(in: audiobook).count
-        )
+        return unit.toSumUp(service.unwritten(in: audiobook).count)
     }
 
     private var explanation: String {
@@ -130,16 +126,13 @@ struct NotesToPrepare: View {
         }
     }
 
+    private var unit: RecapUnit { ChapterNotes.unit(of: audiobook) }
+
     private func title(_ unwritten: [RecapChapter]) -> String {
         if let progress {
-            return String(
-                format: NSLocalizedString("Chapter %d of %d", comment: "Writing the notes on the chapters heard"),
-                min(progress.done + 1, progress.total), progress.total
-            )
+            return unit.progress(min(progress.done + 1, progress.total), of: progress.total)
         }
-        return String(
-            format: NSLocalizedString("%d chapters already heard", comment: "Chapters without notes yet"), unwritten.count
-        )
+        return unit.alreadyHeard(unwritten.count)
     }
 
     private func subtitle(_ unwritten: [RecapChapter]) -> String {

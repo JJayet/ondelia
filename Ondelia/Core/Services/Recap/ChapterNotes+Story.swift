@@ -54,7 +54,7 @@ extension ChapterNotes {
     private func writeStory(of audiobook: AudiobookModel) async throws -> Recap {
         let id = audiobook.id
         let (book, position) = (RecapBook(of: audiobook), audiobook.latestPosition)
-        let groups = RecapPlan.parts(Self.heard(in: audiobook), of: audiobook.sortedChapters.count, in: notes(for: id))
+        let groups = RecapPlan.parts(Self.heard(in: audiobook), of: Self.chapters(of: audiobook).count, in: notes(for: id))
         let known = kept(.story, of: id, as: [RecapPart].self) ?? []
         var parts: [RecapPart] = []
         for group in groups {
@@ -78,15 +78,12 @@ extension ChapterNotes {
                     old.language == Self.language && !parts.contains { $0.notes.starts(with: old.notes) }
                 }, as: .story, of: id)
             }
-            storyDrafts[id] = recap(of: parts, in: id, at: position)
+            storyDrafts[id] = recap(of: parts, in: id, by: book.unit, at: position)
         }
-        var story = recap(of: parts, in: id, at: position)
+        var story = recap(of: parts, in: id, by: book.unit, at: position)
         // The chapter under way, as the short one tells it.
         if let end = try? await recap(of: audiobook).sentences(from: (groups.last?.last?.number ?? 0) + 1), let first = end.first {
-            story.headings[story.sentences.count] = String(
-                format: NSLocalizedString("Chapter %d, where you are", comment: "The story so far: over its last sentences"),
-                first.chapter
-            )
+            story.headings[story.sentences.count] = book.unit.whereYouAre(first.chapter)
             story.sentences += end.map(\.text)
             story.chapters += end.map(\.chapter)
         }
@@ -115,7 +112,7 @@ extension ChapterNotes {
             guard let self, !Task.isCancelled else { return }
             let count = part.sentences.count
             read(text, isWhole: false)
-            if part.sentences.count > count { storyDrafts[id] = recap(of: parts + [part], in: id, at: position) }
+            if part.sentences.count > count { storyDrafts[id] = recap(of: parts + [part], in: id, by: book.unit, at: position) }
         }
         let text = try await write(from: source) { source in
             try await mind.answer(mind.part(of: source, in: book), soFar: soFar)
@@ -129,22 +126,18 @@ extension ChapterNotes {
         return part
     }
 
-    private func recap(of parts: [RecapPart], in id: UUID, at position: TimeInterval) -> Recap {
+    private func recap(of parts: [RecapPart], in id: UUID, by unit: RecapUnit, at position: TimeInterval) -> Recap {
         var recap = Recap(sentences: [], position: position, language: Self.language, writer: mind()?.writer.rawValue)
         for part in parts {
-            recap.headings[recap.sentences.count] = part.title ?? Self.name(of: part.chapters)
+            recap.headings[recap.sentences.count] = part.title ?? Self.name(of: part.chapters, by: unit)
             recap.sentences += part.sentences
             recap.chapters += part.chapters
         }
         return recap.fixed(by: fixes(for: id))
     }
 
-    private static func name(of chapters: [Int]) -> String {
-        guard let first = chapters.first, let last = chapters.last, first != last else {
-            return String(format: NSLocalizedString("Chapter %d", comment: "Chapter number"), chapters.first ?? 1)
-        }
-        return String(
-            format: NSLocalizedString("Chapters %1$d to %2$d", comment: "The story so far: over a part without a title"), first, last
-        )
+    private static func name(of chapters: [Int], by unit: RecapUnit) -> String {
+        guard let first = chapters.first, let last = chapters.last, first != last else { return unit.name(chapters.first ?? 1) }
+        return unit.names(first, to: last)
     }
 }

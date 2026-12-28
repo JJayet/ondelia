@@ -56,20 +56,20 @@ extension RecapMind {
     ) -> String {
         let last = max(notes.last?.number ?? 0, passages.last?.chapter ?? 0)
         let known = relevant(notes, to: question, room: passages.isEmpty ? room : room / 2)
-            .map { "Chapter \($0.number): \($0.text)" }.joined(separator: "\n")
+            .map { "\(book.unit.word.capitalized) \($0.number): \($0.text)" }.joined(separator: "\n")
         let talk = before.map { "The listener asked: “\($0.question)”\nYou answered: “\($0.answer)”\n\n" }.joined()
         let said = passages.map { "[\($0.chapter)] \($0.text)" }.joined(separator: "\n")
         let source = passages.isEmpty ? "notes" : "notes and passages"
         return "These notes tell \(book.line) so far, up to where the listener is:\n\n\(known)\n\n"
-            + (passages.isEmpty ? "" : "These are passages of the book, each after the number of its chapter, word for word "
+            + (passages.isEmpty ? "" : "These are passages of the book, each after the number of its \(book.unit.word), word for word "
                 + "as a machine heard them:\n\n\(said)\n\n")
             + talk
             + "The listener asks: “\(question)”\n\n"
             + "Answer from these \(source) alone, in one or two short sentences, 40 words at most. Then write the number of the "
-            + "chapter the answer comes from in brackets, like [12]. The listener stopped at chapter \(last) and the book goes "
+            + "\(book.unit.word) the answer comes from in brackets, like [12]. The listener stopped at \(book.unit.word) \(last) and the book goes "
             + "on: speak of where things stand at that point, never of the end. The \(source) leave things out: from their silence, "
             + "never conclude that something did not happen, or not yet. When they do not give the answer, say that you find "
-            + "nothing about it up to chapter \(last), and write [0]."
+            + "nothing about it up to \(book.unit.word) \(last), and write [0]."
     }
 
     /// Each cut to its share of the room, when together they are too long.

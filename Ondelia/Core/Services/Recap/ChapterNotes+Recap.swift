@@ -145,8 +145,8 @@ extension ChapterNotes {
         guard isDue(audiobook), let kept = keptRecap(of: audiobook.id) else { return nil }
         let position = audiobook.latestPosition
         if kept.isCurrent(at: position) { return kept }
-        guard let chapter = audiobook.sortedChapters.current(at: position) else { return nil }
-        return (chapter.startTime - 5...position).contains(kept.position) ? kept : nil
+        guard let chapter = Self.chapters(of: audiobook).last(where: { $0.range.lowerBound <= position }) else { return nil }
+        return (chapter.range.lowerBound - 5...position).contains(kept.position) ? kept : nil
     }
 
     // MARK: Files

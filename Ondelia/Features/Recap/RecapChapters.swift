@@ -44,9 +44,7 @@ struct RecapChapters: View {
                         row(entry).id(entry.id)
                     }
                     if !isWhole, entries.count > Self.first, let last = entries.last {
-                        Button(String(
-                            format: NSLocalizedString("Back to chapter %d", comment: "The story so far: show the notes on all the chapters"), last.id
-                        )) {
+                        Button(last.chapter.unit.backTo(last.id)) {
                             withHapticFeedback { withAnimation(.easeOut(duration: 0.25)) { showsAll = true } }
                         }
                         .buttonStyle(.capsule(.quiet, height: 48))
@@ -72,10 +70,10 @@ struct RecapChapters: View {
     private func row(_ entry: Entry) -> some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(String(format: NSLocalizedString("Chapter %d", comment: "Chapter number"), entry.id))
+                Text(entry.chapter.unit.name(entry.id))
                     .scaledFont(13.5, weight: .semibold)
                     .accentText()
-                Text(entry.chapter.title).scaledFont(17, weight: .bold)
+                Text(entry.chapter.title).scaledFont(17, weight: .bold).monospacedDigit()
                 if entry.text.isEmpty { missing(entry.chapter) } else {
                     Text(entry.text)
                         .scaledFont(15.5)
@@ -97,9 +95,7 @@ struct RecapChapters: View {
             }
             .buttonStyle(.plain)
             .padding(.trailing, -10)
-            .accessibilityLabel(String(
-                format: NSLocalizedString("Listen to chapter %d again", comment: "The story so far: button beside a note"), entry.id
-            ))
+            .accessibilityLabel(entry.chapter.unit.listenAgain(entry.id))
         }
         .padding(.vertical, 13)
         .background {

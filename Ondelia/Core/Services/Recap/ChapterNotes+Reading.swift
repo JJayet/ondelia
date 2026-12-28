@@ -33,8 +33,14 @@ extension ChapterNotes {
         (try? context?.fetch(FetchDescriptor<ChapterNoteModel>(predicate: #Predicate { $0.audiobookID == audiobookID }))) ?? []
     }
 
+    /// What the story is told in: see `RecapUnit`.
+    static func unit(of audiobook: AudiobookModel) -> RecapUnit {
+        RecapPlan.isCut(audiobook.chapters.count, lasting: audiobook.duration) ? .part : .chapter
+    }
+
     static func chapters(of audiobook: AudiobookModel) -> [RecapChapter] {
-        audiobook.sortedChapters.enumerated().map { index, chapter in
+        guard unit(of: audiobook) == .chapter else { return RecapPlan.parts(of: audiobook.duration) }
+        return audiobook.sortedChapters.enumerated().map { index, chapter in
             RecapChapter(
                 number: index + 1, title: chapter.displayTitle,
                 range: chapter.startTime..<max(chapter.startTime, chapter.endTime)

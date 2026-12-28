@@ -13,6 +13,7 @@ struct RecapDock: View {
 
     private var isActive: Bool { player.isActive(for: audiobook) && player.length == length }
     private var recap: Recap? { isActive ? player.recap : notes.told(length, of: audiobook) }
+    private var unit: RecapUnit { ChapterNotes.unit(of: audiobook) }
     private var isSpeaking: Bool { isActive && (player.state == .speaking || player.state == .preparing) }
 
     var body: some View {
@@ -59,7 +60,7 @@ struct RecapDock: View {
             withHapticFeedback { onChapter(chapter) }
         } label: {
             HStack(spacing: 4) {
-                Text(String(format: NSLocalizedString("Chapter %d", comment: "Chapter number"), chapter))
+                Text(unit.name(chapter))
                     .contentTransition(.numericText())
                     .animation(.easeInOut(duration: 0.25), value: chapter)
                 Image(systemName: "chevron.right").font(.system(size: 9, weight: .heavy))
@@ -70,9 +71,7 @@ struct RecapDock: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(
-            format: NSLocalizedString("This sentence comes from chapter %d, see its notes", comment: "The story so far"), chapter
-        ))
+        .accessibilityLabel(unit.origin(chapter))
     }
 
     private var chapter: Int? {

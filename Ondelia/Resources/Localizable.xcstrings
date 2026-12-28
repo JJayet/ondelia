@@ -185,6 +185,88 @@
         }
       }
     },
+    "%d parts already heard" : {
+      "comment" : "Parts without notes yet",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d part already heard"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d parts already heard"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d partie déjà écoutée"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d parties déjà écoutées"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%d parts to sum up" : {
+      "comment" : "The story so far: parts without notes yet",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d part to sum up"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d parts to sum up"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d partie à résumer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d parties à résumer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "A character by %@" : {
       "comment" : "Tidbits: who made the character up",
       "localizations" : {
@@ -607,6 +689,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remonter jusqu’au chapitre %d"
+          }
+        }
+      }
+    },
+    "Back to part %d" : {
+      "comment" : "The story so far: show the notes on all the parts",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remonter jusqu’à la partie %d"
           }
         }
       }
@@ -1293,6 +1386,17 @@
         }
       }
     },
+    "I stop at part %d, like you." : {
+      "comment" : "The story so far: over the questions",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je m’arrête à la partie %d, comme vous."
+          }
+        }
+      }
+    },
     "In Brief" : {
       "comment" : "The story so far: the short one",
       "localizations" : {
@@ -1686,6 +1790,17 @@
         }
       }
     },
+    "Last scene, part %d" : {
+      "comment" : "The story so far: listen again to where a character was last",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière scène, partie %d"
+          }
+        }
+      }
+    },
     "Later" : {
       "comment" : "Onboarding: leave without books",
       "localizations" : {
@@ -1781,6 +1896,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réécouter le chapitre %d"
+          }
+        }
+      }
+    },
+    "Listen to part %d again" : {
+      "comment" : "The story so far: button beside a note",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réécouter la partie %d"
           }
         }
       }
@@ -2247,6 +2373,39 @@
         }
       }
     },
+    "Part %1$d of %2$d" : {
+      "comment" : "Writing the notes on the parts heard",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partie %1$d sur %2$d"
+          }
+        }
+      }
+    },
+    "Part %d" : {
+      "comment" : "A part of an audiobook without chapters, by its number",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partie %d"
+          }
+        }
+      }
+    },
+    "Part %d, where you are" : {
+      "comment" : "The story so far: over its last sentences",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partie %d, où vous en êtes"
+          }
+        }
+      }
+    },
     "Part of these collections, which you might also like" : {
       "comment" : "The Librarian: over the server collections that hold the offered book",
       "localizations" : {
@@ -2276,6 +2435,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une part de votre abonnement. Vous fixez la limite dans les réglages de ChatGPT."
+          }
+        }
+      }
+    },
+    "Parts" : {
+      "comment" : "The story so far: tab, for an audiobook without chapters",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parties"
+          }
+        }
+      }
+    },
+    "Parts %1$d to %2$d" : {
+      "comment" : "The story so far: over some parts of an audiobook without chapters",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parties %1$d à %2$d"
           }
         }
       }
@@ -2588,6 +2769,17 @@
         }
       }
     },
+    "See part %d" : {
+      "comment" : "The story so far: under an answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la partie %d"
+          }
+        }
+      }
+    },
     "Seen in “About the Book”, %@" : {
       "comment" : "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"",
       "localizations" : {
@@ -2848,6 +3040,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Résumé : chapitre %1$d sur %2$d"
+          }
+        }
+      }
+    },
+    "Summary: part %1$d of %2$d" : {
+      "comment" : "Live Activity: the notes on the parts heard",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé : partie %1$d sur %2$d"
           }
         }
       }
@@ -3192,6 +3395,17 @@
         }
       }
     },
+    "This sentence comes from part %d, see its notes" : {
+      "comment" : "The story so far",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette phrase vient de la partie %d, voir ses notes"
+          }
+        }
+      }
+    },
     "Tidbits from Wikipedia and your ChatGPT on each book’s page." : {
       "comment" : "Settings: explains About the Book, when ChatGPT is connected",
       "localizations" : {
@@ -3265,6 +3479,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Que s’est-il passé au chapitre %d ?"
+          }
+        }
+      }
+    },
+    "What happened in part %d?" : {
+      "comment" : "The story so far: a question to tap",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que s’est-il passé dans la partie %d ?"
           }
         }
       }

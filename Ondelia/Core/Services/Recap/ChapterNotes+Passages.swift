@@ -15,7 +15,9 @@ extension ChapterNotes {
         var chapters = Self.heard(in: audiobook)
         if !audiobook.isFinished, let current = Self.chapters(of: audiobook).first(where: { $0.range.contains(position) }),
            position > current.range.lowerBound {
-            chapters.append(RecapChapter(number: current.number, title: current.title, range: current.range.lowerBound..<position))
+            chapters.append(RecapChapter(
+                number: current.number, title: current.title, range: current.range.lowerBound..<position, unit: current.unit
+            ))
         }
         let words = HeardWords(of: id, in: files)
         let missing = await Self.missing(in: likely(chapters, for: question, notes: notes), from: words)

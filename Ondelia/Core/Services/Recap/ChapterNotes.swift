@@ -91,6 +91,8 @@ final class ChapterNotes {
     /// Hears what was just played. See `played(_:to:)`.
     @ObservationIgnored var listening: Task<Void, Never>?
     @ObservationIgnored var listenedTo: TimeInterval?
+    /// The part being played of an audiobook without chapters.
+    @ObservationIgnored var reached: (audiobookID: UUID, part: Int)?
     /// Raised when a record changes: the views that show them read them again.
     var revision = 0
     /// What was read from the store since then: a page asks several times each time it is drawn.
@@ -248,10 +250,7 @@ final class ChapterNotes {
         guard let working, let progress else { return nil }
         return .init(
             title: working.book.title,
-            subtitle: String(
-                format: NSLocalizedString("Summary: chapter %1$d of %2$d", comment: "Live Activity: the notes on the chapters heard"),
-                min(progress.done + 1, progress.total), progress.total
-            ),
+            subtitle: working.book.unit.activity(min(progress.done + 1, progress.total), of: progress.total),
             done: Int64(progress.fraction * 1_000), total: 1_000
         )
     }

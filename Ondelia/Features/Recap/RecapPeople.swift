@@ -149,10 +149,7 @@ private struct PersonRow: View {
     private var links: some View {
         if let number = person.lastChapter,
            let chapter = ChapterNotes.chapters(of: audiobook).first(where: { $0.number == number }) {
-            link(String(
-                format: NSLocalizedString("Last scene, chapter %d", comment: "The story so far: listen again to where a character was last"),
-                number
-            )) { onListen(chapter) }
+            link(chapter.unit.lastScene(number)) { onListen(chapter) }
         }
         if let name = person.properName, !isCorrecting {
             link(NSLocalizedString("Correct the Name", comment: "The story so far: a character's name was misheard")) {

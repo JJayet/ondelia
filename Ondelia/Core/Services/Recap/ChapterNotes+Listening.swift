@@ -21,18 +21,29 @@ extension ChapterNotes {
     /// The audiobook plays on: every five minutes of it are written down as they pass, so that little is left to
     /// hear when a note or a recap is wanted.
     func played(_ audiobook: AudiobookModel, to position: TimeInterval) {
-        guard isOn(), listening == nil,
-              let chapter = audiobook.sortedChapters.current(at: position) else { return }
-        let blocks = ((position - chapter.startTime) / HeardWords.block).rounded(.down)
-        let end = chapter.startTime + blocks * HeardWords.block
+        guard isOn() else { return }
+        let chapters = Self.chapters(of: audiobook)
+        guard let chapter = chapters.last(where: { $0.range.lowerBound <= position }) else { return }
+        partReached(chapter, of: audiobook)
+        guard listening == nil else { return }
+        let blocks = ((position - chapter.range.lowerBound) / HeardWords.block).rounded(.down)
+        let end = chapter.range.lowerBound + blocks * HeardWords.block
         guard blocks > 0, end != listenedTo else { return }
         listenedTo = end
         guard canWrite, CreditsDetector.deviceIsWilling, let audio = audio(audiobook),
-              let stretch = RecapPlan.stretch(of: Self.chapters(of: audiobook), upTo: end) else { return }
+              let stretch = RecapPlan.stretch(of: chapters, upTo: end) else { return }
         listening = Task {
             defer { listening = nil }
             _ = try? await openEar(audio, false)(stretch.range)
         }
+    }
+
+    /// Nobody else says when a part of an audiobook without chapters is over.
+    private func partReached(_ part: RecapChapter, of audiobook: AudiobookModel) {
+        guard part.unit == .part else { return }
+        let last = reached
+        reached = (audiobook.id, part.number)
+        if last?.audiobookID == audiobook.id, last?.part == part.number - 1 { chapterEnded(in: audiobook) }
     }
 
     /// The app is on screen again: the notes the system would not let it write in the background are written now.

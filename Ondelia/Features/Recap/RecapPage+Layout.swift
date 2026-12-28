@@ -138,7 +138,7 @@ extension RecapPage {
             items: [
                 .init(id: Tab.story, name: NSLocalizedString("The Story", comment: "The story so far: tab"), identifier: IDs.storyTab),
                 .init(id: .people, name: NSLocalizedString("Characters", comment: "The story so far: tab"), identifier: IDs.peopleTab),
-                .init(id: .chapters, name: NSLocalizedString("Chapters", comment: "Chapters button"), identifier: IDs.chaptersTab)
+                .init(id: .chapters, name: ChapterNotes.unit(of: audiobook).all, identifier: IDs.chaptersTab)
             ],
             shown: tab, pillFill: .primary.opacity(0.13)
         ) { show($0) }
@@ -173,7 +173,8 @@ extension RecapPage {
     }
 
     private var resumeTitle: String {
-        guard !audiobook.isFinished, let index = audiobook.sortedChapters.currentIndex(at: audiobook.latestPosition) else {
+        guard !audiobook.isFinished, ChapterNotes.unit(of: audiobook) == .chapter,
+              let index = audiobook.sortedChapters.currentIndex(at: audiobook.latestPosition) else {
             return NSLocalizedString("Resume", comment: "Wide shelf: eyebrow over the book to pick up")
         }
         return String(format: NSLocalizedString("Resume at chapter %d", comment: "The story so far: go on with the audiobook"), index + 1)
