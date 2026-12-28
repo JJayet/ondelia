@@ -53,7 +53,8 @@ class AudiobookUITestCase: XCTestCase {
         resumeButton.tap()
         let cover = app.buttons[AccessibilityIdentifiers.Library.openPlayerButton]
         guard cover.waitForExistence(timeout: timeout) else { return false }
-        cover.tap()
+        // `tap()` lands on the button under the cover on iPad.
+        cover.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         return playPauseButton.waitForExistence(timeout: timeout)
     }
 

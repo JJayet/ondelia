@@ -6,7 +6,7 @@ import UIKit
 // MARK: - App Store screenshots
 //
 // `--seed-showcase` fills the library with a shelf worth photographing: six books with
-// generated covers, varied progress, a series, and a fortnight of listening sessions so the
+// generated covers, varied progress, a series, and four weeks of listening sessions so the
 // statistics screen has something to show. `scripts/screenshots.sh` drives it.
 extension UITestBootstrap {
     private struct ShowcaseBook {
@@ -88,10 +88,10 @@ extension UITestBootstrap {
         return url
     }
 
-    /// A fortnight of listening, heavier on the books in progress.
+    /// Four weeks of listening, heavier on the books in progress: a month's chart has a bar for each.
     static func seedListening(to book: AudiobookModel, index: Int, progress: Double, now: Date, context: ModelContext) {
         guard progress > 0 else { return }
-        for day in 0..<14 where (day + index) % 3 != 0 {
+        for day in 0..<28 where (day + index) % 3 != 0 {
             let started = Calendar.current.date(byAdding: .day, value: -day, to: now)!.addingTimeInterval(-3_600 * 2)
             context.insert(ListeningSessionModel(book: book, startedAt: started, seconds: Double(35 + (day * 7 + index * 11) % 50) * 60,
                                                  finishedBook: day == 2 && progress >= 1))

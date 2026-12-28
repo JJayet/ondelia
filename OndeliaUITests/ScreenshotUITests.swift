@@ -39,7 +39,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
         snap("02b-book-detail-scrolled")
         app.swipeDown()
 
-        XCTAssertTrue(openPlayerFromDetail())
+        XCTAssertTrue(openPlayerFromDetail(), app.debugDescription)
         snap("03-player")
 
         // Beside the controls on iPad, a sheet elsewhere.
@@ -55,6 +55,9 @@ final class ScreenshotUITests: AudiobookUITestCase {
 
         statisticsTab.tap()
         snap("05-statistics")
+        // A week that starts on Sunday has a single bar on that day.
+        app.buttons[language == "fr" ? "Mois" : "Month"].firstMatch.tap()
+        snap("05b-statistics-month")
 
         settingsTab.tap()
         snap("06-settings")
@@ -192,7 +195,10 @@ final class ScreenshotUITests: AudiobookUITestCase {
     private func snap(_ name: String) {
         // Let transitions settle; a mid-animation frame is not a screenshot.
         Thread.sleep(forTimeInterval: 1.5)
-        let screenshot = XCUIScreen.main.screenshot()
+        // iPhone Duo has two screens, and the one that is off comes out black: the lit one weighs more.
+        let screenshots = XCUIScreen.screens.map { $0.screenshot() }
+        let screenshot = screenshots.max { $0.pngRepresentation.count < $1.pngRepresentation.count }
+            ?? XCUIScreen.main.screenshot()
         // On disk at once when a folder is given, so a run cut short leaves what it took.
         if let folder = ProcessInfo.processInfo.environment["SCREENSHOT_FOLDER"] {
             try? screenshot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
