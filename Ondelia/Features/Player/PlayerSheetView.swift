@@ -1,38 +1,36 @@
 import LibraryModels
-import SwiftUI
 import SwiftData
+import SwiftUI
 
+/// The player for a stored audiobook, read at once: the cover has to be in its place for the mini
+/// player's to fly to it.
 struct PlayerSheetView: View {
-    let bookID: UUID
     @State private var book: AudiobookModel?
-    
+
+    init(bookID: UUID) {
+        _book = State(initialValue: Self.book(bookID))
+    }
+
     var body: some View {
-        Group {
-            if let book {
-                PlayerView(openedBook: book)
-            } else {
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text(NSLocalizedString("Loading…", comment: "Loading player content"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                .task { await loadBook() }
+        if let book {
+            PlayerView(openedBook: book)
+        } else {
+            VStack(spacing: 12) {
+                ProgressView()
+                Text(NSLocalizedString("Loading…", comment: "Loading player content"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
     }
-    
-    @MainActor
-    private func loadBook() async {
-        let context = SwiftDataController.shared.context
-        let descriptor = FetchDescriptor<AudiobookModel>(
-            predicate: #Predicate<AudiobookModel> { $0.id == bookID }
-        )
+
+    private static func book(_ id: UUID) -> AudiobookModel? {
+        let descriptor = FetchDescriptor<AudiobookModel>(predicate: #Predicate { $0.id == id })
         do {
-            let result = try context.fetch(descriptor)
-            self.book = result.first
+            return try SwiftDataController.shared.context.fetch(descriptor).first
         } catch {
             Log.ui.error("❌ PlayerSheetView: Failed to fetch audiobook by ID: \(error)")
+            return nil
         }
     }
 }

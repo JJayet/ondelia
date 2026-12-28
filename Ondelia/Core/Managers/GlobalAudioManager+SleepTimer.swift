@@ -49,7 +49,7 @@ extension GlobalAudioManager {
                 // than losing the last few words to a fade.
                 // Every tick, so a skip back out of the fade brings the volume back up.
                 let fade = min(1, max(self.sleepTimeRemaining, 0) / Self.sleepFadeDuration)
-                self.player?.setVolume(Float(fade))
+                self.player?.fade(to: Float(fade))
                 guard self.sleepTimeRemaining <= 0 else {
                     if self.sleepTimeRemaining <= SleepShakeMonitor.leadTime {
                         self.sleepShake.start { GlobalAudioManager.shared.restartSleepTimer() }
@@ -108,7 +108,7 @@ extension GlobalAudioManager {
     /// Out of the fade at once rather than on the next tick.
     private func sleepTimerExtended() {
         sleepShake.stop()
-        player?.setVolume(1)
+        player?.fade(to: 1)
     }
 
     /// Shaken while running out: the same timer again, or one more chapter.
@@ -144,6 +144,6 @@ extension GlobalAudioManager {
         sleepTimeRemaining = 0
         sleepChapterEnd = nil
         // Whatever the fade left behind, the next play starts at full volume.
-        player?.setVolume(1)
+        player?.fade(to: 1)
     }
 }

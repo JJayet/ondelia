@@ -7,8 +7,9 @@ struct CollectionRowView: View {
     let group: CollectionGroup
 
     var body: some View {
+        let card = group.card
         HStack(spacing: 13) {
-            CollectionCovers(sources: group.coverSources, size: 46, overlap: 27 / 46)
+            CollectionCovers(sources: card.covers, size: 46, overlap: 27 / 46, collection: group.id)
                 .frame(width: 84, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 0) {
@@ -21,7 +22,7 @@ struct CollectionRowView: View {
                     .padding(.top, 2)
                 HStack(spacing: 5) {
                     if group.serverSeries != nil { Image(systemName: "icloud") }
-                    Text(verbatim: "\(group.countLabel) · \(group.totalDuration.hoursMinutesFormatted)")
+                    Text(card.summary)
                 }
                 .scaledFont(11.5)
                 .foregroundStyle(.secondary)

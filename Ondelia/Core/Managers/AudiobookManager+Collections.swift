@@ -189,6 +189,23 @@ extension AudiobookManager {
         return nil
     }
 
+    /// `collection` stands for another series from now on, and takes over the one that did, with what the listener
+    /// chose for it. The caller saves.
+    func turn(_ collection: CollectionModel, into seriesID: Int, named name: String) {
+        for twin in collections where twin.id != collection.id && twin.hardcoverSeriesID == seriesID {
+            // The order a series has unasked gives way to one the listener chose.
+            let (first, second) = collection.sort == .seriesPosition ? (twin, collection) : (collection, twin)
+            let books = first.bookIDs + second.bookIDs.filter { !first.bookIDs.contains($0) }
+            (collection.sort, collection.bookIDs) = (first.sort, books)
+            collection.autoContinue = collection.autoContinue || twin.autoContinue
+            PlayQueue.shared.regroup(twin.id, as: collection.id, named: name)
+            swiftDataController.context.delete(twin)
+        }
+        collection.hardcoverSeriesID = seriesID
+        collection.name = name
+        fetchCollections()
+    }
+
     func renameCollection(_ collection: CollectionModel, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -217,12 +234,14 @@ extension AudiobookManager {
     /// Called when a book leaves the library, so no collection keeps pointing at it. A series
     /// collection goes with its last member: the listener removed it here, so this is not a
     /// sync batch arriving half done (see the reconcile functions). Not declined: the next
-    /// book of the series brings it straight back.
+    /// book of the series brings it straight back. One the listener added from a server stays: its audiobooks are there.
     func removeFromAllCollections(bookID: UUID) {
         let serverSeries = AudiobookShelfCatalog.shared.seriesByCollection
+        let added = addedServerSeries
         for collection in collections where collection.bookIDs.contains(bookID) {
             collection.bookIDs.removeAll { $0 == bookID }
-            if collection.bookIDs.isEmpty, collection.isSeries || serverSeries[collection.id] != nil {
+            if collection.bookIDs.isEmpty, !added.contains(collection.id.uuidString),
+               collection.isSeries || serverSeries[collection.id] != nil {
                 swiftDataController.context.delete(collection)
             }
         }

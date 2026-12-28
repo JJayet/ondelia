@@ -14,6 +14,14 @@ extension AudiobookModel {
         return audio.unsavedPosition ?? currentPosition
     }
 
+    /// Whether one of its chapters is the one being heard: it plays, or was started and is not finished. One waiting
+    /// at its start in the player is not.
+    @MainActor var hasCurrentChapter: Bool {
+        let audio = GlobalAudioManager.shared
+        let isLoaded = audio.currentAudiobook?.id == id
+        return isLoaded && audio.playbackState == .playing || latestPosition > 0 && (isLoaded || !isFinished)
+    }
+
     /// `latestPosition` as a share of the audiobook, 0...1. Sorting wants `progressFraction`,
     /// which does not move while an audiobook plays.
     @MainActor var latestProgress: Double {

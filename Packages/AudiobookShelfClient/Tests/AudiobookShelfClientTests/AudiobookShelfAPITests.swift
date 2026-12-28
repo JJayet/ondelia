@@ -57,6 +57,19 @@ struct AudiobookShelfAPITests {
         #expect(second.media.duration == nil)
     }
 
+    @Test("So does the narrator, who survives the disk cache")
+    func narratorShapes() throws {
+        let decoder = JSONDecoder()
+        for metadata in [#""narratorName":"Ray Porter, Emma Voix""#, #""narrators":["Ray Porter","Emma Voix"]"#] {
+            let json = #"{"id":"a","media":{"metadata":{"title":"Dune",\#(metadata)}}}"#
+            let item = try decoder.decode(AudiobookShelfAPI.Item.self, from: Data(json.utf8))
+            #expect(item.narrator == "Ray Porter, Emma Voix")
+            #expect(try decoder.decode(AudiobookShelfAPI.Item.self, from: JSONEncoder().encode(item)) == item)
+        }
+        let nobody = #"{"id":"a","media":{"metadata":{"title":"Dune","narratorName":""}}}"#
+        #expect(try decoder.decode(AudiobookShelfAPI.Item.self, from: Data(nobody.utf8)).narrator == nil)
+    }
+
     @Test("Stream addresses sit under the server's own path")
     func streamURL() throws {
         let server = try #require(URL(string: "https://host/abs"))

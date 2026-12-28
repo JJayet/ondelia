@@ -17,6 +17,7 @@ struct IsoraApp: App {
     private let swiftDataController = SwiftDataController.shared
     private let globalAudioManager = GlobalAudioManager.shared
     @State private var playbackCommandCoordinator = PlaybackCommandCoordinator()
+    @State private var isLibraryRead = false
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -26,24 +27,21 @@ struct IsoraApp: App {
 
     var body: some Scene {
         WindowGroup {
-            // Show a loading view only during initial SwiftData loading
-            if swiftDataController.isLoading {
-                // Optimized loading view that doesn't block
-                VStack(spacing: 16) {
-                    ProgressView()
-                        .scaleEffect(1.2)
-                        .progressViewStyle(.circular)
-                    Text(NSLocalizedString("Starting up...", comment: "App startup loading message"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(.systemBackground))
+            if swiftDataController.isLoading || (swiftDataController.isLoaded && !isLibraryRead) {
+                StartingView()
+                    .task {
+                        await swiftDataController.whenLoaded()
+                        guard swiftDataController.isLoaded else { return }
+                        // Read before it is shown, or the Library is first an empty one.
+                        AudiobookManager.shared.fetchAudiobooks()
+                        await AudiobookShelfCatalog.shared.loadStored()
+                        isLibraryRead = true
+                    }
             } else if let errorMessage = swiftDataController.loadErrorMessage {
                 LibraryUnavailableView(errorMessage: errorMessage)
             } else if swiftDataController.isLoaded {
-                // Main app content - loads immediately once SwiftData setup is complete
                 MainTabView()
+                    .movesAtFullRate()
                     #if DEBUG
                     .uiTestDynamicTypeSize()
                     #endif
@@ -57,6 +55,8 @@ struct IsoraApp: App {
                         // One activation for the process; the service resumes any transfer the
                         // last launch left in its queue.
                         WatchSyncService.shared.activate()
+                        // iOS takes a while over its first answer: the first book's page would wait for it.
+                        Task.detached(priority: .utility) { _ = DeviceLibrarian.unavailability }
                     }
                     .onChange(of: scenePhase) { _, phase in
                         switch phase {
@@ -88,7 +88,12 @@ struct IsoraApp: App {
             }
         }
         // Hardware keyboard on iPad, menu bar on Mac.
-        .commands { PlaybackMenuCommands() }
+        .commands {
+            PlaybackMenuCommands()
+            SettingsCommands()
+        }
+
+        SettingsWindow()
     }
 
     private func handleAppWillResignActive() {
@@ -109,6 +114,9 @@ struct IsoraApp: App {
             if let paused { await AudiobookShelfService.shared.pullProgress(for: paused) }
             await AudiobookShelfService.shared.sendAllSessions()
             await AudiobookShelfService.shared.refreshListening()
+            // Away for days: "Previously…" is ready by the time it is wanted.
+            if let paused { await ChapterNotes.shared.prepareRecap(of: paused) }
+            if let current = globalAudioManager.currentAudiobook { await ChapterNotes.shared.appOpened(with: current) }
         }
         // A finish whose Hardcover status push failed has no later progress write to retry it.
         for book in AudiobookManager.shared.audiobooks

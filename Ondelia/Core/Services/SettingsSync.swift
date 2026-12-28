@@ -14,13 +14,14 @@ protocol SettingsStore: AnyObject {
 enum SettingsSync {
     /// Same value on every device.
     static let sharedKeys = [
-        "selectedTheme", "accentColor",
+        "selectedTheme", "accentColor", BookBackground.key,
         "skipBackInterval", "skipForwardInterval", TrackButtons.key,
         "globalSpeedEnabled", "globalSpeed", PauseSkip.key, "smartRewindEnabled",
         "playback.autoSleepTimer", SleepShakeMonitor.enabledKey, "playback.deleteOnCompletion",
         "library.autoSeriesCollections", "library.showMissingSeriesBooks",
         "library.viewMode", "library.sortOption", "library.filterOption",
         "player.scrubsBook", CreditsSkipMode.key, CreditsDetector.enabledKey,
+        RecapPlan.daysKey, RecapPlan.startsAloneKey, LibrarianConversation.isOnKey,
         // The AudiobookShelf token itself goes through iCloud Keychain, never through here.
         AudiobookShelfService.accountsKey,
         AudiobookShelfService.Defaults.server, AudiobookShelfService.Defaults.username,
@@ -31,17 +32,21 @@ enum SettingsSync {
     /// Set by the listener and never pushed on their own: `publish` sends the listener's change,
     /// and a device seeds the cloud from its own value only after hearing that the cloud has none,
     /// so a stale or default value never overwrites one set elsewhere.
-    static let listenerSetKeys = [ReadingStatistics.Defaults.monthlyGoal, PlayQueue.defaultsKey]
+    static let listenerSetKeys = [
+        ReadingStatistics.Defaults.monthlyGoal, PlayQueue.defaultsKey, PlayQueue.groupsKey
+    ]
 
     /// String sets merged as a union both ways, so nothing added on one device is ever dropped.
-    static let unionKeys = [ReadingStatistics.Defaults.shownMilestones, HardcoverDeclined.key]
+    static let unionKeys = [
+        ReadingStatistics.Defaults.shownMilestones, HardcoverDeclined.key, AudiobookManager.addedServerSeriesKey
+    ]
 
     /// One value per device family: the grid density that suits a phone is wrong on a Mac.
     static let perDeviceFamilyKeys = ["library.gridColumns"]
 
     /// "phone", "pad" or "mac" — the suffix a per-family key carries in iCloud.
     static var deviceFamily: String {
-        if ProcessInfo.processInfo.isiOSAppOnMac { return "mac" }
+        if Platform.isMac { return "mac" }
         return UIDevice.current.userInterfaceIdiom == .phone ? "phone" : "pad"
     }
 

@@ -21,6 +21,20 @@ struct TranscriptSentenceTests {
         #expect(sentences[1].end == 5)
     }
 
+    @Test("A name put right is right in the words, whatever words it was heard in, and the clock stays true")
+    func fixedNames() {
+        let sentence = TranscriptSentence.group(words([
+            ("Then ", 0, 1), ("Ned ", 1, 2), ("Lande, ", 2, 3), ("d’Aronax ", 3, 4), ("dives.", 4, 5)
+        ]))[0]
+        let fixed = sentence.applying([
+            NameFix(heard: "Ned Lande", written: "Ned Land"), NameFix(heard: "Aronax", written: "Aronnax")
+        ])
+        #expect(fixed.text == "Then Ned Land, d’Aronnax dives.")
+        #expect(fixed.words.map(\.text).joined().trimmingCharacters(in: .whitespaces) == fixed.text)
+        #expect(fixed.words.last?.start == 4)
+        #expect(sentence.applying([]) == sentence)
+    }
+
     @Test("A sentence that never ends is cut at the word limit")
     func groupsOnWordLimit() {
         let segments = words((0..<10).map { ("word\($0) ", Double($0), Double($0) + 1) })

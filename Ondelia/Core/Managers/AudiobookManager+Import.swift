@@ -12,7 +12,10 @@ extension AudiobookManager {
     func run(_ request: ImportRequest) async {
         await waitUntil { self.swiftDataController.isLoaded && !self.isLoadingLibrary }
         isImportRunning = true
-        defer { isImportRunning = false }
+        defer {
+            isImportRunning = false
+            lookForWantedBooks()
+        }
 
         // Picking every file of a folder is the same ambiguity as picking the folder itself,
         // so both end up offering the same merge once the files are safely in the library.
@@ -35,6 +38,7 @@ extension AudiobookManager {
         // The handler can delete a book it merged into another (a streamed AudiobookShelf book
         // taking over its download); a deleted model must not reach the matcher.
         let remaining = imported.filter { !$0.isDeleted && $0.modelContext != nil }
+        importedIDs += remaining.map(\.id)
         // No-op unless Hardcover auto-match is switched on and a token is saved.
         Task { await HardcoverService.shared.autoMatch(remaining) }
     }

@@ -75,12 +75,11 @@ struct FoldSplit<Primary: View, Secondary: View, Fallback: View>: View {
 private struct FoldMiniPlayer: View {
     private let audio = GlobalAudioManager.shared
     @Environment(\.playerRouter) private var playerRouter
-    @Namespace private var namespace
 
     var body: some View {
         if let book = audio.currentAudiobook, audio.showMiniPlayer {
-            MiniPlayerBar(namespace: namespace, docked: true)
-                .frame(height: 68)
+            MiniPlayerBar(morph: playerRouter?.morph, docked: true)
+                .frame(height: 60)
                 .glassEffect(.regular, in: Capsule())
                 // The gaps between cover, text and buttons would swallow the tap otherwise.
                 .contentShape(Capsule())

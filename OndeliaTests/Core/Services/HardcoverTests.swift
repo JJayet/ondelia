@@ -160,4 +160,16 @@ struct HardcoverTests {
         let errors: [GraphQLError]?
         struct GraphQLError: Decodable { let message: String }
     }
+
+    @Test("A series' books come once each: numbered, then those with no place in it, the most read of them when Hardcover ranks them")
+    func seriesVolumesOnce() throws {
+        func ids(_ json: String) throws -> [Int] {
+            try JSONDecoder().decode(HardcoverAPI.SeriesVolumesResponse.self, from: Data(json.utf8)).series[0].volumes.map(\.book.id)
+        }
+        let book = #""book": {"id": 1, "title": "One"}"#, side = #""book": {"id": 2, "title": "Side"}"#
+        #expect(try ids(#"{"series": [{"book_series": [{"position": 1, \#(book)}, {"position": null, \#(side)}]}]}"#) == [1, 2])
+        #expect(try ids(
+            #"{"series": [{"book_series": [{"position": 1, \#(book)}, {"position": null, \#(side)}], "unnumbered": [{"position": null, \#(side)}]}]}"#
+        ) == [1, 2])
+    }
 }

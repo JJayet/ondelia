@@ -38,7 +38,7 @@ struct AudiobookShelfSeriesTile: View {
             .frame(width: width, alignment: .leading)
             .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
             .contentShape(Rectangle())
-            .glassCard(cornerRadius: 17)
+            .card(cornerRadius: 17)
         }
         .buttonStyle(.plain)
         .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })

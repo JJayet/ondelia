@@ -6,42 +6,48 @@ import UIKit
 extension PlayerView {
     // MARK: - Full Player View
     //
-    // The phone's layout is PlayerView+Compact.swift. The wide ones sit in the blurred cover,
-    // with everything you can touch in one glass panel and the chips under it.
+    // The phone's layout is PlayerView+Compact.swift, the larger ones PlayerView+Wide.swift.
     @ViewBuilder
     func fullPlayerView(geometry: GeometryProxy) -> some View {
         ZStack {
+            // Two backdrops that cross-fade let through what is under them: the player's black.
+            PageBackground()
             // Keyed on the book: rolling into the next one cross-fades the backdrop instead of
             // swapping it in one frame. The rest of the screen redraws in place under the same
             // animation, so title and rows settle rather than jump.
+            BookBackdrop(audiobook: audiobook)
+                .id(audiobook.id)
+                .transition(.opacity)
+
             Group {
                 if horizontalSizeClass == .regular {
-                    PlayerBackdrop(audiobook: audiobook)
-                } else {
-                    CoverBackground(audiobook: audiobook)
-                }
-            }
-            .id(audiobook.id)
-            .transition(.opacity)
-
-            VStack(spacing: 0) {
-                if horizontalSizeClass == .regular {
-                    // Wide window (iPad, Mac, iPhone Duo open): see PlayerView+Wide.swift, and
-                    // PlayerView+Fold.swift for the halves either side of the Duo's fold.
                     FoldSplit(showsMiniPlayer: false) {
-                        foldControls
+                        foldCover
                     } secondary: {
-                        foldChapters
+                        foldControls
                     } fallback: {
-                        wideLayout
+                        // A window made very narrow is a phone's.
+                        if geometry.size.width >= WideLayout.minimumWidth {
+                            wideLayout(in: geometry.size)
+                        } else {
+                            swipedCompactLayout
+                        }
                     }
                 } else {
-                    compactLayout
+                    swipedCompactLayout
                 }
             }
-            .padding(.horizontal, 16)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: audiobook.id)
+    }
+
+    private var swipedCompactLayout: some View {
+        compactLayout
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            // The gaps between the controls take the swipe too.
+            .contentShape(Rectangle())
+            .gesture(SwipeDownGesture { closePlayer() })
     }
 
     // MARK: - Tips
@@ -52,7 +58,6 @@ extension PlayerView {
     var playerTips: some View {
         TipView(ChaptersTip())
         TipView(SleepTimerTip())
-        TipView(TranscriptTip())
     }
 
     /// Clears the router's presentation, or dismisses when there is no router (previews).
@@ -75,70 +80,8 @@ extension PlayerView {
         )
     }
 
-    // MARK: - Control panel
-    @ViewBuilder
-    var controlPanel: some View {
-        VStack(spacing: 0) {
-            Text(currentChapter.map(chapterTitle) ?? (audiobook.title ?? AudiobookModel.unknownTitle))
-                .scaledFont(15, weight: .semibold)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 14)
-
-            ChapterScrubber(
-                position: currentTime,
-                duration: duration,
-                chapters: chapters,
-                onSeek: { audioManager.seek(to: $0) }
-            )
-
-            playbackControls().padding(.top, 22)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 22)
-        .glassCard(cornerRadius: 34)
-    }
-
-    func chapterTitle(_ chapter: ChapterModel) -> String { chapter.displayTitle }
-}
-
-// MARK: - Backdrop
-
-/// The cover, blown up and blurred into the room the player sits in. Books with no artwork fall
-/// back to the tint canvas the rest of the app uses.
-struct PlayerBackdrop: View {
-    let audiobook: AudiobookModel
-
-    var body: some View {
-        ZStack {
-            TintedBackground(tint: CoverTintCache.tint(for: audiobook), intensity: 1.2)
-
-            if let cover = CoverImageCache.image(for: audiobook) {
-                GeometryReader { geometry in
-                    Image(uiImage: cover)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: geometry.size.width, height: geometry.size.height)
-                        // Blurred past the edges: a 70pt blur samples transparency at the
-                        // border and would draw a dark rim without the overscan.
-                        .scaleEffect(1.2)
-                        .blur(radius: 70, opaque: false)
-                        .opacity(0.85)
-                        .clipped()
-                        // Drawn once: a live blur is redone on every playback tick under the glass.
-                        .drawingGroup()
-                }
-                .ignoresSafeArea()
-
-                LinearGradient(
-                    colors: [.black.opacity(0.1), .black.opacity(0.4), .black.opacity(0.8)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
-            }
-        }
-        .accessibilityHidden(true)
+    /// The chapter at `time`, or the audiobook's name when it has none there.
+    func chapterTitle(in chapters: [ChapterModel], at time: TimeInterval) -> String {
+        chapters.current(at: time)?.displayTitle ?? audiobook.title ?? AudiobookModel.unknownTitle
     }
 }

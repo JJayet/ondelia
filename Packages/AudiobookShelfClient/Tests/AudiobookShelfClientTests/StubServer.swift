@@ -24,8 +24,10 @@ final class StubServer: Sendable {
     private let host: String
     private let session: URLSession
 
-    init(_ handler: @escaping Handler) {
-        host = "stub-\(UUID().uuidString.lowercased()).test"
+    /// `host`: one the code under test insists on. A suite that names one runs its tests one at a time.
+    init(host: String? = nil, _ handler: @escaping Handler) {
+        let host = host ?? "stub-\(UUID().uuidString.lowercased()).test"
+        self.host = host
         url = URL(string: "https://\(host)") ?? URL(filePath: "/")
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubProtocol.self]
@@ -47,11 +49,10 @@ final class StubServer: Sendable {
     var paths: [String] { requests.compactMap { $0.url?.path() } }
 
     @discardableResult
-    func run<T>(
-        isolation: isolated (any Actor)? = #isolation,
-        _ operation: () async throws -> T
+    nonisolated(nonsending) func run<T>(
+        _ operation: nonisolated(nonsending) () async throws -> T
     ) async rethrows -> T {
-        try await HTTPSession.$current.withValue(session, operation: operation, isolation: isolation)
+        try await HTTPSession.$current.withValue(session, operation: operation)
     }
 }
 

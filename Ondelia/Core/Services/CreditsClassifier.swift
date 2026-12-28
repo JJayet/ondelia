@@ -22,13 +22,15 @@ enum CreditsClassifier {
         var narrator: String?
     }
 
-    /// A chapter whose title says it is credits. Never proof alone, but once the words agree,
-    /// the whole chapter is: a cast list read out between two credit lines sounds like
+    /// A chapter whose title says it is credits. Not proof alone, `isProof` aside, but once the words
+    /// agree, the whole chapter is: a cast list read out between two credit lines sounds like
     /// narration, and the title is what tells them apart.
     struct Titled: Equatable, Sendable {
         let range: Range<TimeInterval>
         /// What the title says they are, when it does.
         let kind: CreditsSpan.Kind?
+        /// The title is enough, whatever the words: "Dedication", before the story.
+        var isProof = false
     }
 
     /// Ordinary narration this long between two credit lines ends the credits.
@@ -59,26 +61,19 @@ enum CreditsClassifier {
         metadata: Metadata,
         duration: TimeInterval
     ) -> [CreditsSpan] {
-        let lines = sentences(from: words).map {
-            Line(sentence: $0, evidence: evidence(in: $0.text, metadata: metadata))
-        }
-        let sorted = Set(edges + [0, duration]).sorted()
-        var found: [CreditsSpan] = []
-        for (lower, upper) in zip(sorted, sorted.dropFirst())
-        where upper > window.lowerBound && lower < window.upperBound {
-            let stretch = Stretch(
-                range: lower..<upper,
-                startKnown: lower >= window.lowerBound - CreditsSpan.boundsSlack,
-                endKnown: upper <= window.upperBound + CreditsSpan.boundsSlack,
-                titled: titled.first {
-                    abs($0.range.lowerBound - lower) <= CreditsSpan.boundsSlack
-                        && abs($0.range.upperBound - upper) <= CreditsSpan.boundsSlack
+        stretches(in: words, window: window, edges: edges, duration: duration).flatMap { stretch in
+            spans(
+                in: stretch,
+                lines: stretch.sentences.map {
+                    Line(sentence: $0, evidence: evidence(in: $0.text, metadata: metadata))
                 },
-                lines: lines.filter { $0.sentence.start >= lower && $0.sentence.start < upper }
+                titled: titled.first {
+                    abs($0.range.lowerBound - stretch.range.lowerBound) <= CreditsSpan.boundsSlack
+                        && abs($0.range.upperBound - stretch.range.upperBound) <= CreditsSpan.boundsSlack
+                },
+                duration: duration
             )
-            found += spans(in: stretch, duration: duration)
         }
-        return found
     }
 
     private struct Line {
@@ -86,20 +81,45 @@ enum CreditsClassifier {
         let evidence: Evidence
     }
 
-    /// The part of the window between two neighbouring edges: a chapter, or as much of it as
-    /// was recognised.
-    private struct Stretch {
+    /// The part of a window between two neighbouring edges: a chapter, or as much of it as was
+    /// recognised.
+    struct Stretch: Equatable, Sendable {
         let range: Range<TimeInterval>
         let startKnown: Bool
         let endKnown: Bool
-        let titled: Titled?
-        let lines: [Line]
+        let sentences: [Sentence]
     }
 
-    private static func spans(in stretch: Stretch, duration: TimeInterval) -> [CreditsSpan] {
-        let groups = clusters(in: stretch.lines)
+    static func stretches(
+        in words: [Word],
+        window: Range<TimeInterval>,
+        edges: [TimeInterval],
+        duration: TimeInterval
+    ) -> [Stretch] {
+        let sentences = sentences(from: words)
+        let sorted = Set(edges + [0, duration]).sorted()
+        return zip(sorted, sorted.dropFirst()).compactMap { lower, upper in
+            guard upper > window.lowerBound, lower < window.upperBound else { return nil }
+            return Stretch(
+                range: lower..<upper,
+                startKnown: lower >= window.lowerBound - CreditsSpan.boundsSlack,
+                endKnown: upper <= window.upperBound + CreditsSpan.boundsSlack,
+                sentences: sentences.filter { $0.start >= lower && $0.start < upper }
+            )
+        }
+    }
+
+    private static func spans(
+        in stretch: Stretch,
+        lines: [Line],
+        titled: Titled?,
+        duration: TimeInterval
+    ) -> [CreditsSpan] {
+        if let titled, titled.isProof, stretch.startKnown, stretch.endKnown {
+            return [span(stretch.range, kind: titled.kind ?? .opening, score: 4)].compactMap { $0 }
+        }
+        let groups = clusters(in: lines)
         guard let first = groups.first, let last = groups.last else { return [] }
-        let lines = stretch.lines
         let spoken = lines.reduce(0) { $0 + $1.sentence.length }
         let before = lines[..<first.lowerBound].reduce(0) { $0 + $1.sentence.length }
         let after = lines[(last.upperBound + 1)...].reduce(0) { $0 + $1.sentence.length }
@@ -113,13 +133,13 @@ enum CreditsClassifier {
             let creditsLength = credits.reduce(0) { $0 + $1.sentence.length }
             let share = spoken > 0 ? creditsLength / spoken : 0
             let total = credits.reduce(0) { $0 + $1.evidence.weight }
-            let which = stretch.titled?.kind ?? kind(
+            let which = titled?.kind ?? kind(
                 of: credits.map(\.evidence),
                 midpoint: (stretch.range.lowerBound + stretch.range.upperBound) / 2,
                 duration: duration
             )
             // The title and the words agree: sure enough to skip, however little was matched.
-            if stretch.titled != nil, total >= 2 {
+            if titled != nil, total >= 2 {
                 return [span(stretch.range, kind: which, score: max(total, 4))].compactMap { $0 }
             }
             if share >= wholeChapterShare || (groups.count == 1 && touchesStart && touchesEnd) {
@@ -143,6 +163,29 @@ enum CreditsClassifier {
             found.append(span(start..<stretch.range.upperBound, kind: .closing, score: score(of: lines[last])))
         }
         return found.compactMap { $0 }
+    }
+
+    /// The span over sentences somebody else took for credits, held to the same rules: against an edge, and
+    /// not too long. Nil otherwise.
+    static func span(over lines: ClosedRange<Int>, of stretch: Stretch, kind: CreditsSpan.Kind) -> CreditsSpan? {
+        let sentences = stretch.sentences
+        guard sentences.indices.contains(lines.lowerBound), sentences.indices.contains(lines.upperBound) else { return nil }
+        let before = sentences[..<lines.lowerBound].reduce(0) { $0 + $1.length }
+        let after = sentences[(lines.upperBound + 1)...].reduce(0) { $0 + $1.length }
+        guard (stretch.startKnown && before <= narrationLimit) || (stretch.endKnown && after <= narrationLimit) else {
+            return nil
+        }
+        // The music on either side goes with them, up to the edge or to the next sentence.
+        let start = lines.lowerBound == 0 && stretch.startKnown
+            ? stretch.range.lowerBound
+            : sentences[lines.lowerBound].start
+        var end = sentences[lines.upperBound].end
+        if lines.upperBound + 1 < sentences.count {
+            end = max(end, sentences[lines.upperBound + 1].start - 0.2)
+        } else if stretch.endKnown {
+            end = stretch.range.upperBound
+        }
+        return span(start..<max(start, min(end, stretch.range.upperBound)), kind: kind, score: 4)
     }
 
     /// Runs of lines that start and end on a credit line, with never more than

@@ -21,32 +21,34 @@ struct HardcoverSettingsView: View {
         FoldSplit {
             // iPhone Duo (design 15d): the account on the left, what it automates on the right.
             List {
-                accountSection
+                accountSection.listRowBackground(isLinked && !needsSignIn ? Color.calmFill : .clear)
                 if isLinked {
-                    metadataSection
-                    signOutSection
+                    metadataSection.cardRows()
+                    signOutSection.cardRows()
                 }
             }
         } secondary: {
             List {
-                automationSection
-                progressSection
+                automationSection.cardRows()
+                progressSection.cardRows()
             }
         } fallback: {
             List {
-                accountSection
-                automationSection
-                progressSection
-                if isLinked {
-                    metadataSection
-                    signOutSection
+                Group {
+                    accountSection
+                    automationSection
+                    progressSection
+                    if isLinked {
+                        metadataSection
+                        signOutSection
+                    }
                 }
+                .cardRows()
             }
         }
         .navigationTitle("Hardcover")
         .navigationBarTitleDisplayMode(isFoldSplit ? .large : .inline)
-        .scrollContentBackground(.hidden)
-        .background(TintedBackground(intensity: 0.6))
+        .onPageBackground()
         .onAppear { isLinked = service.isLinked }
     }
 
@@ -62,7 +64,6 @@ struct HardcoverSettingsView: View {
                 // Sized to its label (design 15d), not a list row's width.
                 HardcoverSignInButton(title: signInTitle, fillsWidth: false) { isLinked = service.isLinked }
                     .buttonStyle(.glass)
-                    .listRowBackground(Color.clear)
             } else {
                 HardcoverSignInButton(title: signInTitle) { isLinked = service.isLinked }
                     .foregroundStyle(Color.primaryText)

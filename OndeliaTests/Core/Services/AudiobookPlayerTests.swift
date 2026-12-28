@@ -180,12 +180,27 @@ struct AudiobookPlayerTests {
         #expect(player.currentTime == before)
     }
 
+    /// A player whose file AVFoundation has opened.
+    ///
+    /// The first test to open audio on the CI simulator also waits for its audio server to start,
+    /// which took 20 s once and left the file unopened 25 s later: a second player then gets a try.
+    private func openedPlayer() async throws -> AudiobookPlayer {
+        let first = AudiobookPlayer()
+        #expect(await first.load(try singleFileBook()))
+        if await waitUntil(timeout: 30, { first.player.currentItem?.status == .readyToPlay }) { return first }
+        first.tearDown()
+
+        let second = AudiobookPlayer()
+        #expect(await second.load(try singleFileBook()))
+        let isOpen = await waitUntil(timeout: 30) { second.player.currentItem?.status == .readyToPlay }
+        let item = second.player.currentItem
+        try #require(isOpen, "status \(item?.status.rawValue ?? -1), error \(String(describing: item?.error))")
+        return second
+    }
+
     @Test("A jump is silent until it lands, and leaves the player audible")
     func jumpIsSilentUntilItLands() async throws {
-        let player = AudiobookPlayer()
-        #expect(await player.load(try singleFileBook()))
-        // The first test to open audio on the CI simulator also waits for its audio server to start.
-        try #require(await waitUntil(timeout: 30) { player.player.currentItem?.status == .readyToPlay })
+        let player = try await openedPlayer()
 
         player.jump(to: 1.5)
         #expect(player.player.isMuted)

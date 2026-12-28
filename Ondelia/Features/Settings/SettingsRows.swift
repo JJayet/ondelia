@@ -7,7 +7,7 @@ struct SettingsCard<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) { content }
-            .glassCard()
+            .card()
     }
 }
 
@@ -26,7 +26,7 @@ struct SettingsRow<Trailing: View>: View {
     let title: String
     /// Optional leading tile — the design only gives one to integrations.
     var icon: String?
-    var iconTint: Color = .accentColor
+    var iconTint: Color?
     var titleColor: Color = .primary
     @ViewBuilder let trailing: Trailing
 
@@ -35,9 +35,9 @@ struct SettingsRow<Trailing: View>: View {
             if let icon {
                 Image(systemName: icon)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(iconTint)
+                    .foregroundStyle(iconTint ?? .chosenAccent)
                     .frame(width: 28, height: 28)
-                    .background(iconTint.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background((iconTint ?? .chosenAccent).opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
 
             Text(title)
@@ -56,7 +56,7 @@ struct SettingsRow<Trailing: View>: View {
 }
 
 extension SettingsRow where Trailing == EmptyView {
-    init(title: String, icon: String? = nil, iconTint: Color = .accentColor, titleColor: Color = .primary) {
+    init(title: String, icon: String? = nil, iconTint: Color? = nil, titleColor: Color = .primary) {
         self.init(title: title, icon: icon, iconTint: iconTint, titleColor: titleColor) { EmptyView() }
     }
 }

@@ -14,6 +14,8 @@ extension GlobalAudioManager {
     }
 
     func resumePlayback() {
+        // The listener wants the audiobook itself.
+        RecapPlayer.shared.end()
         guard playbackState != .failed else {
             retryPlayback()
             return
@@ -37,12 +39,14 @@ extension GlobalAudioManager {
         // A finished book sits at its end: playing it again means from the start.
         if let book = currentAudiobook, book.isFinished {
             if player.currentTime >= player.duration - ListenerState.finishThreshold {
+                if goesOnToNext() { return }
                 player.seek(to: 0)
             }
             // Playing it again is a re-listen: it is In Progress again. The earlier Finish
             // stays in the listening log (only the listener's own unmarking retracts it).
             ListenerState.shared.apply(.unfinish, to: book, from: .player)
         }
+        dropNext()
         // Before the play, so the seek lands while the book is still silent.
         applySmartRewind()
         player.play()
@@ -80,6 +84,21 @@ extension GlobalAudioManager {
         startPlaybackAfterOpeningBook()
     }
 
+    /// Sends an audiobook back to its start, for the listener to begin it again one day. In the player, it stops.
+    func resetProgress(of audiobook: AudiobookModel) {
+        if RecapPlayer.shared.audiobook?.id == audiobook.id { RecapPlayer.shared.end() }
+        if currentAudiobook?.id == audiobook.id {
+            // Playing, the next save would write the old place back.
+            if playbackState == .playing || isLoading { pausePlayback() }
+            pendingSeek = nil
+            clearUndoSeek()
+            heldCredits = []
+            // The end of a chapter now far ahead.
+            if sleepChapterEnd != nil { cancelSleepTimer() }
+        }
+        ListenerState.shared.apply(.reset, to: audiobook, from: .listener)
+    }
+
     func stopPlayback() {
         pendingAutoplay = false
         player?.pause()
@@ -107,6 +126,11 @@ extension GlobalAudioManager {
 
     func getPlaybackRate() -> Float { player?.playbackRate ?? 1 }
 
+    /// The listening time left in the book from `time`, at the speed it plays at.
+    func timeLeft(at time: TimeInterval) -> TimeInterval {
+        max(getDuration() - time, 0) / Double(max(getPlaybackRate(), 0.1))
+    }
+
     func setPlaybackRate(_ rate: Float) {
         rememberSpeed(rate)
         player?.setPlaybackRate(rate)
@@ -128,6 +152,7 @@ extension GlobalAudioManager {
     /// Playing, a skip is written on the next tick rather than at once: the button is often
     /// tapped several times in a row, and every write is an upload.
     private func didSkip() {
+        jumps += 1
         hasPlayedToPosition = false
         lastProgressSave = .distantPast
         playbackStateDidChange()
@@ -167,7 +192,10 @@ extension GlobalAudioManager {
         // A chapter or bookmark tapped while the book is still loading has nothing to seek yet;
         // the load applies it when the player exists.
         guard let player else {
-            if isLoading { pendingSeek = time }
+            if isLoading {
+                pendingSeek = time
+                pendingSeekIsUndoable = rememberOrigin
+            }
             return
         }
         if rememberOrigin {
@@ -182,6 +210,7 @@ extension GlobalAudioManager {
     func performSeek(to time: TimeInterval, silently: Bool = false) {
         guard let player else { return }
         if silently { player.jump(to: time) } else { player.seek(to: time) }
+        jumps += 1
         hasPlayedToPosition = false
         // A deliberate jump is worth writing straight away rather than waiting for the save timer.
         // Not playing, `playbackStateDidChange` does it.

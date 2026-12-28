@@ -1,5 +1,6 @@
 import CoreData
 import Foundation
+import LibraryModels
 import SwiftData
 
 // MARK: - Changes made elsewhere
@@ -25,16 +26,18 @@ extension AudiobookManager {
 
     /// Whether a save came from outside the app's own contexts and changed its rows.
     ///
-    /// Errs towards yes: a context without the app's author stamp counts as elsewhere. iCloud's
-    /// bookkeeping after each upload does not: it only touches its own `NSCK…` records.
+    /// Errs towards yes: a context without the app's author stamp counts as elsewhere. Rows that are not
+    /// the library's do not: iCloud keeps its own books after each upload, and TipKit whenever a tip changes.
     nonisolated static func isFromElsewhere(_ notification: Notification) -> Bool {
         guard let context = notification.object as? NSManagedObjectContext,
               context.transactionAuthor != StoreAuthor.app else { return false }
         return [NSInsertedObjectsKey, NSUpdatedObjectsKey, NSDeletedObjectsKey].contains { key in
             guard let objects = notification.userInfo?[key] as? Set<NSManagedObject> else { return false }
-            return objects.contains { !($0.entity.name ?? "").hasPrefix("NSCK") }
+            return objects.contains { libraryEntities.contains($0.entity.name ?? "") }
         }
     }
+
+    private nonisolated static let libraryEntities = Set(Schema(versionedSchema: IsoraCurrentSchema.self).entities.map(\.name))
 
     private func scheduleRemoteRefetch() {
         remoteRefetchTask?.cancel()

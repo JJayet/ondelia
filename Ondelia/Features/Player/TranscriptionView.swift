@@ -4,45 +4,23 @@ import SwiftUI
 struct TranscriptionView: View {
     let audiobook: AudiobookModel
 
-    // Read live rather than passed in: the transcript follows playback while the sheet is up,
-    // and a value captured at presentation would freeze at the moment it opened. The playback
-    // position itself is deliberately not read in `body`: `TranscriptSyncView` watches it, so
-    // the 4 Hz tick rebuilds the highlighted row and not this whole screen; this view polls it
-    // every couple of seconds to notice the playhead leaving the window.
+    /// The transcript follows playback while the sheet is up; see `ChapterTranscript`.
+    @State private var transcript: ChapterTranscript
     private let audio = GlobalAudioManager.shared
     private let transcriptionManager = SpeechTranscriptionManager.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Everything one load depends on, frozen when it starts: the window, the offset and
-    /// whether to skip the cache. A result is grouped with the offset it was requested under,
-    /// never with whatever the player is on when it completes.
-    private struct LoadKey: Equatable {
-        var request: TranscriptionRequest?
-        var bypassCache = false
-        var generation = 0
-    }
-
-    @State private var loadKey = LoadKey()
-    @State private var transcription: TranscriptionResult?
-    /// Grouped once per transcript. As a computed property it re-ran on every playback tick.
-    @State private var groupedSentences: [TranscriptSentence] = []
-    @State private var failed = false
-    /// The window is streamed from the server, which the recogniser cannot read.
-    @State private var streamed = false
-    @State private var showingError = false
-    @State private var errorMessage = ""
     @State private var searchText = ""
     @State private var highlightedRange: Range<String.Index>?
     @State private var searchMatches: [TranscriptMatch] = []
     @State private var searchIndex: Int?
     @State private var showingLanguagePicker = false
-    /// False while the listener has scrolled away from the line being spoken. The list then
-    /// stays put, and so does the window: swapping it would replace the text being read.
-    @State private var followsPlayback = true
-    /// The chapter under the playhead, refreshed with the window: a window is not a chapter, so
-    /// a long chapter two would otherwise be titled from the track (chapter one).
-    @State private var chapter: ChapterModel?
+
+    init(audiobook: AudiobookModel) {
+        self.audiobook = audiobook
+        _transcript = State(initialValue: ChapterTranscript(of: audiobook))
+    }
 
     /// The book's chosen language. Stored per book; changing it re-keys the request, and the
     /// cache is keyed by language too, so the old transcript cannot come back in its place.
@@ -51,46 +29,19 @@ struct TranscriptionView: View {
             get: { TranscriptionRequest.storedLanguage(for: audiobook.id) },
             set: { language in
                 TranscriptionRequest.storeLanguage(language, for: audiobook.id)
-                updateRequest()
+                transcript.updateRequest()
             }
         )
     }
 
-    private var request: TranscriptionRequest? { loadKey.request }
-
-    /// The partial transcript of this window while it is still being recognised.
-    private var live: SpeechTranscriptionManager.LiveTranscript? {
-        guard let live = transcriptionManager.live, live.request == request else { return nil }
-        return live
-    }
-
-    private var isLoaded: Bool { transcription != nil }
-
-    private var displayText: String { transcription?.text ?? live?.text ?? "" }
-
-    /// Word timings grouped into sentences, on the player's timeline. Empty for a transcript
-    /// cached before timings were stored.
-    private var sentences: [TranscriptSentence] {
-        if isLoaded { return groupedSentences }
-        return TranscriptSentence.group(live?.segments ?? [], offset: request?.trackStart ?? 0)
-    }
-
-    private var chapterTitle: String {
-        if let chapter {
-            return chapter.displayTitle
-        }
-        guard let request else {
-            return NSLocalizedString("Transcription", comment: "Default chapter title for transcription")
-        }
-        return request.title ?? getChapterTitle(for: audiobook, chapterIndex: request.trackIndex)
-    }
+    private var sentences: [TranscriptSentence] { transcript.sentences }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 TranscriptionHeaderView(
                     searchText: $searchText,
-                    transcriptionText: .constant(displayText),
+                    transcriptionText: .constant(transcript.text),
                     highlightedRange: $highlightedRange,
                     matchCount: sentences.isEmpty ? nil : searchMatches.count,
                     matchIndex: searchIndex,
@@ -98,18 +49,18 @@ struct TranscriptionView: View {
                     onNext: { stepMatch(1) }
                 )
 
-                if !isLoaded, !displayText.isEmpty {
+                if !transcript.isLoaded, !transcript.text.isEmpty {
                     // Text is arriving: a thin bar shows how much of the window is left.
                     ProgressView(value: transcriptionManager.transcriptionProgress)
                         .progressViewStyle(.linear)
                         .padding(.horizontal)
                 }
 
-                if displayText.isEmpty {
-                    if streamed {
+                if transcript.text.isEmpty {
+                    if transcript.isStreamed {
                         TranscriptionStreamedView(audiobook: audiobook)
-                    } else if request == nil || failed {
-                        TranscriptionEmptyView { withHapticFeedback { retry() } }
+                    } else if transcript.request == nil || transcript.failed {
+                        TranscriptionEmptyView { withHapticFeedback { transcript.retry() } }
                     } else {
                         Spacer()
                         TranscriptionLoader(
@@ -123,7 +74,7 @@ struct TranscriptionView: View {
                         sentences: sentences,
                         searchText: searchText,
                         searchFocus: searchFocus,
-                        isFollowing: $followsPlayback
+                        isFollowing: $transcript.followsPlayback
                     ) { time in
                         audio.seek(to: time)
                     }
@@ -131,7 +82,7 @@ struct TranscriptionView: View {
                     ScrollViewReader { proxy in
                         ScrollView {
                             TranscriptionTextView(
-                                text: displayText,
+                                text: transcript.text,
                                 searchText: searchText,
                                 highlightedRange: highlightedRange
                             )
@@ -150,11 +101,7 @@ struct TranscriptionView: View {
             // Typing restarts at the first match; a growing or new window keeps the place.
             .onChange(of: searchText) { refreshMatches(restart: true) }
             .onChange(of: sentences) { refreshMatches(restart: false) }
-            // Back to following: catch up with a window the playhead reached in the meantime.
-            .onChange(of: followsPlayback) { _, follows in
-                if follows { updateRequest() }
-            }
-            .navigationTitle(chapterTitle)
+            .navigationTitle(transcript.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Plain: the bar already draws glass around its items, and a second capsule
@@ -169,29 +116,29 @@ struct TranscriptionView: View {
                     }
                     .accessibilityLabel(NSLocalizedString("Transcription language", comment: "Transcription language picker title"))
 
-                    Button(action: { withHapticFeedback { refreshTranscription() } }) {
+                    Button(action: { withHapticFeedback { transcript.refresh() } }) {
                         Image(systemName: "arrow.clockwise")
                     }
-                    .disabled(request == nil || (!isLoaded && !failed))
+                    .disabled(transcript.request == nil || (!transcript.isLoaded && !transcript.failed))
                     .accessibilityLabel(NSLocalizedString("Refresh Transcription", comment: "Transcription: transcribe the chapter again"))
                 }
             }
         }
+        .tintedSheet()
         .sheet(isPresented: $showingLanguagePicker) {
             TranscriptionLanguagePicker(
                 detected: TranscriptionRequest.detectedLanguage(for: audiobook.id),
                 selection: languageOverride
             )
         }
-        .alert(NSLocalizedString("Transcription Error", comment: "Transcription error alert title"), isPresented: $showingError) {
+        .alert(NSLocalizedString("Transcription Error", comment: "Transcription error alert title"), isPresented: Binding(
+            get: { transcript.errorMessage != nil }, set: { if !$0 { transcript.errorMessage = nil } }
+        )) {
             Button(NSLocalizedString("OK", comment: "OK button")) { withHapticFeedback {} }
         } message: {
-            Text(errorMessage)
+            Text(transcript.errorMessage ?? "")
         }
-        // Cancelled and restarted whenever the key changes, so a stale load can never deliver
-        // into a newer window; cancelled with the sheet, so nothing runs on for nobody.
-        .task(id: loadKey) { await load(loadKey) }
-        .task { await followPlayhead() }
+        .follows(transcript)
     }
 
     // MARK: - Search
@@ -210,119 +157,6 @@ struct TranscriptionView: View {
         let count = searchMatches.count
         guard count > 0 else { return }
         searchIndex = ((searchIndex ?? 0) + delta + count) % count
-    }
-
-    // MARK: - Windows
-
-    /// Moves to the window under the playhead whenever playback leaves the current one.
-    private func followPlayhead() async {
-        while !Task.isCancelled {
-            if followsPlayback || request == nil { updateRequest() }
-            try? await Task.sleep(for: .seconds(2))
-        }
-    }
-
-    private func updateRequest() {
-        let time = audio.getCurrentTime()
-        let current = audiobook.sortedChapters.current(at: time)
-        if current?.id != chapter?.id { chapter = current }
-        let language = TranscriptionRequest.storedLanguage(for: audiobook.id)
-        guard let next = makeRequest(at: time, language: language) else { return }
-        // Same window, unless its audio moved: a streamed book that finished downloading.
-        if let request, request.contains(bookTime: time), request.language == language, request.url == next.url { return }
-        loadKey = LoadKey(request: next)
-    }
-
-    /// The window after `request`, so it can be warmed while this one is read.
-    private func nextRequest(after request: TranscriptionRequest) -> TranscriptionRequest? {
-        makeRequest(at: request.bookRange.upperBound + 0.5, language: request.language)
-    }
-
-    private func makeRequest(at time: TimeInterval, language: String?) -> TranscriptionRequest? {
-        TranscriptionRequest.make(
-            audiobookID: audiobook.id,
-            chapters: audiobook.sortedChapters,
-            tracks: audio.player?.tracks ?? [],
-            time: time,
-            language: language
-        )
-    }
-
-    // MARK: - Loading
-
-    private func load(_ key: LoadKey) async {
-        guard !Task.isCancelled, key == loadKey else { return }
-        transcription = nil
-        groupedSentences = []
-        // A new window has no place to keep, and the pill that resumes following lives in the
-        // list this just emptied.
-        followsPlayback = true
-        failed = false
-        streamed = false
-        guard let request = key.request else { return }
-
-        do {
-            let result = try await transcriptionManager.transcribe(request, bypassCache: key.bypassCache)
-            // Cache reads can finish successfully after cancellation. Only the current load
-            // may publish text or start prefetching another window.
-            guard !Task.isCancelled, key == loadKey else { return }
-            transcription = result
-            groupedSentences = TranscriptSentence.group(result.segments, offset: request.trackStart)
-
-            // Warm the next window while this one is read, so crossing into it finds a cache hit.
-            if let next = nextRequest(after: request), next != request {
-                _ = try? await transcriptionManager.transcribe(next)
-            }
-        } catch is CancellationError {
-            return
-        } catch TranscriptionError.streamed {
-            guard !Task.isCancelled, key == loadKey else { return }
-            streamed = true
-        } catch {
-            guard !Task.isCancelled, key == loadKey else { return }
-            errorMessage = error.localizedDescription
-            showingError = true
-            failed = true
-        }
-    }
-
-    private func retry() {
-        if request == nil {
-            updateRequest()
-        } else {
-            loadKey.generation += 1
-        }
-    }
-
-    /// Refresh means "transcribe again", so it has to skip the cache the first run wrote.
-    private func refreshTranscription() {
-        loadKey = LoadKey(request: request, bypassCache: true, generation: loadKey.generation + 1)
-    }
-
-    // MARK: - Titles
-
-    private func getChapterTitle(for audiobook: AudiobookModel, chapterIndex: Int) -> String {
-        let numbered = ChapterModel.displayTitle(nil, number: chapterIndex + 1)
-        guard let folderURL = audiobook.resolvedFileURL else { return numbered }
-
-        let manifestURL = folderURL.appendingPathComponent("audiobook_manifest.json")
-
-        guard let manifestData = try? Data(contentsOf: manifestURL),
-              let manifest = try? JSONSerialization.jsonObject(with: manifestData) as? [String: Any],
-              let chaptersData = manifest["chapters"] as? [[String: Any]],
-              chapterIndex < chaptersData.count else { return numbered }
-
-        let chapterData = chaptersData[chapterIndex]
-
-        // Try to get title, fallback to fileName without extension, then to Chapter N
-        if let title = chapterData["title"] as? String, !title.isEmpty {
-            return ChapterModel.displayTitle(title, number: chapterIndex + 1)
-        } else if let fileName = chapterData["fileName"] as? String {
-            let nameWithoutExtension = (fileName as NSString).deletingPathExtension
-            return nameWithoutExtension.isEmpty ? numbered : nameWithoutExtension
-        } else {
-            return numbered
-        }
     }
 }
 

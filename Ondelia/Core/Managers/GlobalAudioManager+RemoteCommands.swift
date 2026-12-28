@@ -13,15 +13,16 @@ extension GlobalAudioManager {
         guard remoteCommandTargets.isEmpty else { return }
         let center = MPRemoteCommandCenter.shared()
 
-        addCommand(center.playCommand) { $0.resumePlayback() }
-        addCommand(center.pauseCommand) { $0.pausePlayback() }
-        addCommand(center.togglePlayPauseCommand) { $0.togglePlayback() }
+        // Through `+Recap`: "Previously…" can come first, and these drive it while it plays.
+        addCommand(center.playCommand) { $0.remotePlay() }
+        addCommand(center.pauseCommand) { $0.remotePause() }
+        addCommand(center.togglePlayPauseCommand) { $0.remoteToggle() }
 
         addSkipCommand(center.skipForwardCommand) { $0.skipForward($1) }
         addSkipCommand(center.skipBackwardCommand) { $0.skipBackward($1) }
 
-        addCommand(center.nextTrackCommand) { $0.trackButtonPressed(.next) }
-        addCommand(center.previousTrackCommand) { $0.trackButtonPressed(.previous) }
+        addCommand(center.nextTrackCommand) { $0.remoteTrackButton(.next) }
+        addCommand(center.previousTrackCommand) { $0.remoteTrackButton(.previous) }
 
         // The bar may span the chapter, so its position is relative to where the span starts.
         addPositionCommand(center.changePlaybackPositionCommand) { $0.seek(to: $0.nowPlayingSpan().lowerBound + $1) }
@@ -164,6 +165,10 @@ extension GlobalAudioManager {
     /// Publishes position and rate. Cheap enough to call on every state change.
     func updateNowPlayingInfo() {
         var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+        if let recap = RecapPlayer.shared.nowPlayingInfo {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = info.merging(recap) { $1 }
+            return
+        }
         // A streamed book's cover can land after the load published the book without one.
         if info[MPMediaItemPropertyArtwork] == nil, let book = currentAudiobook,
            let image = CoverImageCache.image(for: book) {

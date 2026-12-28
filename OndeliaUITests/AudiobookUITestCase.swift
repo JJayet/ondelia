@@ -53,16 +53,13 @@ class AudiobookUITestCase: XCTestCase {
         resumeButton.tap()
         let cover = app.buttons[AccessibilityIdentifiers.Library.openPlayerButton]
         guard cover.waitForExistence(timeout: timeout) else { return false }
-        cover.tap()
+        // `tap()` lands on the button under the cover on iPad.
+        cover.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         return playPauseButton.waitForExistence(timeout: timeout)
     }
 
-    /// The player's play/pause. In regular width the player is the Now Playing pane and its
-    /// transport is the tab accessory bar, which carries the mini player's identifier.
-    var playPauseButton: XCUIElement {
-        let full = app.buttons[AccessibilityIdentifiers.Player.playPauseButton]
-        return full.exists ? full : app.buttons[AccessibilityIdentifiers.MiniPlayer.playPauseButton]
-    }
+    /// The player's play/pause.
+    var playPauseButton: XCUIElement { app.buttons[AccessibilityIdentifiers.Player.playPauseButton] }
 
     override func setUp() async throws {
         continueAfterFailure = false

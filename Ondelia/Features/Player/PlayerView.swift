@@ -7,31 +7,29 @@ struct PlayerView: View {
     /// The book this screen was opened on. Playback can move past it — the end of a book rolls
     /// into the next one — so the screen follows whatever the engine holds, not this.
     let openedBook: AudiobookModel
-    /// Shown as the Now Playing pane beside the sidebar: the tab accessory is the transport and
-    /// there is nothing to close, so the bottom bar and the close button stay out.
-    var embedded = false
 
     var audiobook: AudiobookModel { audioManager.currentAudiobook ?? openedBook }
 
     // The engine is a singleton and the view reads it straight through, as `MiniPlayerBar`
-    // does. Observation tracks the properties these touch, so the player redraws whenever
-    // playback moves — at the engine's own tick rather than a copy on a timer.
+    // does. Observation tracks the properties these touch: never the playback position, which
+    // moves four times a second and would run this whole screen each time. What shows it reads
+    // it on its own: `AtPlayhead`, `ChapterScrubber`, `PlayerSlot`.
     let audioManager = GlobalAudioManager.shared
     let themeManager = ThemeManager.shared
     let audiobookManager = AudiobookManager.shared
 
     var isPlaying: Bool { audioManager.playbackState == .playing }
-    var currentTime: TimeInterval { audioManager.getCurrentTime() }
-    var duration: TimeInterval { audioManager.getDuration() }
-    var playbackRate: Float { audioManager.getPlaybackRate() }
-    var sleepTimeRemaining: TimeInterval { audioManager.sleepTimeRemaining }
-
-    var currentChapter: ChapterModel? { chapters.current(at: currentTime) }
 
     @State var showingBookmarks = false
     @State var showingChapterList = false
-    @State var showingTranscription = false
-    // Sheet presentation handles dragging/dismiss. No custom drag state needed.
+    /// The same list, beside the fold.
+    @State var showingChapterPopover = false
+    /// What is being said is in the cover's place.
+    @State var readsAlong = false
+    /// Pointed at the cover, once.
+    @State var showsReadAlongTip = false
+    /// Where the cover is, for the end of the audiobook to start from.
+    @State var coverFrame = CGRect.zero
     @Environment(\.dismiss) var dismiss
     @Environment(\.playerRouter) var playerRouter
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -41,7 +39,7 @@ struct PlayerView: View {
         CoverImageCache.image(for: audiobook)
     }
 
-    /// The audiobook's chapters in order, sorted once per book rather than on every tick.
+    /// The audiobook's chapters in order, sorted once per book.
     @State var sortedChapterCache = SortedChapterCache()
 
     var chapters: [ChapterModel] {
@@ -60,37 +58,46 @@ struct PlayerView: View {
     var body: some View {
         GeometryReader { geometry in
             fullPlayerView(geometry: geometry)
+                // Behind its lists.
+                .scaleEffect(showingChapterList || showingBookmarks ? 0.955 : 1)
+                .animation(reduceMotion ? nil : Motion.view, value: showingChapterList || showingBookmarks)
         }
+        .accessibilityHidden(audioManager.bookFinish != nil)
+        .overlay {
+            if let finish = audioManager.bookFinish {
+                FinishView(finish: finish, cover: coverFrame, onClose: closePlayer).transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.22), value: audioManager.bookFinish == nil)
         // One screen that never scrolls. Its lists open as sheets, which take any text size.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        // The room is the blurred cover under a black gradient whatever the theme, so the
-        // player's type is always light-on-dark; in the light theme `.secondary` vanished.
-        .environment(\.colorScheme, .dark)
         .onAppear {
             audioManager.loadAudiobook(openedBook)
+            audioManager.isPlayerOpen = true
             Task { await AppTips.playerOpened.donate() }
+        }
+        .onDisappear {
+            audioManager.isPlayerOpen = false
+            audioManager.leaveFinish()
         }
         .onChange(of: SortedChapterCache.Key(audiobook), initial: true) { _, key in
             sortedChapterCache = SortedChapterCache(audiobookID: key.audiobookID, chapters: audiobook.sortedChapters)
         }
-        // Its own view: what plays next takes a pass over the library and its files to work
-        // out, and in this body it was worked out again on every playback tick.
+        // Its own view: what plays next takes a pass over the library and its files to work out.
         .background { NextEntryTipUpdater(audiobook: audiobook).equatable() }
-        // Equatable: this body runs on every playback tick, the lists must not.
+        // Equatable: the lists are not built again with the player.
         .sheet(isPresented: $showingBookmarks) {
-            BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable().preferredColorScheme(.dark)
+            BookContentsView(audiobook: audiobook, opensOn: .bookmarks).equatable()
         }
         .sheet(isPresented: $showingChapterList) {
-            BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable().preferredColorScheme(.dark)
+            BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
         }
-        .sheet(isPresented: $showingTranscription) {
-            TranscriptionView(audiobook: audiobook)
-        }
+        .presentsRecap(over: playerRouter, isPlayer: true)
     }
 }
 
-/// The player reads its chapters several times per playback tick; the relationship has no
-/// order of its own, so each read would sort it again.
+/// The player reads its chapters in several places; the relationship has no order of its own, so
+/// each read would sort it again.
 struct SortedChapterCache {
     var audiobookID: UUID?
     var chapters: [ChapterModel] = []

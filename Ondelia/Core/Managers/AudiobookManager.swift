@@ -29,6 +29,9 @@ final class AudiobookManager {
     private let importRequests: AsyncStream<ImportRequest>.Continuation
     /// True from the moment an import starts until its merge offer has been answered.
     var isImportRunning = false
+    /// The audiobooks each import has ended with since the app opened, oldest first: the first
+    /// launch shows those that arrive while it is up, sent from a Mac as well as picked.
+    var importedIDs: [UUID] = []
     var importRun = ImportRun()
     /// Inbox files already handed to an import, so a second scan does not import them again.
     var inboxHandedOff: Set<String> = []
@@ -136,6 +139,7 @@ final class AudiobookManager {
         // Delete from Core Data. Credits have no relationship to cascade through either.
         deleteRecordsKeyed(by: audiobook.id)
         CreditsStore.shared.deleteAll(for: audiobook.id)
+        if let link = audiobook.hardcover { SeriesCatalog.forget(book: link.id) }
         swiftDataController.context.delete(audiobook)
         // The audio goes only once the deletion is saved: a failed save must not leave a row
         // that comes back without its file.
@@ -160,6 +164,12 @@ final class AudiobookManager {
             FetchDescriptor<HardcoverClosedReadModel>(predicate: #Predicate { $0.audiobookID == bookID })
         )
         for read in closedReads ?? [] { context.delete(read) }
+        let notes = try? context.fetch(FetchDescriptor<ChapterNoteModel>(predicate: #Predicate { $0.audiobookID == bookID }))
+        for note in notes ?? [] { context.delete(note) }
+        let fixes = try? context.fetch(FetchDescriptor<NameFixModel>(predicate: #Predicate { $0.audiobookID == bookID }))
+        for fix in fixes ?? [] { context.delete(fix) }
+        ChapterNotes.shared.forget(bookID)
+        WantedBooks.shared.forgetArrival(as: bookID)
     }
     
     @MainActor

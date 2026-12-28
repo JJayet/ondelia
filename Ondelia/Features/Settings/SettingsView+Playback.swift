@@ -61,12 +61,22 @@ extension SettingsView {
                     set: { themeManager.setSmartRewindEnabled($0) }
                 )
             )
+
+            SettingsDivider()
+
+            Button {
+                withHapticFeedback { showingRecap = true }
+            } label: {
+                SettingsRow(title: RecapSettingsView.title) { SettingsValue(text: RecapSettingsView.name(of: recapDays)) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(AccessibilityIdentifiers.Recap.settingsRow)
         }
     }
 
     private var progressBarSection: some View {
         SettingsSection(title: NSLocalizedString("Progress Bar", comment: "Settings section: Progress Bar")) {
-            // The same choice as tapping the times in the player; the lock screen bar follows it.
+            // The lock screen bar follows it.
             SettingsPicker(
                 title: NSLocalizedString("The Bar Shows", comment: "Setting: what the progress bar covers, the chapter or the book"),
                 selection: $scrubsBook,
@@ -100,7 +110,7 @@ extension SettingsView {
                 isOn: $autoSleepTimer
             )
 
-            if !ProcessInfo.processInfo.isiOSAppOnMac {
+            if !Platform.isMac {
                 SettingsDivider()
 
                 // On by default. Listens for the last half minute of a timer and just after.
@@ -152,29 +162,39 @@ extension SettingsView {
     @ViewBuilder private var creditsRows: some View {
         SettingsDivider()
 
-        // What playback does with opening and closing credits. The button by default: a
-        // skip the listener did not ask for can cost them a piece of the story.
-        SettingsPicker(
-            title: NSLocalizedString("Opening and Closing Credits", comment: "Settings: what playback does with opening and closing credits"),
-            selection: $creditsMode,
-            choices: [.off, .button, .automatic],
-            name: {
-                switch $0 {
-                case .off: NSLocalizedString("Play them", comment: "Credits setting: play credits like the rest")
-                case .button: NSLocalizedString("Skip button", comment: "Credits setting: offer a Skip button while credits play")
-                case .automatic: NSLocalizedString("Skip", comment: "Onboarding: skip button")
+        // On: an audiobook is listened through for its credits when it is imported or first played, on this
+        // device. Off: they play like the rest.
+        SettingsToggle(
+            title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
+            isOn: Binding(
+                get: { detectsCredits && creditsMode != .off },
+                set: { isOn in
+                    if isOn { detectsCredits = true }
+                    if !isOn { creditsMode = .off } else if creditsMode == .off { creditsMode = .fallback }
                 }
-            }
+            )
         )
 
-        if creditsMode != .off {
+        if detectsCredits, creditsMode != .off {
             SettingsDivider()
 
-            // On: an audiobook is listened through for its credits when it is imported or
-            // first played, on this device. Off: only the chapters the listener marks.
-            SettingsToggle(
-                title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
-                isOn: $detectsCredits
+            // The button by default: a skip the listener did not ask for can cost them a piece of the story.
+            SettingsPicker(
+                title: NSLocalizedString("Opening and Closing Credits", comment: "Settings: what playback does with opening and closing credits"),
+                selection: $creditsMode,
+                choices: [.button, .automatic],
+                name: {
+                    $0 == .automatic
+                        ? NSLocalizedString("Skip", comment: "Onboarding: skip button")
+                        : NSLocalizedString("Skip button", comment: "Credits setting: offer a Skip button while credits play")
+                }
+            )
+
+            SettingsDivider()
+
+            ChatGPTPicker(
+                title: NSLocalizedString("Who Detects Credits", comment: "Setting: this device, or the listener's ChatGPT"),
+                use: .credits
             )
         }
     }

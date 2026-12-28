@@ -11,6 +11,9 @@ import Playback
 ///
 /// Nothing is asked of the listener and nothing is downloaded: an audiobook in a language the
 /// device cannot recognise yet, or one that is streamed, is simply not scanned.
+///
+/// The device always looks by itself first, within seconds. When the listener's ChatGPT detects
+/// credits, it is then asked once about all that was heard: it corrects that, and adds to it.
 @MainActor
 @Observable
 final class CreditsDetector {
@@ -33,7 +36,17 @@ final class CreditsDetector {
     private(set) var scanning: UUID?
     /// How far the scan in flight has got, for the Library to show.
     private(set) var progress: Progress?
+    /// Why ChatGPT did not answer for the last audiobook it was asked about: what is known of its
+    /// credits comes from this device alone. Until the listener has seen it.
+    private(set) var missedAnswer: MissedAnswer?
     @ObservationIgnored private var stopRequested = false
+    @ObservationIgnored private var question: Task<[CreditsSpan], any Error>?
+
+    struct MissedAnswer: Equatable {
+        let audiobookID: UUID
+        let title: String
+        let failure: ChatGPTFailure
+    }
 
     struct Progress: Equatable {
         let audiobookID: UUID
@@ -124,8 +137,13 @@ final class CreditsDetector {
     /// is not recorded as scanned.
     func cancel(_ audiobookID: UUID) {
         waiting.removeAll { $0.audiobookID == audiobookID }
-        if scanning == audiobookID { stopRequested = true }
+        if scanning == audiobookID {
+            stopRequested = true
+            question?.cancel()
+        }
     }
+
+    func dismissMissedAnswer() { missedAnswer = nil }
 
     /// Audiobooks that have just arrived in the Library are scanned without waiting for a play.
     func detectRecentImports(in audiobooks: [AudiobookModel]) {
@@ -148,14 +166,14 @@ final class CreditsDetector {
         guard let locale = resolved else { return }
 
         let duration = last.end
-        let titled = job.chapters.filter { CreditsCandidates.hintsAtCredits($0.title) }.map {
-            CreditsClassifier.Titled(range: $0.range, kind: CreditsCandidates.kind(ofTitle: $0.title))
-        }
+        let titled = CreditsCandidates.titled(in: job.chapters, duration: duration)
         let windows = Self.ordered(
             CreditsCandidates.windows(chapters: job.chapters, duration: duration, cap: Self.cap),
             from: job.near
         )
-        progress?.total = windows.count
+        // One more step, for ChatGPT to answer.
+        progress?.total = windows.count + (ChatGPTAccount.shared.answers(for: .credits) ? 1 : 0)
+        var heard: [Heard] = []
         for window in windows {
             guard !stopRequested, job.asked || Self.deviceIsWilling, isInLibrary(job.audiobookID) else { return }
             let words: [CreditsClassifier.Word]
@@ -185,14 +203,57 @@ final class CreditsDetector {
             if !spans.isEmpty {
                 GlobalAudioManager.shared.creditsDetected(in: job.audiobookID)
             }
+            heard.append(Heard(window: window, spans: spans, passages: ChatGPTCredits.passages(
+                in: words, window: window, chapters: job.chapters, duration: duration
+            )))
             progress?.done += 1
         }
+        await askChatGPT(about: heard, of: job, duration: duration)
+        guard !stopRequested, isInLibrary(job.audiobookID) else { return }
         CreditsStore.shared.recordScan(
             of: job.audiobookID,
             detectorVersion: Self.version,
             language: locale.identifier
         )
         Log.transcription.debug("🎬 CreditsDetector: Scanned \(windows.count) stretches")
+    }
+
+    /// What was heard in one stretch, for ChatGPT, and the credits this device found in it.
+    private struct Heard {
+        let window: Range<TimeInterval>
+        let spans: [CreditsSpan]
+        let passages: [ChatGPTCredits.Passage]
+    }
+
+    /// Asks the listener's ChatGPT too, if they said yes to that. Without an answer, what this
+    /// device found stays, and the listener is told.
+    private func askChatGPT(about heard: [Heard], of job: Job, duration: TimeInterval) async {
+        guard ChatGPTAccount.shared.answers(for: .credits), heard.contains(where: { !$0.passages.isEmpty }) else { return }
+        let question = Task {
+            try await ChatGPTCredits().spans(in: heard.flatMap(\.passages), metadata: job.metadata, duration: duration)
+        }
+        self.question = question
+        defer { self.question = nil }
+        do {
+            let spans = ChatGPTCredits.merged(try await question.value, with: heard.flatMap(\.spans))
+            guard !stopRequested, isInLibrary(job.audiobookID) else { return }
+            for window in heard.map(\.window) {
+                CreditsStore.shared.replaceDetected(
+                    in: window,
+                    with: spans.filter { window.contains(($0.start + $0.end) / 2) },
+                    for: job.audiobookID,
+                    detectorVersion: Self.version
+                )
+            }
+            missedAnswer = nil
+            if !spans.isEmpty { GlobalAudioManager.shared.creditsDetected(in: job.audiobookID) }
+        } catch ChatGPTFailure.withdrawn {
+            // They went back to this device meanwhile.
+        } catch let failure as ChatGPTFailure {
+            missedAnswer = MissedAnswer(audiobookID: job.audiobookID, title: job.title, failure: failure)
+        } catch {
+            // Stopped by the listener.
+        }
     }
 
     private func isInLibrary(_ audiobookID: UUID) -> Bool {
@@ -208,38 +269,14 @@ final class CreditsDetector {
     }
 
     /// Unasked work waits for a device that is neither saving power nor hot.
-    private static var deviceIsWilling: Bool {
+    static var deviceIsWilling: Bool {
         let process = ProcessInfo.processInfo
         guard !process.isLowPowerModeEnabled else { return false }
         return process.thermalState == .nominal || process.thermalState == .fair
     }
 
     /// Unit tests load audiobooks all the time; none of them should start the recogniser.
-    private static var isUnderTest: Bool {
+    static var isUnderTest: Bool {
         NSClassFromString("XCTestCase") != nil
-    }
-
-    /// The words of one stretch on the audiobook's timeline, across every file it spans.
-    static func recognise(
-        _ window: Range<TimeInterval>,
-        in tracks: [AudiobookTrack],
-        locale: Locale
-    ) async throws -> [CreditsClassifier.Word] {
-        var words: [CreditsClassifier.Word] = []
-        for track in tracks where track.end > window.lowerBound && track.start < window.upperBound {
-            let start = max(window.lowerBound, track.start) - track.start
-            let end = min(window.upperBound, track.end) - track.start
-            guard end > start else { continue }
-            let segments = try await SpeechTranscriptionManager.recogniseForDetection(
-                url: track.url,
-                start: start,
-                end: end,
-                locale: locale
-            )
-            words += segments.map {
-                CreditsClassifier.Word(text: $0.text, start: $0.start + track.start, end: $0.end + track.start)
-            }
-        }
-        return words
     }
 }

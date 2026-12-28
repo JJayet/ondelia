@@ -212,6 +212,30 @@ struct CreditsCandidatesTests {
         #expect(CreditsCandidates.kind(ofTitle: "Générique de fin") == .closing)
         #expect(CreditsCandidates.kind(ofTitle: "Credits") == nil)
     }
+
+    @Test("A dedication or an epigraph around the book is credits by its title, not one inside the story")
+    func asides() {
+        let chapters = [
+            CreditsCandidates.Chapter(title: "2. Dedication", range: 20..<27),
+            CreditsCandidates.Chapter(title: "Épigraphe", range: 27..<47),
+            CreditsCandidates.Chapter(title: "Prologue", range: 47..<900),
+            CreditsCandidates.Chapter(title: "Dedication", range: 9000..<9100),
+            CreditsCandidates.Chapter(title: "Acknowledgements", range: 19_800..<20_000)
+        ]
+        let titled = CreditsCandidates.titled(in: chapters, duration: 20_000)
+        #expect(titled.map(\.range) == [20..<27, 27..<47, 19_800..<20_000])
+        #expect(titled.map(\.kind) == [.opening, .opening, .closing])
+
+        let words = "To Anna who waited".split(separator: " ").enumerated().map {
+            CreditsClassifier.Word(text: String($1), start: 21 + Double($0), end: 21.5 + Double($0))
+        }
+        let spans = CreditsClassifier.spans(
+            in: words, window: 0..<120, edges: chapters.map(\.range.lowerBound), titled: titled,
+            metadata: .init(), duration: 20_000
+        )
+        #expect(spans.map(\.range) == [20..<27, 27..<47])
+        #expect(spans.allSatisfy { $0.kind == .opening && $0.isSure })
+    }
 }
 
 @Suite("Credits detector")

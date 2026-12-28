@@ -7,7 +7,7 @@ enum AppTheme: Int, CaseIterable {
     
     var displayName: String {
         switch self {
-        case .system: return NSLocalizedString("System", comment: "System appearance theme")
+        case .system: return NSLocalizedString("Auto", comment: "Theme choice: follows the appearance of iOS")
         case .light: return NSLocalizedString("Light", comment: "Light appearance theme")
         case .dark: return NSLocalizedString("Dark", comment: "Dark appearance theme")
         }
@@ -22,33 +22,19 @@ enum AppTheme: Int, CaseIterable {
     }
 }
 
-enum AccentColor: Int, CaseIterable {
-    case blue = 0
-    case green = 1
-    case orange = 2
-    case purple = 3
-    case red = 4
-    case teal = 5
-    
+/// What the player, an audiobook's page and a collection's are drawn on.
+enum BookBackground: String, CaseIterable {
+    static let key = "bookBackground"
+
+    /// Each book keeps the mood of its cover.
+    case cover
+    /// The listener's colour, as everywhere else.
+    case accent
+
     var displayName: String {
         switch self {
-        case .blue: return NSLocalizedString("Blue", comment: "Blue accent color")
-        case .green: return NSLocalizedString("Green", comment: "Green accent color")
-        case .orange: return NSLocalizedString("Orange", comment: "Orange accent color")
-        case .purple: return NSLocalizedString("Purple", comment: "Purple accent color")
-        case .red: return NSLocalizedString("Red", comment: "Red accent color")
-        case .teal: return NSLocalizedString("Teal", comment: "Teal accent color")
-        }
-    }
-    
-    var color: Color {
-        switch self {
-        case .blue: return .blue
-        case .green: return .green
-        case .orange: return .orange
-        case .purple: return .purple
-        case .red: return .red
-        case .teal: return .teal
+        case .cover: NSLocalizedString("The Cover", comment: "Book background choice: tinted by the cover")
+        case .accent: NSLocalizedString("My Color", comment: "Book background choice: the listener's color")
         }
     }
 }

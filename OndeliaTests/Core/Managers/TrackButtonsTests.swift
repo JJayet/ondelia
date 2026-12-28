@@ -10,10 +10,11 @@ struct TrackButtonsTests {
     private let manager = GlobalAudioManager.shared
 
     /// Three chapters of ten minutes.
-    private func load(from folder: URL) async throws {
+    private func load(from folder: URL, at position: TimeInterval = 0, then seek: TimeInterval? = nil) async throws {
         manager.unload()
         let book = createTestAudiobook(isMultiFile: true, title: "Track buttons")
         book.fileURL = folder.path
+        book.currentPosition = position
         book.chapters = (0..<3).map {
             ChapterModel(
                 title: "\($0)", chapterNumber: Int16($0 + 1),
@@ -21,6 +22,7 @@ struct TrackButtonsTests {
             )
         }
         manager.loadAudiobook(book)
+        if let seek { manager.seek(to: seek) }
         try #require(await waitUntil { !manager.isLoading && manager.player?.tracks.count == 3 })
     }
 
@@ -56,6 +58,26 @@ struct TrackButtonsTests {
         manager.seek(to: 900)
         manager.trackButtonPressed(.previous, does: .chapter)
         #expect(manager.getCurrentTime() == 600)
+    }
+
+    @Test("A chapter chosen on a book that was not loaded can be undone")
+    func undoAfterLoading() async throws {
+        let folder = createTestChapterFolder(named: "track-buttons-undo")
+        defer {
+            manager.unload()
+            removeTempItems(folder)
+        }
+        await AudiobookManager.shared.swiftDataController.whenLoaded()
+        try await load(from: folder, at: 900, then: 1_200)
+
+        #expect(manager.getCurrentTime() == 1_200)
+        // Written at once: the app may be closed before anything plays.
+        #expect(manager.currentAudiobook?.currentPosition == 1_200)
+        #expect(manager.currentAudiobook?.latestPosition == 1_200)
+        #expect(manager.undoSeekOrigin == 900)
+        manager.undoLastSeek()
+        #expect(manager.getCurrentTime() == 900)
+        #expect(manager.undoSeekOrigin == nil)
     }
 
     @Test("Seconds, until the listener chooses otherwise")

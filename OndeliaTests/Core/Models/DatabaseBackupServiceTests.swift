@@ -1,6 +1,7 @@
 import LibraryModels
 import Testing
 import Foundation
+import SQLite3
 import SwiftData
 @testable import Isora
 
@@ -36,6 +37,25 @@ struct DatabaseBackupServiceTests {
         )
         #expect(try restored.mainContext.fetch(FetchDescriptor<AudiobookModel>()).map(\.id) == [id])
         #expect(try restored.mainContext.fetchCount(FetchDescriptor<CollectionModel>()) == 1)
+    }
+
+    @Test("A backup waits for the write that has the store locked")
+    func waitsForWrite() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let storeURL = folder.appending(path: "default.store")
+        var opened: OpaquePointer?
+        try #require(sqlite3_open(storeURL.path, &opened) == SQLITE_OK)
+        nonisolated(unsafe) let writer = opened
+        try #require(sqlite3_exec(writer, "CREATE TABLE books (title TEXT); BEGIN EXCLUSIVE", nil, nil, nil) == SQLITE_OK)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) {
+            sqlite3_exec(writer, "COMMIT", nil, nil, nil)
+            sqlite3_close(writer)
+        }
+
+        let backup = try #require(DatabaseBackupService.backUp(storeURL: storeURL))
+        try? FileManager.default.removeItem(at: backup)
     }
 
     @Test("A file that is not a database fails validation")

@@ -21,14 +21,27 @@ enum CreditsCandidates {
     /// A chapter titled like credits is heard in full up to this length.
     static let hintedChapter: TimeInterval = 10 * 60
 
-    private static let hints = [
-        "credit", "credits", "generique", "opening", "closing", "intro", "outro", "copyright"
+    private static let names = ["credit", "credits", "generique"]
+    private static let hints = names + ["opening", "closing", "intro", "outro", "copyright"]
+
+    /// Pages that stand around the book. What they say sounds like any other sentence: only the title tells.
+    private static let asides: Set = [
+        "dedication", "epigraph", "acknowledgements", "acknowledgments", "dedicace", "epigraphe", "remerciements"
     ]
+    /// How near the start or the end of the audiobook such a title is taken at its word: a story can have a
+    /// chapter called "Dedication".
+    static let outskirts: TimeInterval = 10 * 60
 
     /// Whether a chapter title suggests credits. Only ever a reason to listen, never proof.
     static func hintsAtCredits(_ title: String) -> Bool {
         let words = CreditsClassifier.normalised(title)
         return hints.contains { words.contains($0) }
+    }
+
+    /// Whether a chapter is called credits. One called "Opening" or "Intro" may go on with the story.
+    static func namesCredits(_ title: String) -> Bool {
+        let words = CreditsClassifier.normalised(title)
+        return names.contains { words.contains($0) }
     }
 
     /// Which credits a title names, when it says: "Closing Credits", "Générique de début".
@@ -37,6 +50,20 @@ enum CreditsCandidates {
         if words.contains(where: { ["opening", "intro", "debut"].contains($0) }) { return .opening }
         if words.contains(where: { ["closing", "outro", "fin", "end"].contains($0) }) { return .closing }
         return nil
+    }
+
+    /// The chapters whose title speaks of credits, and what it is worth.
+    static func titled(in chapters: [Chapter], duration: TimeInterval) -> [CreditsClassifier.Titled] {
+        chapters.compactMap { chapter in
+            let words = CreditsClassifier.normalised(chapter.title)
+            if words.count <= 3, words.contains(where: asides.contains) {
+                if chapter.range.lowerBound < outskirts { return .init(range: chapter.range, kind: .opening, isProof: true) }
+                if chapter.range.upperBound > duration - outskirts {
+                    return .init(range: chapter.range, kind: .closing, isProof: true)
+                }
+            }
+            return hintsAtCredits(chapter.title) ? .init(range: chapter.range, kind: kind(ofTitle: chapter.title)) : nil
+        }
     }
 
     /// The stretches to recognise, in start order and without overlap, at most `cap` seconds in

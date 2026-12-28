@@ -40,7 +40,7 @@ struct TranscriptionLoader: View {
         HStack(spacing: 8) {
             Image(systemName: "wand.and.sparkles.inverse")
                 .font(.title)
-                .foregroundStyle(EllipticalGradient(colors:[.accentColor, .secondary], center: .center, startRadiusFraction: 0.0, endRadiusFraction: 0.5))
+                .foregroundStyle(EllipticalGradient(colors:[Color.chosenAccent, .secondary], center: .center, startRadiusFraction: 0.0, endRadiusFraction: 0.5))
                 .phaseAnimator([false, true]) { ai, thinking in
                     ai
                         .symbolEffect(.wiggle.byLayer, value: thinking && !reduceMotion)

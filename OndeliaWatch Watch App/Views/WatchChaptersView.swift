@@ -8,10 +8,10 @@ struct WatchChaptersView: View {
     private var audio: WatchAudioManager { .shared }
     private var transfers: WatchTransferState { .shared }
 
+    /// Nil when none is being heard: the audiobook is not in the player, and was never started or is finished.
     private var currentNumber: Int? {
-        audio.currentBook?.id == book.id
-            ? audio.currentChapter.map { Int($0.chapterNumber) }
-            : book.currentChapterNumber
+        if audio.currentBook?.id == book.id { return audio.currentChapter.map { Int($0.chapterNumber) } }
+        return book.currentPosition > 0 && !book.isFinished ? book.currentChapterNumber : nil
     }
 
     var body: some View {

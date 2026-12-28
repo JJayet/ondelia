@@ -54,3 +54,13 @@ extension RandomAccessCollection where Element: TimelineChapter {
         return chapter.startTime...chapter.endTime
     }
 }
+
+extension Array where Element: TimelineChapter {
+    /// The rows to list where there is no room for them all: `limit` of them around the current one,
+    /// `before` of which come before it.
+    public func window(around current: Int, limit: Int, before: Int) -> Range<Int> {
+        guard limit > 0, count > limit else { return indices }
+        let start = Swift.min(Swift.max(current - before, 0), count - limit)
+        return start..<(start + limit)
+    }
+}

@@ -35,7 +35,7 @@ struct AudiobookShelfServerView: View {
             list
                 .navigationTitle(account?.displayName ?? "AudiobookShelf")
                 .navigationBarTitleDisplayMode(.inline)
-                .background(TintedBackground(intensity: 0.6))
+                .background(PageBackground())
         }
     }
 
@@ -45,7 +45,7 @@ struct AudiobookShelfServerView: View {
                 if besideList {
                     Section {} header: { FoldPaneTitle(account.displayName) }
                 }
-                sections(for: account)
+                sections(for: account).cardRows()
             }
         }
         // Again once signed in: the first try had no token to ask with.

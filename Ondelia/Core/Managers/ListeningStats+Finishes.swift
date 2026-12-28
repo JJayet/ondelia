@@ -42,6 +42,14 @@ extension ListeningStats {
         }
     }
 
+    /// The listen that the last Finish of an audiobook ended: how long it took, and since when.
+    func lastListen(of bookID: UUID) -> (seconds: TimeInterval, start: Date)? {
+        let before = finishes.filter { $0.bookID == bookID }.dropLast().last?.startedAt ?? .distantPast
+        let sessions = (timedSessionsByBook[bookID] ?? []).filter { $0.startedAt > before }
+        guard let start = sessions.map(\.startedAt).min() else { return nil }
+        return (sessions.reduce(0) { $0 + $1.seconds }, start)
+    }
+
     var fastestFinish: TimeInterval? { finishDurations.min() }
 
     var averageFinish: TimeInterval? {

@@ -30,6 +30,7 @@ struct LibraryUnavailableView: View {
             Button(NSLocalizedString("Try Again", comment: "Retry SwiftData startup button")) {
                 SwiftDataController.shared.retryInitialization()
             }
+            .foregroundStyle(Color.onAccent)
             .buttonStyle(.borderedProminent)
             if let latestBackup {
                 Button(String(

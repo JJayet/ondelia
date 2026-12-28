@@ -30,7 +30,7 @@ struct AudiobookShelfSettingsView: View {
             // the picked server, or the sign-in form, on the right.
             List {
                 serversSection
-                if !service.accounts.isEmpty { settingsSections }
+                if !service.accounts.isEmpty { settingsSections.cardRows() }
             }
         } secondary: {
             switch current {
@@ -42,22 +42,22 @@ struct AudiobookShelfSettingsView: View {
                     AudiobookShelfSignInSections(prefill: service.accounts.isEmpty) {
                         picked = service.accounts.last.map { .server($0.id) }
                     }
+                    .cardRows()
                 }
             }
         } fallback: {
             List {
                 if service.accounts.isEmpty {
-                    AudiobookShelfSignInSections(prefill: true)
+                    AudiobookShelfSignInSections(prefill: true).cardRows()
                 } else {
                     serversSection
-                    settingsSections
+                    settingsSections.cardRows()
                 }
             }
         }
         .navigationTitle("AudiobookShelf")
         .navigationBarTitleDisplayMode(isFoldSplit ? .large : .inline)
-        .scrollContentBackground(.hidden)
-        .background(TintedBackground(intensity: 0.6))
+        .onPageBackground()
     }
 
     private var serversSection: some View {
@@ -72,6 +72,7 @@ struct AudiobookShelfSettingsView: View {
                     } label: {
                         serverLabel(account)
                     }
+                    .cardRows()
                 }
             }
             if isFoldSplit {
@@ -83,6 +84,7 @@ struct AudiobookShelfSettingsView: View {
                 } label: {
                     addServerLabel
                 }
+                .cardRows()
             }
         } header: {
             Text(NSLocalizedString("Servers", comment: "AudiobookShelf settings section: signed-in servers"))
@@ -107,8 +109,8 @@ struct AudiobookShelfSettingsView: View {
     }
 
     /// The row whose detail the right half shows.
-    private func pickedBackground(_ isPicked: Bool) -> Color? {
-        isPicked ? Color.accentColor.opacity(0.12) : nil
+    private func pickedBackground(_ isPicked: Bool) -> Color {
+        isPicked ? .chosenAccent.opacity(0.2) : .calmFill
     }
 
     @ViewBuilder private var settingsSections: some View {
@@ -179,11 +181,10 @@ private struct AddServerView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        List { AudiobookShelfSignInSections { dismiss() } }
+        List { AudiobookShelfSignInSections { dismiss() }.cardRows() }
             .navigationTitle(NSLocalizedString("Add Server", comment: "AudiobookShelf settings: sign in to another server"))
             .navigationBarTitleDisplayMode(.inline)
-            .scrollContentBackground(.hidden)
-            .background(TintedBackground(intensity: 0.6))
+            .onPageBackground()
     }
 }
 

@@ -118,7 +118,7 @@ struct AudiobookShelfAuthorRow: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .contentShape(Rectangle())
-            .glassCard(cornerRadius: 18)
+            .card(cornerRadius: 18)
         }
         .buttonStyle(.plain)
         .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })

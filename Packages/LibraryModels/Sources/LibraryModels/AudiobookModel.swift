@@ -50,7 +50,8 @@ public final class AudiobookModel {
 
     /// The relationship is a set with no order of its own, so every reader needs this.
     public var sortedChapters: [ChapterModel] {
-        chapters.sorted { $0.chapterNumber < $1.chapterNumber }
+        // Each number read once: reading one goes through the store, and sorting compares them many times over.
+        chapters.map { ($0.chapterNumber, $0) }.sorted { $0.0 < $1.0 }.map(\.1)
     }
 
     @Relationship(deleteRule: .cascade, originalName: "transcriptions", inverse: \ChapterTranscriptionModel.audiobook)

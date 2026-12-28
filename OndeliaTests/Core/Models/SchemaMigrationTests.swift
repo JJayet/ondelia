@@ -133,6 +133,55 @@ struct SchemaMigrationTests {
         try context.save()
     }
 
+    /// Version 8 is made of the app's own classes, so this says that adding version 9's to them is all it takes, not that
+    /// they are still those the store was written with: see `IsoraSchemaV8`.
+    @Test("A library written by version 8 opens with everything in it, and takes what version 9 adds")
+    func v8StoreMigrates() throws {
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
+        defer {
+            for suffix in ["", "-shm", "-wal"] {
+                try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+            }
+        }
+        let id = UUID()
+        do {
+            let schema = Schema(versionedSchema: IsoraSchemaV8.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)]
+            )
+            let context = container.mainContext
+            let book = AudiobookModel(id: id, title: "Dune", author: "Frank Herbert", duration: 72_000)
+            context.insert(book)
+            book.currentPosition = 1_234
+            book.chapters = [ChapterModel(title: "One", chapterNumber: 1, startTime: 0, endTime: 600)]
+            context.insert(CollectionModel(name: "Sci-fi"))
+            context.insert(AudiobookShelfLinkModel(audiobookID: id, itemID: "li_a"))
+            try context.save()
+        }
+
+        let schema = Schema(versionedSchema: IsoraCurrentSchema.self)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: IsoraMigrationPlan.self,
+            configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)]
+        )
+        let context = container.mainContext
+        let book = try #require(try context.fetch(FetchDescriptor<AudiobookModel>()).first)
+        #expect(book.id == id)
+        #expect(book.currentPosition == 1_234)
+        #expect(book.chapters.map(\.title) == ["One"])
+        #expect(try context.fetch(FetchDescriptor<CollectionModel>()).map(\.name) == ["Sci-fi"])
+        #expect(try context.fetch(FetchDescriptor<AudiobookShelfLinkModel>()).map(\.itemID) == ["li_a"])
+
+        context.insert(WantedBookModel(title: "Emma", source: .librarian))
+        context.insert(ChapterNoteModel(
+            audiobookID: id, start: 0, end: 600, text: "Paul leaves.", language: "en", writer: .device, writerVersion: 1
+        ))
+        context.insert(NameFixModel(audiobookID: id, heard: "Pol", written: "Paul"))
+        try context.save()
+    }
+
     @Test("A store written with schema V3 opens with the current plan")
     func v3StoreMigrates() throws {
         let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).store")

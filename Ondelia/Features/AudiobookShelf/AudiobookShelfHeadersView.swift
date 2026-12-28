@@ -71,11 +71,11 @@ struct AudiobookShelfHeadersView: View {
             } footer: {
                 AudiobookShelfHeadersFooter()
             }
+            .cardRows()
         }
         .navigationTitle(NSLocalizedString("Custom Headers", comment: "AudiobookShelf: extra HTTP headers for a server"))
         .navigationBarTitleDisplayMode(.inline)
-        .scrollContentBackground(.hidden)
-        .background(TintedBackground(intensity: 0.6))
+        .onPageBackground()
         .onDisappear {
             let headers = AudiobookShelfHeaders.usable(fields.map { ($0.name, $0.value) })
             guard headers != AudiobookShelfHeaders.stored(under: account.headersKey) else { return }

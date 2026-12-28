@@ -24,6 +24,12 @@ extension HardcoverAPI {
         }
         """
 
+    static let bookPageQuery = """
+        query BookPage($id: Int!) {
+          books(where: {id: {_eq: $id}}, limit: 1) { slug }
+        }
+        """
+
     static let audioLengthsQuery = """
         query AudioLengths($ids: [Int!]!) {
           editions(where: {book_id: {_in: $ids}, audio_seconds: {_is_null: false}}) {
@@ -52,6 +58,24 @@ extension HardcoverAPI {
         }
         """
 
+    static let wantToReadQuery = """
+        query WantToRead($limit: Int!, $offset: Int!) {
+          me {
+            id
+            user_books(where: {status_id: {_eq: 1}}, order_by: {id: asc}, limit: $limit, offset: $offset) {
+              id
+              date_added
+              book {
+                id
+                title
+                image { url }
+                contributions { author { name } }
+              }
+            }
+          }
+        }
+        """
+
     static let bookSeriesQuery = """
         query BookSeries($id: Int!) {
           books(where: {id: {_eq: $id}}, limit: 1) {
@@ -60,6 +84,8 @@ extension HardcoverAPI {
               series {
                 id
                 name
+                books_count
+                primary_books_count
               }
             }
           }
@@ -76,6 +102,8 @@ extension HardcoverAPI {
         }
         """
 
+    /// `distinct_on` keeps one book for each place, the most read, which hides duplicates and editions. It
+    /// would keep one of all those without a place as well, so they are asked for apart.
     static let seriesVolumesQuery = """
         query SeriesBooks($id: Int!) {
           series(where: {id: {_eq: $id}}, limit: 1) {
@@ -83,6 +111,22 @@ extension HardcoverAPI {
               distinct_on: position
               order_by: [{position: asc}, {book: {users_count: desc}}]
               where: {
+                compilation: {_eq: false}
+                book: {canonical_id: {_is_null: true}, is_partial_book: {_eq: false}}
+              }
+            ) {
+              position
+              book {
+                id
+                title
+                image { url }
+              }
+            }
+            unnumbered: book_series(
+              order_by: {book: {users_count: desc}}
+              limit: 12
+              where: {
+                position: {_is_null: true}
                 compilation: {_eq: false}
                 book: {canonical_id: {_is_null: true}, is_partial_book: {_eq: false}}
               }

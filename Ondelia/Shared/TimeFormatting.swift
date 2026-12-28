@@ -21,7 +21,14 @@ extension TimeInterval {
     }
 
     /// "5h 54m left", on a line of its own; the seconds count down through the last minute.
-    var timeLeftLabel: String { Self.timeLeftLabel(self < 60 ? clockFormatted : hoursMinutesFormatted) }
+    var timeLeftLabel: String { Self.timeLeftLabel(timeLeftFormatted) }
+
+    /// The same after something else on the line: "Chapter 14 · 5h 54m left".
+    var timeLeftInline: String {
+        String(format: NSLocalizedString("%@ left", comment: "Remaining listening time"), timeLeftFormatted)
+    }
+
+    private var timeLeftFormatted: String { self < 60 ? clockFormatted : hoursMinutesFormatted }
 
     /// "23:51 left". Not the "%@ left" key, which French starts in lower case, for mid-sentence.
     static func timeLeftLabel(_ time: String) -> String {

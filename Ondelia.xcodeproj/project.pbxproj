@@ -826,7 +826,7 @@
 		F13289C52E4DBA6D004EC064 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = Night;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Night Dawn Dusk Abyss Ink Paper";
 				ASSETCATALOG_COMPILER_APPICON_NAME = Day;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ondelia/Resources/Isora.entitlements;
@@ -843,6 +843,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Ondelia connects to your AudiobookShelf server on your local network to download books.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Ondelia listens only while you dictate a message to the Librarian. Your voice stays on this device.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "This app needs access to your photo library to let you choose cover images for your audiobooks.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -865,7 +866,7 @@
 		F13289C62E4DBA6D004EC064 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = Night;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Night Dawn Dusk Abyss Ink Paper";
 				ASSETCATALOG_COMPILER_APPICON_NAME = Day;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Ondelia/Resources/Isora.entitlements;
@@ -882,6 +883,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Ondelia connects to your AudiobookShelf server on your local network to download books.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Ondelia listens only while you dictate a message to the Librarian. Your voice stays on this device.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "This app needs access to your photo library to let you choose cover images for your audiobooks.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

@@ -28,12 +28,38 @@ enum UITestBootstrap {
         return nil
     }
 
+    /// A catalogue longer than the shelf, with stories around it, for the collection to have something to
+    /// report as missing. With `--several-series`, Hardcover lists the books in two.
+    static func storeSeriesCatalogue() {
+        let volumes: [(Int, String, Double?)] = [
+            (5, "The Eleventh Metal", 0.5), (1, "The Final Empire", 1), (2, "The Well of Ascension", 2),
+            (3, "The Hero of Ages", 3), (6, "Secret History", 3.5), (4, "The Alloy of Law", 4),
+            (7, "Allomancer Jak and the Pits of Eltania", nil), (8, "The Mistborn Adventure Game", nil)
+        ]
+        SeriesCatalog.store(volumes.map { SeriesVolume(bookID: $0.0, title: $0.1, position: $0.2) }, for: 42)
+        guard ProcessInfo.processInfo.arguments.contains("--several-series") else { return }
+        let options = [
+            HardcoverAPI.SeriesRef(id: 42, name: "Mistborn", position: 1, mainCount: 4),
+            HardcoverAPI.SeriesRef(id: 43, name: "Mistborn: The Original Trilogy", position: 1, mainCount: 3)
+        ]
+        for book in 1...8 { SeriesCatalog.store(options, forBook: book) }
+        SeriesCatalog.store(volumes.filter { [1, 2, 3].contains($0.0) }.map {
+            SeriesVolume(bookID: $0.0, title: $0.1, position: $0.2)
+        }, for: 43)
+        UserDefaults.standard.removeObject(forKey: "hardcover.chosenSeries")
+    }
+
     static func prepareIfRequested(container: ModelContainer) throws {
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains("--uitesting") else { return }
 
+        if arguments.contains("--chatgpt-signed-in") { ChatGPTAccount.shared.pretendSignedIn() }
+
         let context = container.mainContext
         if arguments.contains("--reset-state") {
+            UserDefaults.standard.removeObject(forKey: LibrarianConversation.isOnKey)
+            for key in [PlayQueue.defaultsKey, PlayQueue.groupsKey] { UserDefaults.standard.removeObject(forKey: key) }
+            PlayQueue.shared.reload()
             // Deleting the children first threw "Batch delete failed due to mandatory OTO
             // nullify inverse on ChapterModel/audiobook", and that throw surfaced as the
             // "Library unavailable" screen — every UI test then failed at launch. Books are
@@ -41,6 +67,9 @@ enum UITestBootstrap {
             for book in try context.fetch(FetchDescriptor<AudiobookModel>()) {
                 context.delete(book)
             }
+            // They do not go with an audiobook.
+            for wanted in try context.fetch(FetchDescriptor<WantedBookModel>()) { context.delete(wanted) }
+            for note in try context.fetch(FetchDescriptor<ChapterNoteModel>()) { context.delete(note) }
             try context.save()
         }
 
@@ -51,6 +80,7 @@ enum UITestBootstrap {
                 Task { await seedShowcase(from: account) }
             } else {
                 try seedShowcase(context: context)
+                if arguments.contains("--seed-left-aside") { try seedBookLeftAside(context: context) }
             }
             return
         }
@@ -104,17 +134,7 @@ enum UITestBootstrap {
                 )
                 context.insert(volume)
             }
-            // A catalogue one volume longer than the shelf, so the card has something to
-            // report as missing.
-            SeriesCatalog.store(
-                [
-                    SeriesVolume(bookID: 1, title: "The Final Empire", position: 1),
-                    SeriesVolume(bookID: 2, title: "The Well of Ascension", position: 2),
-                    SeriesVolume(bookID: 3, title: "The Hero of Ages", position: 3),
-                    SeriesVolume(bookID: 4, title: "The Alloy of Law", position: 4)
-                ],
-                for: 42
-            )
+            storeSeriesCatalogue()
             try context.save()
         }
 

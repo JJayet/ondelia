@@ -4,8 +4,8 @@ import UIKit
 
 struct MiniPlayerBar: View {
     let audio = GlobalAudioManager.shared
-    /// The zoom into the full player flies from here.
-    let namespace: Namespace.ID
+    /// The player grows out of this bar and shrinks back into it.
+    var morph: PlayerMorph?
     /// A row of the left half on iPhone Duo (see `FoldSplit`) rather than the tab accessory.
     var docked = false
 
@@ -13,6 +13,7 @@ struct MiniPlayerBar: View {
     /// That strip is one tab-bar row tall: cover, title and play/pause fit, nothing else does.
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     private var isInline: Bool { placement == .inline }
+    var side: PlayerMorph.Side { docked ? .dockedBar : isInline ? .inlineBar : .expandedBar }
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
@@ -24,18 +25,23 @@ struct MiniPlayerBar: View {
     }
 
     @ViewBuilder private var placedBar: some View {
-        // The accessory exists twice — expanded above the tab bar and inline inside it — and
-        // a source on both sends the zoom to whichever the system resolves first, which was
-        // the hidden inline copy: the player shrank into the bottom-left corner.
-        if isInline {
-            bar
-        } else if horizontalSizeClass == .regular || docked {
-            // Regular width: the accessory is the pane's transport (MiniPlayerBar+Wide.swift),
-            // and the player opens as a tab rather than flying out of here.
-            wideBar
-        } else {
-            bar.matchedTransitionSource(id: "MINIPLAYER", in: namespace)
+        Group {
+            if docked {
+                dockedBar
+            } else if !isInline, horizontalSizeClass == .regular {
+                wideBar
+            } else {
+                bar
+            }
         }
+        .buttonStyle(.plain)
+        .frame(maxHeight: .infinity)
+        .flies(.bar, on: side, with: morph)
+        // The accessory is one tap target: without a shape, the gaps between cover, text and
+        // buttons swallow the tap that expands the player.
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.container)
     }
 
     /// Not from the player's clock, which ticks four times a second. See `latestPosition`.
@@ -43,25 +49,50 @@ struct MiniPlayerBar: View {
         book.flatMap { $0.sortedChapters.current(at: $0.latestPosition)?.displayTitle }
     }
 
-    private var bar: some View {
-        HStack(spacing: 12) {
-            CoverArtView(audiobook: book, size: isInline ? 28 : 40, cornerRadius: isInline ? 7 : 8)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(chapterTitle ?? book?.title ?? AudiobookModel.unknownTitle)
-                .font(.subheadline).fontWeight(.medium)
-                .lineLimit(1)
-                if !isInline {
-                    Text(
-                        audio.playbackNotice ?? book?.timeLeft.timeLeftLabel ?? ""
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+    /// The chapter, then the time left in the audiobook: a long chapter name is the one cut.
+    /// What the player has to say takes the place of both.
+    var details: some View {
+        Group {
+            if let notice = audio.playbackNotice {
+                Text(notice)
+            } else if book?.isFinished == true, audio.playbackState != .playing {
+                Text(NSLocalizedString("Completed", comment: "Filter: completed books"))
+            } else if let timeLeft = book?.timeLeft {
+                if let chapterTitle {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 0) {
+                            // No room for a readable piece of its name: the time alone, below.
+                            Text(chapterTitle).frame(idealWidth: Self.readableChapter)
+                            Text(verbatim: " · \(timeLeft.timeLeftInline)").layoutPriority(1)
+                        }
+                        Text(timeLeft.timeLeftLabel)
+                    }
+                } else {
+                    Text(timeLeft.timeLeftLabel)
                 }
             }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+    }
 
-            Spacer(minLength: 8)
+    private static let readableChapter: CGFloat = 56
+    private static let readableTitle: CGFloat = 120
+
+    /// Skip leaves before the title is cut to nothing: the bar is narrow on a folded iPhone Duo.
+    private var bar: some View {
+        ViewThatFits(in: .horizontal) {
+            if !isInline { bar(canSkip: true) }
+            bar(canSkip: false)
+        }
+    }
+
+    private func bar(canSkip: Bool) -> some View {
+        HStack(spacing: 12) {
+            cover(size: isInline ? 28 : 40)
+            titleAndDetails
+                .frame(minWidth: 0, idealWidth: Self.readableTitle, maxWidth: .infinity, alignment: .leading)
 
             Button {
                 if audio.playbackState != .loading {
@@ -76,7 +107,7 @@ struct MiniPlayerBar: View {
             .accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
             .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
 
-            if !isInline {
+            if canSkip {
                 Button {
                     withHapticFeedback { audio.skipForward() }
                 } label: {
@@ -88,18 +119,23 @@ struct MiniPlayerBar: View {
             }
         }
         .font(.title3)
-        .buttonStyle(.plain)
         .padding(.leading, 12)
         .padding(.trailing, 4)
-        // The accessory is one tap target: without a shape, the gaps between cover, text and
-        // buttons swallow the tap that expands the player.
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.container)
+    }
+
+    func cover(size: CGFloat) -> some View {
+        CoverArtView(audiobook: book, size: size, cornerRadius: side.coverCornerRadius)
+            .flies(.cover, on: side, with: morph)
+    }
+
+    var titleAndDetails: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            PlayerTitle(title: book?.title, isInMiniPlayer: true).flies(.title, on: side, with: morph)
+            if !isInline { details }
+        }
     }
 }
 
 #Preview {
-    @Previewable @Namespace var namespace
-    MiniPlayerBar(namespace: namespace)
+    MiniPlayerBar()
 }

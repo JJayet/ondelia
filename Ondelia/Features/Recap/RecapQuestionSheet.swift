@@ -1,0 +1,175 @@
+import LibraryModels
+import SwiftUI
+
+/// A question about the story, answered from the notes on the chapters heard and never from what comes next.
+struct RecapQuestionSheet: View {
+    let audiobook: AudiobookModel
+    let questions: RecapQuestions
+    let onChapter: (Int) -> Void
+
+    @State private var draft = ""
+    @FocusState private var isTyping: Bool
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let service = ChapterNotes.shared
+
+    /// The last chapter there is something to say about.
+    private var last: Int? {
+        RecapPlan.written(ChapterNotes.heard(in: audiobook), in: service.notes(for: audiobook.id)).last?.number
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetHeader(closeIdentifier: AccessibilityIdentifiers.Recap.questionCloseButton) {
+                HStack(spacing: 14) {
+                    LibrarianOrb(size: 32, breath: questions.isBusy ? .thinking : .calm)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(NSLocalizedString("A question?", comment: "The story so far: title of the questions"))
+                            .scaledFont(20, weight: .bold)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(promise).scaledFont(13.5).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            talk
+            field.padding(.horizontal, 16).padding(.bottom, 12)
+        }
+        .tintedSheet()
+        .presentationDetents([.medium, .large])
+    }
+
+    private var promise: String {
+        let stop = last.map {
+            String(format: NSLocalizedString("I stop at chapter %d, like you.", comment: "The story so far: over the questions"), $0)
+        }
+        let writer = ChatGPTAccount.shared.answers(for: .recap)
+            ? NSLocalizedString("With your ChatGPT.", comment: "The story so far: who answers the questions") : nil
+        return [writer, stop].compactMap(\.self).joined(separator: "\n")
+    }
+
+    private var suggestions: [String] {
+        let names = (service.people[audiobook.id] ?? []).compactMap { person in person.properName.map { _ in person.name } }
+        return [
+            names.last.map { String(format: NSLocalizedString("Who is %@, again?", comment: "The story so far: a question to tap"), $0) },
+            names.first.map { String(format: NSLocalizedString("What does %@ want?", comment: "The story so far: a question to tap"), $0) },
+            last.map { String(format: NSLocalizedString("What happened in chapter %d?", comment: "The story so far: a question to tap"), $0) }
+        ].compactMap(\.self)
+    }
+
+    private var talk: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if questions.turns.isEmpty {
+                        ForEach(Array(suggestions.enumerated()), id: \.element) { index, suggestion in
+                            Button {
+                                withHapticFeedback { ask(suggestion) }
+                            } label: {
+                                Text(suggestion)
+                                    .scaledFont(17, weight: .semibold)
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .overlay(alignment: .bottom) { if index < suggestions.count - 1 { RowHairline() } }
+                        }
+                    }
+                    ForEach(questions.turns) { turn($0).id($0.id) }
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 8)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: questions.turns) { _, turns in
+                guard let last = turns.last else { return }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { proxy.scrollTo(last.id, anchor: .bottom) }
+            }
+        }
+        // Tells an answer that is there, not each word of it.
+        .accessibilityElement(children: .contain)
+    }
+
+    private func turn(_ turn: RecapQuestions.Turn) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(turn.question)
+                .scaledFont(16, weight: .semibold)
+                .accentText()
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.leading, 48)
+                .padding(.vertical, 8)
+            switch turn.state {
+            case .waiting:
+                Text(NSLocalizedString("Going back over your chapters…", comment: "The story so far: a model is reading the notes"))
+                    .scaledFont(17, weight: .semibold)
+                    .foregroundStyle(.secondary)
+            case .answered(let answer):
+                Text(answer.text).scaledFont(19, weight: .semibold).lineSpacing(3).textSelection(.enabled)
+                if let chapter = answer.chapter {
+                    Button {
+                        withHapticFeedback {
+                            dismiss()
+                            onChapter(chapter)
+                        }
+                    } label: {
+                        Text(String(format: NSLocalizedString("See chapter %d", comment: "The story so far: under an answer"), chapter))
+                            .scaledFont(14.5, weight: .semibold)
+                            .accentText()
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            case .failed(let failure):
+                Text(failure.message).scaledFont(17, weight: .semibold)
+                Button(NSLocalizedString("Try Again", comment: "Retry button")) { withHapticFeedback { ask(turn.question) } }
+                    .buttonStyle(.capsule(.quiet, height: 44))
+                    .fixedSize()
+                    .padding(.top, 12)
+            }
+        }
+        .padding(.bottom, 20)
+        .arrives(when: true)
+    }
+
+    private var hasDraft: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var field: some View {
+        HStack(spacing: 6) {
+            TextField(NSLocalizedString("Who is that, again?", comment: "The story so far: the empty field for a question"), text: $draft)
+                .scaledFont(16)
+                .focused($isTyping)
+                .submitLabel(.send)
+                .onSubmit { ask(draft) }
+                .frame(minHeight: 44)
+                .accessibilityLabel(NSLocalizedString("Your question", comment: "Accessibility: field for a question about the story"))
+                .accessibilityIdentifier(AccessibilityIdentifiers.Recap.questionField)
+            Button {
+                withHapticFeedback { ask(draft) }
+            } label: {
+                Image(systemName: "arrow.up")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(hasDraft ? AnyShapeStyle(Color.onAccent) : AnyShapeStyle(.secondary))
+                    .frame(width: 44, height: 44)
+                    .background(hasDraft ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!hasDraft || questions.isBusy)
+            .accessibilityLabel(NSLocalizedString("Send", comment: "The Librarian: send the message"))
+        }
+        .padding(4)
+        .padding(.leading, 14)
+        .background(.primary.opacity(0.08), in: Capsule())
+        .overlay { Capsule().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5) }
+    }
+
+    private func ask(_ question: String) {
+        guard !questions.isBusy else { return }
+        draft = ""
+        isTyping = false
+        questions.ask(question)
+    }
+}

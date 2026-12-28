@@ -2,55 +2,59 @@ import SwiftUI
 
 // MARK: - Settings sections
 //
-// Each section is one glass card of hairline-separated rows. Pickers keep the `.menu` style:
+// Each section is one card of hairline-separated rows. Pickers keep the `.menu` style:
 // its value reads as the design's tinted "Système ⌄" on the right of the row.
 extension SettingsView {
     var appearanceSection: some View {
-        SettingsSection(title: NSLocalizedString("Appearance", comment: "Settings section: Appearance")) {
-            SettingsPicker(
-                title: NSLocalizedString("Theme", comment: "Theme setting label"),
-                selection: $themeManager.currentTheme,
-                choices: AppTheme.allCases,
-                name: { $0.displayName }
-            )
-            .onChange(of: themeManager.currentTheme) { _, newTheme in
-                themeManager.setTheme(newTheme)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(NSLocalizedString("Appearance", comment: "Settings section: Appearance"))
+                .padding(.horizontal, 6)
 
-            SettingsDivider()
-
-            SettingsRow(title: NSLocalizedString("Accent Color", comment: "Accent color setting label")) {
-                AccentColorMenu()
-            }
-
-            // iOS remembers the alternate icon itself, so the picker reads it back rather than
-            // storing a copy. An iPad app on the Mac cannot swap its icon at all, so no row there.
-            if UIApplication.shared.supportsAlternateIcons {
-                SettingsDivider()
-
-                SettingsPicker(
-                    title: NSLocalizedString("App Icon", comment: "App icon setting label"),
-                    selection: $appIcon,
-                    choices: ["Day", "Night"],
-                    name: {
-                        $0 == "Night"
-                            ? NSLocalizedString("Night", comment: "Dark app icon")
-                            : NSLocalizedString("Day", comment: "Light app icon")
-                    }
+            VStack(alignment: .leading, spacing: 14) {
+                SegmentedChoice(
+                    title: NSLocalizedString("Theme", comment: "Theme setting label"),
+                    choices: AppTheme.allCases,
+                    selection: themeManager.currentTheme,
+                    name: { $0.displayName },
+                    onSelect: themeManager.setTheme
                 )
-                .onChange(of: appIcon) { _, icon in
-                    UIApplication.shared.setAlternateIconName(icon == "Day" ? nil : icon)
+
+                AccentDots()
+
+                VStack(alignment: .leading, spacing: 9) {
+                    Text(NSLocalizedString("Book Background", comment: "Appearance setting: what the player and book pages are drawn on"))
+                        .scaledFont(15, weight: .medium)
+                        .padding(.horizontal, 4)
+                        .accessibilityHidden(true)
+                    SegmentedChoice(
+                        title: NSLocalizedString("Book Background", comment: "Appearance setting: what the player and book pages are drawn on"),
+                        choices: BookBackground.allCases,
+                        selection: themeManager.bookBackground,
+                        name: { $0.displayName },
+                        onSelect: themeManager.setBookBackground
+                    )
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 16)
+            .card()
+        }
+    }
 
-            SettingsDivider()
-
-            SettingsPicker(
-                title: NSLocalizedString("Grid density", comment: "Grid density menu title"),
-                selection: $gridColumns,
-                choices: Array(LibraryView.gridDensityChoices),
-                name: { LibraryView.gridDensityName($0) }
-            )
+    // iOS remembers the alternate icon itself, so the row reads it back rather than storing a
+    // copy.
+    @ViewBuilder
+    var iconSection: some View {
+        if AppIcon.canChange {
+            SettingsSection(title: NSLocalizedString("App Icon", comment: "App icon setting label")) {
+                AppIconRow(selection: appIcon) { icon in
+                    appIcon = icon
+                    icon.apply()
+                }
+                .padding(.vertical, 16)
+                .clipShape(.rect(cornerRadius: 26))
+            }
         }
     }
 
@@ -69,6 +73,29 @@ extension SettingsView {
             SettingsToggle(
                 title: NSLocalizedString("Show series books you don't own", comment: "Toggle for catalogue volumes in series cards"),
                 isOn: $showMissingSeriesBooks
+            )
+
+            SettingsDivider()
+
+            SettingsToggle(
+                title: AboutTheBookSection.title,
+                subtitle: ChatGPTAccount.shared.answers(for: .librarian)
+                    ? NSLocalizedString(
+                        "Tidbits from Wikipedia and your ChatGPT on each book’s page.",
+                        comment: "Settings: explains About the Book, when ChatGPT is connected"
+                    )
+                    : NSLocalizedString("Tidbits from Wikipedia on each book’s page.", comment: "Settings: explains About the Book"),
+                isOn: Binding(get: { BookTidbits.shared.isOn == true }, set: { BookTidbits.shared.setOn($0) })
+            )
+            .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.settingsToggle)
+
+            SettingsDivider()
+
+            SettingsPicker(
+                title: NSLocalizedString("Grid density", comment: "Grid density menu title"),
+                selection: $gridColumns,
+                choices: Array(LibraryView.gridDensityChoices),
+                name: { LibraryView.gridDensityName($0) }
             )
         }
     }
@@ -99,7 +126,7 @@ extension SettingsView {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.tint)
                         .frame(width: 28, height: 28)
-                        .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(Color.chosenAccent.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Hardcover").scaledFont(15)
@@ -132,11 +159,14 @@ extension SettingsView {
             }
             .buttonStyle(.plain)
             .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
+
+            SettingsDivider()
+            ChatGPTAccountRow()
         }
     }
 
-    var dataSection: some View {
-        SettingsSection(title: NSLocalizedString("Data", comment: "Settings section: Data management")) {
+    var iCloudSection: some View {
+        SettingsSection(title: "iCloud") {
             SettingsToggle(
                 title: NSLocalizedString("iCloud Sync", comment: "iCloud sync toggle"),
                 isOn: $iCloudSync
@@ -151,9 +181,11 @@ extension SettingsView {
             .padding(.horizontal, 18)
             .padding(.bottom, 14)
             .padding(.top, -8)
+        }
+    }
 
-            SettingsDivider()
-
+    var dataSection: some View {
+        SettingsSection(title: NSLocalizedString("Data", comment: "Settings section: Data management")) {
             Button {
                 withHapticFeedback { showingStorage = true }
             } label: {

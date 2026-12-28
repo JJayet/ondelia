@@ -191,6 +191,9 @@ enum DatabaseBackupService {
             return false
         }
         defer { sqlite3_close(database) }
+        // SwiftData may be in the middle of a write: without this, "database is locked", at once, and no
+        // backup until the next launch.
+        sqlite3_busy_timeout(database, 5_000)
 
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(database, "VACUUM INTO ?", -1, &statement, nil) == SQLITE_OK else {

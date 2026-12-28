@@ -17,6 +17,7 @@ struct EnhancedAudiobookRowView: View {
         Button(action: { withHapticFeedback { onTap() } }) {
             HStack(spacing: 13) {
                 CoverArtView(audiobook: audiobook, size: coverSize, cornerRadius: 13)
+                    .coverPlace(.shelf, of: .book(audiobook), cornerRadius: 13, pops: 1.08)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(audiobook.title ?? AudiobookModel.unknownTitle)
@@ -58,7 +59,7 @@ struct EnhancedAudiobookRowView: View {
                 }
             }
             .padding(16)
-            .glassCard()
+            .card()
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selection == true ? .isSelected : [])

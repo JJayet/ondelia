@@ -3,19 +3,20 @@ import Speech
 import AVFoundation
 
 extension SpeechTranscriptionManager {
-    /// Recognises one stretch of a file for credits detection and returns its words, in the
-    /// file's own seconds.
+    /// Recognises one stretch of a file for credits detection, or for a chapter's note, and returns
+    /// its words, in the file's own seconds.
     ///
     /// Apart from `transcribe` on purpose: nothing here touches the transcript view's state or
-    /// its cache, and the language asset is never downloaded for it. Detection runs unasked, so
-    /// it only uses what the device already has.
+    /// its cache. What runs unasked only uses the languages the device already has: `downloads` is
+    /// for what the listener asked for.
     static func recogniseForDetection(
         url: URL,
         start: TimeInterval,
         end: TimeInterval,
-        locale: Locale
+        locale: Locale,
+        downloads: Bool = false
     ) async throws -> [TranscriptionSegment] {
-        try await recognise(url: url, start: start, end: end, with: makeTranscriber(locale: locale), downloads: false)
+        try await recognise(url: url, start: start, end: end, with: makeTranscriber(locale: locale), downloads: downloads)
             .flatMap { makeSegments(timings(in: $0)) }
     }
 

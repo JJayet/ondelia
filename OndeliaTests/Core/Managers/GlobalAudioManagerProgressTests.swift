@@ -16,7 +16,8 @@ struct GlobalAudioManagerProgressTests {
         await AudiobookManager.shared.swiftDataController.whenLoaded()
         let book = try await loadFixtureBook(into: manager)
         manager.resumePlayback()
-        try #require(await waitUntil { manager.isPlaying() })
+        let isPlaying = await waitUntil { manager.isPlaying() }
+        try #require(isPlaying)
         // On the player itself: the manager would write the position as it seeks.
         try #require(manager.player).seek(to: 1.3)
         return book
@@ -102,6 +103,41 @@ struct GlobalAudioManagerProgressTests {
         player.seek(to: 1.2)
         manager.progressTick(now: start.addingTimeInterval(65))
         #expect(book.currentPosition == 1.2)
+    }
+
+    @MainActor
+    private final class Count {
+        var value = 0
+    }
+
+    @Test("A chapter played to its end is told once, though its position is saved up to a minute later")
+    func chapterEndsOnce() async throws {
+        let book = try await playingBook()
+        defer { manager.unload() }
+        book.chapters = [
+            ChapterModel(title: "1", chapterNumber: 1, startTime: 0, endTime: 1),
+            ChapterModel(title: "2", chapterNumber: 2, startTime: 1, endTime: 2)
+        ]
+        // Asked who writes each time a chapter ends.
+        let (notes, asked) = (ChapterNotes.shared, Count())
+        let mind = notes.mind
+        defer { notes.mind = mind }
+        notes.mind = {
+            asked.value += 1
+            return nil
+        }
+        let player = try #require(manager.player)
+        let start = Date()
+        manager.lastProgressSave = .distantPast
+        player.seek(to: 0.5)
+        manager.progressTick(now: start)
+        manager.hasPlayedToPosition = true
+        asked.value = 0
+
+        player.seek(to: 1.2)
+        for seconds in [5.0, 10, 15] { manager.progressTick(now: start.addingTimeInterval(seconds)) }
+        #expect(asked.value == 1)
+        #expect(book.currentPosition == 0.5)
     }
 
     @Test("Leaving or opening the app saves a playing book, and not a paused one again")
@@ -223,13 +259,58 @@ struct GlobalAudioManagerProgressTests {
 
     @Test("Opening another book stops the last one's save timer")
     func loadingAnotherBookStopsSaveTimer() async throws {
-        _ = try await playingBook()
-        defer { manager.unload() }
+        let book = try await playingBook()
+        defer {
+            manager.unload()
+            PlayQueue.shared.remove(book)
+        }
         #expect(manager.progressTimer != nil)
 
         manager.loadAudiobook(AudiobookModel(title: "Next", duration: 3600))
 
         #expect(manager.progressTimer == nil)
+    }
+
+    @Test("The book another one interrupts is first in Up Next, and leaves it when it is opened again")
+    func interruptedBookIsUpNext() async throws {
+        let book = try await playingBook()
+        let next = AudiobookModel(title: "Next", duration: 3600)
+        defer {
+            manager.unload()
+            PlayQueue.shared.remove(book)
+        }
+        // Playing, it is not in its own Up Next. Its position is still only in the player.
+        #expect(!PlayQueue.shared.contains(book))
+        #expect(book.currentPosition == 0)
+        // The fixture is seconds long: only one that was queued waits again so early.
+        PlayQueue.shared.append(book)
+        PlayQueue.shared.start(book)
+
+        manager.loadAudiobook(next)
+        #expect(PlayQueue.shared.next == book.id)
+
+        manager.loadAudiobook(book)
+        #expect(!PlayQueue.shared.contains(book))
+        // Never played.
+        #expect(!PlayQueue.shared.contains(next))
+    }
+
+    @Test("A book opened with none before it leaves Up Next, except at launch, when it opens by itself")
+    func firstBookLeavesUpNext() {
+        let book = AudiobookModel(title: "Next", duration: 3600)
+        manager.unload()
+        defer {
+            manager.unload()
+            PlayQueue.shared.remove(book)
+        }
+        PlayQueue.shared.append(book)
+
+        manager.loadAudiobook(book, activatesSession: false)
+        #expect(PlayQueue.shared.contains(book))
+
+        manager.unload()
+        manager.loadAudiobook(book)
+        #expect(!PlayQueue.shared.contains(book))
     }
 
     @Test("Playing a finished book again starts it from the beginning")

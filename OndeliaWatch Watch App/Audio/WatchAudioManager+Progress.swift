@@ -176,7 +176,7 @@ extension WatchAudioManager {
 
     func setSleepTimer(_ option: SleepTimerOption) {
         sleepTimer = option
-        player.setVolume(1)
+        player.fade(to: 1)
         switch option {
         case .off:
             setSleepTimeRemaining(nil)
@@ -198,11 +198,11 @@ extension WatchAudioManager {
         }
         guard let remaining = sleepTimeRemaining else { return }
         if remaining <= 10 {
-            player.setVolume(Float(max(remaining, 0) / 10))
+            player.fade(to: Float(max(remaining, 0) / 10))
         }
         guard remaining <= 0 else { return }
         pause()
-        player.setVolume(1)
+        player.fade(to: 1)
         sleepTimer = .off
         setSleepTimeRemaining(nil)
     }

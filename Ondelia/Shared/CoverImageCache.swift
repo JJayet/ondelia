@@ -49,6 +49,11 @@ enum CoverImageCache {
         return nil
     }
 
+    /// A cover already in memory at `tier`, or else the largest there is.
+    static func nearest(_ bookID: UUID, tier: Int) -> UIImage? {
+        cached(bookID, tier: tier) ?? tiers.reversed().lazy.compactMap { cache.object(forKey: key(bookID, $0)) }.first
+    }
+
     /// The cover at `tier`, decoded off the main actor. Nil for an audiobook without one, and when
     /// the row that asked has scrolled away meanwhile.
     static func load(for audiobook: AudiobookModel, tier: Int) async -> UIImage? {

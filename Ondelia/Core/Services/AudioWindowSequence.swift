@@ -56,7 +56,7 @@ struct AudioWindowSequence: AsyncSequence, Sendable {
             }
             try file.read(into: raw, frameCount: frames)
             guard raw.frameLength > 0 else { return nil }
-            return AnalyzerInput(buffer: try convert(raw), bufferStartTime: startTime)
+            return AnalyzerInput(buffer: try converter?.converted(raw) ?? raw, bufferStartTime: startTime)
         }
 
         private mutating func open() throws {
@@ -69,32 +69,34 @@ struct AudioWindowSequence: AsyncSequence, Sendable {
             }
             self.file = file
         }
+    }
+}
 
-        private func convert(_ buffer: AVAudioPCMBuffer) throws -> AVAudioPCMBuffer {
-            guard let converter else { return buffer }
-            let ratio = format.sampleRate / buffer.format.sampleRate
-            let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 1
-            guard let converted = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else {
-                throw TranscriptionError.audioUnreadable
-            }
-
-            // Hand the converter this one buffer and then report "no more for now", never end of
-            // stream: the converter keeps its resampling state across chunks that way.
-            // The input block is `@Sendable`; the buffer is handed over once and never touched
-            // again here, so the capture is safe even though AVAudioPCMBuffer is not Sendable.
-            nonisolated(unsafe) var pending: AVAudioPCMBuffer? = buffer
-            var conversionError: NSError?
-            converter.convert(to: converted, error: &conversionError) { _, status in
-                guard let input = pending else {
-                    status.pointee = .noDataNow
-                    return nil
-                }
-                pending = nil
-                status.pointee = .haveData
-                return input
-            }
-            if let conversionError { throw conversionError }
-            return converted
+extension AVAudioConverter {
+    /// `buffer` in the format it converts to.
+    func converted(_ buffer: AVAudioPCMBuffer) throws -> AVAudioPCMBuffer {
+        let ratio = outputFormat.sampleRate / buffer.format.sampleRate
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 1
+        guard let converted = AVAudioPCMBuffer(pcmFormat: outputFormat, frameCapacity: capacity) else {
+            throw TranscriptionError.audioUnreadable
         }
+
+        // Hand the converter this one buffer and then report "no more for now", never end of
+        // stream: the converter keeps its resampling state across chunks that way.
+        // The input block is `@Sendable`; the buffer is handed over once and never touched
+        // again here, so the capture is safe even though AVAudioPCMBuffer is not Sendable.
+        nonisolated(unsafe) var pending: AVAudioPCMBuffer? = buffer
+        var conversionError: NSError?
+        convert(to: converted, error: &conversionError) { _, status in
+            guard let input = pending else {
+                status.pointee = .noDataNow
+                return nil
+            }
+            pending = nil
+            status.pointee = .haveData
+            return input
+        }
+        if let conversionError { throw conversionError }
+        return converted
     }
 }

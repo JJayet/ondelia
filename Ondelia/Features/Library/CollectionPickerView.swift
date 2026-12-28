@@ -26,6 +26,7 @@ struct CollectionPickerView: View {
                             .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
+                .cardRows()
 
                 if !manual.isEmpty {
                     Section(NSLocalizedString("Collections", comment: "Existing collections section")) {
@@ -43,6 +44,7 @@ struct CollectionPickerView: View {
                             }
                         }
                     }
+                    .cardRows()
                 }
             }
             .navigationTitle(NSLocalizedString("Add to Collection", comment: "Collection picker title"))
@@ -53,6 +55,7 @@ struct CollectionPickerView: View {
                 }
             }
         }
+        .tintedSheet()
     }
 
     private func containsAll(_ collection: CollectionModel) -> Bool {

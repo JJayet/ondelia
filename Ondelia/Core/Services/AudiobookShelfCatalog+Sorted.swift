@@ -7,6 +7,7 @@ extension AudiobookShelfCatalog {
         var byTitle: [AudiobookShelfAPI.Item] = []
         var byAuthor: [AudiobookShelfAPI.Item] = []
         var byDateAdded: [AudiobookShelfAPI.Item] = []
+        private var byName = BookIndex<AudiobookShelfAPI.Item>()
 
         init() {}
 
@@ -22,6 +23,12 @@ extension AudiobookShelfCatalog {
             byDateAdded = byTitle.sorted { lhs, rhs in
                 lhs.dateAdded == rhs.dateAdded ? titleOrder(lhs, rhs) : lhs.dateAdded > rhs.dateAdded
             }
+            byName = BookIndex(byTitle, by: { BookIdentity($0) })
+        }
+
+        /// The one that is this book for sure, whatever its server calls the rest of it.
+        func item(like book: BookIdentity) -> AudiobookShelfAPI.Item? {
+            byName.near(book).first { BookLikeness(book, BookIdentity($0)) == .same }
         }
 
         /// The order `LibraryEntry.merged` expects for `sort`.

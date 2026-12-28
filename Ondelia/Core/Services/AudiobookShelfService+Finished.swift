@@ -15,6 +15,12 @@ extension AudiobookShelfService {
         return finishedItems[serverID]?.contains(item) == true
     }
 
+    /// Whether its server says it is finished, whatever the listener chose to see.
+    func isFinished(_ item: String) -> Bool {
+        guard let serverID = account(forItem: item)?.id else { return false }
+        return finishedItems[serverID]?.contains(item) == true
+    }
+
     /// Asks each server which books are finished, and for the listener's bookmarks. A server
     /// that does not answer keeps the last answer it gave.
     func refreshListening() async {

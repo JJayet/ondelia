@@ -18,6 +18,24 @@ extension GlobalAudioManager {
         }.value
     }
 
+    /// After a dictation, which needed the session for the microphone.
+    func takeBackAudioSession(resuming: Bool) async {
+        hasActivatedAudioSession = false
+        guard resuming else {
+            // As after a launch: the next play turns it on, and other apps' audio plays on until then.
+            audioSessionDeferred = true
+            await Self.releaseSession()
+            return
+        }
+        await activateAudioSession()
+        resumePlayback()
+    }
+
+    @concurrent
+    nonisolated private static func releaseSession() async {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
     nonisolated private static func activateSession() -> Bool {
         let session = AVAudioSession.sharedInstance()
         do {
@@ -121,11 +139,13 @@ extension GlobalAudioManager {
         switch type {
         case .began:
             Log.audio.debug("🎵 GlobalAudioManager: Interrupted, pausing")
+            if RecapPlayer.shared.interrupt(resumes: true) { return }
             // Remember whether to come back, so an interruption does not look like the
             // listener pressing pause.
             wasPlayingBeforeInterruption = playbackState == .playing
             pausePlayback()
         case .ended:
+            if shouldResume { RecapPlayer.shared.interruptionEnded() }
             guard shouldResume, wasPlayingBeforeInterruption else { return }
             wasPlayingBeforeInterruption = false
             Log.audio.debug("🎵 GlobalAudioManager: Interruption ended, resuming")
@@ -139,6 +159,7 @@ extension GlobalAudioManager {
         // Headphones pulled out: pause rather than switch to the speaker mid-sentence.
         guard reason == .oldDeviceUnavailable else { return }
         Log.audio.debug("🎧 GlobalAudioManager: Output disconnected, pausing")
+        if RecapPlayer.shared.interrupt(resumes: false) { return }
         pausePlayback()
     }
 }

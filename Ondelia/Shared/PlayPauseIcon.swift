@@ -27,7 +27,10 @@ struct PlayPauseIcon: View {
         if audio.playbackState == .loading || audio.isBuffering {
             ProgressView().tint(tint)
         } else {
-            Image(systemName: Self.symbol(for: audio.playbackState))
+            let symbol = Self.symbol(for: audio.playbackState)
+            Image(systemName: symbol)
+                .contentTransition(.symbolEffect(.replace))
+                .animation(.default, value: symbol)
         }
     }
 }

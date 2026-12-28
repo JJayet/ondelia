@@ -92,6 +92,11 @@ final class AudiobookShelfCatalog {
     /// Some server's catalogue is in, so Collections can be reconciled against it.
     var isReady: Bool { statuses.values.contains(.ready) }
 
+    /// Some shown server's catalogue is still on its way, so an audiobook that is not there may yet be.
+    var isStarting: Bool {
+        shownAccounts.contains { parts[$0.id] == nil && !isOut($0) }
+    }
+
     /// Series and collections, each one a Collection once the Library holds one of its books.
     var groups: [AudiobookShelfAPI.Series] { series + collections }
 
@@ -102,6 +107,8 @@ final class AudiobookShelfCatalog {
 
     func serverID(forItem id: String) -> String? { itemServers[id] }
     func serverID(forGroup id: String) -> String? { groupServers[id] }
+    /// Whether the item is among `items`, without going through them: on a server that is not out.
+    func has(item id: String) -> Bool { itemServers[id].map { statuses[$0]?.isOut != true } ?? false }
     func library(of serverID: String) -> String? { parts[serverID]?.library }
 
     /// Brings every shown server's catalogue up to date, and forgets the others.
@@ -122,11 +129,13 @@ final class AudiobookShelfCatalog {
         }
     }
 
+    /// The last copies kept on disk, before the Library first shows: it would come up in two goes.
+    func loadStored() async {
+        for account in shownAccounts where loadedSnapshots.insert(account.id).inserted { await loadSnapshot(account) }
+    }
+
     private func refresh(_ account: AudiobookShelfAccount, force: Bool) async {
-        if !loadedSnapshots.contains(account.id) {
-            loadedSnapshots.insert(account.id)
-            await loadSnapshot(account)
-        }
+        if loadedSnapshots.insert(account.id).inserted { await loadSnapshot(account) }
         let part = parts[account.id]
         let fresh = part.map { Date().timeIntervalSince($0.fetchedAt) < Self.maxAge } ?? false
         let sameLibrary = part != nil && part?.library == account.library
@@ -183,6 +192,7 @@ final class AudiobookShelfCatalog {
         AudiobookManager.shared.reconcileServerSeriesCollections()
         // It waits on the catalogue for books from a server: see `serverSeriesShowAll`.
         AudiobookManager.shared.reconcileSeriesCollections()
+        AudiobookManager.shared.lookForWantedBooks()
     }
 
     /// Rebuilds the merged lists from the servers that answer, sorting off the main thread.

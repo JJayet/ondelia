@@ -18,6 +18,8 @@ enum AppTips {
         }
         if UserDefaults.standard.bool(forKey: resetPendingKey) {
             try? Tips.resetDatastore()
+            SkipLengthTip.isDue = true
+            OneTimeTip.reset()
             UserDefaults.standard.removeObject(forKey: resetPendingKey)
         }
         // At most one tip a day: a feature a day is learned, six in a row are dismissed.
@@ -46,17 +48,6 @@ struct SleepTimerTip: Tip {
     var image: Image? { Image(systemName: "moon.fill") }
     var rules: [Rule] {
         #Rule(AppTips.playerOpened) { $0.donations.count >= 4 }
-    }
-}
-
-struct TranscriptTip: Tip {
-    var title: Text { Text(NSLocalizedString("Read along", comment: "Tip title: transcript")) }
-    var message: Text? {
-        Text(NSLocalizedString("Transcribe the chapter on your device, follow the sentence being read and tap one to seek.", comment: "Tip message: transcript"))
-    }
-    var image: Image? { Image(systemName: "text.alignleft") }
-    var rules: [Rule] {
-        #Rule(AppTips.playerOpened) { $0.donations.count >= 6 }
     }
 }
 
@@ -93,7 +84,7 @@ struct LongPressBookTip: Tip {
 struct AutoContinueTip: Tip {
     var title: Text { Text(NSLocalizedString("Play the whole series", comment: "Tip title: collection auto-continue")) }
     var message: Text? {
-        Text(NSLocalizedString("Turn on \"Play back to back\" and the next volume starts when this one ends.", comment: "Tip message: collection auto-continue"))
+        Text(NSLocalizedString("Choose \"Play back to back\" here and the next volume always starts when this one ends.", comment: "Tip message: collection auto-continue"))
     }
     var image: Image? { Image(systemName: "books.vertical.fill") }
 }

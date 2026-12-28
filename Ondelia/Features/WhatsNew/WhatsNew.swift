@@ -19,29 +19,39 @@ enum WhatsNew {
     static var highlights: [Highlight] {
         [
             Highlight(
-                symbol: "books.vertical",
-                title: NSLocalizedString("A calmer Library", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("The book you are listening to comes first, then the others in progress.", comment: "What's New 2.0: the Library")
+                symbol: "paintpalette",
+                title: NSLocalizedString("A whole new design", comment: "What's New 2.0: title"),
+                detail: NSLocalizedString(
+                    "The whole app is redrawn: calmer, smoother, and in the color you choose.",
+                    comment: "What's New 2.0: the design"
+                )
             ),
             Highlight(
-                symbol: "book.closed",
-                title: NSLocalizedString("A page for each book", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("Chapters, summary, series and details, one under the other.", comment: "What's New 2.0: the book page")
+                symbol: "sparkles",
+                title: NSLocalizedString("An intelligent Librarian", comment: "What's New 2.0: title"),
+                detail: NSLocalizedString(
+                    "Say how you feel, and it finds your next audiobook. With Apple Intelligence, or your ChatGPT.",
+                    comment: "What's New 2.0: the Librarian"
+                )
             ),
             Highlight(
-                symbol: "play.circle",
-                title: NSLocalizedString("The chapter first", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("The player always shows the chapter and its time left. Tap its name for chapters and bookmarks.", comment: "What's New 2.0: the player")
+                symbol: "text.quote",
+                title: NSLocalizedString("Behind the book", comment: "What's New 2.0: title"),
+                detail: NSLocalizedString(
+                    "Tidbits on the author, the characters and the narrator, from Wikipedia.",
+                    comment: "What's New 2.0: About the Book"
+                )
             ),
             Highlight(
-                symbol: "magnifyingglass",
-                title: NSLocalizedString("Search opens the book", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("Tap a result to see its page. Touch and hold it to listen right away.", comment: "What's New 2.0: search")
-            ),
-            Highlight(
-                symbol: "link",
-                title: NSLocalizedString("Hardcover matches", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString("Ondelia suggests the Hardcover book for each audiobook not linked yet.", comment: "What's New 2.0: Hardcover")
+                symbol: "clock.arrow.circlepath",
+                title: NSLocalizedString("Find the thread again", comment: "What's New 2.0: title"),
+                detail: NSLocalizedString(
+                    """
+                    A summary of the story in about 30 seconds, its characters, and answers to your questions. \
+                    Never what comes next.
+                    """,
+                    comment: "What's New 2.0: the recap"
+                )
             )
         ]
     }

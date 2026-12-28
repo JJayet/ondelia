@@ -62,6 +62,7 @@ struct SearchResultRow: View {
             AudiobookShelfCover(item: item.id, title: item.title, size: 60, cornerRadius: 8)
         case .book(let audiobook):
             CoverArtView(audiobook: audiobook, size: 60, cornerRadius: 8)
+                .coverPlace(.shelf, of: .book(audiobook), cornerRadius: 8)
         }
     }
 
@@ -91,7 +92,7 @@ struct SearchResultRow: View {
               let found = text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive], locale: .current),
               let lower = AttributedString.Index(found.lowerBound, within: attr),
               let upper = AttributedString.Index(found.upperBound, within: attr) else { return attr }
-        attr[lower..<upper].foregroundColor = .accentColor
+        attr[lower..<upper].foregroundColor = .chosenAccent
         attr[lower..<upper].font = .headline.bold()
         return attr
     }

@@ -3,7 +3,7 @@ import Foundation
 import LibraryModels
 
 /// One collection as the shelf shows it: the stored collection plus the books it resolves to,
-/// in the collection's order, after the library's filter.
+/// in the collection's order.
 struct CollectionGroup: Identifiable {
     /// Settings key: whether a series card lists the volumes Hardcover knows that the shelf lacks.
     static let showMissingKey = "library.showMissingSeriesBooks"
@@ -48,25 +48,39 @@ struct CollectionGroup: Identifiable {
 
     /// One entry in the card.
     enum Volume: Identifiable {
-        case owned(AudiobookModel)
+        /// With its place in the Hardcover series when only its name says that it is that volume.
+        case owned(AudiobookModel, SeriesVolume? = nil)
         /// A volume Hardcover lists that the library does not hold.
         case missing(SeriesVolume)
-        /// A server series' book that has not joined the Library; it plays from the server.
-        case server(AudiobookShelfAPI.Item)
+        /// A server's book that is not in the collection yet; it plays from the server. With its place in the
+        /// Hardcover series, when that is what the collection follows.
+        case server(AudiobookShelfAPI.Item, SeriesVolume? = nil)
 
         var id: String {
             switch self {
-            case .owned(let book): return book.id.uuidString
+            case .owned(let book, _): return book.id.uuidString
             case .missing(let volume): return "hardcover-\(volume.bookID)"
-            case .server(let item): return "server-\(item.id)"
+            case .server(let item, _): return "server-\(item.id)"
+            }
+        }
+
+        /// Whether there is nothing to listen to.
+        var isMissing: Bool { if case .missing = self { true } else { false } }
+
+        var isMain: Bool {
+            switch self {
+            case .owned(let book, let volume): SeriesVolume.isMain(volume?.position ?? book.hardcover?.seriesPosition)
+            case .missing(let volume): SeriesVolume.isMain(volume.position)
+            case .server(_, let volume): volume.map { SeriesVolume.isMain($0.position) } ?? true
             }
         }
 
         var sortKey: Double {
             switch self {
-            case .owned(let book): return book.hardcover?.seriesPosition ?? .greatestFiniteMagnitude
+            case .owned(let book, let volume):
+                return volume?.position ?? book.hardcover?.seriesPosition ?? .greatestFiniteMagnitude
             case .missing(let volume): return volume.position ?? .greatestFiniteMagnitude
-            case .server: return .greatestFiniteMagnitude
+            case .server(_, let volume): return volume?.position ?? .greatestFiniteMagnitude
             }
         }
     }
@@ -78,65 +92,94 @@ struct CollectionGroup: Identifiable {
     }
 
     /// The card's rows. A server series lists every book the server has in it, in series
-    /// order, those in the Library resolved to the books themselves. A Hardcover series with
-    /// `showMissing` on lists Hardcover's whole catalogue the same way; otherwise just the
-    /// books, in order.
+    /// order, those in the Library resolved to the books themselves. A Hardcover series lists the same way
+    /// those `server` has, by their names, and with `showMissing` on all the others Hardcover knows; otherwise
+    /// just the books, in order.
     @MainActor
-    func volumes(showMissing: Bool) -> [Volume] {
+    func volumes(
+        showMissing: Bool, server: AudiobookShelfCatalog.Sorted = AudiobookShelfCatalog.shared.sorted,
+        linked: [String: AudiobookModel] = AudiobookShelfService.shared.libraryBooks
+    ) -> [Volume] {
+        let shown = Dictionary(books.map { ($0.id, $0) }) { first, _ in first }
         if let serverSeries {
-            let linked = AudiobookShelfService.shared.libraryBooks
-            let shown = Dictionary(books.map { ($0.id, $0) }) { first, _ in first }
             let members = (serverSeries.books ?? []).compactMap { item -> Volume? in
                 guard let book = linked[item.id] else { return .server(item) }
-                return shown[book.id].map(Volume.owned)
+                return shown[book.id].map { .owned($0) }
             }
             // A Library book the listener added by hand that the server does not list.
             let listed = Set(members.compactMap { volume -> UUID? in
-                if case .owned(let book) = volume { book.id } else { nil }
+                if case .owned(let book, _) = volume { book.id } else { nil }
             })
-            return members + books.filter { !listed.contains($0.id) }.map(Volume.owned)
+            return members + books.filter { !listed.contains($0.id) }.map { .owned($0) }
         }
-        guard showMissing, let seriesID else { return books.map(Volume.owned) }
+        guard let seriesID else { return books.map { .owned($0) } }
         let catalogue = SeriesCatalog.volumes(for: seriesID)
-        guard !catalogue.isEmpty else { return books.map(Volume.owned) }
+        guard !catalogue.isEmpty else { return books.map { .owned($0) } }
 
         let ownedByBookID = Dictionary(
             books.compactMap { book in book.hardcover.map { ($0.id, book) } },
             uniquingKeysWith: { first, _ in first }
         )
-        var entries = catalogue.map { volume in
-            ownedByBookID[volume.bookID].map(Volume.owned) ?? .missing(volume)
+        let author = author
+        var (placed, matched) = (Set(catalogue.compactMap { ownedByBookID[$0.bookID]?.id }), Set<String>())
+        var entries = catalogue.compactMap { volume -> Volume? in
+            if let book = ownedByBookID[volume.bookID] { return .owned(book) }
+            // Two volumes can go by the same name: a server's book is only one of them.
+            if let item = server.item(like: BookIdentity(title: volume.title, author: author)),
+               matched.insert(item.id).inserted {
+                guard let book = linked[item.id].flatMap({ shown[$0.id] }) else { return .server(item, volume) }
+                // One of these books, played from there.
+                if placed.insert(book.id).inserted { return .owned(book, volume) }
+            }
+            return showMissing ? .missing(volume) : nil
+        }
+        // With nothing but these books to list, they keep the order the listener gave them.
+        guard showMissing || entries.contains(where: { if case .server = $0 { true } else { false } }) else {
+            return books.map { .owned($0) }
         }
         // A shelf can hold a volume the catalogue does not list — a different edition, say.
-        let listed = Set(catalogue.map(\.bookID))
-        entries += books
-            .filter { book in book.hardcover.map { !listed.contains($0.id) } ?? true }
-            .map(Volume.owned)
+        entries += books.filter { !placed.contains($0.id) }.map { .owned($0) }
         return entries.sorted { $0.sortKey < $1.sortKey }
     }
 
-    /// How many volumes Hardcover lists, when it lists any.
+    /// How many main volumes Hardcover lists, when it lists any.
     @MainActor
     var catalogueCount: Int? {
         guard let seriesID else { return nil }
-        let count = SeriesCatalog.volumes(for: seriesID).count
-        return count > 0 ? count : nil
+        let volumes = SeriesCatalog.volumes(for: seriesID)
+        let main = volumes.filter { SeriesVolume.isMain($0.position) }.count
+        return volumes.isEmpty ? nil : main > 0 ? main : volumes.count
     }
 
-    /// Resolves every collection against the (already filtered and sorted) library. The shelf
-    /// itself keeps every book: a collection is another way in, not a place a book moves to.
-    /// Collections the filter emptied are dropped unless nothing is filtered, so an empty
-    /// hand-made collection still has somewhere to be seen.
+    /// The rows in two: the series itself, then the novellas, prequels and guides around it. All in the
+    /// first when it is not a Hardcover series, or when nothing in it has a number.
+    @MainActor
+    func parts(showMissing: Bool) -> (main: [Volume], side: [Volume]) {
+        let volumes = volumes(showMissing: showMissing)
+        guard isSeries, serverSeries == nil else { return (volumes, []) }
+        let main = volumes.filter(\.isMain)
+        return main.isEmpty ? (volumes, []) : (main, volumes.filter { !$0.isMain })
+    }
+
+    /// Resolves every collection against the library. The shelf itself keeps every book: a
+    /// collection is another way in, not a place a book moves to.
+    ///
+    /// The library's filter picks the collections, those holding one of the books `matching` it,
+    /// and leaves each one whole: its count, length and progress are those of its own screen.
+    /// Collections with no match are dropped unless nothing is filtered, so an empty hand-made
+    /// collection still has somewhere to be seen.
     static func build(
         collections: [CollectionModel],
         audiobooks: [AudiobookModel],
+        matching: [AudiobookModel]? = nil,
         keepEmpty: Bool
     ) -> [CollectionGroup] {
         let byID = Dictionary(audiobooks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let matches = Set((matching ?? audiobooks).map(\.id))
         var groups: [CollectionGroup] = []
         for collection in collections {
             let books = sorted(collection.bookIDs.compactMap { byID[$0] }, by: collection.sort)
-            if !books.isEmpty || keepEmpty {
+            if keepEmpty || books.contains(where: { matches.contains($0.id) }) {
                 groups.append(CollectionGroup(collection: collection, books: books))
             }
         }
@@ -204,40 +247,5 @@ struct CollectionGroup: Identifiable {
         default:
             return (lhs.title ?? "").localizedStandardCompare(rhs.title ?? "") == .orderedAscending
         }
-    }
-}
-
-extension CollectionGroup {
-    /// "3 volumes" or "3 of 6" for a series, "3 books" for a hand-made collection.
-    @MainActor
-    var countLabel: String {
-        if let total = serverSeries?.books?.count, total > books.count {
-            return String(
-                format: NSLocalizedString("%d of %d", comment: "Owned volumes out of the whole series"),
-                books.count,
-                total
-            )
-        }
-        guard isSeries else {
-            return String(format: NSLocalizedString("%d books", comment: "Number of books in a collection"), books.count)
-        }
-        guard let total = catalogueCount, total > books.count else {
-            return String(format: NSLocalizedString("%d volumes", comment: "Number of books in a series"), books.count)
-        }
-        return String(
-            format: NSLocalizedString("%d of %d", comment: "Owned volumes out of the whole series"),
-            books.count,
-            total
-        )
-    }
-
-    /// The author every book shares, or the first one's; nil when there is none.
-    var author: String? {
-        let authors = books.compactMap(\.author).filter { !$0.isEmpty }
-        return authors.first
-    }
-
-    @MainActor var remaining: TimeInterval {
-        books.reduce(0) { $0 + ($1.isFinished ? 0 : max($1.duration - $1.latestPosition, 0)) }
     }
 }

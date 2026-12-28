@@ -65,6 +65,8 @@ extension AudiobookShelfService {
         do {
             return try await libraryBook(for: item)
         } catch {
+            // The listener chose something else meanwhile.
+            guard !Task.isCancelled else { return nil }
             problem = Problem(
                 title: NSLocalizedString("Couldn't Play", comment: "AudiobookShelf: streaming failed title"),
                 message: error.localizedDescription
@@ -94,8 +96,6 @@ extension AudiobookShelfService {
         let cover = try? await AudiobookShelfAPI.data(
             for: AudiobookShelfAPI.coverRequest(server: server, token: token, item: itemID, width: 800)
         )
-        // The requests took a while; a tap on the same book in the meantime may have made it.
-        if let existing = libraryBooks[itemID] { return existing }
 
         let book = AudiobookModel(
             id: id,
@@ -106,6 +106,11 @@ extension AudiobookShelfService {
             duration: playback.media.duration ?? duration ?? 0,
             coverImageData: (cover?.1 as? HTTPURLResponse)?.statusCode == 200 ? cover?.0 : nil
         )
+        // Decoded now: the server's cover would turn grey in the Library while its own is.
+        _ = await CoverImageCache.load(for: book, tier: CoverImageCache.tiers[CoverImageCache.tiers.count - 1])
+        // All that took a while; a tap on the same book in the meantime may have made it.
+        if let existing = libraryBooks[itemID] { return existing }
+
         let context = SwiftDataController.shared.context
         context.insert(book)
         for (index, chapter) in (playback.media.chapters ?? []).enumerated() {

@@ -14,6 +14,11 @@ struct LibraryView: View {
     @State var audiobookForDetail: AudiobookModel?
     @State var collectionForDetail: CollectionModel?
     @State var bookFromCollection: AudiobookModel?
+    @State var showingUpNextSheet = false
+    @State var showsLibrarian = false
+    @AppStorage(LibrarianConversation.isOnKey) var isLibrarianOn = true
+    /// One of the sidebar's collections, with the shelf behind it.
+    let opensOnCollection: Bool
     @State var audiobookForHardcover: AudiobookModel?
     @State var audiobookForServerLink: AudiobookModel?
     @State var audiobookToEdit: AudiobookModel?
@@ -24,6 +29,7 @@ struct LibraryView: View {
     @State var showingCollectionPicker = false
     /// One presentation slot for every alert this screen raises: SwiftUI only reliably drives one.
     @State var activeAlert: ActiveAlert?
+    @State private var resetting: AudiobookModel?
     // Kept across launches: re-picking the same sort and view on every cold start was noise.
     @AppStorage("library.viewMode") var viewMode: ViewMode = .grid
     @AppStorage("library.sortOption") var sortOption: SortOption = .lastPlayed
@@ -43,12 +49,20 @@ struct LibraryView: View {
     /// Server audiobooks shown beside the Library's own (ADR 0002). Held here so flipping it
     /// redraws the shelf.
     @AppStorage(AudiobookShelfCatalog.enabledKey) var blendsServer = false
+    @AppStorage(OnboardingView.completedKey) var onboardingCompleted = false
     @AppStorage(HardcoverService.Defaults.needsSignIn) var hardcoverNeedsSignIn = false
     /// Whether the Collections screen is pushed, from the strip's See All, and what it opened.
     @State var showsAllCollections = false
     @State var collectionFromAll: CollectionModel?
-    /// The phone's shelf is on its Collections segment.
-    @State var showsCollections = false
+    /// What the phone's shelf was last put on. Read it through `shownSection`.
+    @State var section: ShelfSection = .books
+    /// Which side the tab picked comes from, and where each was left.
+    @State var shelfSlide = ShelfSlide()
+    @State var gridHeight: CGFloat = 0
+    /// The Librarian's button, in the window, and the tip under it.
+    @State var orbFrame = CGRect.zero
+    @State var showsLibrarianTip = false
+    @State var openedWanted: WantedBook?
     let catalog = AudiobookShelfCatalog.shared
     /// Selection mode: taps toggle books instead of opening them, and the toolbar offers
     /// mark-read / mark-unread / delete for the whole selection.
@@ -62,7 +76,7 @@ struct LibraryView: View {
     init(audiobookManager: AudiobookManager, collection: CollectionModel? = nil) {
         self.audiobookManager = audiobookManager
         _libraryShelf = State(initialValue: LibraryShelf(of: audiobookManager))
-        // A sidebar collection entry lands on the collection, with the shelf behind it.
+        opensOnCollection = collection != nil
         _collectionForDetail = State(initialValue: collection)
     }
 
@@ -98,17 +112,10 @@ struct LibraryView: View {
             linkHardcover: { audiobookForHardcover = $0 },
             addToCollection: { openCollectionPicker(for: [$0]) },
             linkServer: { audiobookForServerLink = $0 },
+            reset: { resetting = $0 },
             delete: { activeAlert = .confirmDelete($0) }
         )
     }
-
-    /// A queued book played by hand leaves the queue: it is no longer "next".
-    func playQueued(_ audiobook: AudiobookModel) {
-        PlayQueue.shared.remove(audiobook)
-        playAndPresent(audiobook)
-    }
-
-    var continueReading: [ContinueReadingEntry] { shelf.continueReading }
 
     // MARK: - Import Handler (delegates to manager's queue w/ progress)
     private func handleImport(urls: [URL]) {
@@ -136,26 +143,15 @@ struct LibraryView: View {
     /// modifiers together were more than the type checker would solve inline.
     private var libraryContent: some View {
         let shelf = shelf
-        // iPhone Duo around its fold (design 9a): see LibraryView+Fold.swift.
-        return FoldSplit {
-            foldPicks(shelf)
-        } secondary: {
-            foldShelf(shelf)
-        } fallback: {
-            fullShelf(shelf)
-        }
-        .background {
-            let current = GlobalAudioManager.shared.currentAudiobook
-            if isWide {
-                TintedBackground(tint: CoverTintCache.tint(for: current), intensity: 0.85)
-            } else {
-                CoverBackground(audiobook: current ?? shelf.continueReading.first?.book)
-            }
-        }
+        return shelfView(shelf)
+        .background(PageBackground())
+        .fliesPages()
+        .background { TabBarOpening() }
+        .modifier(LeavingHero(hero: shelf.hero))
         .navigationTitle(screenTitle)
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar(isWide ? .hidden : .visible, for: .navigationBar)
-        .toolbar { libraryToolbar(shelf.books) }
+        .navigationBarTitleDisplayMode(isWide ? .inline : .large)
+        .hidesNavigationBar(isWide)
+        .toolbar { if !isWide { libraryToolbar(shelf.books) } }
         // A swipe can delete the last book while selecting; nothing is left to select.
         .onChange(of: shelf.books.isEmpty) { _, empty in
             if empty { endSelecting() }
@@ -166,7 +162,10 @@ struct LibraryView: View {
             selectedIDs.formIntersection(ids)
         }
         .navigationDestination(item: $audiobookForDetail) { BookDetailView(audiobook: $0, actions: bookActions) }
-        .onChange(of: playerRouter?.requestedPage?.id) { openRequestedPage() }
+        .onChange(of: playerRouter?.requestedPage) { openRequestedPage() }
+        .navigationDestination(isPresented: $showsLibrarian) { LibrarianView() }
+        // Switched off in Settings while its page was open here.
+        .onChange(of: isLibrarianOn) { _, isOn in if !isOn { showsLibrarian = false } }
         .navigationDestination(item: $collectionForDetail) { collectionDetail($0) }
         .navigationDestination(isPresented: $showsAllCollections) { allCollections }
         .onChange(of: audiobookManager.audiobooks.count, initial: true) { _, count in
@@ -190,6 +189,20 @@ struct LibraryView: View {
         .task { await HardcoverService.shared.refreshSeries(for: audiobookManager.audiobooks) }
     }
 
+    private func shelfView(_ shelf: LibraryShelf.Content) -> some View {
+        // iPhone Duo around its fold (design 9a): see LibraryView+Fold.swift.
+        FoldSplit {
+            foldPicks(shelf)
+        } secondary: {
+            foldShelf(shelf)
+        } fallback: {
+            fullShelf(shelf)
+        }
+        .modifier(LibraryRefresh())
+        .modifier(librarianTip)
+        .wantedBookSheet($openedWanted)
+    }
+
     /// The Library's audiobooks and the server's beside them, whatever the filter.
     private var everyEntry: [LibraryEntry] {
         let server = catalog.unjoined(linked: AudiobookShelfService.shared.libraryBooks)
@@ -206,6 +219,7 @@ struct LibraryView: View {
         .sheet(isPresented: $showingPeople) {
             LibraryPeopleView(entries: everyEntry) { person = $0 }
         }
+        .sheet(isPresented: $showingUpNextSheet) { UpNextView(onOpen: nil) }
     }
 
     var body: some View {
@@ -235,12 +249,6 @@ struct LibraryView: View {
             }
             .ignoresSafeArea()
         }
-        .refreshable {
-            withAnimation(.easeInOut(duration: 0.5)) {
-                audiobookManager.fetchAudiobooks()
-            }
-            await catalog.refresh(force: true)
-        }
         .sheet(item: $audiobookForHardcover) { audiobook in
             HardcoverBookPickerView(audiobook: audiobook)
         }
@@ -248,11 +256,11 @@ struct LibraryView: View {
         .sheet(isPresented: $showingCollectionPicker, onDismiss: { booksForCollectionPicker = [] }) {
             CollectionPickerView(books: booksForCollectionPicker)
         }
-        .onChange(of: audiobookManager.collectionPrompt?.id, initial: true) { _, _ in
+        .onChange(of: collectionPrompt?.id, initial: true) { _, _ in
             offerCollectionPromptIfIdle()
         }
-        .onChange(of: audiobookManager.mergePrompt?.id, initial: true) { _, _ in
-            guard let prompt = audiobookManager.mergePrompt else {
+        .onChange(of: mergePrompt?.id, initial: true) { _, _ in
+            guard let prompt = mergePrompt else {
                 if case .merge = activeAlert { activeAlert = nil }
                 return
             }
@@ -260,11 +268,11 @@ struct LibraryView: View {
             // import overlay and rebuilds the list, and SwiftUI can drop a modal requested inside
             // that. Asking on the next tick lets the view settle first.
             Task { @MainActor in
-                guard audiobookManager.mergePrompt?.id == prompt.id else { return }
+                guard mergePrompt?.id == prompt.id else { return }
                 activeAlert = .merge(prompt)
             }
         }
-        .onChange(of: audiobookManager.importErrorMessage, initial: true) { _, message in
+        .onChange(of: importErrorMessage, initial: true) { _, message in
             if let message {
                 activeAlert = .importFailed(message)
             } else if case .importFailed = activeAlert {
@@ -281,5 +289,6 @@ struct LibraryView: View {
             actions: alertActions,
             message: alertMessage
         )
+        .asksToReset($resetting)
     }
 }

@@ -5,6 +5,8 @@ import SwiftUI
 /// `onSignedIn` runs once the server accepted them.
 struct AudiobookShelfSignInSections: View {
     var prefill = false
+    /// Already typed elsewhere.
+    var address = ""
     var onSignedIn: () -> Void = {}
 
     private let service = AudiobookShelfService.shared
@@ -63,6 +65,7 @@ struct AudiobookShelfSignInSections: View {
             if !headers.isEmpty { AudiobookShelfHeadersFooter() }
         }
         .onAppear {
+            if server.isEmpty { server = address }
             // The last server signed out of, to sign in again.
             guard prefill, server.isEmpty else { return }
             server = UserDefaults.standard.string(forKey: AudiobookShelfService.Defaults.server) ?? ""

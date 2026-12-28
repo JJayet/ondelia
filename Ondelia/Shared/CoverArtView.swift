@@ -60,23 +60,40 @@ struct CoverArtView: View {
         )
     }
 
-    /// Placeholder text is dropped below 44pt: at that size it is unreadable and reads as noise.
-    @ViewBuilder
     private func placeholder(side: CGFloat) -> some View {
-        let tint = CoverTintCache.tint(for: audiobook)
+        CoverPlaceholder(
+            title: audiobook?.title ?? AudiobookModel.unknownTitle,
+            author: audiobook?.author ?? AudiobookModel.unknownAuthor,
+            tint: CoverTintCache.tint(for: audiobook),
+            side: side
+        )
+    }
+}
+
+/// The typographic cover of a book that has none. The text is dropped below 44pt: at that size it is
+/// unreadable and reads as noise.
+struct CoverPlaceholder: View {
+    let title: String
+    let author: String?
+    let tint: CoverTint
+    let side: CGFloat
+
+    var body: some View {
         LinearGradient(colors: [tint.primary, tint.secondary], startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay(alignment: .topLeading) {
                 if side >= 44 {
                     VStack(alignment: .leading) {
-                        Text(audiobook?.title ?? AudiobookModel.unknownTitle)
+                        Text(title)
                             .font(.system(size: side * 0.115, weight: .bold))
                             .lineLimit(3)
                         Spacer(minLength: 0)
-                        Text((audiobook?.author ?? AudiobookModel.unknownAuthor).uppercased())
-                            .font(.system(size: side * 0.055, weight: .semibold))
-                            .tracking(side * 0.007)
-                            .lineLimit(1)
-                            .opacity(0.75)
+                        if let author {
+                            Text(author.uppercased())
+                                .font(.system(size: side * 0.055, weight: .semibold))
+                                .tracking(side * 0.007)
+                                .lineLimit(1)
+                                .opacity(0.75)
+                        }
                     }
                     .foregroundStyle(.white)
                     .padding(side * 0.075)
@@ -85,12 +102,13 @@ struct CoverArtView: View {
     }
 }
 
-/// The cover at the size it is drawn. A plain square while it is being decoded, and `placeholder`
+/// The cover at the size it is drawn. The nearest one in memory while it is being decoded, or a plain square, and `placeholder`
 /// for an audiobook that has none.
 private struct CoverThumbnail<Placeholder: View>: View {
     let audiobook: AudiobookModel
     let side: CGFloat
-    @ViewBuilder let placeholder: Placeholder
+    /// Built only when it is drawn: its colours are read from the cover, which decodes it here and now.
+    @ViewBuilder let placeholder: () -> Placeholder
     @Environment(\.displayScale) private var displayScale
     /// Held here as well as in the cache, which may drop it while it is on screen.
     @State private var loaded: (request: Request, image: UIImage)?
@@ -122,12 +140,12 @@ private struct CoverThumbnail<Placeholder: View>: View {
         // Read only when there is nothing to draw: it brings the whole file in from the store.
         let isWaiting = image == nil && unreadable != request && audiobook.coverImageData != nil
         Group {
-            if let image {
+            if let image = image ?? (isWaiting ? CoverImageCache.nearest(request.bookID, tier: request.tier) : nil) {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
             } else if isWaiting {
                 Rectangle().fill(.quaternary)
             } else {
-                placeholder
+                placeholder()
             }
         }
         .task(id: isWaiting ? request : nil) {
