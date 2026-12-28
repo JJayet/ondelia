@@ -5,10 +5,10 @@ import SwiftUI
 extension RecapPage {
     @ToolbarContentBuilder
     var buttons: some ToolbarContent {
-        if isCover {
+        if place != .page {
             ToolbarItem(placement: .topBarLeading) {
                 Button {
-                    withHapticFeedback { player.end() }
+                    withHapticFeedback { if isCover { player.end() } else { close() } }
                 } label: {
                     Image(systemName: "xmark")
                 }

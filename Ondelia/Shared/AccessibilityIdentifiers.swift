@@ -36,6 +36,8 @@ enum AccessibilityIdentifiers {
         static let undoSeekRow = "player_undo_seek_row"
         static let skipCreditsRow = "player_skip_credits_row"
         static let replayRecapRow = "player_replay_recap_row"
+        /// The menu of the story so far.
+        static let recapButton = "player_recap_button"
     }
     
     // MARK: - Library View

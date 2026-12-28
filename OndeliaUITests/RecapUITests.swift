@@ -85,6 +85,25 @@ final class RecapUITests: AudiobookUITestCase {
         XCTAssertEqual(voice.label, "Listen to the Summary")
     }
 
+    /// From the corner of the player: the page opens on what was picked, and closing it leads back.
+    func testThePlayerOpensTheSummary() {
+        openBook()
+        let cover = app.buttons[AccessibilityIdentifiers.Library.openPlayerButton]
+        XCTAssertTrue(cover.waitForExistence(timeout: 5), app.debugDescription)
+        cover.tap()
+        let menu = app.buttons[AccessibilityIdentifiers.Player.recapButton]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
+        menu.tap()
+        let plotlines = app.buttons["Plotlines"].firstMatch
+        XCTAssertTrue(plotlines.waitForExistence(timeout: 3), app.debugDescription)
+        plotlines.tap()
+        let tab = recap(AccessibilityIdentifiers.Recap.plotTab)
+        XCTAssertTrue(tab.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(tab.isSelected, app.debugDescription)
+        recap(AccessibilityIdentifiers.Recap.closeButton).tap()
+        XCTAssertTrue(playPauseButton.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
     /// Over the player, the page once took itself for off screen, and went away under the listener's finger.
     func testTheAudiobookWaitsForWhoeverReadsThePage() {
         openPage()

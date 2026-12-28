@@ -12,6 +12,8 @@ enum AccessibilityIdentifiers {
     // MARK: - Player View
     enum Player {
         static let replayRecapRow = "player_replay_recap_row"
+        /// The menu of the story so far.
+        static let recapButton = "player_recap_button"
         static let playPauseButton = "player_play_pause_button"
         static let skipBackwardButton = "player_skip_backward_button"
         static let skipForwardButton = "player_skip_forward_button"

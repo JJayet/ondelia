@@ -62,7 +62,12 @@ extension PlayerView {
             titleAndTimeLeft
 
             // As wide as the close button, so the title stays centred; the cover's place while reading.
-            Color.clear.frame(width: 44, height: 44)
+            Color.clear
+                .overlay { RecapMenu(audiobook: audiobook, onOpen: openRecap).equatable() }
+                .frame(width: 44, height: 44)
+                .opacity(readsAlong ? 0 : 1)
+                .allowsHitTesting(!readsAlong)
+                .accessibilityHidden(readsAlong)
         }
         .padding(.top, 4)
     }

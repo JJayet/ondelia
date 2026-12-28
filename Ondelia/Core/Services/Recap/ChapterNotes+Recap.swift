@@ -18,6 +18,18 @@ extension ChapterNotes {
             || !RecapPlan.told(Self.heard(in: audiobook), in: notes(for: audiobook.id)).isEmpty
     }
 
+    /// Whether there is or could be a summary of `audiobook`, wherever the listener is in it.
+    func canTell(about audiobook: AudiobookModel) -> Bool {
+        canWrite && audio(audiobook) != nil || !notes(for: audiobook.id).isEmpty
+    }
+
+    /// Too little was heard: nothing went wrong.
+    func isTooSoon(for length: RecapLength, in audiobook: AudiobookModel) -> Bool {
+        let position = audiobook.latestPosition
+        guard length != .lately else { return position < Self.soonest }
+        return Self.heard(in: audiobook).isEmpty && RecapPlan.stretch(of: Self.chapters(of: audiobook), upTo: position) == nil
+    }
+
     private func isDue(_ audiobook: AudiobookModel) -> Bool {
         !audiobook.isFinished && audiobook.currentPosition > 0
             && RecapPlan.isDue(lastPlayed: audiobook.lastPlayed, days: RecapPlan.days)

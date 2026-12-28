@@ -76,6 +76,18 @@ extension ChapterNotesTests {
         await #expect(throws: RecapFailure.unwritable) { try await notes.lately(of: audiobook) }
         notes.mind = { nil }
         #expect(!notes.canTellLately(of: audiobook))
+        #expect(!notes.canTell(about: audiobook))
         await #expect(throws: RecapFailure.unavailable) { try await notes.lately(of: audiobook) }
+    }
+
+    @Test("At the start of an audiobook, it is too soon rather than a failure")
+    func tooSoon() async throws {
+        audiobook.currentPosition = 100
+        #expect(notes.canTell(about: audiobook))
+        #expect(notes.isTooSoon(for: .brief, in: audiobook) && !notes.isTooSoon(for: .lately, in: audiobook))
+        audiobook.currentPosition = 200
+        #expect(!notes.isTooSoon(for: .brief, in: audiobook))
+        audiobook.currentPosition = 30
+        #expect(notes.isTooSoon(for: .lately, in: audiobook))
     }
 }

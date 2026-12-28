@@ -17,7 +17,8 @@ extension PlayerView {
             PlayerMoreMenu(
                 audiobook: audiobook,
                 showsBookmarks: hasPanel ? nil : $showingBookmarks,
-                readsAlong: hasPanel ? nil : Binding(get: { readsAlong }, set: { read($0) })
+                readsAlong: hasPanel ? nil : Binding(get: { readsAlong }, set: { read($0) }),
+                onRecap: openRecap
             )
             .equatable()
         }

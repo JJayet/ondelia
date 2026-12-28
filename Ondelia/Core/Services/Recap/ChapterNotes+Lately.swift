@@ -7,9 +7,11 @@ import LibraryModels
 // may be none yet. Kept while the app runs, and no longer: it is of use for a minute.
 extension ChapterNotes {
     static let lapse: TimeInterval = 5 * 60
+    /// Less than this into an audiobook says nothing yet.
+    static let soonest: TimeInterval = 60
 
     func canTellLately(of audiobook: AudiobookModel) -> Bool {
-        canWrite && !audiobook.isFinished && audiobook.latestPosition >= 60 && audio(audiobook) != nil
+        canWrite && !audiobook.isFinished && audiobook.latestPosition >= Self.soonest && audio(audiobook) != nil
     }
 
     func lately(of audiobook: AudiobookModel) async throws -> Recap {

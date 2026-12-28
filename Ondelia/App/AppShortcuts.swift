@@ -81,7 +81,7 @@ struct TellLastMinutesIntent: AudioPlaybackIntent {
         guard RecapPlan.days > 0 else { throw RecapIntentError.off }
         guard let audiobook = await PlaybackCommands.loadedBook() else { throw PlaybackIntentError.emptyLibrary }
         guard ChapterNotes.shared.canTellLately(of: audiobook) else {
-            throw audiobook.latestPosition < 60 || audiobook.isFinished
+            throw ChapterNotes.shared.isTooSoon(for: .lately, in: audiobook) || audiobook.isFinished
                 ? RecapIntentError.tooSoon
                 : RecapIntentError.failed(ChapterNotes.shared.canWrite ? .unheard : .unavailable)
         }

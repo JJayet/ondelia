@@ -32,7 +32,7 @@ struct RecapStory: View {
                     if length == .full { NotesToPrepare(audiobook: audiobook).padding(.bottom, 14) }
                     if let recap = recap ?? shown { sentences(recap) }
                     if isWriting { waiting }
-                    if let failure = shownFailure { notice(failure.message) }
+                    if let failure = shownFailure { notice(message(for: failure)) }
                     if (recap ?? shown) != nil { foot.padding(.top, 26) }
                 }
                 .padding(.horizontal, margin)
@@ -57,6 +57,12 @@ struct RecapStory: View {
     private var shownFailure: RecapFailure? {
         if isActive, case .failed(let failure) = player.state { return failure }
         return recap == nil ? failure : nil
+    }
+
+    private func message(for failure: RecapFailure) -> String {
+        failure == .unwritable && notes.isTooSoon(for: length, in: audiobook)
+            ? NSLocalizedString("There is nothing to tell yet.", comment: "The story so far: the audiobook has only begun")
+            : failure.message
     }
 
     private func scroll(_ proxy: ScrollViewProxy) {

@@ -4,12 +4,22 @@ import SwiftUI
 /// "Previously…": the story so far, told and written, what it leaves open, who is in it, and the notes on each chapter.
 struct RecapPage: View {
     enum Tab: Int, Hashable { case story, plot, people, chapters }
+    enum Place {
+        /// The listener opened it from the audiobook's own.
+        case page
+        /// It came up for the voice.
+        case cover
+        /// The listener opened it over the player, which waits behind it.
+        case player
+    }
 
     let audiobook: AudiobookModel
     /// The voice starts with the page.
     var speaks = true
-    /// On a screen that came up for the voice, not a page the listener opened.
-    var isCover = false
+    let place: Place
+    /// The questions open with the page.
+    private var asks = false
+    var isCover: Bool { place == .cover }
 
     @State var tab = Tab.story
     /// Where the tab shown came from: see `slidesIn(from:)`.
@@ -38,11 +48,18 @@ struct RecapPage: View {
     let notes = ChapterNotes.shared
 
     init(
-        audiobook: AudiobookModel, length: RecapLength = .brief, speaks: Bool = true, isCover: Bool = false
+        audiobook: AudiobookModel, length: RecapLength = .brief, speaks: Bool = true, place: Place = .page
     ) {
-        (self.audiobook, self.speaks, self.isCover) = (audiobook, speaks, isCover)
+        (self.audiobook, self.speaks, self.place) = (audiobook, speaks, place)
         _length = State(initialValue: length)
         _questions = State(initialValue: RecapQuestions(about: audiobook))
+    }
+
+    /// Over the player. Whoever lost track is told at once; the others came to look.
+    init(audiobook: AudiobookModel, opensOn entry: RecapEntry) {
+        self.init(audiobook: audiobook, length: entry == .lately ? .lately : .brief, speaks: entry == .lately, place: .player)
+        asks = entry == .question
+        _tab = State(initialValue: entry == .plot ? .plot : entry == .people ? .people : .story)
     }
 
     var isPhone: Bool { horizontalSizeClass != .regular && !isFoldSplit }
@@ -78,6 +95,12 @@ struct RecapPage: View {
         }
         .sheet(isPresented: $showsSettings) { RecapSettingsView() }
         .task(id: Need(length: length, isReady: isReady)) { await write() }
+        .task {
+            guard asks else { return }
+            // Once the page is there.
+            try? await Task.sleep(for: .milliseconds(450))
+            if !Task.isCancelled { showsQuestion = true }
+        }
         // Locked, the audiobook follows at once: nobody sees the end, and the system would not wait.
         .onChange(of: scenePhase, initial: true) { _, phase in player.isOnScreen = phase == .active }
         .onDisappear(perform: leave)
@@ -135,6 +158,8 @@ struct RecapPage: View {
 
     // MARK: - Going places
 
+    func close() { dismiss() }
+
     /// `number` is that of a chapter or of a plotline.
     func show(_ next: Tab, at number: Int? = nil) {
         (chapter, plotline) = (next == .chapters ? number : nil, next == .plot ? number : nil)
@@ -179,6 +204,8 @@ struct RecapPage: View {
     }
 
     private func showPlayer(closing: Bool) {
+        // It is right behind.
+        guard place != .player else { return dismiss() }
         router?.present(audiobook)
         guard closing else { return }
         Task {

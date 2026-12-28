@@ -649,6 +649,17 @@
         }
       }
     },
+    "Ask a Question" : {
+      "comment" : "Player: a question about the story so far",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poser une question"
+          }
+        }
+      }
+    },
     "Ask About It" : {
       "comment" : "The story so far: a question about a plotline",
       "localizations" : {
@@ -3144,7 +3155,7 @@
       }
     },
     "Summary" : {
-      "comment" : "Settings: the summaries of the chapters heard",
+      "comment" : "Player: accessibility label of the menu of the story so far\nSettings: the summaries of the chapters heard",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3523,6 +3534,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il n'y a encore rien à raconter"
+          }
+        }
+      }
+    },
+    "There is nothing to tell yet." : {
+      "comment" : "The story so far: the audiobook has only begun",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n'y a encore rien à raconter."
           }
         }
       }

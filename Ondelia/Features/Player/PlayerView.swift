@@ -24,6 +24,9 @@ struct PlayerView: View {
     @State var showingChapterList = false
     /// The same list, beside the fold.
     @State var showingChapterPopover = false
+    /// The summary is open over the player, on this.
+    @State var recap: RecapEntry?
+    @State var resumesAfterRecap = false
     /// What is being said is in the cover's place.
     @State var readsAlong = false
     /// Pointed at the cover, once.
@@ -93,6 +96,18 @@ struct PlayerView: View {
             BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
         }
         .presentsRecap(over: playerRouter, isPlayer: true)
+        .fullScreenCover(item: $recap) {
+            if resumesAfterRecap, !isPlaying { audioManager.resumePlayback() }
+        } content: { entry in
+            NavigationStack { RecapPage(audiobook: audiobook, opensOn: entry) }
+        }
+    }
+
+    /// Nobody reads one thing while hearing another: the audiobook waits, and goes on when the summary closes.
+    func openRecap(_ entry: RecapEntry) {
+        resumesAfterRecap = isPlaying
+        if isPlaying { audioManager.pausePlayback() }
+        recap = entry
     }
 }
 
