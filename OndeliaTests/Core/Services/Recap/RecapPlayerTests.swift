@@ -288,4 +288,19 @@ struct RecapPlayerTests {
         #expect(stage.plays == 1)
         #expect(player.replayable == nil)
     }
+
+    @Test("Asked for by voice, it is said, or it throws why it is not")
+    func tells() async throws {
+        audiobook.currentPosition = 900
+        notes.mind = { nil }
+        await #expect(throws: RecapFailure.unavailable) { try await player.tell(audiobook, .lately) }
+        #expect(!player.isActive)
+        notes.mind = { Scribe() }
+        notes.audio = { RecapAudio(audiobookID: $0.id, url: URL(filePath: "/dev/null"), duration: $0.duration, language: nil) }
+        notes.openEar = { _, _ in { _ in Array(repeating: "word", count: 60).joined(separator: " ") } }
+        try await player.tell(audiobook, .lately)
+        for _ in 0..<300 where voice.said.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(player.length == .lately)
+        #expect(voice.said.count == 1)
+    }
 }

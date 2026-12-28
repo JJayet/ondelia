@@ -10,6 +10,8 @@ extension GlobalAudioManager: RecapStage {
 
     func openForRecap(_ audiobook: AudiobookModel) {
         PassagePlayer.shared.stop(goesOn: false)
+        // Asked for through Siri, which interrupts the audiobook: it would go on over the voice.
+        wasPlayingBeforeInterruption = false
         if isPlaying() { pausePlayback() }
         loadAudiobook(audiobook)
     }

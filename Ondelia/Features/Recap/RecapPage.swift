@@ -44,8 +44,9 @@ struct RecapPage: View {
     }
 
     var isPhone: Bool { horizontalSizeClass != .regular && !isFoldSplit }
-    /// Until then, the page is about getting it ready.
-    var isReady: Bool {
+    /// Until then, the page is about getting it ready. The last five minutes need no notes.
+    var isReady: Bool { length == .lately || hasNotes }
+    var hasNotes: Bool {
         notes.told(.brief, of: audiobook) != nil || notes.isUpToDate(on: audiobook)
             || notes.isCatchingUp(on: audiobook)
     }
@@ -98,7 +99,7 @@ struct RecapPage: View {
         failure = nil
         notes.findKept(of: audiobook)
         notes.mind()?.warmUp()
-        if !notes.isUpToDate(on: audiobook), !notes.isPreparing(audiobook.id) { await notes.catchUp(on: audiobook) }
+        if length != .lately, !notes.isUpToDate(on: audiobook), !notes.isPreparing(audiobook.id) { await notes.catchUp(on: audiobook) }
         guard !Task.isCancelled, notes.isInLibrary(audiobook.id), isReady else { return }
         if speaks, !hasSpoken, !player.isActive(for: audiobook) {
             hasSpoken = true

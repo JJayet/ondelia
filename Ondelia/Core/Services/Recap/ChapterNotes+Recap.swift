@@ -181,7 +181,7 @@ extension ChapterNotes {
     /// The audiobook left the Library.
     func forget(_ audiobookID: UUID) {
         stop(about: audiobookID)
-        (ready[audiobookID], stories[audiobookID], people[audiobookID]) = (nil, nil, nil)
+        (ready[audiobookID], stories[audiobookID], lately[audiobookID], people[audiobookID]) = (nil, nil, nil, nil)
         known = Known()
         HeardWords(of: audiobookID, in: files).forget()
         for kept in Kept.allCases { try? FileManager.default.removeItem(at: file(kept, of: audiobookID)) }

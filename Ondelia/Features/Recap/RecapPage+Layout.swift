@@ -104,7 +104,7 @@ extension RecapPage {
                         .padding(.horizontal, margin)
                         .padding(.bottom, 10)
                 }
-                tabs.padding(.horizontal, max(margin - 13, 0)).rises(1, by: 40, after: 0.05, when: arrives)
+                if hasNotes { tabs.padding(.horizontal, max(margin - 13, 0)).rises(1, by: 40, after: 0.05, when: arrives) }
                 page(margin: margin)
                     .mask(fade)
                     .slidesIn(from: side)

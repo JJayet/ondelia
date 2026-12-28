@@ -11,7 +11,7 @@ extension RecapMind {
 
     /// The same, from the chapters themselves.
     func question(about source: RecapSource, in book: RecapBook, goesOn: Bool) -> String {
-        source.told(of: book) + brief(of: "chapter", goesOn: goesOn)
+        source.told(of: book) + brief(of: book.unit.word, goesOn: goesOn)
     }
 
     private func brief(of piece: String, goesOn: Bool) -> String {
@@ -23,6 +23,17 @@ extension RecapMind {
                     + "stand. Say each thing once.")
     }
 
+    /// For the last five minutes. `before` are the last notes, to know who is who.
+    func lately(_ text: String, after before: [String], in book: RecapBook) -> String {
+        (before.isEmpty ? "" : "These notes tell what came before. They are only there for you to understand what follows, so "
+            + "do not tell it:\n\n\(before.joined(separator: "\n"))\n\n")
+            + "These are the last five minutes heard of \(book.line), word for word as a machine heard them: names may be "
+            + "misspelled.\n\n\(text)\n\n"
+            + "The listener's mind wandered while they played. Write what a voice tells them before the book goes on: two to four "
+            + "short sentences, 50 words at most, in the order things happened. The last one says where things stand as it "
+            + "stops: who is there, and what they are doing or speaking of. Say only what these words say, and each thing once."
+    }
+
     /// For one part of the story told from its start: see `RecapText.titled`.
     func part(of notes: [String], in book: RecapBook) -> String {
         "These notes say what happens in one part of \(book.line), in order:\n\n\(fitting(notes).joined(separator: "\n"))\n\n"
@@ -30,7 +41,7 @@ extension RecapMind {
     }
 
     /// The same, from the chapters themselves.
-    func part(of source: RecapSource, in book: RecapBook) -> String { source.told(of: book) + part(of: "chapter") }
+    func part(of source: RecapSource, in book: RecapBook) -> String { source.told(of: book) + part(of: book.unit.word) }
 
     private func part(of piece: String) -> String {
         "Write first a line with a title of two to five words for this part, without a full stop. Then, on the next "

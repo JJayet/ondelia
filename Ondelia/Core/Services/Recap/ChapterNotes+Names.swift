@@ -38,6 +38,7 @@ extension ChapterNotes {
         let fix = [NameFix(heard: heard, written: written)]
         ready[audiobookID] = ready[audiobookID]?.fixed(by: fix)
         stories[audiobookID] = stories[audiobookID]?.fixed(by: fix)
+        lately[audiobookID] = lately[audiobookID]?.fixed(by: fix)
         people[audiobookID] = people[audiobookID]?.map { $0.fixed(by: fix) }
         reload()
     }

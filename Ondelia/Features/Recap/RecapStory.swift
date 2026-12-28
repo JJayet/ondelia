@@ -73,10 +73,18 @@ struct RecapStory: View {
     // MARK: - Short or not
 
     private var lengths: some View {
-        HStack(spacing: 8) {
-            choice(.brief, NSLocalizedString("In Brief", comment: "The story so far: the short one"))
-            choice(.full, NSLocalizedString("In Detail", comment: "The story so far: the long one"))
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                if length == .lately || notes.canTellLately(of: audiobook) {
+                    choice(.lately, NSLocalizedString("Last 5 Minutes", comment: "The story so far: what was just heard"))
+                }
+                choice(.brief, NSLocalizedString("In Brief", comment: "The story so far: the short one"))
+                choice(.full, NSLocalizedString("In Detail", comment: "The story so far: the long one"))
+            }
         }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .scrollClipDisabled()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(NSLocalizedString("Length of the summary", comment: "The story so far: short or long"))
     }
@@ -106,7 +114,7 @@ struct RecapStory: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
-        .accessibilityIdentifier(choice == .brief ? "recap_brief" : "recap_full")
+        .accessibilityIdentifier("recap_\(choice)")
     }
 
     // MARK: - The sentences
@@ -169,18 +177,32 @@ struct RecapStory: View {
     private var foot: some View {
         VStack(alignment: .leading, spacing: 16) {
             RecapQuestionButton(action: onQuestion)
-            Text((recap ?? shown)?.writer == ChapterNoteModel.Writer.chatGPT.rawValue
+            Text(origin).scaledFont(14).foregroundStyle(.secondary)
+        }
+    }
+
+    private var origin: String {
+        let isChatGPT = (recap ?? shown)?.writer == ChapterNoteModel.Writer.chatGPT.rawValue
+        if length == .lately {
+            return isChatGPT
                 ? NSLocalizedString(
-                    "Written with your ChatGPT, from the chapters you heard. Nothing about what comes next.",
-                    comment: "Under the recap of an audiobook"
+                    "Written with your ChatGPT, from the five minutes you just heard. Nothing about what comes next.",
+                    comment: "Under the summary of the last five minutes"
                 )
                 : NSLocalizedString(
-                    "Written on your device, from the chapters you heard. Nothing about what comes next.",
-                    comment: "Under the recap of an audiobook"
-                ))
-            .scaledFont(14)
-            .foregroundStyle(.secondary)
+                    "Written on your device, from the five minutes you just heard. Nothing about what comes next.",
+                    comment: "Under the summary of the last five minutes"
+                )
         }
+        return isChatGPT
+            ? NSLocalizedString(
+                "Written with your ChatGPT, from the chapters you heard. Nothing about what comes next.",
+                comment: "Under the recap of an audiobook"
+            )
+            : NSLocalizedString(
+                "Written on your device, from the chapters you heard. Nothing about what comes next.",
+                comment: "Under the recap of an audiobook"
+            )
     }
 }
 

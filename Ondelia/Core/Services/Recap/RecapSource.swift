@@ -16,10 +16,10 @@ struct RecapSource: Sendable {
         let past = before.isEmpty ? "" : "These notes tell what came before. They are only there for you to understand what "
             + "follows, so do not tell it:\n\n\(before.joined(separator: "\n"))\n\n"
         let story = chapters.map { chapter in
-            texts[chapter.number].map { "## Chapter \(chapter.number)\n\($0)" }
-                ?? "## Chapter \(chapter.number), of which there is only a note\n\(chapter.text)"
+            texts[chapter.number].map { "## \(book.unit.word.capitalized) \(chapter.number)\n\($0)" }
+                ?? "## \(book.unit.word.capitalized) \(chapter.number), of which there is only a note\n\(chapter.text)"
         }
-        return "\(past)These are chapters of \(book.line), in order, word for word as a machine heard them: names may be "
+        return "\(past)These are \(book.unit.word)s of \(book.line), in order, word for word as a machine heard them: names may be "
             + "misspelled.\n\n\(story.joined(separator: "\n\n"))\n\n"
     }
 }

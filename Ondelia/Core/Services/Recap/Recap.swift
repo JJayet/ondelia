@@ -2,6 +2,8 @@ import Foundation
 
 /// How much of the story is told.
 enum RecapLength: Sendable {
+    /// The last five minutes. See `ChapterNotes+Lately`.
+    case lately
     /// The last chapters, in half a minute.
     case brief
     /// From the start, a part at a time.
@@ -22,7 +24,13 @@ struct Recap: Codable, Equatable, Sendable {
     /// `ChapterNoteModel.Writer`: the page says who wrote it.
     var writer: String?
 
-    static func usualDuration(_ length: RecapLength) -> TimeInterval { length == .brief ? 35 : 80 }
+    static func usualDuration(_ length: RecapLength) -> TimeInterval {
+        switch length {
+        case .lately: 20
+        case .brief: 35
+        case .full: 80
+        }
+    }
 
     /// How long a voice takes to say it.
     var duration: TimeInterval { sentences.reduce(0) { $0 + Self.seconds(toSay: $1) } }
@@ -39,7 +47,9 @@ struct Recap: Codable, Equatable, Sendable {
 
     /// Whether it still ends where the listener is. Playing a little, or stepping back on resuming, changes
     /// nothing to it.
-    func isCurrent(at position: TimeInterval) -> Bool { position - self.position < 90 && !isAhead(of: position) }
+    func isCurrent(at position: TimeInterval, within seconds: TimeInterval = 90) -> Bool {
+        position - self.position < seconds && !isAhead(of: position)
+    }
 
     /// Whether it tells what comes after `position`, stepping back on resuming aside.
     func isAhead(of position: TimeInterval) -> Bool { self.position - position >= Self.stepBack }

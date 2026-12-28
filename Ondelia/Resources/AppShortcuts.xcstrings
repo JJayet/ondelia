@@ -12,6 +12,31 @@
         }
       }
     },
+    "I lost track in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "I lost track in ${applicationName}",
+              "What just happened in ${applicationName}",
+              "Catch me up in ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "J'ai décroché dans ${applicationName}",
+              "J'ai perdu le fil dans ${applicationName}",
+              "Que vient-il de se passer dans ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
     "Pause ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

@@ -20,20 +20,32 @@ private struct RecapPart: Codable {
 extension ChapterNotes {
     /// What there is of the one being written. Gone back since, the listener would hear what comes next.
     func draft(_ length: RecapLength, of audiobook: AudiobookModel) -> Recap? {
-        (length == .brief ? drafts : storyDrafts)[audiobook.id].flatMap {
-            $0.isAhead(of: audiobook.latestPosition) ? nil : $0
+        let drafts = switch length {
+        case .lately: latelyDrafts
+        case .brief: drafts
+        case .full: storyDrafts
         }
+        return drafts[audiobook.id].flatMap { $0.isAhead(of: audiobook.latestPosition) ? nil : $0 }
     }
 
     /// What there is to tell now, whole or not.
     func told(_ length: RecapLength, of audiobook: AudiobookModel) -> Recap? {
-        draft(length, of: audiobook) ?? (length == .brief ? ready : stories)[audiobook.id].flatMap {
+        let whole = switch length {
+        case .lately: lately
+        case .brief: ready
+        case .full: stories
+        }
+        return draft(length, of: audiobook) ?? whole[audiobook.id].flatMap {
             $0.isCurrent(at: audiobook.latestPosition) ? $0 : nil
         }
     }
 
     func tell(_ length: RecapLength, of audiobook: AudiobookModel) async throws -> Recap {
-        length == .brief ? try await recap(of: audiobook) : try await story(of: audiobook)
+        switch length {
+        case .lately: try await lately(of: audiobook)
+        case .brief: try await recap(of: audiobook)
+        case .full: try await story(of: audiobook)
+        }
     }
 
     func story(of audiobook: AudiobookModel) async throws -> Recap {

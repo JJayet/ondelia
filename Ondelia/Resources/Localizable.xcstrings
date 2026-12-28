@@ -1375,6 +1375,17 @@
         }
       }
     },
+    "I Lost Track" : {
+      "comment" : "Player and Siri: sums up the last five minutes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai décroché"
+          }
+        }
+      }
+    },
     "I stop at chapter %d, like you." : {
       "comment" : "The story so far: over the questions",
       "localizations" : {
@@ -1764,6 +1775,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gardé sur vos appareils."
+          }
+        }
+      }
+    },
+    "Last 5 Minutes" : {
+      "comment" : "The story so far: what was just heard",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 dernières minutes"
           }
         }
       }
@@ -3000,6 +3022,28 @@
         }
       }
     },
+    "Sum up the last five minutes of the current audiobook, then go on with it" : {
+      "comment" : "Siri and Shortcuts: what \"I Lost Track\" does",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résume les cinq dernières minutes du livre audio en cours, puis reprend la lecture"
+          }
+        }
+      }
+    },
+    "Summaries are turned off in the settings" : {
+      "comment" : "Siri: why there is no summary",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les résumés sont désactivés dans les réglages"
+          }
+        }
+      }
+    },
     "Summaries need Apple Intelligence, turned on in the Settings app." : {
       "comment" : "Recap: why none can be written",
       "localizations" : {
@@ -3395,6 +3439,17 @@
         }
       }
     },
+    "There is nothing to tell yet" : {
+      "comment" : "Siri: why there is no summary",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n'y a encore rien à raconter"
+          }
+        }
+      }
+    },
     "This sentence comes from chapter %d, see its notes" : {
       "comment" : "The story so far",
       "localizations" : {
@@ -3582,6 +3637,17 @@
         }
       }
     },
+    "Written on your device, from the five minutes you just heard. Nothing about what comes next." : {
+      "comment" : "Under the summary of the last five minutes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé écrit sur votre appareil, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite."
+          }
+        }
+      }
+    },
     "Written with your ChatGPT, from the chapters you heard. Nothing about what comes next." : {
       "comment" : "Under the recap of an audiobook",
       "localizations" : {
@@ -3589,6 +3655,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Résumé écrit avec votre ChatGPT, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite."
+          }
+        }
+      }
+    },
+    "Written with your ChatGPT, from the five minutes you just heard. Nothing about what comes next." : {
+      "comment" : "Under the summary of the last five minutes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé écrit avec votre ChatGPT, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite."
           }
         }
       }

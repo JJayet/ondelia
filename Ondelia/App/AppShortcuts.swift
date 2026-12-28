@@ -56,6 +56,47 @@ struct SleepEndOfChapterIntent: AudioPlaybackIntent {
     }
 }
 
+/// Why there is nothing to tell, read out by Siri.
+enum RecapIntentError: Error, CustomLocalizedStringResourceConvertible {
+    case off
+    case tooSoon
+    case failed(RecapFailure)
+
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .off: return "Summaries are turned off in the settings"
+        case .tooSoon: return "There is nothing to tell yet"
+        case .failed(let failure): return LocalizedStringResource(stringLiteral: failure.message)
+        }
+    }
+}
+
+/// "I lost track": the last five minutes in a few sentences, then the audiobook goes on.
+struct TellLastMinutesIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "I Lost Track"
+    static let description = IntentDescription("Sum up the last five minutes of the current audiobook, then go on with it")
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        guard RecapPlan.days > 0 else { throw RecapIntentError.off }
+        guard let audiobook = await PlaybackCommands.loadedBook() else { throw PlaybackIntentError.emptyLibrary }
+        guard ChapterNotes.shared.canTellLately(of: audiobook) else {
+            throw audiobook.latestPosition < 60 || audiobook.isFinished
+                ? RecapIntentError.tooSoon
+                : RecapIntentError.failed(ChapterNotes.shared.canWrite ? .unheard : .unavailable)
+        }
+        let manager = GlobalAudioManager.shared
+        let wasPlaying = manager.isPlaying() || manager.wasPlayingBeforeInterruption
+        do {
+            try await RecapPlayer.shared.tell(audiobook, .lately)
+        } catch {
+            if wasPlaying { manager.resumePlayback() }
+            throw RecapIntentError.failed(error as? RecapFailure ?? .unwritable)
+        }
+        return .result()
+    }
+}
+
 /// One audiobook, as Siri and Shortcuts see it. Indexed, so a book found in Spotlight offers
 /// the intents that take one (Play Audiobook). Nonisolated: `SpotlightIndex` builds it off the main actor.
 nonisolated struct AudiobookEntity: IndexedEntity {
@@ -158,6 +199,16 @@ struct AudiobookShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Play Audiobook",
             systemImageName: "book.fill"
+        )
+        AppShortcut(
+            intent: TellLastMinutesIntent(),
+            phrases: [
+                "I lost track in \(.applicationName)",
+                "What just happened in \(.applicationName)",
+                "Catch me up in \(.applicationName)"
+            ],
+            shortTitle: "I Lost Track",
+            systemImageName: "gobackward"
         )
         AppShortcut(
             intent: PausePlaybackIntent(),

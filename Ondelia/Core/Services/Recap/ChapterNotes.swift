@@ -42,6 +42,9 @@ final class ChapterNotes {
     /// The same, told from the start. See `+Story`.
     var stories: [UUID: Recap] = [:]
     var storyDrafts: [UUID: Recap] = [:]
+    /// The last five minutes. See `+Lately`.
+    var lately: [UUID: Recap] = [:]
+    var latelyDrafts: [UUID: Recap] = [:]
     /// Who is in them. See `+People`.
     var people: [UUID: [RecapPerson]] = [:]
 
@@ -60,6 +63,7 @@ final class ChapterNotes {
     @ObservationIgnored var isInBackground: @MainActor () -> Bool = { UIApplication.shared.applicationState == .background }
     @ObservationIgnored var making: [UUID: Task<Recap, any Error>] = [:]
     @ObservationIgnored var telling: [UUID: Task<Recap, any Error>] = [:]
+    @ObservationIgnored var catchingUp: [UUID: Task<Recap, any Error>] = [:]
     @ObservationIgnored var meeting: [UUID: Task<Void, any Error>] = [:]
 
     /// How many of the last chapters are written down unasked: one may have been skipped on a hot device,
@@ -168,7 +172,7 @@ final class ChapterNotes {
     /// Hears and writes nothing more, about any audiobook. What there is stays.
     func stop() {
         let underWay = waiting.map(\.audiobookID) + [working].compactMap { $0?.audiobookID }
-            + Array(making.keys) + Array(telling.keys) + Array(meeting.keys)
+            + Array(making.keys) + Array(telling.keys) + Array(catchingUp.keys) + Array(meeting.keys)
         for id in Set(underWay) { stop(about: id) }
         listening?.cancel()
     }
@@ -179,6 +183,7 @@ final class ChapterNotes {
         if progress?.audiobookID == audiobookID { current?.cancel() }
         making[audiobookID]?.cancel()
         telling[audiobookID]?.cancel()
+        catchingUp[audiobookID]?.cancel()
         meeting[audiobookID]?.cancel()
         listening?.cancel()
     }

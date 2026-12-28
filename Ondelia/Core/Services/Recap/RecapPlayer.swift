@@ -133,6 +133,15 @@ final class RecapPlayer {
         }
     }
 
+    /// The same for whoever asks without a screen, by voice: returns once it is being said, or throws why it is not.
+    func tell(_ audiobook: AudiobookModel, _ length: RecapLength) async throws {
+        start(audiobook, length)
+        await preparing?.value
+        guard isActive(for: audiobook), case .failed(let failure) = state else { return }
+        end()
+        throw failure
+    }
+
     /// The same one again, from its start, after it ended.
     func replay() {
         guard let last, let audiobook = audio.currentAudiobook, audiobook.id == replayable else { return }
