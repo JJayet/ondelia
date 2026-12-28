@@ -1922,6 +1922,17 @@
         }
       }
     },
+    "Listen to the Passage" : {
+      "comment" : "The story so far: hear again where this was told",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réécouter le passage"
+          }
+        }
+      }
+    },
     "Listen to the Summary" : {
       "comment" : "The story so far: the voice",
       "localizations" : {

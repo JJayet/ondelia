@@ -111,6 +111,27 @@ extension ChapterNotesTests {
         #expect(!request.contains("secret"))
     }
 
+    @Test("An answer says where it was heard, in a chapter with a note or in the one under way", arguments: [1, 5])
+    func answersWithTheirPassage(chapter: Int) async throws {
+        let asked = Asked()
+        answering(asked, answer: "The silver key is under the stove. [\(chapter)]")
+        try await prepared()
+        say("Ned Lande sleeps in the kitchen.", at: 0)
+        say("He hides the silver key under the stove.", at: 300)
+        say("The silver key under the stove is gone.", at: 2_400)
+        audiobook.currentPosition = 2_700
+        let questions = RecapQuestions(about: audiobook, notes: notes)
+        questions.ask("Where did he put it?")
+        for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        guard case .answered(let answer) = questions.turns.last?.state else { return try #require(Bool(false)) }
+        #expect(answer.chapter == chapter)
+        #expect(answer.isNoted == (chapter == 1))
+        #expect(answer.start == (chapter == 1 ? 300 : 2_400))
+        // Gone back, there is nothing there to hear yet.
+        audiobook.currentPosition = 2_400
+        #expect(await notes.place(of: answer.text, in: 5, of: audiobook) == nil)
+    }
+
     @Test("A failure leaves what another writer left: its words, or that it tried")
     func failuresOfTwoWriters() throws {
         let chapter = try #require(ChapterNotes.heard(in: audiobook).first)

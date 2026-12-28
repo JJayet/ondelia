@@ -31,6 +31,22 @@ struct RecapPassageTests {
         #expect(found.map(\.chapter) == [2])
     }
 
+    @Test("The passage an answer comes from is the one that says the same, or none")
+    func best() {
+        let passages = [passage(1, "Hekla sleeps in the kitchen."), passage(2, "Hekla hides the silver key under the stove.")]
+        #expect(RecapPassage.best(among: passages, for: "The silver key is under the stove.")?.chapter == 2)
+        #expect(RecapPassage.best(among: passages, for: "Hekla leaves for Iceland.") == nil)
+        #expect(RecapPassage.best(among: [], for: "Anything at all") == nil)
+    }
+
+    @Test("What is played of it stops where the listener is")
+    func heard() {
+        #expect(RecapPassage.heard(from: 100, upTo: 900) == 100..<160)
+        #expect(RecapPassage.heard(from: 100, upTo: 130) == 100..<130)
+        #expect(RecapPassage.heard(from: 100, upTo: 102) == nil)
+        #expect(RecapPassage.heard(from: 100, upTo: 50) == nil)
+    }
+
     @Test("Whole sentences, about a minute each")
     func cut() {
         let words = (0..<600).map {

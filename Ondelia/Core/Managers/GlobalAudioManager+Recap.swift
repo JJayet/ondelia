@@ -9,6 +9,7 @@ extension GlobalAudioManager: RecapStage {
     private var recap: RecapPlayer { .shared }
 
     func openForRecap(_ audiobook: AudiobookModel) {
+        PassagePlayer.shared.stop(goesOn: false)
         if isPlaying() { pausePlayback() }
         loadAudiobook(audiobook)
     }
@@ -18,10 +19,13 @@ extension GlobalAudioManager: RecapStage {
     }
 
     func remotePause() {
+        PassagePlayer.shared.stop(goesOn: false)
         if recap.isActive { recap.pause() } else { pausePlayback() }
     }
 
     func remoteToggle() {
+        // Paused behind the passage, which is what the listener hears.
+        if PassagePlayer.shared.passage != nil { return PassagePlayer.shared.stop(goesOn: false) }
         if recap.isActive { recap.toggle() } else if isPlaying() { pausePlayback() } else { remotePlay() }
     }
 

@@ -2,16 +2,22 @@ import Foundation
 import LibraryModels
 import Observation
 
-/// An answer about the story, and the chapter it comes from.
+/// An answer about the story, the chapter it comes from, and where in it.
 struct RecapAnswer: Equatable, Sendable {
     var text: String
     var chapter: Int?
+    /// There is a note on that chapter to see. The one under way has none yet.
+    var isNoted = true
+    /// The passage it comes from, to listen to again.
+    var start: TimeInterval?
 
-    /// The number in brackets at the end, "[12]", counts only when the listener heard that chapter.
-    init(_ written: String, heard: [Int], isWhole: Bool = true) {
+    /// The number in brackets at the end, "[12]", counts only when the listener heard that chapter, whole or not.
+    /// `noted` are those with a note: all of them unless said otherwise.
+    init(_ written: String, heard: [Int], noted: [Int]? = nil, isWhole: Bool = true) {
         let tidied = RecapText.tidy(written)
         let number = tidied.matches(of: /\[(\d+)\]/).last.flatMap { Int($0.1) }
         chapter = number.flatMap { heard.contains($0) ? $0 : nil }
+        isNoted = chapter.flatMap { noted?.contains($0) } ?? true
         let bare = tidied.replacing(/\s*\[[^\]]*\]/, with: "")
         // A bracket that is being written.
         text = (isWhole ? bare : String(bare.prefix { $0 != "[" })).trimmingCharacters(in: .whitespaces)
@@ -88,18 +94,22 @@ final class RecapQuestions {
         let known = RecapPlan.written(ChapterNotes.heard(in: audiobook), in: notes.notes(for: audiobook.id)).map {
             (number: $0.number, text: fixes.applied(to: $0.text))
         }
-        let heard = known.map(\.number)
+        let noted = known.map(\.number)
         // "And then?" is about what was just said.
         let subject = ([question] + before.suffix(1).flatMap { [$0.question, $0.answer] }).joined(separator: " ")
         let passages = await notes.passages(about: subject, in: audiobook, notes: known, room: mind.room / 2)
         try Task.checkCancellation()
+        let heard = noted + passages.map(\.chapter)
         let request = mind.answer(to: question, before: before, from: known, passages: passages, in: RecapBook(of: audiobook))
         let text = try await mind.answer(request) { [weak self] text in
-            let answer = RecapAnswer(text, heard: heard, isWhole: false)
+            let answer = RecapAnswer(text, heard: heard, noted: noted, isWhole: false)
             if !answer.text.isEmpty, !Task.isCancelled { self?.set(.answered(answer), for: turn) }
         }
-        let answer = RecapAnswer(text, heard: heard)
+        var answer = RecapAnswer(text, heard: heard, noted: noted)
         guard !answer.text.isEmpty else { throw RecapFailure.unwritable }
+        if let chapter = answer.chapter {
+            answer.start = await notes.place(of: "\(answer.text) \(question)", in: chapter, of: audiobook)
+        }
         return answer
     }
 

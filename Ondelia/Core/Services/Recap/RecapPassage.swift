@@ -6,11 +6,20 @@ struct RecapPassage: Equatable, Sendable {
     let start: TimeInterval
     var text: String
 
-    /// Whole sentences, about a minute each.
-    static func passages(in words: [TranscriptionSegment], of chapter: Int) -> [RecapPassage] {
+    /// How long one is, in characters, and in time where there is more silence or music than words.
+    struct Cut {
+        let length: Int, time: TimeInterval
+        /// About a minute, to answer from.
+        static let answer = Cut(length: 1_000, time: .infinity)
+        /// Less than half of that, to find where something was said.
+        static let place = Cut(length: 400, time: 30)
+    }
+
+    /// Whole sentences.
+    static func passages(in words: [TranscriptionSegment], of chapter: Int, cut: Cut = .answer) -> [RecapPassage] {
         var passages: [RecapPassage] = []
         for sentence in TranscriptSentence.group(words) {
-            if let last = passages.last, last.text.count + sentence.text.count < 1_000 {
+            if let last = passages.last, last.text.count + sentence.text.count < cut.length, sentence.start - last.start < cut.time {
                 passages[passages.count - 1].text += " \(sentence.text)"
             } else {
                 passages.append(RecapPassage(chapter: chapter, start: sentence.start, text: sentence.text))
@@ -36,6 +45,20 @@ struct RecapPassage: Equatable, Sendable {
             left -= ranked.passage.text.count + 14
             return left >= 0
         }.map(\.passage).sorted { $0.start < $1.start }
+    }
+
+    /// The one that says the most of `text`. Nil when none says two words of it: a passage about something else would be
+    /// worse than none.
+    static func best(among passages: [RecapPassage], for text: String) -> RecapPassage? {
+        let wanted = RecapText.words(in: text, from: 4)
+        let told = passages.filter { RecapText.words(in: $0.text, from: 4).intersection(wanted).count > 1 }
+        return zip(told, scores(of: told.map(\.text), for: wanted)).max { $0.1 < $1.1 }?.0
+    }
+
+    /// What is played of one, from its `start`: about as long as it is, and nothing the listener has yet to hear.
+    static func heard(from start: TimeInterval, upTo position: TimeInterval) -> Range<TimeInterval>? {
+        let end = min(start + 60, position)
+        return end - start > 3 ? start..<end : nil
     }
 
     /// How much each text says of `asked`: a word that is everywhere counts for little.

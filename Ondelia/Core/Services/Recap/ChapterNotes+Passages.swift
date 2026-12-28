@@ -11,6 +11,27 @@ extension ChapterNotes {
         about question: String, in audiobook: AudiobookModel, notes: [(number: Int, text: String)], room: Int
     ) async -> [RecapPassage] {
         let id = audiobook.id
+        let chapters = Self.behind(audiobook)
+        let words = HeardWords(of: id, in: files)
+        let missing = await Self.missing(in: likely(chapters, for: question, notes: notes), from: words)
+        if let audio = audio(audiobook), !missing.isEmpty, !isWriting(about: id) { await hear(missing, in: audio) }
+        guard !Task.isCancelled else { return [] }
+        let said = await Self.said(in: chapters, from: words, fixes: fixes(for: id), names: names(for: id))
+        return RecapPassage.relevant(said, to: question, notes: notes, room: room)
+    }
+
+    /// Where a chapter behind the listener tells what `text` does. Nil when its words were not kept, or do not say.
+    func place(of text: String, in number: Int, of audiobook: AudiobookModel) async -> TimeInterval? {
+        let id = audiobook.id
+        guard audio(audiobook) != nil, let chapter = Self.behind(audiobook).first(where: { $0.number == number }) else { return nil }
+        let said = await Self.said(
+            in: [chapter], from: HeardWords(of: id, in: files), cut: .place, fixes: fixes(for: id), names: names(for: id)
+        )
+        return RecapPassage.best(among: said, for: text)?.start
+    }
+
+    /// The chapters heard, and the one under way up to where the listener is.
+    private static func behind(_ audiobook: AudiobookModel) -> [RecapChapter] {
         let position = audiobook.latestPosition
         var chapters = Self.heard(in: audiobook)
         if !audiobook.isFinished, let current = Self.chapters(of: audiobook).first(where: { $0.range.contains(position) }),
@@ -19,13 +40,7 @@ extension ChapterNotes {
                 number: current.number, title: current.title, range: current.range.lowerBound..<position, unit: current.unit
             ))
         }
-        let words = HeardWords(of: id, in: files)
-        let missing = await Self.missing(in: likely(chapters, for: question, notes: notes), from: words)
-        if let audio = audio(audiobook), !missing.isEmpty, !isWriting(about: id) { await hear(missing, in: audio) }
-        guard !Task.isCancelled else { return [] }
-        return await Self.passages(
-            about: question, in: chapters, from: words, notes: notes, room: room, fixes: fixes(for: id), names: names(for: id)
-        )
+        return chapters
     }
 
     /// The last ones when no note speaks of it.
@@ -59,21 +74,19 @@ extension ChapterNotes {
     }
 
     @concurrent
-    private static func passages(
-        about question: String, in chapters: [RecapChapter], from words: HeardWords, notes: [(number: Int, text: String)], room: Int,
-        fixes: [NameFix], names: StoryNames
+    private static func said(
+        in chapters: [RecapChapter], from words: HeardWords, cut: RecapPassage.Cut = .answer, fixes: [NameFix], names: StoryNames
     ) async -> [RecapPassage] {
         guard let language = words.language else { return [] }
         let kept = words.kept()
         let passages = chapters.flatMap { chapter in
             RecapPassage.passages(
                 in: HeardWords.blocks(of: chapter.range).flatMap { words.words(in: $0, language: language, among: kept) ?? [] },
-                of: chapter.number
+                of: chapter.number, cut: cut
             )
         }
         // As the notes write them: a question does too.
         let fixes = fixes + names.misheard(in: passages.map(\.text))
-        let fixed = passages.map { RecapPassage(chapter: $0.chapter, start: $0.start, text: fixes.applied(to: $0.text)) }
-        return RecapPassage.relevant(fixed, to: question, notes: notes, room: room)
+        return passages.map { RecapPassage(chapter: $0.chapter, start: $0.start, text: fixes.applied(to: $0.text)) }
     }
 }

@@ -117,6 +117,7 @@ enum AccessibilityIdentifiers {
         static let questionButton = "recap_question"
         static let questionField = "recap_question_field"
         static let questionCloseButton = "recap_question_close"
+        static let passageButton = "recap_passage"
         static let storyTab = "recap_tab_story"
         static let peopleTab = "recap_tab_people"
         static let chaptersTab = "recap_tab_chapters"

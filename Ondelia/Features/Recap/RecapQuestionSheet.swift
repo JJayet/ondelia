@@ -36,12 +36,13 @@ struct RecapQuestionSheet: View {
         }
         .tintedSheet()
         .presentationDetents([.medium, .large])
+        .onDisappear { PassagePlayer.shared.stop() }
     }
 
+    private var unit: RecapUnit { ChapterNotes.unit(of: audiobook) }
+
     private var promise: String {
-        let stop = last.map {
-            String(format: NSLocalizedString("I stop at chapter %d, like you.", comment: "The story so far: over the questions"), $0)
-        }
+        let stop = last.map(unit.promise)
         let writer = ChatGPTAccount.shared.answers(for: .recap)
             ? NSLocalizedString("With your ChatGPT.", comment: "The story so far: who answers the questions") : nil
         return [writer, stop].compactMap(\.self).joined(separator: "\n")
@@ -52,7 +53,7 @@ struct RecapQuestionSheet: View {
         return [
             names.last.map { String(format: NSLocalizedString("Who is %@, again?", comment: "The story so far: a question to tap"), $0) },
             names.first.map { String(format: NSLocalizedString("What does %@ want?", comment: "The story so far: a question to tap"), $0) },
-            last.map { String(format: NSLocalizedString("What happened in chapter %d?", comment: "The story so far: a question to tap"), $0) }
+            last.map(unit.whatHappened)
         ].compactMap(\.self)
     }
 
@@ -107,20 +108,9 @@ struct RecapQuestionSheet: View {
                     .foregroundStyle(.secondary)
             case .answered(let answer):
                 Text(answer.text).scaledFont(19, weight: .semibold).lineSpacing(3).textSelection(.enabled)
-                if let chapter = answer.chapter {
-                    Button {
-                        withHapticFeedback {
-                            dismiss()
-                            onChapter(chapter)
-                        }
-                    } label: {
-                        Text(String(format: NSLocalizedString("See chapter %d", comment: "The story so far: under an answer"), chapter))
-                            .scaledFont(14.5, weight: .semibold)
-                            .accentText()
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 22) { sources(of: answer) }
+                    VStack(alignment: .leading, spacing: 0) { sources(of: answer) }
                 }
             case .failed(let failure):
                 Text(failure.message).scaledFont(17, weight: .semibold)
@@ -132,6 +122,28 @@ struct RecapQuestionSheet: View {
         }
         .padding(.bottom, 20)
         .arrives(when: true)
+    }
+
+    /// Where it comes from: to hear, and to read.
+    @ViewBuilder
+    private func sources(of answer: RecapAnswer) -> some View {
+        if let start = answer.start { PassageButton(audiobook: audiobook, start: start) }
+        if let chapter = answer.chapter, answer.isNoted {
+            Button {
+                withHapticFeedback {
+                    dismiss()
+                    onChapter(chapter)
+                }
+            } label: {
+                Text(unit.see(chapter))
+                    .scaledFont(14.5, weight: .semibold)
+                    .accentText()
+                    .lineLimit(1)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private var hasDraft: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
