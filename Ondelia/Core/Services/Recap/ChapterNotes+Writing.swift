@@ -91,7 +91,7 @@ extension ChapterNotes {
     }
 
     private func isWanted(_ job: Job) -> Bool {
-        (job.isAsked || CreditsDetector.deviceIsWilling) && isInLibrary(job.audiobookID)
+        isOn() && (job.isAsked || CreditsDetector.deviceIsWilling) && isInLibrary(job.audiobookID)
     }
 
     /// Asked for by the listener and out of sight, it waits for its turn as long as it takes.

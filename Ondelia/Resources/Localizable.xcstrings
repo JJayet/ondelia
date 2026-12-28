@@ -240,6 +240,17 @@
         }
       }
     },
+    "about %@" : {
+      "comment" : "The length of an audiobook, guessed: \"about 3h\"",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "environ %@"
+          }
+        }
+      }
+    },
     "About the Book" : {
       "comment" : "Tidbits from Wikipedia, on the audiobook's page",
       "localizations" : {

@@ -67,9 +67,9 @@ extension RecapMind {
             + "The listener asks: “\(question)”\n\n"
             + "Answer from these \(source) alone, in one or two short sentences, 40 words at most. Then write the number of the "
             + "chapter the answer comes from in brackets, like [12]. The listener stopped at chapter \(last) and the book goes "
-            + "on: speak of where things stand at that point, never of the end. Asked whether something happens that the "
-            + "\(source) do not tell, say that it has not happened so far. Asked anything else they do not tell, say that the "
-            + "book has not told it yet. In both cases write [0]."
+            + "on: speak of where things stand at that point, never of the end. The \(source) leave things out: from their silence, "
+            + "never conclude that something did not happen, or not yet. When they do not give the answer, say that you find "
+            + "nothing about it up to chapter \(last), and write [0]."
     }
 
     /// Each cut to its share of the room, when together they are too long.

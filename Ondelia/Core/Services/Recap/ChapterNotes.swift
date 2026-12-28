@@ -52,6 +52,8 @@ final class ChapterNotes {
         let ear = try await RecapEar(audio, downloads: downloads)
         return { try await ear.hear($0) }
     }
+    /// Whether the listener wants summaries at all. Off, nothing is heard, written or sent.
+    @ObservationIgnored var isOn: @MainActor () -> Bool = { RecapPlan.days > 0 }
     @ObservationIgnored let store: SwiftDataController
     @ObservationIgnored let files: URL
     nonisolated static let folder = URL.cachesDirectory.appending(path: "Recaps")
@@ -109,7 +111,7 @@ final class ChapterNotes {
 
     /// Unit tests play audiobooks all the time; none of them should start a model.
     private static var defaultMind: (any RecapMind)? {
-        guard !CreditsDetector.isUnderTest else { return nil }
+        guard !CreditsDetector.isUnderTest, RecapPlan.days > 0 else { return nil }
         if ChatGPTAccount.shared.answers(for: .recap) { return ChatGPTRecapMind() }
         return DeviceRecapMind.isAvailable ? DeviceRecapMind() : nil
     }
@@ -161,9 +163,12 @@ final class ChapterNotes {
         return unwritten(in: audiobook).filter { recent.contains($0) }
     }
 
+    /// Hears and writes nothing more, about any audiobook. What there is stays.
     func stop() {
-        waiting = []
-        current?.cancel()
+        let underWay = waiting.map(\.audiobookID) + [working].compactMap { $0?.audiobookID }
+            + Array(making.keys) + Array(telling.keys) + Array(meeting.keys)
+        for id in Set(underWay) { stop(about: id) }
+        listening?.cancel()
     }
 
     /// Writes nothing more about one audiobook.

@@ -104,6 +104,8 @@ enum SettingsSync {
             ThemeManager.shared.loadSettings()
             ReadingStatistics.shared.loadMonthlyGoal(from: defaults)
             PlayQueue.shared.reload()
+            // Turned off on another device: here too, nothing more is heard, written or sent.
+            if defaults.object(forKey: RecapPlan.daysKey) as? Int == 0 { ChapterNotes.shared.stop() }
         }
     }
 

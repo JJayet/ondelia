@@ -286,6 +286,52 @@ struct ChapterNotesTests {
         #expect(writers == Array(repeating: ChapterNoteModel.Writer.device.rawValue, count: 4))
     }
 
+    @Test("Turned off while a chapter is heard, on this device or another, nothing more is heard or written")
+    func turnedOff() async throws {
+        let gate = Gate()
+        hear(through: gate)
+        var isOn = true
+        notes.isOn = { isOn }
+        notes.prepare(audiobook)
+        try await gate.reached()
+        isOn = false
+        gate.open()
+        for _ in 0..<500 where notes.isWriting(about: audiobook.id) { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(written.isEmpty)
+        notes.played(audiobook, to: 2_705)
+        #expect(notes.listening == nil)
+        notes.chapterEnded(in: audiobook)
+        await notes.appOpened(with: audiobook)
+        #expect(!notes.isWriting(about: audiobook.id))
+    }
+
+    @Test("Stopped, a recap and a story that are being written are given up, not only the notes")
+    func stopsEverything() async throws {
+        try await prepared()
+        let gate = Gate()
+        notes.mind = { Scribe(gate: gate) }
+        let recap = Task { try await notes.recap(of: audiobook) }
+        try await gate.reached()
+        notes.stop()
+        gate.open()
+        await #expect(throws: CancellationError.self) { try await recap.value }
+        #expect(notes.ready.isEmpty)
+        #expect(notes.making.isEmpty)
+    }
+
+    @Test("Three quarters of a minute back, the recap would tell what comes next: another is written")
+    func stepsBack() async throws {
+        try await prepared()
+        audiobook.currentPosition = 2_700
+        let recap = try await notes.recap(of: audiobook)
+        #expect(recap.isCurrent(at: 2_789) && !recap.isCurrent(at: 2_790))
+        #expect(recap.isCurrent(at: 2_666) && !recap.isAhead(of: 2_666))
+        #expect(!recap.isCurrent(at: 2_655) && recap.isAhead(of: 2_655))
+        audiobook.currentPosition = 2_655
+        #expect(notes.told(.brief, of: audiobook) == nil)
+        #expect(try await notes.recap(of: audiobook).position == 2_655)
+    }
+
     @Test("An audiobook that left the Library keeps no recap")
     func forgets() async throws {
         try await prepared()

@@ -51,7 +51,12 @@ struct LibrarianOfferView: View {
         } else {
             nil
         }
-        let parts = [offer.author, count, offer.duration > 0 ? offer.duration.hoursMinutesFormatted : nil].compactMap { $0 }
+        let length: String? = if case .elsewhere(let book) = offer.book {
+            book.length
+        } else {
+            offer.duration > 0 ? offer.duration.hoursMinutesFormatted : nil
+        }
+        let parts = [offer.author, count, length].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

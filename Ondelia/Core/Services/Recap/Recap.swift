@@ -34,12 +34,15 @@ struct Recap: Codable, Equatable, Sendable {
 
     static func seconds(toSay sentence: String) -> TimeInterval { Double(sentence.count) / 15 + 0.4 }
 
+    /// The most it can be ahead of the listener: resuming steps back half a minute at most.
+    private static let stepBack: TimeInterval = 35
+
     /// Whether it still ends where the listener is. Playing a little, or stepping back on resuming, changes
     /// nothing to it.
-    func isCurrent(at position: TimeInterval) -> Bool { abs(self.position - position) < 90 }
+    func isCurrent(at position: TimeInterval) -> Bool { position - self.position < 90 && !isAhead(of: position) }
 
     /// Whether it tells what comes after `position`, stepping back on resuming aside.
-    func isAhead(of position: TimeInterval) -> Bool { self.position - position >= 90 }
+    func isAhead(of position: TimeInterval) -> Bool { self.position - position >= Self.stepBack }
 
     /// With the names the listener put right.
     func fixed(by fixes: [NameFix]) -> Recap {
