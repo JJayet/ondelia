@@ -178,7 +178,9 @@ private struct PlotlineRow: View {
                 Button {
                     withHapticFeedback {
                         onAsk(String(
-                            format: NSLocalizedString("Where do things stand? %@", comment: "The story so far: a question about a plotline, which follows"),
+                            format: NSLocalizedString(
+                                "Where do things stand? %@", comment: "The story so far: a question about a plotline, which follows"
+                            ),
                             plotline.title
                         ))
                     }
@@ -243,6 +245,8 @@ private struct PlotStepRow<Passage: View>: View {
             .accessibilityHint(hint)
             passage.padding(.top, -6).padding(.trailing, -9)
         }
+        // The line is as tall as the words beside it.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder

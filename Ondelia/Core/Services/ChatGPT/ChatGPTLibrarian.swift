@@ -114,8 +114,8 @@ struct ChatGPTLibrarian: LibrarianMind {
             FORMAT
             Only this JSON, with nothing around it:
             {"say": what you tell them, 28 words at most, without the title of the book, "number": the number of a book of \
-            their library, or 0, "collection": the number of a collection offered whole, or 0, "title", "author": those of a book they do not have, or empty, "hours": about how long its \
-            audiobook lasts, or 0, "why": with a book, one sentence of 20 words at most that ties it to what they just \
+            their library, or 0, "collection": the number of a collection offered whole, or 0, "title", "author": \
+            those of a book they do not have, or empty, "hours": about how long its audiobook lasts, or 0, "why": with a book, one sentence of 20 words at most that ties it to what they just \
             said, otherwise empty, "replies": three things they could answer you, 4 words at most each, precise and \
             different, "remember": ""}
             """

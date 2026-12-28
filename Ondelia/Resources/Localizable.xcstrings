@@ -267,6 +267,17 @@
         }
       }
     },
+    "A button at the top of the player opens the story, its characters and your questions. For audiobooks without chapters too." : {
+      "comment" : "What's New 2.1: the summary's button",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un bouton en haut du lecteur ouvre l'histoire, ses personnages et vos questions. Même pour les livres sans chapitres."
+          }
+        }
+      }
+    },
     "A character by %@" : {
       "comment" : "Tidbits: who made the character up",
       "localizations" : {
@@ -296,28 +307,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une question ?"
-          }
-        }
-      }
-    },
-    "A summary of the story in about 30 seconds, its characters, and answers to your questions. Never what comes next." : {
-      "comment" : "What's New 2.0: the recap",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un résumé de l’histoire en 30 secondes environ, ses personnages, et des réponses à vos questions. Jamais la suite."
-          }
-        }
-      }
-    },
-    "A whole new design" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un tout nouveau design"
           }
         }
       }
@@ -527,17 +516,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une réponse n'apparaît ici qu'une fois que vous l'avez entendue."
-          }
-        }
-      }
-    },
-    "An intelligent Librarian" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un Libraire intelligent"
           }
         }
       }
@@ -766,17 +744,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revenir à la voix"
-          }
-        }
-      }
-    },
-    "Behind the book" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les coulisses du livre"
           }
         }
       }
@@ -1166,17 +1133,6 @@
         }
       }
     },
-    "Find the thread again" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprenez le fil"
-          }
-        }
-      }
-    },
     "Finding the thread again…" : {
       "comment" : "The recap of an audiobook is being written",
       "localizations" : {
@@ -1195,6 +1151,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "terminé en %@"
+          }
+        }
+      }
+    },
+    "Follow the plotlines" : {
+      "comment" : "What's New 2.1: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez les intrigues"
           }
         }
       }
@@ -2054,6 +2021,17 @@
         }
       }
     },
+    "Lost track?" : {
+      "comment" : "What's New 2.1: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez décroché ?"
+          }
+        }
+      }
+    },
     "Manage Usage" : {
       "comment" : "ChatGPT: open the page about the plan's limits",
       "localizations" : {
@@ -2813,17 +2791,6 @@
         }
       }
     },
-    "Say how you feel, and it finds your next audiobook. With Apple Intelligence, or your ChatGPT." : {
-      "comment" : "What's New 2.0: the Librarian",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dites comment vous vous sentez, il trouve votre prochain livre. Avec Apple Intelligence, ou votre ChatGPT."
-          }
-        }
-      }
-    },
     "Search the Text" : {
       "comment" : "Reading along: open the transcript's own screen",
       "localizations" : {
@@ -3450,6 +3417,17 @@
         }
       }
     },
+    "The last five minutes in a few sentences, then your audiobook goes on." : {
+      "comment" : "What's New 2.1: I Lost Track",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les cinq dernières minutes en quelques phrases, puis votre livre reprend."
+          }
+        }
+      }
+    },
     "The Librarian has an idea" : {
       "comment" : "End of an audiobook, with none to follow",
       "localizations" : {
@@ -3494,6 +3472,17 @@
         }
       }
     },
+    "The summary, from the player" : {
+      "comment" : "What's New 2.1: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le résumé, depuis le lecteur"
+          }
+        }
+      }
+    },
     "The text of the chapters you listen to and your questions about the story, to sum it up and answer you." : {
       "comment" : "ChatGPT consent, for the recap: what is sent",
       "localizations" : {
@@ -3512,17 +3501,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le texte de ce chapitre se prépare"
-          }
-        }
-      }
-    },
-    "The whole app is redrawn: calmer, smoother, and in the color you choose." : {
-      "comment" : "What's New 2.0: the design",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toute l’app est redessinée : plus calme, plus fluide, et dans la couleur de votre choix."
           }
         }
       }
@@ -3666,6 +3644,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Et maintenant ?"
+          }
+        }
+      }
+    },
+    "What the story left open and what it answered, chapter by chapter. Never before you have heard it." : {
+      "comment" : "What's New 2.1: plotlines",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que l'histoire laisse en suspens et ce qu'elle a élucidé, chapitre par chapitre. Jamais avant que vous l'ayez entendu."
           }
         }
       }
@@ -11155,17 +11144,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Des anecdotes sur le livre, son auteur, ses personnages et son narrateur. Pour les trouver, Ondélie envoie le titre, l'auteur et le narrateur à Wikipédia, jamais votre progression ni vos signets."
-          }
-        }
-      }
-    },
-    "Tidbits on the author, the characters and the narrator, from Wikipedia." : {
-      "comment" : "What's New 2.0: About the Book",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des anecdotes de Wikipédia sur l'auteur, les personnages et le narrateur."
           }
         }
       }

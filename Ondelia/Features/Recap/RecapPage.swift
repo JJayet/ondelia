@@ -19,6 +19,7 @@ struct RecapPage: View {
     let place: Place
     /// The questions open with the page.
     private var asks = false
+    @State private var hasAsked = false
     var isCover: Bool { place == .cover }
 
     @State var tab = Tab.story
@@ -95,11 +96,13 @@ struct RecapPage: View {
         }
         .sheet(isPresented: $showsSettings) { RecapSettingsView() }
         .task(id: Need(length: length, isReady: isReady)) { await write() }
-        .task {
-            guard asks else { return }
+        .task(id: hasNotes) {
+            // Without notes there is nothing to answer from yet.
+            guard asks, hasNotes, !hasAsked else { return }
             // Once the page is there.
             try? await Task.sleep(for: .milliseconds(450))
-            if !Task.isCancelled { showsQuestion = true }
+            guard !Task.isCancelled else { return }
+            (hasAsked, showsQuestion) = (true, true)
         }
         // Locked, the audiobook follows at once: nobody sees the end, and the system would not wait.
         .onChange(of: scenePhase, initial: true) { _, phase in player.isOnScreen = phase == .active }

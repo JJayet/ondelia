@@ -116,9 +116,13 @@ struct PlotLedgerTests {
         var ledger = PlotLedger(language: "fr")
         let note = "Le comte d’Orlo est retrouvé mort. Mina soupçonne un empoisonnement."
         let known = RecapText.words(in: note, from: 2)
-        ledger.read("Qui a empoisonné le comte d’Orlo ? | 1 | Mina soupçonne un empoisonnement. | ?", of: [(1, note)], raw: [note], known: known)
+        ledger.read(
+            "Qui a empoisonné le comte d’Orlo ? | 1 | Mina soupçonne un empoisonnement. | ?", of: [(1, note)], raw: [note], known: known
+        )
         #expect(ledger.plotlines.count == 1)
-        ledger.read("À qui profite la mort d’Orlo ? | 2 | On retrouve Mina. | ?", of: [(2, "Mina est retrouvée.")], raw: [""], known: known)
+        ledger.read(
+            "À qui profite la mort d’Orlo ? | 2 | On retrouve Mina. | ?", of: [(2, "Mina est retrouvée.")], raw: [""], known: known
+        )
         #expect(ledger.plotlines.map(\.title) == ["Qui a empoisonné le comte d’Orlo ?", "À qui profite la mort d’Orlo ?"])
     }
 }

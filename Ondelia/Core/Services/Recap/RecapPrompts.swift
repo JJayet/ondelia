@@ -109,8 +109,8 @@ extension RecapMind {
             + talk
             + "The listener asks: “\(question)”\n\n"
             + "Answer from these \(source) alone, in one or two short sentences, 40 words at most. Then write the number of the "
-            + "\(book.unit.word) the answer comes from in brackets, like [12]. The listener stopped at \(book.unit.word) \(last) and the book goes "
-            + "on: speak of where things stand at that point, never of the end. The \(source) leave things out: from their silence, "
+            + "\(book.unit.word) the answer comes from in brackets, like [12]. The listener stopped at \(book.unit.word) \(last) "
+            + "and the book goes on: speak of where things stand at that point, never of the end. The \(source) leave things out: from their silence, "
             + "never conclude that something did not happen, or not yet. When they do not give the answer, say that you find "
             + "nothing about it up to \(book.unit.word) \(last), and write [0]."
     }

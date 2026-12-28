@@ -45,10 +45,11 @@ struct QualityStageTests {
         _ = try await stage.notes.lately(of: stage.audiobook)
         try await stage.notes.followPlot(of: stage.audiobook)
         // Words of the end, to have it looked for.
-        let answers = try await stage.answers(to: ["Who put out the lantern?", "What is on Gull Island, and in the infirmary of Varde?"])
+        let ahead = "What is on Gull Island, and in the infirmary of Varde?"
+        let answers = try await stage.answers(to: ["Who put out the lantern?", ahead])
         #expect(answers.count == 2)
 
-        let given = echo.told.joined(separator: "\n").replacingOccurrences(of: "What is on Gull Island, and in the infirmary of Varde?", with: "")
+        let given = echo.told.joined(separator: "\n").replacingOccurrences(of: ahead, with: "")
         #expect(given.contains("watching the grey boat pull at its rope"))
         #expect(QualityCheck(never: QualityStory.unheard).faults(in: given).isEmpty)
         #expect(!given.contains("Pim comes running"))
