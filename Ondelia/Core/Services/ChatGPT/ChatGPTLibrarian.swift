@@ -1,8 +1,8 @@
 import Foundation
 
 /// The Librarian through the listener's ChatGPT: it knows books beyond theirs. What leaves is what the
-/// listener said yes to: the messages, the books they have, how far they are and which wait in Up Next, the
-/// collections of their server, and the tastes noted.
+/// listener said yes to: the messages, the books they have with their series, how far they are and which wait in Up
+/// Next, the collections of their server, and the tastes noted.
 struct ChatGPTLibrarian: LibrarianMind {
     typealias Ask = @Sendable (ChatGPTAPI.Question) async throws -> String
 
@@ -21,6 +21,8 @@ struct ChatGPTLibrarian: LibrarianMind {
     /// of the plan with every message.
     static let turnLimit = 14
     static let bookLimit = 400
+    /// Past `bookLimit`, how many of those are books heard: the rest is for what could come next.
+    static let historyLimit = 150
     static let collectionLimit = 100
 
     func answer(_ request: LibrarianRequest) async throws -> LibrarianAnswer {
@@ -37,11 +39,24 @@ struct ChatGPTLibrarian: LibrarianMind {
         }
     }
 
-    /// Those that say the most about the listener first, for the few libraries that do not fit.
+    /// Those heard first: they say the most about the listener. Of a library that does not fit, the last heard, then
+    /// what the app itself would offer for these words.
     static func books(of request: LibrarianRequest) -> [ShelfBook] {
         let history = request.shelf.history
-        let heard = Set(history.map(\.id))
-        return Array((history + request.shelf.books.filter { !heard.contains($0.id) }).prefix(bookLimit))
+        guard request.shelf.books.count > bookLimit else {
+            let heard = Set(history.map(\.id))
+            return history + request.shelf.books.filter { !heard.contains($0.id) }
+        }
+        let heard = Array(history.prefix(historyLimit))
+        let known = Set(heard.map(\.id))
+        let next = request.shelf.shortlist(matching: words(of: request), offered: request.offered, limit: bookLimit)
+        return Array((heard + next.filter { !known.contains($0.id) }).prefix(bookLimit))
+    }
+
+    /// What may find a book on the shelf among all that was said. Short words are in every blurb.
+    private static func words(of request: LibrarianRequest) -> [String] {
+        let said = [request.message] + request.earlier.suffix(3).map(\.listener) + request.tastes
+        return said.flatMap { $0.split { !$0.isLetter && !$0.isNumber } }.map(String.init).filter { $0.count > 4 }
     }
 
     static func messages(of request: LibrarianRequest) -> [ChatGPTAPI.Message] {
@@ -69,7 +84,8 @@ struct ChatGPTLibrarian: LibrarianMind {
             Tastes you noted: \(Self.list(request.tastes)).
             Wants to read, and does not have: \(Self.list(request.wanted)). No use offering these again.
             Already offered in this conversation: \(Self.list(offered)).
-            Their library (number. title, author | length | how far they are):
+            \(Self.libraryTitle(of: request, telling: books.count)) (number. title, author | length | how far they are | its \
+            series, and its place in it):
             \(books.enumerated().map { Self.line($1, number: $0 + 1) }.joined(separator: "\n"))
             Collections of their server (number. name | the numbers of its books, in order):
             \(collections.isEmpty ? "none" : collections.enumerated().map { Self.line($1, number: $0 + 1, books: numbers) }.joined(separator: "\n"))
@@ -81,7 +97,8 @@ struct ChatGPTLibrarian: LibrarianMind {
             3. One book at a time, and never one already offered or turned down. What they finished, took up again or left \
             midway says a lot, and you may say so in passing, without assuming why they stopped. A book of their library \
             goes by its number, even under a translated title or in another edition. Never the one playing nor a \
-            finished one.
+            finished one. A series goes in order: offer its first volume, or the one after the last they finished, in \
+            their library or not, unless they say that they know the ones before. If it is not the first, "why" says so.
             4. Take one of their books when it truly fits, otherwise a real book that exists as an audiobook. Never invent \
             a title, an author or a narrator: if you are not sure, take another book or say you do not know. When they \
             want to stay a long time in one world, one theme or one author, or ask for a series or a collection, offer one \
@@ -92,6 +109,7 @@ struct ChatGPTLibrarian: LibrarianMind {
             7. If they seem really unwell, offer nothing: say that it matters, and invite them to talk to someone close. If \
             they speak of dying or of hurting themselves, say this: \(Distress.answer())
             8. To anything else, answer in one sentence and come back to books.
+            \(request.refusal.map { "9. " + $0 } ?? "")
 
             FORMAT
             Only this JSON, with nothing around it:
@@ -101,6 +119,13 @@ struct ChatGPTLibrarian: LibrarianMind {
             said, otherwise empty, "replies": three things they could answer you, 4 words at most each, precise and \
             different, "remember": ""}
             """
+    }
+
+    private static func libraryTitle(of request: LibrarianRequest, telling count: Int) -> String {
+        let all = request.shelf.books.count
+        return count < all
+            ? "The \(count) books of their library that matter most here, out of \(all): never say that they do not have a book"
+            : "Their library"
     }
 
     private static func pace(of request: LibrarianRequest) -> String {
@@ -118,7 +143,8 @@ struct ChatGPTLibrarian: LibrarianMind {
         case .underway(let share): "\(Int(share * 100))% heard"
         case .finished: "finished"
         }
-        return "\(number). \(book.identity.line) | \(length) | \(progress)"
+        return (["\(number). \(book.identity.line)", length, progress] + [book.placeInSeries].compactMap(\.self))
+            .joined(separator: " | ")
     }
 
     private static func line(_ collection: ShelfCollection, number: Int, books: [String: Int]) -> String {

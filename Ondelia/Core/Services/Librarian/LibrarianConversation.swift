@@ -195,7 +195,7 @@ final class LibrarianConversation {
             }
             defer { slow.cancel() }
             do {
-                let answer = try await mind.answer(request).checked(for: request)
+                let answer = try await mind.checkedAnswer(request)
                 guard !Task.isCancelled else { return }
                 self?.receive(answer, to: turn.id, on: request.shelf)
             } catch LibrarianFailure.withdrawn {

@@ -126,6 +126,9 @@ struct LibrarianShelfTests {
         #expect(ShelfBook.seriesNames("The Expanse #2.5, Other #5") == ["the expanse", "other"])
         #expect(ShelfBook.firstPosition("The Expanse #2.5, Other #5") == 2.5)
         #expect(ShelfBook.seriesNames("").isEmpty)
+        // The place goes with the series that says it.
+        #expect(ShelfBook.seriesNames(ShelfBook.placedFirst("Universe, The Expanse #2")) == ["the expanse", "universe"])
+        #expect(ShelfBook.placedFirst("The Expanse #2, Universe") == "The Expanse #2, Universe")
     }
 
     // MARK: - Answers

@@ -3813,13 +3813,13 @@
         }
       }
     },
-    "Your messages, your books with their authors and narrators, how far you are in them, those in “Up Next”, the collections of your server, and what it remembers about you." : {
+    "Your messages, your books with their authors, narrators and series, how far you are in them, those in “Up Next”, the collections of your server, and what it remembers about you." : {
       "comment" : "ChatGPT consent, for the Librarian: what is sent",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos messages, vos livres avec leurs auteurs et leurs narrateurs, où vous en êtes, ceux d’« À suivre », les collections de votre serveur, et ce qu’il a retenu."
+            "value" : "Vos messages, vos livres avec leurs auteurs, leurs narrateurs et leurs séries, où vous en êtes, ceux d’« À suivre », les collections de votre serveur, et ce qu’il a retenu."
           }
         }
       }

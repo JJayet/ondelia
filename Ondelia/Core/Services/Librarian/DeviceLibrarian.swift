@@ -126,6 +126,7 @@ struct DeviceLibrarian: LibrarianMind {
                 "\(index + 1). \(line(book))\(blurb(of: book))"
             }.joined(separator: "\n"))
         sections.append(conversation(request))
+        if let refusal = request.refusal { sections.append(refusal) }
         sections.append("Answer in \(language).")
         return sections.joined(separator: "\n\n")
     }

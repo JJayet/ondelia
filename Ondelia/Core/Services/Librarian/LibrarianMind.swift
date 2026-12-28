@@ -18,6 +18,8 @@ struct LibrarianRequest: Sendable {
     /// Those offered that the listener does not have.
     var offeredElsewhere: [BookIdentity] = []
     var tastes: [String] = []
+    /// Just offered in answer to `message`, and refused by the app: see `LibrarianAnswer.checked(for:)`.
+    var refused: String?
     /// "Title, author", of Want to Read: no use offering them again.
     var wanted: [String] = []
     /// The listener said something that called for a person and not for a book. It is left out of `earlier`, whoever
@@ -103,6 +105,46 @@ enum LibrarianFailure: String, Error, Codable {
         case .busy: ChatGPTFailure.busy.message
         case .signedOut: ChatGPTFailure.signedOut.message
         case .withdrawn: ChatGPTFailure.withdrawn.message
+        }
+    }
+}
+
+extension LibrarianMind {
+    /// Its answer, checked. A book that cannot be offered is not taken away in silence, under words that announce one:
+    /// another is asked for, once.
+    func checkedAnswer(_ request: LibrarianRequest) async throws -> LibrarianAnswer {
+        let answer = try await answer(request)
+        let checked = try answer.checked(for: request)
+        guard checked.book == nil, let refused = answer.book.flatMap({ $0.name(on: request.shelf) }) else { return checked }
+        try Task.checkCancellation()
+        var again = request
+        again.refused = refused
+        do {
+            return try await self.answer(again).checked(for: again)
+        } catch where !(error is CancellationError) && (error as? LibrarianFailure) != .withdrawn {
+            return checked
+        }
+    }
+}
+
+extension LibrarianAnswer.Book {
+    /// Nil for one that is nowhere: a number nothing has.
+    func name(on shelf: LibrarianShelf) -> String? {
+        switch self {
+        case .shelf(let id): shelf[id]?.identity.line
+        case .collection(let id): shelf.collections.first { $0.id == id }?.name
+        case .elsewhere(let title, let author, _):
+            title.isEmpty ? nil : BookIdentity(title: String(title.prefix(120)), author: author.map { String($0.prefix(80)) }).line
+        }
+    }
+}
+
+extension LibrarianRequest {
+    /// For whoever has to find another. Not why: it may be a book finished and deleted, which ChatGPT is not told of.
+    var refusal: String? {
+        refused.map {
+            "You just answered this message with \($0), which the app cannot offer. Answer again with another book, or with "
+                + "none and without announcing one. Do not mention that one."
         }
     }
 }
