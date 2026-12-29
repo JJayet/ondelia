@@ -64,6 +64,17 @@ struct PlotLedgerTests {
         #expect(ledger.count == 1)
     }
 
+    @Test("Nor is a step that begins with a name no note has")
+    func strangerFirst() {
+        var ledger = PlotLedger(language: "en")
+        let note = Self.story[0]
+        ledger.read(
+            "Who poisoned Orlo? | 1 | Vance poisons Orlo. | ?\nWho poisoned Orlo? | 1 | Mina suspects poison. | ?",
+            of: [note], raw: [note.text], known: RecapText.words(in: note.text, from: 2), names: ["vance", "orlo", "mina"]
+        )
+        #expect(ledger.plotlines.first?.steps.map(\.text) == ["Mina suspects poison."])
+    }
+
     @Test("The capitals of a title are not names")
     func titleCase() {
         var ledger = PlotLedger(language: "en")

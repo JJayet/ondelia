@@ -75,7 +75,11 @@ final class RecapQuestions {
         }
         let id = audiobook.id
         let task = Task {
-            defer { (asking, notes.asking[id]) = (nil, nil) }
+            defer {
+                // The page may have been opened again meanwhile, and another question asked.
+                if notes.asking[id] == asking { notes.asking[id] = nil }
+                asking = nil
+            }
             do {
                 set(.answered(try await answer(question, after: before, in: turn.id)), for: turn.id)
             } catch {
@@ -100,9 +104,7 @@ final class RecapQuestions {
         // "And then?" is about what was just said.
         let subject = ([question] + before.suffix(1).flatMap { [$0.question, $0.answer] }).joined(separator: " ")
         let passages = await notes.passages(about: subject, in: audiobook, notes: known, room: mind.room / 2)
-        try Task.checkCancellation()
-        // Turned off meanwhile, here or on another device.
-        guard notes.isOn() else { throw RecapFailure.unavailable }
+        try checkWanted()
         let heard = noted + passages.map(\.chapter)
         let request = mind.answer(to: question, before: before, from: known, passages: passages, in: RecapBook(of: audiobook))
         let text = try await mind.answer(request) { [weak self] text in
@@ -113,8 +115,15 @@ final class RecapQuestions {
         guard !answer.text.isEmpty else { throw RecapFailure.unwritable }
         if let chapter = answer.chapter {
             answer.start = await notes.place(of: "\(answer.text) \(question)", in: chapter, of: audiobook)
+            try checkWanted()
         }
         return answer
+    }
+
+    /// The page may be gone, or summaries turned off, here or on another device.
+    private func checkWanted() throws {
+        try Task.checkCancellation()
+        guard notes.isOn() else { throw RecapFailure.unavailable }
     }
 
     private func set(_ state: Turn.State, for id: UUID) {

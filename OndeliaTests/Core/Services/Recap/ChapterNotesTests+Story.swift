@@ -108,6 +108,55 @@ extension ChapterNotesTests {
         #expect(notes.asking.isEmpty)
     }
 
+    /// Answers a question once it is let through.
+    private struct Slow: RecapMind {
+        let writer = ChapterNoteModel.Writer.device
+        let version = 1
+        let room = 9_000
+        let gates: [String: Gate]
+
+        func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String { "" }
+        func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String { "" }
+        func answer(_ request: String, soFar: SoFar?) async throws -> String {
+            for (question, gate) in gates where request.contains(question) { await gate.pass() }
+            return "He dives. [2]"
+        }
+    }
+
+    @Test("Summaries turned off while an answer is on its way, it is not shown", arguments: [true, false])
+    func answerTurnedOff(isStopped: Bool) async throws {
+        try await prepared()
+        let gate = Gate()
+        notes.mind = { Slow(gates: ["Who dives?": gate]) }
+        let questions = RecapQuestions(about: audiobook, notes: notes)
+        questions.ask("Who dives?")
+        try await gate.reached()
+        if isStopped { notes.stop() } else { notes.isOn = { false } }
+        gate.open()
+        for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(questions.turns.last?.state == .failed(isStopped ? .unwritable : .unavailable))
+    }
+
+    @Test("The page closed and opened again, a question of before does not hide the one asked since from being stopped")
+    func questionOfBefore() async throws {
+        try await prepared()
+        let (first, second) = (Gate(), Gate())
+        notes.mind = { Slow(gates: ["Who dives?": first, "Who sails?": second]) }
+        let (before, since) = (RecapQuestions(about: audiobook, notes: notes), RecapQuestions(about: audiobook, notes: notes))
+        before.ask("Who dives?")
+        try await first.reached()
+        before.stop()
+        since.ask("Who sails?")
+        try await second.reached()
+        first.open()
+        for _ in 0..<500 where before.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        notes.stop()
+        second.open()
+        for _ in 0..<500 where since.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(since.turns.last?.state == .failed(.unwritable))
+        #expect(notes.asking.isEmpty)
+    }
+
     @Test("A question is answered from what was said too, with the names right and nothing past the listener")
     func questionFromTheText() async throws {
         let asked = Asked()

@@ -124,8 +124,10 @@ struct PlotLedger: Codable, Equatable, Sendable {
     ///   - notes: those just read, as they were given.
     ///   - raw: the same as they are kept, names misheard and all.
     ///   - known: every word told so far, the title of the book and its author included.
-    mutating func read(_ text: String, of notes: [Note], raw: [String], known: Set<String>) {
+    ///   - names: the words of `text` that are names, those a sentence begins with included.
+    mutating func read(_ text: String, of notes: [Note], raw: [String], known: Set<String>, names: Set<String> = []) {
         guard let last = notes.last?.number else { return }
+        let strangers = names.subtracting(known)
         let (asked, limit, first) = (open.map(\.id), newOnes(in: notes.count), (plotlines.map(\.id).max() ?? -1) + 1)
         for line in text.split(whereSeparator: \.isNewline) {
             let fields = line.split(separator: "|").map {
@@ -136,11 +138,11 @@ struct PlotLedger: Codable, Equatable, Sendable {
             let step = Plotline.Step(
                 chapter: number, text: RecapText.sentence(fields[2]), isAnswer: fields.count > 3 && fields[3].contains("!"), readTo: last
             )
-            guard Self.isTold(step.text, by: note), Self.names(in: step.text, are: known) else { continue }
+            guard Self.isTold(step.text, by: note), Self.names(in: step.text, are: known, not: strangers) else { continue }
             if let place = place(of: fields[0], among: asked) {
                 add(step, at: place)
             } else if plotlines.count(where: { $0.id >= first }) < limit, let title = Self.title(fields[0]),
-                      Self.isTitleCase(title) || Self.names(in: title, are: known) {
+                      Self.isTitleCase(title) || Self.names(in: title, are: known, not: strangers) {
                 plotlines.append(Plotline(id: (plotlines.map(\.id).max() ?? -1) + 1, title: title, steps: [step]))
             }
         }
@@ -190,8 +192,8 @@ struct PlotLedger: Codable, Equatable, Sendable {
         return !words.isEmpty && Double(words.intersection(stems(of: note, from: 3)).count) / Double(words.count) >= 0.3
     }
 
-    private static func names(in text: String, are known: Set<String>) -> Bool {
-        capitalized(in: text).allSatisfy(known.contains)
+    private static func names(in text: String, are known: Set<String>, not strangers: Set<String>) -> Bool {
+        capitalized(in: text).allSatisfy(known.contains) && RecapText.words(in: text, from: 2).isDisjoint(with: strangers)
     }
 
     /// "Who Poisoned the Count?": capitals that say nothing.

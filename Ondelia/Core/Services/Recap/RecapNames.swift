@@ -54,7 +54,21 @@ enum RecapNames {
         return counts.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.prefix(limit).map(\.key)
     }
 
+    /// The words of the people and places the tagger finds in some lines. At the start of a sentence, where a capital
+    /// says nothing, it is the only one to tell. Off the main actor, for the same reason.
+    @concurrent
+    static func words(ofNamesIn lines: [String]) async -> Set<String> {
+        lines.reduce(into: []) { words, line in
+            for name in tagged(in: line, as: [.personalName, .placeName]) { words.formUnion(RecapText.words(in: name, from: 2)) }
+        }
+    }
+
     private static func names(in note: String) -> [String] {
+        let found = tagged(in: note, as: [.personalName, .placeName, .organizationName])
+        return found + capitalized(in: note).filter { name in !found.contains { $0.contains(name) } }
+    }
+
+    private static func tagged(in note: String, as kinds: [NLTag]) -> [String] {
         let tagger = NLTagger(tagSchemes: [.nameType])
         tagger.string = note
         var found: [String] = []
@@ -62,10 +76,10 @@ enum RecapNames {
             in: note.startIndex..<note.endIndex, unit: .word, scheme: .nameType,
             options: [.omitWhitespace, .omitPunctuation, .joinNames]
         ) { tag, range in
-            if let tag, [.personalName, .placeName, .organizationName].contains(tag) { found.append(String(note[range])) }
+            if let tag, kinds.contains(tag) { found.append(String(note[range])) }
             return true
         }
-        return found + capitalized(in: note).filter { name in !found.contains { $0.contains(name) } }
+        return found
     }
 
     /// Words with a capital inside a sentence. The tagger misses the names an author made up.

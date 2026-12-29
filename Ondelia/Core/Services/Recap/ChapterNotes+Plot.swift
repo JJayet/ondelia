@@ -87,12 +87,14 @@ extension ChapterNotes {
         } catch {
             Log.transcription.debug("📝 ChapterNotes: No plotline from a chapter: \(error)")
         }
+        // "Vance poisons Orlo": whoever the step is about comes first.
+        let names = await RecapNames.words(ofNamesIn: text.split { $0.isNewline || $0 == "|" }.map(String.init))
         try Task.checkCancellation()
         guard isInLibrary(id) else { throw CancellationError() }
         let last = notes.last?.number ?? 0
         let told = RecapPlan.written(audiobook(id).map(Self.chapters(of:)) ?? [], in: self.notes(for: id)).prefix { $0.number <= last }
         let known = RecapText.words(in: fixes.applied(to: told.map(\.text).joined(separator: " ")) + " " + book.line, from: 2)
-        ledger.read(text, of: notes, raw: batch.map(\.text), known: known)
+        ledger.read(text, of: notes, raw: batch.map(\.text), known: known, names: names)
         // The listener may have looked at the others meanwhile.
         ledger.seen = max(ledger.seen, ledgers[id]?.seen ?? 0)
         ledgers[id] = ledger

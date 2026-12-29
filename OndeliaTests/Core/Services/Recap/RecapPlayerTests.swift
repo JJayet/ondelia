@@ -308,6 +308,35 @@ struct RecapPlayerTests {
         #expect(player.state == .speaking)
     }
 
+    /// Fails once it is let through.
+    private struct Stuck: RecapMind {
+        let writer = ChapterNoteModel.Writer.device
+        let version = 1
+        let room = 9_000
+        let gate: Gate
+
+        func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String { "" }
+        func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String {
+            await gate.pass()
+            throw RecapFailure.later
+        }
+        func answer(_ request: String, soFar: SoFar?) async throws -> String { "" }
+    }
+
+    @Test("Asked for twice by voice, the first one leaves the second to say that it failed")
+    func toldTwice() async throws {
+        let gate = Gate()
+        notes.mind = { Stuck(gate: gate) }
+        let first = Task { try await player.tell(audiobook, .brief) }
+        try await gate.reached()
+        let second = Task { try await player.tell(audiobook, .brief) }
+        try await Task.sleep(for: .milliseconds(50))
+        gate.open()
+        await #expect(throws: Never.self) { try await first.value }
+        await #expect(throws: RecapFailure.later) { try await second.value }
+        #expect(!player.isActive)
+    }
+
     @Test("Asked for by voice, it is said, or it throws why it is not")
     func tells() async throws {
         audiobook.currentPosition = 900

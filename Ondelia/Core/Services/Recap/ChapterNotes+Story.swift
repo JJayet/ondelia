@@ -25,7 +25,9 @@ extension ChapterNotes {
         case .brief: drafts
         case .full: storyDrafts
         }
-        return drafts[audiobook.id].flatMap { $0.isAhead(of: audiobook.latestPosition) ? nil : $0 }
+        return drafts[audiobook.id].flatMap {
+            $0.isAhead(of: audiobook.latestPosition) || !Self.isNumbered($0, as: audiobook) ? nil : $0
+        }
     }
 
     /// What there is to tell now, whole or not.
@@ -36,7 +38,7 @@ extension ChapterNotes {
         case .full: stories
         }
         return draft(length, of: audiobook) ?? whole[audiobook.id].flatMap {
-            $0.isCurrent(at: audiobook.latestPosition) ? $0 : nil
+            $0.isCurrent(at: audiobook.latestPosition) && Self.isNumbered($0, as: audiobook) ? $0 : nil
         }
     }
 
@@ -139,7 +141,9 @@ extension ChapterNotes {
     }
 
     private func recap(of parts: [RecapPart], in id: UUID, by unit: RecapUnit, at position: TimeInterval) -> Recap {
-        var recap = Recap(sentences: [], position: position, language: Self.language, writer: mind()?.writer.rawValue)
+        var recap = Recap(
+            sentences: [], position: position, language: Self.language, writer: mind()?.writer.rawValue, unit: unit
+        )
         for part in parts {
             recap.headings[recap.sentences.count] = part.title ?? Self.name(of: part.chapters, by: unit)
             recap.sentences += part.sentences

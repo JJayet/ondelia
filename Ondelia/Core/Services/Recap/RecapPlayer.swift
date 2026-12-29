@@ -70,6 +70,8 @@ final class RecapPlayer {
     @ObservationIgnored private var last: Recap?
     @ObservationIgnored private var endedAt = Date.distantPast
     @ObservationIgnored var wasInterrupted = false
+    /// How many were begun: whoever waits for one is not to take the next for it.
+    @ObservationIgnored private var begun = 0
 
     init(
         audio: any RecapStage = GlobalAudioManager.shared, notes: ChapterNotes = .shared,
@@ -134,12 +136,15 @@ final class RecapPlayer {
     }
 
     /// The same for whoever asks without a screen, by voice: returns once it is being said, or throws why it is not.
+    /// Asked for again meanwhile, the first one has nothing left to say.
     func tell(_ audiobook: AudiobookModel, _ length: RecapLength) async throws {
         start(audiobook, length)
+        let mine = begun
         await preparing?.value
+        guard mine == begun else { return }
         // The voice waits for the sound to be turned on.
         await opening?.value
-        guard isActive(for: audiobook), case .failed(let failure) = state else { return }
+        guard mine == begun, isActive(for: audiobook), case .failed(let failure) = state else { return }
         end()
         throw failure
     }
@@ -173,6 +178,7 @@ final class RecapPlayer {
 
     private func begin(_ audiobook: AudiobookModel, inPage: Bool) {
         end()
+        begun += 1
         forgetReplay()
         audio.openForRecap(audiobook)
         self.audiobook = audiobook

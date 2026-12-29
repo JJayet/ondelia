@@ -48,9 +48,15 @@ extension ChapterNotes {
 
     /// The recap written before, when it still ends where the listener is.
     func findKept(of audiobook: AudiobookModel) {
-        guard ready[audiobook.id] == nil, let kept = keptRecap(of: audiobook),
-              kept.isCurrent(at: audiobook.latestPosition) else { return }
+        if let known = ready[audiobook.id], Self.isNumbered(known, as: audiobook) { return }
+        guard let kept = keptRecap(of: audiobook), kept.isCurrent(at: audiobook.latestPosition) else { return }
         ready[audiobook.id] = kept
+    }
+
+    /// Whether its numbers are those of what the audiobook is told in now: a download can bring chapters to one that
+    /// had none.
+    static func isNumbered(_ recap: Recap, as audiobook: AudiobookModel) -> Bool {
+        recap.chapters.isEmpty || recap.unit ?? .chapter == unit(of: audiobook)
     }
 
     /// The recap that ends where the listener is, written now if need be. Unasked, it is written again after each
@@ -74,7 +80,7 @@ extension ChapterNotes {
             try Task.checkCancellation()
             guard isInLibrary(id) else { throw CancellationError() }
             // The listener may have gone back while it was written: it would tell what they are about to hear.
-            if !recap.isAhead(of: audiobook.latestPosition) { return recap }
+            if !recap.isAhead(of: audiobook.latestPosition), Self.isNumbered(recap, as: audiobook) { return recap }
         }
     }
 
@@ -103,7 +109,7 @@ extension ChapterNotes {
         let source = await source(of: told, in: audiobook, room: isAsked ? mind.textRoom : mind.textRoom / 8)
 
         var recap = Recap(
-            sentences: [], position: position, language: Self.language, writer: mind.writer.rawValue, unit: Self.unit(of: audiobook)
+            sentences: [], position: position, language: Self.language, writer: mind.writer.rawValue, unit: book.unit
         )
         if !told.isEmpty {
             recap = try await tell(told, from: source, of: book, by: mind, in: id, goesOn: stretch != nil, as: recap)
@@ -187,8 +193,8 @@ extension ChapterNotes {
 
     private func keptRecap(of audiobook: AudiobookModel) -> Recap? {
         guard let recap: Recap = kept(.recap, of: audiobook.id),
-              // The app changed language since, or its numbers are those of chapters the audiobook is no longer told in.
-              recap.language == Self.language, recap.unit ?? .chapter == Self.unit(of: audiobook) else { return nil }
+              // The app changed language since.
+              recap.language == Self.language, Self.isNumbered(recap, as: audiobook) else { return nil }
         return recap.fixed(by: fixes(for: audiobook.id))
     }
 
