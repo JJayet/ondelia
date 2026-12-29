@@ -9,13 +9,18 @@ import LibraryModels
 /// library only exist here, so an extension would have to hand everything straight back anyway.
 final class MediaIntentHandler: NSObject, INPlayMediaIntentHandling {
 
+    /// The audiobook in it, by either name: donated as a container, it is resolved to an item.
+    static func carried(by intent: INPlayMediaIntent) -> INMediaItem? {
+        intent.mediaItems?.first ?? intent.mediaContainer
+    }
+
     func resolveMediaItems(
         for intent: INPlayMediaIntent,
         with completion: @escaping ([INPlayMediaMediaItemResolutionResult]) -> Void
     ) {
-        // A suggestion replays the donated intent, so the item it carries is already the answer.
-        if let items = intent.mediaItems, !items.isEmpty {
-            completion(INPlayMediaMediaItemResolutionResult.successes(with: items))
+        // A suggestion replays the donated intent, so the audiobook it carries is already the answer.
+        if let carried = Self.carried(by: intent) {
+            completion(INPlayMediaMediaItemResolutionResult.successes(with: [carried]))
             return
         }
 
@@ -31,7 +36,7 @@ final class MediaIntentHandler: NSObject, INPlayMediaIntentHandling {
                 finish([.unsupported(forReason: .unsupportedMediaType)])
                 return
             }
-            finish(INPlayMediaMediaItemResolutionResult.successes(with: [Self.mediaItem(for: book)]))
+            finish(INPlayMediaMediaItemResolutionResult.successes(with: [MediaIntentDonations.mediaItem(for: book)]))
         }
     }
 
@@ -39,7 +44,7 @@ final class MediaIntentHandler: NSObject, INPlayMediaIntentHandling {
         intent: INPlayMediaIntent,
         completion: @escaping (INPlayMediaIntentResponse) -> Void
     ) {
-        let identifier = intent.mediaItems?.first?.identifier ?? intent.mediaSearch?.mediaIdentifier
+        let identifier = Self.carried(by: intent)?.identifier ?? intent.mediaSearch?.mediaIdentifier
         let name = intent.mediaSearch?.mediaName
         nonisolated(unsafe) let finish = completion
 
@@ -51,16 +56,5 @@ final class MediaIntentHandler: NSObject, INPlayMediaIntentHandling {
             PlaybackCommands.play(book)
             finish(INPlayMediaIntentResponse(code: .success, userActivity: nil))
         }
-    }
-
-    @MainActor
-    private static func mediaItem(for audiobook: AudiobookModel) -> INMediaItem {
-        INMediaItem(
-            identifier: audiobook.id.uuidString,
-            title: audiobook.title ?? AudiobookModel.unknownTitle,
-            type: .audioBook,
-            artwork: audiobook.coverImageData.map { INImage(imageData: $0) },
-            artist: audiobook.author ?? AudiobookModel.unknownAuthor
-        )
     }
 }
