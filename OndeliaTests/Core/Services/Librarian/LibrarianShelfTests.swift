@@ -112,6 +112,15 @@ struct LibrarianShelfTests {
         #expect(books.allSatisfy { $0.isListened == isFinished })
     }
 
+    @Test("A series is followed from the Library to a server that names it otherwise")
+    func seriesByAnotherName() {
+        // Hardcover's name for it, then the server's, which its Collection has.
+        var finished = book("Foundation", series: "foundation", 1, progress: .finished)
+        finished.series.append("fondation")
+        let shelf = LibrarianShelf(books: [finished, book("Fondation et Empire", series: "fondation", 2)])
+        #expect(shelf.eligible(offered: []).map(\.title) == ["Fondation et Empire"])
+    }
+
     @Test("A series is entered at its first volume, and followed from the last one finished")
     func series() {
         let books = [
@@ -144,6 +153,18 @@ struct LibrarianShelfTests {
         // The place goes with the series that says it.
         #expect(ShelfBook.seriesNames(ShelfBook.placedFirst("Universe, The Expanse #2")) == ["the expanse", "universe"])
         #expect(ShelfBook.placedFirst("The Expanse #2, Universe") == "The Expanse #2, Universe")
+    }
+
+    @Test("Fetched through one of its series, an audiobook of a server says its place in that one", arguments: [
+        (#""7""#, "other, 7"), ("null", "the expanse, 2")
+    ])
+    func placeInTheSeriesFetched(sequence: String, place: String) throws {
+        let json = #"{"id": "1", "media": {"metadata": {"title": "Caliban’s War", "#
+            + #""seriesName": "Universe, The Expanse #2, Other #7", "series": {"id": "s", "name": "Other", "sequence": "#
+            + sequence + "}}}}"
+        let book = ShelfBook(try JSONDecoder().decode(AudiobookShelfAPI.Item.self, from: Data(json.utf8)))
+        #expect(book.placeInSeries == place)
+        #expect(Set(book.series) == ["universe", "the expanse", "other"] && book.series.count == 3)
     }
 
     // MARK: - Answers

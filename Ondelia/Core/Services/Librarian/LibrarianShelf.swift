@@ -175,8 +175,14 @@ extension ShelfBook {
         title = item.title
         author = item.author
         duration = item.media.duration ?? 0
-        series = Self.seriesNames(names)
-        position = metadata.series?.sequence.flatMap(Double.init) ?? Self.firstPosition(names)
+        // Fetched through one of its series, it says its place in that one apart.
+        if let name = metadata.series?.name?.lowercased(), let place = metadata.series?.sequence.flatMap(Double.init) {
+            series = [name] + Self.seriesNames(names).filter { $0 != name }
+            position = place
+        } else {
+            series = Self.seriesNames(names)
+            position = Self.firstPosition(names)
+        }
         genres = metadata.genres ?? []
         blurb = metadata.description ?? ""
         if isFinished { (progress, isListened) = (.finished, true) }
