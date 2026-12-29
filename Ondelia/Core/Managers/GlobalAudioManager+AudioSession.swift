@@ -135,7 +135,7 @@ extension GlobalAudioManager {
         reloadCurrentBook()
     }
 
-    private func handleInterruption(type: AVAudioSession.InterruptionType?, shouldResume: Bool) {
+    func handleInterruption(type: AVAudioSession.InterruptionType?, shouldResume: Bool) {
         switch type {
         case .began:
             Log.audio.debug("🎵 GlobalAudioManager: Interrupted, pausing")
@@ -150,6 +150,11 @@ extension GlobalAudioManager {
             if shouldResume { RecapPlayer.shared.interruptionEnded() }
             guard shouldResume, wasPlayingBeforeInterruption else { return }
             wasPlayingBeforeInterruption = false
+            // The summary was opened during the call: the audiobook waits for it to close.
+            guard !isCovered else {
+                isSetAside = true
+                return
+            }
             Log.audio.debug("🎵 GlobalAudioManager: Interruption ended, resuming")
             resumePlayback()
         default:

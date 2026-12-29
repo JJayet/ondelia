@@ -63,6 +63,8 @@ enum PlaybackCommands {
             let descriptor = FetchDescriptor<AudiobookModel>(sortBy: [SortDescriptor(\.lastPlayed, order: .reverse)])
             return bestMatch(for: name, in: (try? store.context.fetch(descriptor)) ?? [])
         }
+        // Deleted since it was donated, say.
+        guard identifier == nil else { return nil }
         return await loadedBook()
     }
 
@@ -124,7 +126,8 @@ enum PlaybackCommands {
     static func setPlaying(_ playing: Bool) async {
         guard await loadedBook() != nil else { return }
         let audio = GlobalAudioManager.shared
-        guard audio.isPlaying() != playing || audio.isLoading else { return }
+        // Behind the summary it is silent, and about to play.
+        guard audio.isPlaying() != playing || audio.isLoading || audio.isSetAside else { return }
         playing ? audio.resumePlayback() : audio.pausePlayback()
     }
 

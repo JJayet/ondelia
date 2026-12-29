@@ -67,10 +67,43 @@ struct GlobalAudioManagerAudioSessionTests {
         defer { manager.unload() }
 
         manager.setAside()
-        interrupt(.began)
-        interrupt(.ended, shouldResume: true)
-        try await Task.sleep(for: .milliseconds(200))
+        // Nothing changes that could be waited for: called rather than posted.
+        manager.handleInterruption(type: .began, shouldResume: false)
+        manager.handleInterruption(type: .ended, shouldResume: true)
+        #expect(manager.isSetAside && !manager.isPlaying())
+        manager.takeUpAgain()
+        #expect(await waitUntil { manager.isPlaying() })
+    }
+
+    @Test("The summary opened during a call, the audiobook waits for both to be over", arguments: [true, false])
+    func summaryDuringACall(callEndsFirst: Bool) async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.handleInterruption(type: .began, shouldResume: false)
+        manager.setAside()
         #expect(!manager.isPlaying())
+        if callEndsFirst {
+            manager.handleInterruption(type: .ended, shouldResume: true)
+            #expect(!manager.isPlaying())
+            manager.takeUpAgain()
+        } else {
+            manager.takeUpAgain()
+            #expect(!manager.isPlaying())
+            manager.handleInterruption(type: .ended, shouldResume: true)
+        }
+        #expect(await waitUntil { manager.isPlaying() })
+    }
+
+    @Test("Downloaded behind the summary, the audiobook still goes on when it closes")
+    func reloadedBehindTheSummary() async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.setAside()
+        manager.reloadCurrentBook()
+        #expect(manager.isSetAside)
+        #expect(await waitUntil(timeout: 5) { manager.isReady && !manager.isPlaying() })
         manager.takeUpAgain()
         #expect(await waitUntil { manager.isPlaying() })
     }

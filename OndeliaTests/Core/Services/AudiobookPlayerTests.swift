@@ -309,6 +309,22 @@ struct AudiobookPlayerTests {
         #expect(player.player.items().count == 1)
     }
 
+    @Test("Nor is there anything to play after the last file there is")
+    func endAfterTheLastFile() async throws {
+        let book = try multiChapterBook(count: 3)
+        let folder = try #require(book.fileURL.map { URL(filePath: $0) })
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("03.m4a"))
+        let player = AudiobookPlayer()
+        try #require(await player.load(book))
+        defer { player.tearDown() }
+
+        let second = Self.fixtureDuration
+        player.seek(to: second * 2 + 0.5)
+        #expect(player.end(at: second * 2 + 1.5) == false)
+        player.seek(to: second * 2 - 0.5)
+        #expect(player.end(at: second * 2 + 1.5))
+    }
+
     @Test("Playback stops at the end that was set, at any speed", .needsRealTimePlayback, arguments: [Float(0.75), 2])
     func playsToTheEndThatWasSet(rate: Float) async throws {
         let player = AudiobookPlayer()
@@ -317,9 +333,12 @@ struct AudiobookPlayerTests {
 
         var ended = 0
         player.onPlaybackEnded = { ended += 1 }
+        var furthest = 0.0
+        player.onTick = { _, time in furthest = max(furthest, time) }
         player.setPlaybackRate(rate)
-        player.seek(to: player.tracks[1].start - 0.5)
-        try #require(player.end(at: player.tracks[1].start + 0.6))
+        let start = player.tracks[1].start
+        player.seek(to: start - 0.5)
+        try #require(player.end(at: start + 0.6))
         // Its own clock: the player's says no more than the end.
         let item = try #require(player.player.items().last)
         player.play()
@@ -327,6 +346,8 @@ struct AudiobookPlayerTests {
         #expect(await waitUntil(timeout: 8) { ended == 1 })
         #expect(player.isPlaying == false)
         #expect(item.currentTime().seconds < 0.65)
+        // It played the second file, rather than ending with the first.
+        #expect(furthest > start + 0.2)
     }
 
     @Test("Reaching the end of the last chapter reports the end of the book", .needsRealTimePlayback)

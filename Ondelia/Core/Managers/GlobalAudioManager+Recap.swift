@@ -21,11 +21,12 @@ extension GlobalAudioManager: RecapStage {
     func setAside() {
         let goesOn = isPlaying() || pendingAutoplay
         if goesOn { pausePlayback() }
-        isSetAside = goesOn
+        (isSetAside, isCovered) = (goesOn, true)
     }
 
     /// The summary closed. A pause meanwhile, from headphones or from pulling them out, is there to stay.
     func takeUpAgain() {
+        isCovered = false
         if isSetAside { resumePlayback() }
     }
 

@@ -15,7 +15,7 @@ extension GlobalAudioManager {
 
     func resumePlayback() {
         // The listener wants the audiobook itself.
-        isSetAside = false
+        (isSetAside, isCovered) = (false, false)
         RecapPlayer.shared.end()
         PassagePlayer.shared.stop(goesOn: false)
         guard playbackState != .failed else {

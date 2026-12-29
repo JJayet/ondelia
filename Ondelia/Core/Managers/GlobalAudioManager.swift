@@ -55,6 +55,8 @@ final class GlobalAudioManager {
     var pendingAutoplay = false
     /// Paused by the summary that covers the player, to go on when it closes. See `setAside`.
     @ObservationIgnored var isSetAside = false
+    /// The summary covers the player, and nobody pressed play since.
+    @ObservationIgnored var isCovered = false
     /// Where a transport request wants the book, when it arrived before the player existed.
     /// Cleared by the load that honours it. See `loadAudiobook` and `seek`.
     var pendingSeek: TimeInterval?

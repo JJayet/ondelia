@@ -6,6 +6,7 @@ extension GlobalAudioManager {
     /// Drops everything pointing at the book — used when it is deleted from the library.
     func unload() {
         RecapPlayer.shared.end()
+        PassagePlayer.shared.stop(goesOn: false)
         logListening()
         PlaybackCheckpoint.clear()
         unsavedPosition = nil
@@ -29,11 +30,13 @@ extension GlobalAudioManager {
     /// a streamed book finishes downloading.
     func reloadCurrentBook() {
         guard let audiobook = currentAudiobook, player != nil, !isLoading else { return }
-        let wasPlaying = isPlaying()
+        // Behind the summary, it still goes on when that closes.
+        let (wasPlaying, wasSetAside) = (isPlaying(), isSetAside)
         persistProgress()
         teardownPlayer()
         // Paused, it leaves other apps' audio alone until the listener plays it.
         loadAudiobook(audiobook, activatesSession: wasPlaying)
+        isSetAside = wasSetAside
         if wasPlaying { startPlaybackAfterOpeningBook() }
     }
 

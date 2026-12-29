@@ -1,4 +1,5 @@
 import Foundation
+import LibraryModels
 import Testing
 @testable import Isora
 
@@ -89,5 +90,38 @@ struct PendingTransportTests {
 
         #expect(!manager.pendingAutoplay)
         manager.unload()
+    }
+
+    /// A passage is played again, and the audiobook is to go on after it.
+    private func playPassage(over manager: GlobalAudioManager) throws {
+        let audiobook = AudiobookModel(title: "Fixture", duration: 3_600, currentPosition: 10)
+        audiobook.fileURL = try #require(Bundle(for: TestBundleAnchor.self).url(forResource: "sample", withExtension: "m4a")).path
+        manager.isLoading = true
+        manager.resumePlayback()
+        PassagePlayer.shared.toggle(audiobook, from: 0)
+        try #require(PassagePlayer.shared.passage != nil)
+    }
+
+    @Test("The sleep timer runs out during a passage: it stops, and the audiobook does not go on after it")
+    func sleepTimerDuringPassage() throws {
+        let manager = idleManager()
+        defer { manager.unload() }
+        try playPassage(over: manager)
+
+        manager.sleepTimerRanOut()
+
+        #expect(PassagePlayer.shared.passage == nil)
+        #expect(!manager.pendingAutoplay)
+    }
+
+    @Test("An audiobook deleted during one of its passages is heard no more")
+    func unloadDuringPassage() throws {
+        let manager = idleManager()
+        try playPassage(over: manager)
+
+        manager.unload()
+
+        #expect(PassagePlayer.shared.passage == nil)
+        #expect(!manager.pendingAutoplay)
     }
 }
