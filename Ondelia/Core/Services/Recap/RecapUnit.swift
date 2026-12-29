@@ -1,7 +1,7 @@
 import Foundation
 
 /// What an audiobook is told in: its chapters, or the parts Ondelia cuts one without chapters into.
-enum RecapUnit: Sendable {
+enum RecapUnit: String, Codable, Sendable {
     case chapter, part
 
     /// For whoever writes.

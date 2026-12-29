@@ -24,7 +24,7 @@ extension ChapterNotes {
         guard isOn() else { return }
         let chapters = Self.chapters(of: audiobook)
         guard let chapter = chapters.last(where: { $0.range.lowerBound <= position }) else { return }
-        partReached(chapter, of: audiobook)
+        partReached(chapter, at: position, of: audiobook)
         guard listening == nil else { return }
         let blocks = ((position - chapter.range.lowerBound) / HeardWords.block).rounded(.down)
         let end = chapter.range.lowerBound + blocks * HeardWords.block
@@ -38,12 +38,15 @@ extension ChapterNotes {
         }
     }
 
-    /// Nobody else says when a part of an audiobook without chapters is over.
-    private func partReached(_ part: RecapChapter, of audiobook: AudiobookModel) {
+    /// Nobody else says when a part of an audiobook without chapters is over. It was heard to its last minute, or the
+    /// listener jumped out of it.
+    private func partReached(_ part: RecapChapter, at position: TimeInterval, of audiobook: AudiobookModel) {
         guard part.unit == .part else { return }
         let last = reached
-        reached = (audiobook.id, part.number)
-        if last?.audiobookID == audiobook.id, last?.part == part.number - 1 { chapterEnded(in: audiobook) }
+        reached = (audiobook.id, part.number, position)
+        guard let last, last.audiobookID == audiobook.id, last.part == part.number - 1,
+              part.range.lowerBound - last.position < 60 else { return }
+        chapterEnded(in: audiobook)
     }
 
     /// The app is on screen again: the notes the system would not let it write in the background are written now.

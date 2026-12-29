@@ -52,6 +52,7 @@ struct PlotLedgerTests {
         var ledger = PlotLedger(language: "en")
         read("""
             Who poisoned Count Orlo? | 1 | Orlo is found dead by Doctor Vance. | ?
+            Who poisoned Count Orlo? | 1 | Orlo Was Found Dead By Doctor Vance. | ?
             Who poisoned Count Orlo? | 5 | Vance confesses. | !
             What does Baron Strahd want? | 1 | Mina suspects poison. | ?
             Who is the thief? | 1 | Jewels vanish during a masked ball. | ?
@@ -61,6 +62,13 @@ struct PlotLedgerTests {
         #expect(ledger.plotlines.map(\.title) == ["Who poisoned Count Orlo"])
         #expect(ledger.plotlines.first?.steps.map(\.text) == ["Mina suspects poison."])
         #expect(ledger.count == 1)
+    }
+
+    @Test("The capitals of a title are not names")
+    func titleCase() {
+        var ledger = PlotLedger(language: "en")
+        read("Who Really Poisoned The Old Count? | 1 | Mina suspects poison. | ?", 1...1, into: &ledger)
+        #expect(ledger.plotlines.map(\.title) == ["Who Really Poisoned The Old Count?"])
     }
 
     @Test("Few new ones at a time, the same question asked again is the same one, and one answered at once is none")

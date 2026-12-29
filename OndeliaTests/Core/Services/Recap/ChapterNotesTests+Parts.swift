@@ -47,9 +47,36 @@ extension ChapterNotesTests {
         for _ in 0..<300 where notes.notes(for: audiobook.id).isEmpty { try await Task.sleep(for: .milliseconds(10)) }
         #expect(notes.notes(for: audiobook.id).map(\.text) == [Self.told(1)])
         for _ in 0..<300 where notes.isWriting(about: audiobook.id) { try await Task.sleep(for: .milliseconds(10)) }
-        // A jump is not listening.
-        notes.played(audiobook, to: 5_500)
-        #expect(!notes.isWriting(about: audiobook.id))
+        // A jump is not listening, into the next part or further on.
+        for position in [3_700.0, 7_000] {
+            audiobook.currentPosition = position
+            notes.played(audiobook, to: position)
+            try await Task.sleep(for: .milliseconds(60))
+            #expect(!notes.isWriting(about: audiobook.id))
+            #expect(notes.notes(for: audiobook.id).count == 1)
+        }
+        // What was waited for above does come when a part is heard to its end.
+        for position in [3_595.0, 3_600] {
+            audiobook.currentPosition = position
+            notes.played(audiobook, to: position)
+        }
+        try await Task.sleep(for: .milliseconds(60))
+        #expect(notes.isWriting(about: audiobook.id) || notes.notes(for: audiobook.id).count == 2)
+    }
+
+    @Test("A recap kept from when the whole audiobook was one chapter is written again, in parts")
+    func recapInAnotherUnit() async throws {
+        withoutChapters([ChapterModel(title: "Vingt mille lieues", chapterNumber: 0, startTime: 0, endTime: 7_500)])
+        try await prepared()
+        let old = Recap(sentences: ["Nemo dives."], chapters: [1], position: 4_200, language: ChapterNotes.language)
+        notes.keep(old, as: .recap, of: audiobook.id)
+        #expect(try await notes.recap(of: audiobook).chapters.last == 3)
+        // One in chapters is as good as before.
+        audiobook.chapters = (0..<5).map {
+            ChapterModel(title: "\($0)", chapterNumber: Int16($0), startTime: Double($0) * 1_500, endTime: Double($0 + 1) * 1_500)
+        }
+        notes.keep(old, as: .recap, of: audiobook.id)
+        #expect(try await notes.recap(of: audiobook) == old)
     }
 
     @Test("Asked about it, whoever answers is told of parts, not of chapters")

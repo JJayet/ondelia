@@ -23,6 +23,8 @@ struct Recap: Codable, Equatable, Sendable {
     var language: String
     /// `ChapterNoteModel.Writer`: the page says who wrote it.
     var writer: String?
+    /// What `chapters` counts. Nil in those kept before there were parts.
+    var unit: RecapUnit?
 
     static func usualDuration(_ length: RecapLength) -> TimeInterval {
         switch length {

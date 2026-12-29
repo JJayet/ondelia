@@ -73,14 +73,16 @@ final class RecapQuestions {
             set(.answered(RecapAnswer(Distress.answer(), heard: [])), for: turn.id)
             return
         }
-        asking = Task {
-            defer { asking = nil }
+        let id = audiobook.id
+        let task = Task {
+            defer { (asking, notes.asking[id]) = (nil, nil) }
             do {
                 set(.answered(try await answer(question, after: before, in: turn.id)), for: turn.id)
             } catch {
                 set(.failed(error as? RecapFailure ?? .unwritable), for: turn.id)
             }
         }
+        (asking, notes.asking[id]) = (task, task)
     }
 
     /// The page is gone.
@@ -99,6 +101,8 @@ final class RecapQuestions {
         let subject = ([question] + before.suffix(1).flatMap { [$0.question, $0.answer] }).joined(separator: " ")
         let passages = await notes.passages(about: subject, in: audiobook, notes: known, room: mind.room / 2)
         try Task.checkCancellation()
+        // Turned off meanwhile, here or on another device.
+        guard notes.isOn() else { throw RecapFailure.unavailable }
         let heard = noted + passages.map(\.chapter)
         let request = mind.answer(to: question, before: before, from: known, passages: passages, in: RecapBook(of: audiobook))
         let text = try await mind.answer(request) { [weak self] text in

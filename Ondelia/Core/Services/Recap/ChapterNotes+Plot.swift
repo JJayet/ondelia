@@ -59,15 +59,15 @@ extension ChapterNotes {
         guard let mind = mind() else { throw RecapFailure.unavailable }
         let book = RecapBook(of: audiobook)
         for batch in PlotLedger.batches(of: rest, room: mind.room / 2) {
-            try await read(batch, into: &ledger, of: book, by: mind, in: id)
-            ledgers[id] = ledger
-            if !isBack { keep(ledger, as: .plot, of: id) }
+            try await read(batch, into: &ledger, of: book, by: mind, in: id, isKept: !isBack)
         }
     }
 
-    /// What cannot be told of several chapters at once is tried with fewer, down to one, which is then left out.
+    /// What cannot be told of several chapters at once is tried with fewer, down to one, which is then left out. What was
+    /// read is there at once, whatever becomes of the rest.
     private func read(
-        _ batch: [PlotLedger.Note], into ledger: inout PlotLedger, of book: RecapBook, by mind: any RecapMind, in id: UUID
+        _ batch: [PlotLedger.Note], into ledger: inout PlotLedger, of book: RecapBook, by mind: any RecapMind, in id: UUID,
+        isKept: Bool
     ) async throws {
         let fixes = fixes(for: id)
         let notes = batch.map { (number: $0.number, text: fixes.applied(to: $0.text)) }
@@ -82,8 +82,8 @@ extension ChapterNotes {
             throw failure
         } catch where batch.count > 1 {
             let half = batch.count / 2
-            try await read(Array(batch[..<half]), into: &ledger, of: book, by: mind, in: id)
-            return try await read(Array(batch[half...]), into: &ledger, of: book, by: mind, in: id)
+            try await read(Array(batch[..<half]), into: &ledger, of: book, by: mind, in: id, isKept: isKept)
+            return try await read(Array(batch[half...]), into: &ledger, of: book, by: mind, in: id, isKept: isKept)
         } catch {
             Log.transcription.debug("📝 ChapterNotes: No plotline from a chapter: \(error)")
         }
@@ -93,6 +93,10 @@ extension ChapterNotes {
         let told = RecapPlan.written(audiobook(id).map(Self.chapters(of:)) ?? [], in: self.notes(for: id)).prefix { $0.number <= last }
         let known = RecapText.words(in: fixes.applied(to: told.map(\.text).joined(separator: " ")) + " " + book.line, from: 2)
         ledger.read(text, of: notes, raw: batch.map(\.text), known: known)
+        // The listener may have looked at the others meanwhile.
+        ledger.seen = max(ledger.seen, ledgers[id]?.seen ?? 0)
+        ledgers[id] = ledger
+        if isKept { keep(ledger, as: .plot, of: id) }
     }
 
     private func keptPlot(of audiobookID: UUID) -> PlotLedger? {

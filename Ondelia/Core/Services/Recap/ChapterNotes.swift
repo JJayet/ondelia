@@ -69,6 +69,8 @@ final class ChapterNotes {
     @ObservationIgnored var catchingUp: [UUID: Task<Recap, any Error>] = [:]
     @ObservationIgnored var meeting: [UUID: Task<Void, any Error>] = [:]
     @ObservationIgnored var following: [UUID: Task<Void, any Error>] = [:]
+    /// The question being answered. See `RecapQuestions`.
+    @ObservationIgnored var asking: [UUID: Task<Void, Never>] = [:]
 
     /// How many of the last chapters are written down unasked: one may have been skipped on a hot device,
     /// or heard before there were notes.
@@ -99,8 +101,8 @@ final class ChapterNotes {
     /// Hears what was just played. See `played(_:to:)`.
     @ObservationIgnored var listening: Task<Void, Never>?
     @ObservationIgnored var listenedTo: TimeInterval?
-    /// The part being played of an audiobook without chapters.
-    @ObservationIgnored var reached: (audiobookID: UUID, part: Int)?
+    /// The part being played of an audiobook without chapters, and how far.
+    @ObservationIgnored var reached: (audiobookID: UUID, part: Int, position: TimeInterval)?
     /// Raised when a record changes: the views that show them read them again.
     var revision = 0
     /// What was read from the store since then: a page asks several times each time it is drawn.
@@ -177,9 +179,9 @@ final class ChapterNotes {
     func stop() {
         var underWay = Set(waiting.map(\.audiobookID))
         if let working { underWay.insert(working.audiobookID) }
-        for ids in [Set(making.keys), Set(telling.keys), Set(catchingUp.keys), Set(meeting.keys), Set(following.keys)] {
-            underWay.formUnion(ids)
-        }
+        for ids in [
+            Set(making.keys), Set(telling.keys), Set(catchingUp.keys), Set(meeting.keys), Set(following.keys), Set(asking.keys)
+        ] { underWay.formUnion(ids) }
         for id in underWay { stop(about: id) }
         listening?.cancel()
     }
@@ -193,6 +195,7 @@ final class ChapterNotes {
         catchingUp[audiobookID]?.cancel()
         meeting[audiobookID]?.cancel()
         following[audiobookID]?.cancel()
+        asking[audiobookID]?.cancel()
         listening?.cancel()
     }
 

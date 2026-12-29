@@ -92,6 +92,22 @@ extension ChapterNotesTests {
         #expect(asked.questions.last?.contains(Distress.answer()) == false)
     }
 
+    @Test("Summaries turned off while a question waits, nothing is sent", arguments: [true, false])
+    func questionTurnedOff(isStopped: Bool) async throws {
+        let asked = Asked()
+        answering(asked)
+        try await prepared()
+        let questions = RecapQuestions(about: audiobook, notes: notes)
+        questions.ask("Who dives?")
+        #expect(notes.asking[audiobook.id] != nil)
+        // From this device, which stops what is under way; or from another one, which only says so.
+        if isStopped { notes.stop() } else { notes.isOn = { false } }
+        for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(asked.questions.isEmpty)
+        #expect(questions.turns.last?.state == .failed(isStopped ? .unwritable : .unavailable))
+        #expect(notes.asking.isEmpty)
+    }
+
     @Test("A question is answered from what was said too, with the names right and nothing past the listener")
     func questionFromTheText() async throws {
         let asked = Asked()

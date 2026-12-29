@@ -47,8 +47,9 @@ extension ChapterNotes {
         guard text.split(whereSeparator: \.isWhitespace).count >= 40 else { throw RecapFailure.unwritable }
         var recap = Recap(sentences: [], position: position, language: Self.language, writer: mind.writer.rawValue)
         let fixes = fixes(for: id)
-        // Who the people are. The one with little room would tell it again.
-        let before = mind.textRoom > 0 ? RecapPlan.told(Self.heard(in: audiobook), in: notes(for: id)).suffix(2).map(\.text) : []
+        // Who the people are, as of then: the listener may have gone on. The one with little room would tell it again.
+        let heard = mind.textRoom > 0 ? RecapPlan.heard(Self.chapters(of: audiobook), upTo: position) : []
+        let before = RecapPlan.told(heard, in: notes(for: id)).suffix(2).map(\.text)
         let request = mind.lately(text, after: before.map { fixes.applied(to: $0) }, in: RecapBook(of: audiobook))
         let written = try await mind.answer(request) { [weak self] text in
             guard let self, !Task.isCancelled else { return }

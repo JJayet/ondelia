@@ -67,6 +67,30 @@ extension ChapterNotesTests {
         #expect(heard.requests.first?.contains("so do not tell it:\n\n\(Self.told(3))\n\(Self.told(4))\n\n") == true)
     }
 
+    @Test("Gone on while it is heard, the listener gets nothing from after they asked")
+    func lastMinutesBound() async throws {
+        audiobook.currentPosition = 2_700
+        try await prepared()
+        let heard = wandering(textRoom: 100_000)
+        let gate = Gate()
+        let hear = notes.openEar
+        notes.openEar = { audio, downloads in
+            let ear = try await hear(audio, downloads)
+            return { range in
+                await gate.pass()
+                return try await ear(range)
+            }
+        }
+        audiobook.currentPosition = 1_300
+        let recap = Task { try await notes.lately(of: audiobook) }
+        try await gate.reached()
+        audiobook.currentPosition = 2_500
+        gate.open()
+        #expect(try await recap.value.position == 1_300)
+        let request = try #require(heard.requests.first)
+        #expect(request.contains(Self.told(2)) && !request.contains(Self.told(3)) && !request.contains(Self.told(4)))
+    }
+
     @Test("Nothing to tell: too soon, at the end, in silence, or with nobody to write it")
     func noLastMinutes() async throws {
         audiobook.currentPosition = 40

@@ -140,7 +140,7 @@ struct PlotLedger: Codable, Equatable, Sendable {
             if let place = place(of: fields[0], among: asked) {
                 add(step, at: place)
             } else if plotlines.count(where: { $0.id >= first }) < limit, let title = Self.title(fields[0]),
-                      Self.names(in: title, are: known) {
+                      Self.isTitleCase(title) || Self.names(in: title, are: known) {
                 plotlines.append(Plotline(id: (plotlines.map(\.id).max() ?? -1) + 1, title: title, steps: [step]))
             }
         }
@@ -191,9 +191,16 @@ struct PlotLedger: Codable, Equatable, Sendable {
     }
 
     private static func names(in text: String, are known: Set<String>) -> Bool {
-        let names = RecapNames.capitalized(in: text).flatMap { RecapText.words(in: $0, from: 2) }
-        // "Who Poisoned the Count?": capitals that say nothing.
-        let words = RecapText.words(in: text, from: 4).count
-        return names.count > 2 && names.count * 2 > words || names.allSatisfy(known.contains)
+        capitalized(in: text).allSatisfy(known.contains)
+    }
+
+    /// "Who Poisoned the Count?": capitals that say nothing.
+    private static func isTitleCase(_ title: String) -> Bool {
+        let count = capitalized(in: title).count
+        return count > 2 && count * 2 > RecapText.words(in: title, from: 4).count
+    }
+
+    private static func capitalized(in text: String) -> [String] {
+        RecapNames.capitalized(in: text).flatMap { RecapText.words(in: $0, from: 2) }
     }
 }
