@@ -12,7 +12,7 @@ extension View {
     /// Each time `trigger` changes, starts over from there and springs back into place.
     func nudges(
         from offset: CGSize = .zero, scale: CGFloat = 1, angle: Double = 0, fades: Bool = false,
-        spring: Spring = Spring(response: 0.44, dampingRatio: 0.82), trigger: some Equatable
+        spring: Spring = Spring(response: 0.44, dampingRatio: 0.82), trigger: some Equatable & SendableMetatype
     ) -> some View {
         modifier(Nudge(offset: offset, scale: scale, angle: angle, fades: fades, spring: spring, trigger: trigger))
     }
@@ -44,7 +44,7 @@ struct TabBarOpening: UIViewRepresentable {
     }
 }
 
-private struct Nudge<Trigger: Equatable>: ViewModifier {
+private struct Nudge<Trigger: Equatable & SendableMetatype>: ViewModifier {
     private struct Pose {
         /// 1 where it starts from, 0 in place.
         var away = 0.0

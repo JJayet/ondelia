@@ -9,7 +9,7 @@ import Observation
 ///
 /// `condition` must read at least one observable property, or nothing will ever wake it.
 @MainActor
-func waitUntil(_ condition: @escaping @MainActor () -> Bool) async {
+func waitUntilObserved(_ condition: @escaping @MainActor () -> Bool) async {
     while !condition() {
         await withCheckedContinuation { continuation in
             withObservationTracking {

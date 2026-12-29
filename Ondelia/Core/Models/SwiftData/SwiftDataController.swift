@@ -82,7 +82,7 @@ final class SwiftDataController {
 
     /// Suspends until the store has finished loading, or failed to.
     func whenLoaded() async {
-        await waitUntil { self.isLoaded || self.loadErrorMessage != nil }
+        await waitUntilObserved { self.isLoaded || self.loadErrorMessage != nil }
     }
 
     func retryInitialization() {

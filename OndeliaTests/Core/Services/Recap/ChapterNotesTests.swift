@@ -290,11 +290,10 @@ struct ChapterNotesTests {
     func turnedOff() async throws {
         let gate = Gate()
         hear(through: gate)
-        var isOn = true
-        notes.isOn = { isOn }
+        notes.isOn = { true }
         notes.prepare(audiobook)
         try await gate.reached()
-        isOn = false
+        notes.isOn = { false }
         gate.open()
         for _ in 0..<500 where notes.isWriting(about: audiobook.id) { try await Task.sleep(for: .milliseconds(10)) }
         #expect(written.isEmpty)

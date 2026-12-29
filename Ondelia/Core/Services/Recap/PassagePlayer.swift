@@ -43,7 +43,7 @@ final class PassagePlayer {
         if isMainOn { main.pausePlayback() }
         wasPlaying = goesOn
         passage = Passage(audiobookID: audiobook.id, range: range)
-        opening = Task {
+        opening = Task { [self] in
             await main.activateAudioSession()
             // Loaded now, it would take the place of the passage asked for since.
             guard !Task.isCancelled else { return }
