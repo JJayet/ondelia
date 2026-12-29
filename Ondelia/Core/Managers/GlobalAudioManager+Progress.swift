@@ -54,6 +54,8 @@ extension GlobalAudioManager {
                 persistProgress(now: now)
             } else {
                 writeCheckpoint(of: book, at: position, now: now)
+                // The next write to the library can be ten minutes away. Throttles itself.
+                AudiobookShelfService.shared.pushProgress(for: book, at: position)
             }
             // Played through, not jumped out of: there is a note to write on the one behind. Told once, while the
             // write above can wait for several ticks.

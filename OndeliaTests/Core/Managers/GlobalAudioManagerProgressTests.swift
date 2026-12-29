@@ -8,11 +8,11 @@ import Testing
 @MainActor
 @Suite("GlobalAudioManager progress saving", .serialized)
 struct GlobalAudioManagerProgressTests {
-    private let manager = GlobalAudioManager.shared
+    let manager = GlobalAudioManager.shared
 
     /// The fixture, playing, half way through. Put there, not waited for: the CI simulator has no
     /// audio output and playback on it stalls at random, and these tests are about what is written.
-    private func playingBook() async throws -> AudiobookModel {
+    func playingBook() async throws -> AudiobookModel {
         await AudiobookManager.shared.swiftDataController.whenLoaded()
         let book = try await loadFixtureBook(into: manager)
         manager.resumePlayback()
