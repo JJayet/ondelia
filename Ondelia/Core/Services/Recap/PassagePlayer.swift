@@ -57,6 +57,8 @@ final class PassagePlayer {
             player.onPlaybackEnded = { [weak self] in self?.stop() }
             player.onPlaybackFailed = { [weak self] in self?.stop() }
             player.seek(to: range.lowerBound)
+            // It may end where the listener is.
+            player.end(at: range.upperBound)
             player.play()
         }
     }
@@ -64,8 +66,7 @@ final class PassagePlayer {
     private func reached(_ time: TimeInterval) {
         guard let range = passage?.range else { return }
         fraction = min(max((time - range.lowerBound) / (range.upperBound - range.lowerBound), 0), 1)
-        // The next tick would be past it, and a passage may end where the listener is.
-        if time + 0.25 * Double(player.playbackRate) >= range.upperBound { stop() }
+        if time >= range.upperBound { stop() }
     }
 
     /// `goesOn` is off when something else is about to play, or nothing should.

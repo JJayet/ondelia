@@ -264,6 +264,24 @@ public final class AudiobookPlayer {
         }
     }
 
+    /// Makes `time` the end: what comes after it leaves the queue, and no tick is waited for to stop there. Called once
+    /// the position is set, as a seek into another file queues the files again.
+    public func end(at time: TimeInterval) {
+        guard let last = tracks.lastIndex(where: { $0.start < time }), last >= currentChapterIndex else { return }
+        let end = min(time, tracks[last].end)
+        for item in player.items() {
+            guard let index = trackIndexByItem[ObjectIdentifier(item)] else { continue }
+            if index > last { player.remove(item) }
+            if index == last {
+                item.forwardPlaybackEndTime = CMTime(
+                    seconds: end - tracks[last].start, preferredTimescale: CMTimeScale(NSEC_PER_SEC)
+                )
+            }
+        }
+        tracks.removeSubrange((last + 1)...)
+        duration = end
+    }
+
     /// The seek landed, or no longer matters. `id` names the one that did: a newer seek ends the
     /// one before it, whose report must not settle the newer.
     private func settleSeek(_ id: UUID? = nil) {

@@ -270,6 +270,48 @@ struct AudiobookPlayerTests {
         player.pause()
     }
 
+    @Test("An end set in a file is where playback stops, with none of the files after it")
+    func endInAFile() async throws {
+        let player = AudiobookPlayer()
+        try #require(await player.load(try multiChapterBook(count: 3)))
+        defer { player.tearDown() }
+
+        let second = Self.fixtureDuration
+        player.seek(to: second - 1)
+        player.end(at: second + 0.4)
+        let items = player.player.items()
+        #expect(items.count == 2)
+        #expect(items.first?.forwardPlaybackEndTime.isValid == false)
+        #expect(abs((items.last?.forwardPlaybackEndTime.seconds ?? 0) - 0.4) < 0.001)
+        #expect(player.tracks.count == 2)
+        #expect(abs(player.duration - (second + 0.4)) < 0.001)
+
+        // At the very end of a file, the next one is not begun.
+        player.end(at: second)
+        #expect(player.player.items().count == 1)
+        #expect(player.duration == second)
+    }
+
+    @Test("Playback stops at the end that was set, at any speed", .needsRealTimePlayback, arguments: [Float(0.75), 2])
+    func playsToTheEndThatWasSet(rate: Float) async throws {
+        let player = AudiobookPlayer()
+        try #require(await player.load(try multiChapterBook(count: 3)))
+        defer { player.tearDown() }
+
+        var ended = 0
+        player.onPlaybackEnded = { ended += 1 }
+        player.setPlaybackRate(rate)
+        player.seek(to: player.tracks[1].start - 0.5)
+        player.end(at: player.tracks[1].start + 0.6)
+        // Its own clock: the player's says no more than the end.
+        let item = try #require(player.player.items().last)
+        player.play()
+
+        #expect(await waitUntil(timeout: 8) { ended == 1 })
+        #expect(player.isPlaying == false)
+        #expect(item.currentTime().seconds < 0.65)
+    }
+
     @Test("Reaching the end of the last chapter reports the end of the book", .needsRealTimePlayback)
     func lastChapterEndReportsBookEnd() async throws {
         let player = AudiobookPlayer()
