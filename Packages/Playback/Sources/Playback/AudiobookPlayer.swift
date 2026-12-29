@@ -265,9 +265,10 @@ public final class AudiobookPlayer {
     }
 
     /// Makes `time` the end: what comes after it leaves the queue, and no tick is waited for to stop there. Called once
-    /// the position is set, as a seek into another file queues the files again.
-    public func end(at time: TimeInterval) {
-        guard let last = tracks.lastIndex(where: { $0.start < time }), last >= currentChapterIndex else { return }
+    /// the position is set, as a seek into another file queues the files again. False when nothing is left to play before
+    /// it: the position is in a missing file, and the next one starts later.
+    public func end(at time: TimeInterval) -> Bool {
+        guard let last = tracks.lastIndex(where: { $0.start < time }), last >= currentChapterIndex else { return false }
         let end = min(time, tracks[last].end)
         for item in player.items() {
             guard let index = trackIndexByItem[ObjectIdentifier(item)] else { continue }
@@ -280,6 +281,7 @@ public final class AudiobookPlayer {
         }
         tracks.removeSubrange((last + 1)...)
         duration = end
+        return true
     }
 
     /// The seek landed, or no longer matters. `id` names the one that did: a newer seek ends the

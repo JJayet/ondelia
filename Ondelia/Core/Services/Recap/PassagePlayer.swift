@@ -58,7 +58,7 @@ final class PassagePlayer {
             player.onPlaybackFailed = { [weak self] in self?.stop() }
             player.seek(to: range.lowerBound)
             // It may end where the listener is.
-            player.end(at: range.upperBound)
+            guard player.end(at: range.upperBound) else { return stop() }
             player.play()
         }
     }

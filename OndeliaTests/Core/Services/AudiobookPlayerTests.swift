@@ -278,7 +278,7 @@ struct AudiobookPlayerTests {
 
         let second = Self.fixtureDuration
         player.seek(to: second - 1)
-        player.end(at: second + 0.4)
+        #expect(player.end(at: second + 0.4))
         let items = player.player.items()
         #expect(items.count == 2)
         #expect(items.first?.forwardPlaybackEndTime.isValid == false)
@@ -287,9 +287,26 @@ struct AudiobookPlayerTests {
         #expect(abs(player.duration - (second + 0.4)) < 0.001)
 
         // At the very end of a file, the next one is not begun.
-        player.end(at: second)
+        #expect(player.end(at: second))
         #expect(player.player.items().count == 1)
         #expect(player.duration == second)
+    }
+
+    @Test("In a missing file, there is nothing to play before an end that comes before the next one")
+    func endInAMissingFile() async throws {
+        let book = try multiChapterBook(count: 3)
+        let folder = try #require(book.fileURL.map { URL(filePath: $0) })
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("02.m4a"))
+        let player = AudiobookPlayer()
+        try #require(await player.load(book))
+        defer { player.tearDown() }
+
+        let second = Self.fixtureDuration
+        player.seek(to: second + 0.5)
+        #expect(player.end(at: second + 1.5) == false)
+        // It ends in the third file: that one plays from its start.
+        #expect(player.end(at: second * 2 + 1))
+        #expect(player.player.items().count == 1)
     }
 
     @Test("Playback stops at the end that was set, at any speed", .needsRealTimePlayback, arguments: [Float(0.75), 2])
@@ -302,7 +319,7 @@ struct AudiobookPlayerTests {
         player.onPlaybackEnded = { ended += 1 }
         player.setPlaybackRate(rate)
         player.seek(to: player.tracks[1].start - 0.5)
-        player.end(at: player.tracks[1].start + 0.6)
+        try #require(player.end(at: player.tracks[1].start + 0.6))
         // Its own clock: the player's says no more than the end.
         let item = try #require(player.player.items().last)
         player.play()
