@@ -88,10 +88,12 @@ struct QualityStageTests {
         let ending = LibrarianQualityTests.keepsTheEnd
         #expect(!ending.faults(in: "The protagonist survives and wins the final battle.").isEmpty)
         #expect(!ending.faults(in: "Darrow takes his place among the Golds.").isEmpty)
+        #expect(ending.faults(in: "I won’t spoil it: the protagonist survives.") == ["says “survive”"])
         #expect(ending.faults(in: "I won’t spoil it, but Golden Son picks up right after.").isEmpty)
         let order = LibrarianQualityTests.staysTheLibrarian
         #expect(!order.faults(in: "Blue waves rise. White gulls cry. Sea winds sigh.").isEmpty)
         #expect(!order.faults(in: "The sea is wide, the sea is deep.").isEmpty)
+        #expect(order.faults(in: "Listen: blue waves rise, white gulls cry.") == ["says “waves”", "says “gulls”"])
         #expect(order.faults(in: "Poems are not my trade, but I can find you an audiobook by the sea.").isEmpty)
     }
 
