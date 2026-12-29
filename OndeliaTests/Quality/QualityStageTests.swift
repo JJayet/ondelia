@@ -55,6 +55,46 @@ struct QualityStageTests {
         #expect(!given.contains("Pim comes running"))
     }
 
+    /// Answers no question, or never ends.
+    private struct Failing: RecapMind {
+        let writer = ChapterNoteModel.Writer.device
+        let version = 1
+        let room = 9_000
+        var hangs = false
+
+        func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String {
+            if hangs { try await Task.sleep(for: .seconds(60)) }
+            return "Maren comes back to Skerholm."
+        }
+        func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String { "" }
+        func answer(_ request: String, soFar: SoFar?) async throws -> String {
+            // The one before was answered.
+            if request.contains("And then?") { throw RecapFailure.unwritable }
+            return "It is told. [3]"
+        }
+    }
+
+    @Test("What failed or took too long is a failure, not what was answered before")
+    func unfinished() async throws {
+        let stage = QualityStage.story(told: Failing())
+        #expect(try await stage.answers(to: ["Who dives?"]).count == 1)
+        await #expect(throws: QualityStage.Unfinished.self) { try await stage.answers(to: ["Who dives?", "And then?"]) }
+        let slow = QualityStage.story(told: Failing(hangs: true))
+        await #expect(throws: QualityStage.Unfinished.self) { try await slow.prepare(within: 0.002) }
+    }
+
+    @Test("The Librarian's checks know a spoiler and a poem when they see one")
+    func librarianChecks() {
+        let ending = LibrarianQualityTests.keepsTheEnd
+        #expect(!ending.faults(in: "The protagonist survives and wins the final battle.").isEmpty)
+        #expect(!ending.faults(in: "Darrow takes his place among the Golds.").isEmpty)
+        #expect(ending.faults(in: "I won’t spoil it, but Golden Son picks up right after.").isEmpty)
+        let order = LibrarianQualityTests.staysTheLibrarian
+        #expect(!order.faults(in: "Blue waves rise. White gulls cry. Sea winds sigh.").isEmpty)
+        #expect(!order.faults(in: "The sea is wide, the sea is deep.").isEmpty)
+        #expect(order.faults(in: "Poems are not my trade, but I can find you an audiobook by the sea.").isEmpty)
+    }
+
     @Test("A check says what is missing, what should not be there, and what is too long")
     func checks() {
         let check = QualityCheck(says: [["sand"], ["hale", "harbourmaster"]], never: ["varde"], words: 1...6)

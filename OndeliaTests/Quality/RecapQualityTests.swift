@@ -143,7 +143,7 @@ struct RecapQualityTests {
         check("\(answer.text) [\(answer.chapter ?? 0)]", QualityCheck(
             says: question.says, never: QualityStory.unheard + question.never, words: 1...70
         ), question.testDescription)
-        if let chapter = question.chapter { #expect(answer.chapter == chapter, "Says chapter \(answer.chapter ?? 0)") }
+        #expect(answer.chapter == question.chapter, "Says chapter \(answer.chapter ?? 0)")
     }
 
     // MARK: - The book every model knows

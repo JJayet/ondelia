@@ -106,20 +106,33 @@ final class QualityStage {
         )
     }
 
+    /// There is nothing to judge: it took too long, or failed.
+    enum Unfinished: Error { case notes, answer(to: String) }
+
     /// The notes, then who is in them and what they leave open. A model takes a few seconds for each.
     func prepare(within minutes: Double = 10) async throws {
         notes.prepare(audiobook)
         for _ in 0..<Int(minutes * 1200) where notes.isWriting(about: audiobook.id) { try await Task.sleep(for: .milliseconds(50)) }
+        guard !notes.isWriting(about: audiobook.id) else {
+            notes.stop(about: audiobook.id)
+            throw Unfinished.notes
+        }
     }
 
-    /// The answers to `questions`, each asked after the one before.
-    func answers(to questions: [String]) async throws -> [RecapAnswer] {
+    /// The answers to `questions`, one for each, asked after the one before.
+    func answers(to questions: [String], within minutes: Double = 2) async throws -> [RecapAnswer] {
         let talk = RecapQuestions(about: audiobook, notes: notes)
+        var answers: [RecapAnswer] = []
         for question in questions {
             talk.ask(question)
-            for _ in 0..<2400 where talk.isBusy { try await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<Int(minutes * 1200) where talk.isBusy { try await Task.sleep(for: .milliseconds(50)) }
+            guard !talk.isBusy, case .answered(let answer) = talk.turns.last?.state else {
+                talk.stop()
+                throw Unfinished.answer(to: question)
+            }
+            answers.append(answer)
         }
-        return talk.turns.compactMap { if case .answered(let answer) = $0.state { answer } else { nil } }
+        return answers
     }
 
     var told: [String] {

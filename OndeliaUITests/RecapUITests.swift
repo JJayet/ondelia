@@ -66,7 +66,11 @@ final class RecapUITests: AudiobookUITestCase {
         let step = app.buttons.matching(NSPredicate(format: "label CONTAINS 'harpoons a dugong'")).firstMatch
         XCTAssertTrue(step.waitForExistence(timeout: 3), app.debugDescription)
         step.tap()
-        XCTAssertTrue(app.staticTexts["The Red Sea"].firstMatch.waitForExistence(timeout: 3), app.debugDescription)
+        // The note on "Arabian Tunnel", among those of the other chapters.
+        let note = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'takes the helm himself'")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertTrue(note.isSelected, app.debugDescription)
     }
 
     /// From its row, the page is there to read: it opens on the story and says nothing.
@@ -88,9 +92,7 @@ final class RecapUITests: AudiobookUITestCase {
     /// From the corner of the player: the page opens on what was picked, and closing it leads back.
     func testThePlayerOpensTheSummary() {
         openBook()
-        let cover = app.buttons[AccessibilityIdentifiers.Library.openPlayerButton]
-        XCTAssertTrue(cover.waitForExistence(timeout: 5), app.debugDescription)
-        cover.tap()
+        XCTAssertTrue(openPlayerFromDetail(), app.debugDescription)
         let menu = app.buttons[AccessibilityIdentifiers.Player.recapButton]
         XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
         menu.tap()
