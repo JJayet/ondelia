@@ -147,12 +147,21 @@ extension GlobalAudioManager {
     /// the main actor: it draws an image and hands it back.
     ///
     /// Drawn at the size asked for: CarPlay's dashboard tile asks for a small one and showed the
-    /// placeholder note when handed the full cover.
-    private nonisolated static func artwork(for image: UIImage) -> MPMediaItemArtwork {
+    /// placeholder note when handed the full cover. A tall cover is asked for as a square: cropped
+    /// to it, as the Library does. Never with more pixels than the cover has.
+    nonisolated static func artwork(for image: UIImage) -> MPMediaItemArtwork {
         MPMediaItemArtwork(boundsSize: image.size) { size in
             guard size.width > 0, size.height > 0, size != image.size else { return image }
-            return UIGraphicsImageRenderer(size: size).image { _ in
-                image.draw(in: CGRect(origin: .zero, size: size))
+            let fill = max(size.width / image.size.width, size.height / image.size.height)
+            let drawn = CGSize(width: image.size.width * fill, height: image.size.height * fill)
+            let format = UIGraphicsImageRendererFormat.preferred()
+            format.scale = min(format.scale, max(image.scale / fill, 1))
+            format.opaque = true
+            return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                image.draw(in: CGRect(
+                    x: (size.width - drawn.width) / 2, y: (size.height - drawn.height) / 2,
+                    width: drawn.width, height: drawn.height
+                ))
             }
         }
     }
