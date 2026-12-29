@@ -49,4 +49,45 @@ struct PendingTransportTests {
         #expect(manager.pendingAutoplay == false)
         manager.isLoading = false
     }
+
+    @Test("The summary opened during a load holds back the playback it was to start, until it closes")
+    func summaryHoldsQueuedPlayback() {
+        let manager = idleManager()
+        manager.isLoading = true
+        manager.resumePlayback()
+
+        manager.setAside()
+        #expect(!manager.pendingAutoplay)
+        manager.takeUpAgain()
+        #expect(manager.pendingAutoplay)
+        #expect(!manager.isSetAside)
+
+        manager.unload()
+    }
+
+    @Test("Nothing to go on with, closing the summary starts nothing")
+    func summaryOverSilence() {
+        let manager = idleManager()
+        manager.isLoading = true
+
+        manager.setAside()
+        manager.takeUpAgain()
+
+        #expect(!manager.pendingAutoplay)
+        manager.unload()
+    }
+
+    @Test("Paused from headphones behind the summary, the audiobook does not go on when it closes")
+    func pausedBehindTheSummary() {
+        let manager = idleManager()
+        manager.isLoading = true
+        manager.resumePlayback()
+        manager.setAside()
+
+        manager.remotePause()
+        manager.takeUpAgain()
+
+        #expect(!manager.pendingAutoplay)
+        manager.unload()
+    }
 }

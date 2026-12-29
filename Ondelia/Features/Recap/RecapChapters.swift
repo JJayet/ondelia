@@ -84,6 +84,8 @@ struct RecapChapters: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
+            // The one that was asked for, which only flashes otherwise.
+            .accessibilityAddTraits(entry.id == target ? .isSelected : [])
             Button {
                 withHapticFeedback { onListen(entry.chapter) }
             } label: {

@@ -12,29 +12,58 @@ extension GlobalAudioManager: RecapStage {
         PassagePlayer.shared.stop(goesOn: false)
         // Asked for through Siri, which interrupts the audiobook: it would go on over the voice.
         wasPlayingBeforeInterruption = false
-        if isPlaying() { pausePlayback() }
+        // Still loading, it would start over the voice too.
+        if isPlaying() || pendingAutoplay { pausePlayback() }
         loadAudiobook(audiobook)
     }
 
+    /// Nobody reads one thing while hearing another: the audiobook waits while the summary covers the player.
+    func setAside() {
+        let goesOn = isPlaying() || pendingAutoplay
+        if goesOn { pausePlayback() }
+        isSetAside = goesOn
+    }
+
+    /// The summary closed. A pause meanwhile, from headphones or from pulling them out, is there to stay.
+    func takeUpAgain() {
+        if isSetAside { resumePlayback() }
+    }
+
     func remotePlay() {
+        // Over the recap, which would go on with it.
+        PassagePlayer.shared.stop(goesOn: false)
         if recap.isActive { recap.resume() } else if !recap.startsInstead(of: currentAudiobook) { resumePlayback() }
     }
 
     func remotePause() {
+        isSetAside = false
         PassagePlayer.shared.stop(goesOn: false)
-        if recap.isActive { recap.pause() } else { pausePlayback() }
+        guard recap.isActive else { return pausePlayback() }
+        // Not a word was said yet: it would start after the listener asked for silence.
+        if recap.state == .preparing { recap.end() } else { recap.pause() }
     }
 
     func remoteToggle() {
-        // Paused behind the passage, which is what the listener hears.
-        if PassagePlayer.shared.passage != nil { return PassagePlayer.shared.stop(goesOn: false) }
-        if recap.isActive { recap.toggle() } else if isPlaying() { pausePlayback() } else { remotePlay() }
+        // Paused behind the passage or the recap, which is what the listener hears.
+        if PassagePlayer.shared.passage != nil {
+            isSetAside = false
+            return PassagePlayer.shared.stop(goesOn: false)
+        }
+        if recap.isActive {
+            recap.state == .speaking ? remotePause() : recap.toggle()
+        } else if isPlaying() {
+            pausePlayback()
+        } else {
+            remotePlay()
+        }
     }
 
     func remoteTrackButton(_ button: TrackButton) {
         switch button {
         case .next where recap.isActive: recap.goOnWithBook()
-        case .previous where recap.isActive: recap.back()
+        case .previous where recap.isActive:
+            PassagePlayer.shared.stop(goesOn: false)
+            recap.back()
         case .previous where recap.isPreviousTrack: recap.replay()
         default: trackButtonPressed(button)
         }

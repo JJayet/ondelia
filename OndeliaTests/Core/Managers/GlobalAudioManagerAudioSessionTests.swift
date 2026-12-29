@@ -48,6 +48,33 @@ struct GlobalAudioManagerAudioSessionTests {
         )
     }
 
+    @Test("Headphones pulled out behind the summary, the audiobook does not go on through the speaker")
+    func headphonesPulledOutBehindTheSummary() async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.setAside()
+        #expect(manager.isSetAside && !manager.isPlaying())
+        changeRoute(.oldDeviceUnavailable)
+        #expect(await waitUntil(timeout: 0.5) { !manager.isSetAside })
+        manager.takeUpAgain()
+        #expect(!manager.isPlaying())
+    }
+
+    @Test("A call taken behind the summary, the audiobook still goes on when it closes")
+    func callBehindTheSummary() async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.setAside()
+        interrupt(.began)
+        interrupt(.ended, shouldResume: true)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(!manager.isPlaying())
+        manager.takeUpAgain()
+        #expect(await waitUntil { manager.isPlaying() })
+    }
+
     @Test("An interruption pauses, and its end resumes when the system says so")
     func interruptionPausesThenResumes() async throws {
         try await startPlaying()

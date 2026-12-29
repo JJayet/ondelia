@@ -15,6 +15,7 @@ struct PlayerMoreMenu: View, Equatable {
     private let isReading: Bool
     /// A bookmark was just added: the button says so for a moment.
     @State private var addedAt: Date?
+    @AppStorage(RecapPlan.daysKey) private var days = RecapPlan.defaultDays
     @Environment(\.playerRouter) private var playerRouter
 
     init(
@@ -50,7 +51,7 @@ struct PlayerMoreMenu: View, Equatable {
                 }
             }
             // While reading, the small cover is where the summary's own button was.
-            if isReading, RecapPlan.days > 0, ChapterNotes.shared.canTell(about: audiobook) {
+            if isReading, days > 0, ChapterNotes.shared.canTell(about: audiobook) {
                 Menu { RecapMenuItems(onOpen: onRecap) } label: {
                     Label(
                         NSLocalizedString("Summary", comment: "Player: accessibility label of the menu of the story so far"),

@@ -38,6 +38,8 @@ enum AccessibilityIdentifiers {
         static let replayRecapRow = "player_replay_recap_row"
         /// The menu of the story so far.
         static let recapButton = "player_recap_button"
+        /// What it opens: the name of a `RecapEntry`.
+        static func recapEntry(_ name: String) -> String { "player_recap_\(name)" }
     }
     
     // MARK: - Library View

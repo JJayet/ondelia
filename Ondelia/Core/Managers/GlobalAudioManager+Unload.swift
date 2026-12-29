@@ -16,6 +16,7 @@ extension GlobalAudioManager {
         teardownPlayer()
         currentAudiobook = nil
         pendingAutoplay = false
+        isSetAside = false
         pendingSeek = nil
         isLoading = false
         isReady = false

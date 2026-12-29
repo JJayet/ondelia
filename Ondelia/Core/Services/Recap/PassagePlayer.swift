@@ -36,14 +36,17 @@ final class PassagePlayer {
         guard let audio = RecapAudio.of(audiobook), let range = RecapPassage.heard(from: start, upTo: position) else { return }
         let main = GlobalAudioManager.shared
         // One passage after another: the audiobook still goes on after the last one.
-        let goesOn = wasPlaying || main.isPlaying()
+        let isMainOn = main.isPlaying() || main.pendingAutoplay
+        let goesOn = wasPlaying || isMainOn
         silence()
         RecapPlayer.shared.pause()
-        if main.isPlaying() { main.pausePlayback() }
+        if isMainOn { main.pausePlayback() }
         wasPlaying = goesOn
         passage = Passage(audiobookID: audiobook.id, range: range)
         opening = Task {
             await main.activateAudioSession()
+            // Loaded now, it would take the place of the passage asked for since.
+            guard !Task.isCancelled else { return }
             guard await player.load(at: audio.url, fallbackDuration: audio.duration), !Task.isCancelled else {
                 if !Task.isCancelled { stop() }
                 return
@@ -61,7 +64,8 @@ final class PassagePlayer {
     private func reached(_ time: TimeInterval) {
         guard let range = passage?.range else { return }
         fraction = min(max((time - range.lowerBound) / (range.upperBound - range.lowerBound), 0), 1)
-        if time >= range.upperBound { stop() }
+        // The next tick would be past it, and a passage may end where the listener is.
+        if time + 0.25 * Double(player.playbackRate) >= range.upperBound { stop() }
     }
 
     /// `goesOn` is off when something else is about to play, or nothing should.

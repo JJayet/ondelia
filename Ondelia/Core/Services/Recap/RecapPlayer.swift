@@ -137,6 +137,8 @@ final class RecapPlayer {
     func tell(_ audiobook: AudiobookModel, _ length: RecapLength) async throws {
         start(audiobook, length)
         await preparing?.value
+        // The voice waits for the sound to be turned on.
+        await opening?.value
         guard isActive(for: audiobook), case .failed(let failure) = state else { return }
         end()
         throw failure

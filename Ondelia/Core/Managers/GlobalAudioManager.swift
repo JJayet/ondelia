@@ -53,6 +53,8 @@ final class GlobalAudioManager {
     /// When a streamed book last recovered by itself, so one that keeps failing stops trying.
     @ObservationIgnored var lastRecovery: Date?
     var pendingAutoplay = false
+    /// Paused by the summary that covers the player, to go on when it closes. See `setAside`.
+    @ObservationIgnored var isSetAside = false
     /// Where a transport request wants the book, when it arrived before the player existed.
     /// Cleared by the load that honours it. See `loadAudiobook` and `seek`.
     var pendingSeek: TimeInterval?
@@ -167,6 +169,7 @@ final class GlobalAudioManager {
         isReady = false
         playbackState = .loading
         pendingAutoplay = false
+        isSetAside = false
         pendingSeek = nil
         openedBeforePull = nil
         audioSessionDeferred = !activatesSession && !hasActivatedAudioSession

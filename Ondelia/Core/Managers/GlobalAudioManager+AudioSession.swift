@@ -144,7 +144,8 @@ extension GlobalAudioManager {
             // Remember whether to come back, so an interruption does not look like the
             // listener pressing pause.
             wasPlayingBeforeInterruption = playbackState == .playing
-            pausePlayback()
+            // Behind the summary it is paused already, and still goes on when that closes.
+            if !isSetAside { pausePlayback() }
         case .ended:
             if shouldResume { RecapPlayer.shared.interruptionEnded() }
             guard shouldResume, wasPlayingBeforeInterruption else { return }
@@ -160,6 +161,7 @@ extension GlobalAudioManager {
         // Headphones pulled out: pause rather than switch to the speaker mid-sentence.
         guard reason == .oldDeviceUnavailable else { return }
         Log.audio.debug("🎧 GlobalAudioManager: Output disconnected, pausing")
+        isSetAside = false
         PassagePlayer.shared.stop(goesOn: false)
         if RecapPlayer.shared.interrupt(resumes: false) { return }
         pausePlayback()

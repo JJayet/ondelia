@@ -72,7 +72,7 @@ struct RecapMenuItems: View {
                 if entry == .lately { Text(NSLocalizedString("Last 5 Minutes", comment: "The story so far: what was just heard")) }
                 Image(systemName: entry.symbol)
             }
-            .accessibilityIdentifier("player_recap_\(entry.rawValue)")
+            .accessibilityIdentifier(AccessibilityIdentifiers.Player.recapEntry(entry.rawValue))
             // The one that is wanted at once stands apart.
             if entry == .lately || entry == .people { Divider() }
         }

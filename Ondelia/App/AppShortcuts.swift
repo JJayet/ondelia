@@ -38,7 +38,8 @@ struct PausePlaybackIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        GlobalAudioManager.shared.pausePlayback()
+        // The recap too, when it is what the listener hears.
+        GlobalAudioManager.shared.remotePause()
         return .result()
     }
 }

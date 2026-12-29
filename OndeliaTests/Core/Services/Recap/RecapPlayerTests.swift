@@ -11,9 +11,11 @@ struct RecapPlayerTests {
     private final class Stage: RecapStage {
         var currentAudiobook: AudiobookModel?
         var plays = 0
+        /// Where the sound takes its time to be turned on.
+        var gate: Gate?
 
         func openForRecap(_ audiobook: AudiobookModel) { currentAudiobook = audiobook }
-        func activateAudioSession() async {}
+        func activateAudioSession() async { await gate?.pass() }
         func startPlaybackAfterOpeningBook() { plays += 1 }
         func recapDidChange() {}
     }
@@ -287,6 +289,23 @@ struct RecapPlayerTests {
         player.goOnWithBook()
         #expect(stage.plays == 1)
         #expect(player.replayable == nil)
+    }
+
+    @Test("Asked for by voice, it is being said by the time the listener is told that it is")
+    func tellsOnceTheSoundIsOn() async throws {
+        let gate = Gate()
+        stage.gate = gate
+        let telling = Task {
+            try await player.tell(audiobook, .brief)
+            return voice.said.count
+        }
+        try await gate.reached()
+        // The recap is written long before.
+        for _ in 0..<300 where notes.ready[audiobook.id] == nil { try await Task.sleep(for: .milliseconds(10)) }
+        try await Task.sleep(for: .milliseconds(50))
+        gate.open()
+        #expect(try await telling.value == 1)
+        #expect(player.state == .speaking)
     }
 
     @Test("Asked for by voice, it is said, or it throws why it is not")
