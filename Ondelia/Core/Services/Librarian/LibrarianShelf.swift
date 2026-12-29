@@ -146,8 +146,12 @@ extension ShelfBook {
         title = audiobook.title ?? ""
         author = audiobook.author
         duration = audiobook.duration
-        self.series = [series ?? audiobook.hardcover?.seriesName].compactMap { $0?.lowercased() }
-        position = audiobook.hardcover?.seriesPosition
+        let link = audiobook.hardcover
+        // The one the place is about first: a server's Collection may be of another.
+        let placed = link?.seriesPosition == nil ? nil : link?.seriesName
+        let names = [placed, series ?? link?.seriesName].compactMap { $0?.lowercased() }
+        self.series = names.first == names.last ? Array(names.prefix(1)) : names
+        position = link?.seriesPosition
         genres = audiobook.hardcover?.genres ?? []
         blurb = audiobook.hardcover?.summary ?? ""
         let left = audiobook.duration - audiobook.currentPosition

@@ -84,6 +84,21 @@ struct LibrarianShelfTests {
         #expect(ShelfBook(audiobook, series: nil).progress == progress)
     }
 
+    @Test("The place in a series is said of the one it counts, whatever Collection holds the audiobook")
+    @MainActor
+    func placeOfItsOwnSeries() {
+        let audiobook = AudiobookModel(title: "Caliban’s War", duration: 36_000)
+        audiobook.hardcover = HardcoverLink(
+            id: 1, title: "Caliban’s War", author: "James S. A. Corey", seriesName: "The Expanse", seriesPosition: 2
+        )
+        #expect(ShelfBook(audiobook, series: "Universe").series == ["the expanse", "universe"])
+        #expect(ShelfBook(audiobook, series: "Universe").placeInSeries == "the expanse, 2")
+        #expect(ShelfBook(audiobook, series: "The Expanse").series == ["the expanse"])
+        #expect(ShelfBook(audiobook, series: nil).placeInSeries == "the expanse, 2")
+        audiobook.hardcover?.seriesPosition = nil
+        #expect(ShelfBook(audiobook, series: "Universe").placeInSeries == "universe")
+    }
+
     @Test("One its server says is finished is, in the Library or not", arguments: [true, false])
     @MainActor
     func finishedOnServer(isFinished: Bool) throws {
