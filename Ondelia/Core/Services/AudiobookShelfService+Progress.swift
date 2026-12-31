@@ -56,6 +56,12 @@ extension AudiobookShelfService {
         #endif
     }
 
+    /// Whether this is the book playing. While another one does, nothing more follows for it.
+    private func isPlaying(_ id: UUID) -> Bool {
+        let audio = GlobalAudioManager.shared
+        return audio.currentAudiobook?.id == id && audio.isPlaying()
+    }
+
     /// Pushes the book's position when it has moved enough. Called on every progress write, and on
     /// the player's ticks in between with the position the library has yet to hear about.
     func pushProgress(for book: AudiobookModel, at livePosition: TimeInterval? = nil) {
@@ -72,7 +78,7 @@ extension AudiobookShelfService {
         guard position.isFinite, Self.shouldPush(
             next,
             lastPushed: pushedProgress[book.id],
-            isPlaying: GlobalAudioManager.shared.isPlaying(),
+            isPlaying: isPlaying(book.id),
             awaitingPull: false
         ) else { return }
 
@@ -97,7 +103,7 @@ extension AudiobookShelfService {
                 // Paused, a finish or a last position has no later write to carry it: forgotten,
                 // so the next write or the activation catch-up sends it again. Playing, the next
                 // interval's push carries it, so a failing server is not asked every tick.
-                if !GlobalAudioManager.shared.isPlaying(), pushedProgress[id] == next {
+                if !isPlaying(id), pushedProgress[id] == next {
                     pushedProgress[id] = previous
                 }
                 return

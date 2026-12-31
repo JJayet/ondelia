@@ -43,6 +43,24 @@ extension GlobalAudioManagerProgressTests {
         }
     }
 
+    @Test("The last position of a finished book is sent, though the next one plays already")
+    func lastPositionWhileTheNextPlays() async throws {
+        _ = try await playingBook()
+        let finished = AudiobookModel(title: "Finished", duration: 3_600, currentPosition: 3_600)
+        finished.isFinished = true
+        let stub = StubServer { _ in .init(status: 200) }
+        try await streaming(finished, from: stub) { service in
+            try #require(manager.isPlaying())
+            service.pulledProgress.insert(finished.id)
+            // Five seconds before its end, it counted as finished.
+            service.pushedProgress[finished.id] = .init(position: 3_595, isFinished: true)
+            service.pushProgress(for: finished)
+            #expect(await waitUntil { !service.pushingProgress.contains(finished.id) })
+            #expect(stub.paths == ["/api/me/progress/li_tick"])
+            #expect(service.pushedProgress[finished.id]?.position == 3_600)
+        }
+    }
+
     @Test("A server that answers late does not move a book that has played on since the last save")
     func lateAnswerLosesToPlayer() async throws {
         let book = try await playingBook()
