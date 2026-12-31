@@ -11,8 +11,9 @@ extension RecapPlayer {
             end()
             return true
         }
-        wasInterrupted = resumes && (state == .speaking || closing != nil)
+        let goesOn = resumes && (state == .speaking || closing != nil)
         pause()
+        wasInterrupted = goesOn
         return true
     }
 

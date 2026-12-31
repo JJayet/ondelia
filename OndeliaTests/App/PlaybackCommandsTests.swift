@@ -24,12 +24,26 @@ struct PlaybackCommandsTests {
         #expect(await PlaybackCommands.book(identifier: nil, named: nil)?.id == loaded.id)
     }
 
-    @Test("A pause reaches the audiobook that waits behind the summary")
-    func pauseBehindTheSummary() async {
+    @Test("A pause reaches the audiobook that waits for the summary to close, or for a call to end", arguments: [true, false])
+    func pauseWhileItWaits(isCall: Bool) async {
         _ = load()
         defer { audio.unload() }
-        audio.isSetAside = true
+        if isCall { audio.wasPlayingBeforeInterruption = true } else { audio.isSetAside = true }
         await PlaybackCommands.setPlaying(false)
-        #expect(!audio.isSetAside)
+        #expect(!audio.isWaiting)
+    }
+
+    @Test("What is asked while a passage plays is about the passage", arguments: [true, false])
+    func passage(isToggle: Bool) async throws {
+        let audiobook = load()
+        defer { audio.unload() }
+        audiobook.currentPosition = 10
+        audiobook.fileURL = try #require(Bundle(for: TestBundleAnchor.self).url(forResource: "sample", withExtension: "m4a")).path
+        audio.isSetAside = true
+        PassagePlayer.shared.toggle(audiobook, from: 0)
+        try #require(PassagePlayer.shared.passage != nil)
+        if isToggle { await PlaybackCommands.perform(.toggle) } else { await PlaybackCommands.setPlaying(false) }
+        #expect(PassagePlayer.shared.passage == nil)
+        #expect(!audio.isWaiting && !audio.isPlaying() && !audio.pendingAutoplay)
     }
 }

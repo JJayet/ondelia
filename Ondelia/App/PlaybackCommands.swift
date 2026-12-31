@@ -126,9 +126,12 @@ enum PlaybackCommands {
     static func setPlaying(_ playing: Bool) async {
         guard await loadedBook() != nil else { return }
         let audio = GlobalAudioManager.shared
-        // Behind the summary it is silent, and about to play.
-        guard audio.isPlaying() != playing || audio.isLoading || audio.isSetAside else { return }
-        playing ? audio.resumePlayback() : audio.pausePlayback()
+        if playing {
+            if !audio.isPlaying() || audio.isLoading { audio.resumePlayback() }
+        } else if audio.isPlaying() || audio.isLoading || audio.isWaiting
+                    || PassagePlayer.shared.passage != nil || RecapPlayer.shared.isActive {
+            audio.remotePause()
+        }
     }
 
     static func perform(_ command: PlaybackCommand) async {
@@ -136,6 +139,8 @@ enum PlaybackCommands {
         let audio = GlobalAudioManager.shared
         let recap = RecapPlayer.shared
         switch command {
+        // The audiobook is paused behind it.
+        case .toggle where PassagePlayer.shared.passage != nil: audio.remoteToggle()
         case .toggle: recap.isActive ? recap.toggle() : audio.togglePlayback()
         case .skipForward: recap.isActive ? recap.forward() : audio.skipForward()
         case .skipBackward: recap.isActive ? recap.back() : audio.skipBackward()

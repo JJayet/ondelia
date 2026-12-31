@@ -230,6 +230,8 @@ final class RecapPlayer {
     }
 
     func pause() {
+        // Asked for during a call, it is there to stay.
+        wasInterrupted = false
         stopClosing()
         guard state == .speaking else { return }
         voice.pause()

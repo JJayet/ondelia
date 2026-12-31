@@ -27,8 +27,13 @@ extension GlobalAudioManager: RecapStage {
     /// The summary closed. A pause meanwhile, from headphones or from pulling them out, is there to stay.
     func takeUpAgain() {
         isCovered = false
-        if isSetAside { resumePlayback() }
+        guard isSetAside else { return }
+        // A call came meanwhile: it goes on after that.
+        if isInterrupted { (isSetAside, wasPlayingBeforeInterruption) = (false, true) } else { resumePlayback() }
     }
+
+    /// Silent, and to go on by itself: after a call, or once the summary closes.
+    var isWaiting: Bool { isSetAside || wasPlayingBeforeInterruption }
 
     func remotePlay() {
         // Over the recap, which would go on with it.

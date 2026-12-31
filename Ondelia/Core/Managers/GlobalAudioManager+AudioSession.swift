@@ -139,6 +139,7 @@ extension GlobalAudioManager {
         switch type {
         case .began:
             Log.audio.debug("🎵 GlobalAudioManager: Interrupted, pausing")
+            isInterrupted = true
             PassagePlayer.shared.stop(goesOn: false)
             if RecapPlayer.shared.interrupt(resumes: true) { return }
             // Remember whether to come back, so an interruption does not look like the
@@ -148,6 +149,7 @@ extension GlobalAudioManager {
             if !isSetAside { pausePlayback() }
             wasPlayingBeforeInterruption = wasPlaying
         case .ended:
+            isInterrupted = false
             if shouldResume { RecapPlayer.shared.interruptionEnded() }
             defer { wasPlayingBeforeInterruption = false }
             guard shouldResume, wasPlayingBeforeInterruption else { return }

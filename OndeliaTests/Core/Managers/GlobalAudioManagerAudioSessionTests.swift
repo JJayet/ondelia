@@ -75,6 +75,24 @@ struct GlobalAudioManagerAudioSessionTests {
         #expect(await waitUntil { manager.isPlaying() })
     }
 
+    @Test("The summary closed during a call, the audiobook goes on after the call, unless paused since", arguments: [false, true])
+    func summaryClosedDuringACall(isPausedSince: Bool) async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.setAside()
+        manager.handleInterruption(type: .began, shouldResume: false)
+        manager.takeUpAgain()
+        #expect(!manager.isPlaying() && manager.playbackState == .paused)
+        if isPausedSince { manager.remotePause() }
+        manager.handleInterruption(type: .ended, shouldResume: true)
+        if isPausedSince {
+            #expect(!manager.isPlaying() && !manager.pendingAutoplay)
+        } else {
+            #expect(await waitUntil { manager.isPlaying() })
+        }
+    }
+
     @Test("The summary opened during a call, the audiobook waits for both to be over", arguments: [true, false])
     func summaryDuringACall(callEndsFirst: Bool) async throws {
         try await startPlaying()

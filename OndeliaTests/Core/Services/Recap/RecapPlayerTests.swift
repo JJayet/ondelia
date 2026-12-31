@@ -11,10 +11,11 @@ struct RecapPlayerTests {
     private final class Stage: RecapStage {
         var currentAudiobook: AudiobookModel?
         var plays = 0
+        var opened = 0
         /// Where the sound takes its time to be turned on.
         var gate: Gate?
 
-        func openForRecap(_ audiobook: AudiobookModel) { currentAudiobook = audiobook }
+        func openForRecap(_ audiobook: AudiobookModel) { (currentAudiobook, opened) = (audiobook, opened + 1) }
         func activateAudioSession() async { await gate?.pass() }
         func startPlaybackAfterOpeningBook() { plays += 1 }
         func recapDidChange() {}
@@ -239,6 +240,12 @@ struct RecapPlayerTests {
         #expect(player.interrupt(resumes: false))
         player.interruptionEnded()
         #expect(player.state == .paused)
+        // Paused during the call, it stays so after it.
+        player.resume()
+        #expect(player.interrupt(resumes: true))
+        player.pause()
+        player.interruptionEnded()
+        #expect(player.state == .paused)
         player.end()
         #expect(!player.interrupt(resumes: true))
     }
@@ -330,7 +337,8 @@ struct RecapPlayerTests {
         let first = Task { try await player.tell(audiobook, .brief) }
         try await gate.reached()
         let second = Task { try await player.tell(audiobook, .brief) }
-        try await Task.sleep(for: .milliseconds(50))
+        for _ in 0..<500 where stage.opened < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(stage.opened == 2)
         gate.open()
         await #expect(throws: Never.self) { try await first.value }
         await #expect(throws: RecapFailure.later) { try await second.value }

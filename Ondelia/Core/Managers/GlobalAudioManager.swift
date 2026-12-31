@@ -100,6 +100,8 @@ final class GlobalAudioManager {
     /// turns it on. Until then other apps' audio plays on. See `resumePlayback`.
     var audioSessionDeferred = false
     var wasPlayingBeforeInterruption = false
+    /// During a call, until it ends or the listener presses play: the system does not always tell that it ended.
+    @ObservationIgnored var isInterrupted = false
     var sessionObservers: [any NSObjectProtocol] = []
     /// `addTarget` hands back an opaque token, so `Any` is what there is to keep.
     var remoteCommandTargets: [(command: MPRemoteCommand, target: Any)] = []
