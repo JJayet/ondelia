@@ -39,7 +39,8 @@ struct PlaybackCommandsTests {
         defer { audio.unload() }
         audiobook.currentPosition = 10
         audiobook.fileURL = try #require(Bundle(for: TestBundleAnchor.self).url(forResource: "sample", withExtension: "m4a")).path
-        audio.isSetAside = true
+        // Behind the summary, and during a call.
+        (audio.isSetAside, audio.wasPlayingBeforeInterruption) = (true, true)
         PassagePlayer.shared.toggle(audiobook, from: 0)
         try #require(PassagePlayer.shared.passage != nil)
         if isToggle { await PlaybackCommands.perform(.toggle) } else { await PlaybackCommands.setPlaying(false) }

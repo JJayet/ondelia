@@ -52,7 +52,7 @@ extension GlobalAudioManager: RecapStage {
     func remoteToggle() {
         // Paused behind the passage or the recap, which is what the listener hears.
         if PassagePlayer.shared.passage != nil {
-            isSetAside = false
+            (isSetAside, wasPlayingBeforeInterruption) = (false, false)
             return PassagePlayer.shared.stop(goesOn: false)
         }
         if recap.isActive {
