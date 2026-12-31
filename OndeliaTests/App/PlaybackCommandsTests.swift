@@ -39,6 +39,8 @@ struct PlaybackCommandsTests {
         defer { audio.unload() }
         audiobook.currentPosition = 10
         audiobook.fileURL = try #require(Bundle(for: TestBundleAnchor.self).url(forResource: "sample", withExtension: "m4a")).path
+        // The command waits for the store: the passage could be over by then.
+        await SwiftDataController.shared.whenLoaded()
         // Behind the summary, and during a call.
         (audio.isSetAside, audio.wasPlayingBeforeInterruption) = (true, true)
         PassagePlayer.shared.toggle(audiobook, from: 0)
