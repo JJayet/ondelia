@@ -43,7 +43,7 @@ The Librarian
 
 And also
 
-- While you listen, your AudiobookShelf server gets your position about every 30 seconds.
+- While you listen, your AudiobookShelf server gets your position about every 30 seconds of the audiobook.
 - Tall covers are no longer squashed on the Lock Screen.
 - An audiobook you pause during a call stays paused after it.
 
@@ -83,7 +83,7 @@ Le Libraire
 
 Et aussi
 
-- Pendant l'écoute, votre serveur AudiobookShelf reçoit votre position toutes les 30 secondes environ.
+- Pendant l'écoute, votre serveur AudiobookShelf reçoit votre position environ toutes les 30 secondes du livre.
 - Les couvertures en hauteur ne sont plus écrasées sur l'écran verrouillé.
 - Un livre mis en pause pendant un appel reste en pause ensuite.
 
