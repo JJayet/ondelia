@@ -2,18 +2,6 @@ import Foundation
 import LibraryModels
 import Observation
 
-/// What plays the audiobook around its recap: `GlobalAudioManager`, or a stand-in under test.
-@MainActor
-protocol RecapStage: AnyObject {
-    var currentAudiobook: AudiobookModel? { get }
-    /// Opens `audiobook` where it is, silent.
-    func openForRecap(_ audiobook: AudiobookModel)
-    func activateAudioSession() async
-    func startPlaybackAfterOpeningBook()
-    /// The recap started, stopped or moved on.
-    func recapDidChange()
-}
-
 /// Reads "Previously…" out loud, then lets the audiobook go on from where it was.
 ///
 /// The audiobook stays loaded and paused meanwhile, so the lock screen, the headphones and the car drive
@@ -96,12 +84,6 @@ final class RecapPlayer {
     var timeLeft: TimeInterval {
         guard let recap else { return 0 }
         return duration - recap.duration + recap.timeLeft(from: index)
-    }
-
-    /// How much of the sentence being said was.
-    var fraction: Double {
-        guard let recap, recap.sentences.indices.contains(index) else { return 0 }
-        return isWaiting ? 1 : Double(spoken) / Double(max(recap.sentences[index].utf16.count, 1))
     }
 
     // MARK: - Playing

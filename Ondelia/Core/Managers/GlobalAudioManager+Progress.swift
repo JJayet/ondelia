@@ -2,6 +2,14 @@ import Foundation
 import LibraryModels
 
 extension GlobalAudioManager {
+    /// Whether the player still stands where the book opened, give or take a few seconds of
+    /// playing, with the server's answer yet to come. That answer then moves it even while it
+    /// plays; once the listener has gone elsewhere, it does not.
+    var awaitsServerPosition: Bool {
+        guard let openedBeforePull, let player else { return false }
+        return abs(player.currentTime - openedBeforePull) < AudiobookShelfService.pullGrace
+    }
+
     /// How often a playing book notes where it is on this device (see `PlaybackCheckpoint`), and
     /// refreshes the widget data and the lock screen.
     private static let progressTickInterval: TimeInterval = 5

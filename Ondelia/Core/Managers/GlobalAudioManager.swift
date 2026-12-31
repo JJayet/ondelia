@@ -233,14 +233,6 @@ final class GlobalAudioManager {
         for await _ in waiting {}
     }
 
-    /// Whether the player still stands where the book opened, give or take a few seconds of
-    /// playing, with the server's answer yet to come. That answer then moves it even while it
-    /// plays; once the listener has gone elsewhere, it does not.
-    var awaitsServerPosition: Bool {
-        guard let openedBeforePull, let player else { return false }
-        return abs(player.currentTime - openedBeforePull) < AudiobookShelfService.pullGrace
-    }
-
     private func finishLoad(_ newPlayer: AudiobookPlayer, loaded: Bool, for audiobook: AudiobookModel) {
         guard loaded else {
             newPlayer.tearDown()
