@@ -79,7 +79,9 @@ extension ChapterNotes {
             try Task.checkCancellation()
             let texts = group.map(\.text)
             let source = await source(of: group, in: audiobook, room: mind()?.textRoom ?? 0)
-            let old = known.first { $0.notes == texts && $0.language == Self.language }
+            var old = known.first { $0.notes == texts && $0.language == Self.language }
+            // By the numbers of now: a download may have brought chapters since.
+            if let sentences = old?.sentences { old?.chapters = RecapText.chapters(of: sentences, in: group) }
             // Written from fewer of its chapters, it is written again.
             if let old, source?.texts.keys.allSatisfy((old.read ?? []).contains) ?? true {
                 parts.append(old)

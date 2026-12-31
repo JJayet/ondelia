@@ -122,6 +122,22 @@ extension ChapterNotesTests {
         #expect(notes.told(.full, of: audiobook) == story)
     }
 
+    @Test("A part of the story written before the download is kept, by the numbers of the chapters it brought")
+    func keptPartIsNumberedAgain() async throws {
+        withoutChapters()
+        // No note on the first half hour.
+        notes.mind = { Scribe(failures: [1: .unwritable], answers: { _ in "Under the Sea\n\(Self.told(2))" }) }
+        try await prepared()
+        #expect(try await notes.story(of: audiobook).chapters.first == 2)
+        // It was two chapters; the second half hour is the third one.
+        audiobook.chapters = zip([0.0, 900, 1_800, 3_600], [900.0, 1_800, 3_600, 7_500]).enumerated().map {
+            ChapterModel(title: "\($0)", chapterNumber: Int16($0), startTime: $1.0, endTime: $1.1)
+        }
+        notes.mind = { Scribe(answers: { _ in "Elsewhere\nNobody knows." }) }
+        let story = try await notes.story(of: audiobook)
+        #expect(story.sentences.first == Self.told(2) && story.chapters.first == 3)
+    }
+
     @Test("Asked about it, whoever answers is told of parts, not of chapters")
     func partsInRequests() {
         let book = RecapBook(title: "Dune", unit: .part)
