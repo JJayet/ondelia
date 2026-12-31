@@ -143,13 +143,14 @@ extension GlobalAudioManager {
             if RecapPlayer.shared.interrupt(resumes: true) { return }
             // Remember whether to come back, so an interruption does not look like the
             // listener pressing pause.
-            wasPlayingBeforeInterruption = playbackState == .playing
+            let wasPlaying = playbackState == .playing
             // Behind the summary it is paused already, and still goes on when that closes.
             if !isSetAside { pausePlayback() }
+            wasPlayingBeforeInterruption = wasPlaying
         case .ended:
             if shouldResume { RecapPlayer.shared.interruptionEnded() }
+            defer { wasPlayingBeforeInterruption = false }
             guard shouldResume, wasPlayingBeforeInterruption else { return }
-            wasPlayingBeforeInterruption = false
             // The summary was opened during the call: the audiobook waits for it to close.
             guard !isCovered else {
                 isSetAside = true

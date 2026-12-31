@@ -6,8 +6,8 @@ import SwiftUI
 // MARK: - Playback controls and helpers
 extension GlobalAudioManager {
     func pausePlayback() {
-        // A pause during a load, or behind the summary, is the listener's latest word: nothing goes on by itself.
-        (pendingAutoplay, isSetAside) = (false, false)
+        // A pause during a load, a call, or behind the summary, is the listener's latest word: nothing goes on by itself.
+        (pendingAutoplay, isSetAside, wasPlayingBeforeInterruption) = (false, false, false)
         player?.pause()
         playbackState = .paused
         playbackStateDidChange()
