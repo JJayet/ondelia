@@ -1,0 +1,23 @@
+Ondelia/Core/Managers/GlobalAudioManager+AudioSession.swift
+  s_d70b595459d53c::t_650583cce38f40 146,149,152
+Ondelia/Core/Managers/GlobalAudioManager+Playback.swift
+  s_d70b595459d53c::t_cd71d7c6c3fb53 9-10
+OndeliaTests/Core/Managers/GlobalAudioManagerAudioSessionTests.swift
+  s_d70b595459d53c::t_b67a6d4c79127d 98-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c41695effc3f8b17fc90af4fcbd124c7c01b622",
+  "prompts": {},
+  "sessions": {
+    "s_d70b595459d53c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b69eaab4-a4aa-4025-96af-93a400e75aa4",
+        "model": "unknown"
+      },
+      "human_author": "Jonathan Jayet <github@jayet.io>"
+    }
+  }
+}
