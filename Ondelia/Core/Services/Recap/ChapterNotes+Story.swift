@@ -55,9 +55,13 @@ extension ChapterNotes {
         // One at a time for each audiobook, whoever asks.
         let task = telling[id] ?? Task {
             defer { (telling[id], storyDrafts[id]) = (nil, nil) }
-            let story = try await writeStory(of: audiobook)
-            stories[id] = story
-            return story
+            while true {
+                let story = try await writeStory(of: audiobook)
+                // A download brought chapters while it was written: its end has their numbers, the rest those of parts.
+                guard Self.isNumbered(story, as: audiobook) else { continue }
+                stories[id] = story
+                return story
+            }
         }
         telling[id] = task
         let story = try await task.value

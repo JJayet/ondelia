@@ -103,6 +103,25 @@ extension ChapterNotesTests {
         #expect(notes.told(.brief, of: audiobook) == recap)
     }
 
+    @Test("A download brings chapters while the story is written: it is told in chapters to its end")
+    func storyDuringTheDownload() async throws {
+        withoutChapters()
+        try await prepared()
+        let gate = Gate()
+        notes.mind = { Scribe(gate: gate, answers: { _ in "Under the Sea\n\(Self.told(1))" }) }
+        let writing = Task { try await notes.story(of: audiobook) }
+        // Its parts are written, and the one under way is to come.
+        try await gate.reached()
+        audiobook.chapters = (0..<5).map {
+            ChapterModel(title: "\($0)", chapterNumber: Int16($0), startTime: Double($0) * 1_500, endTime: Double($0 + 1) * 1_500)
+        }
+        gate.open()
+        let story = try await writing.value
+        #expect(story.unit == .chapter)
+        #expect(!story.headings.values.contains(RecapUnit.part.whereYouAre(3)))
+        #expect(notes.told(.full, of: audiobook) == story)
+    }
+
     @Test("Asked about it, whoever answers is told of parts, not of chapters")
     func partsInRequests() {
         let book = RecapBook(title: "Dune", unit: .part)

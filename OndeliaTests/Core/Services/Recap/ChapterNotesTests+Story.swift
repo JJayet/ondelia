@@ -114,20 +114,24 @@ extension ChapterNotesTests {
         let version = 1
         let room = 9_000
         let gates: [String: Gate]
+        var reply = "He dives. [2]"
 
         func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String { "" }
         func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String { "" }
         func answer(_ request: String, soFar: SoFar?) async throws -> String {
             for (question, gate) in gates where request.contains(question) { await gate.pass() }
-            return "He dives. [2]"
+            return reply
         }
     }
 
-    @Test("Summaries turned off while an answer is on its way, it is not shown", arguments: [true, false])
-    func answerTurnedOff(isStopped: Bool) async throws {
+    @Test(
+        "Summaries turned off while an answer is on its way, it is not shown",
+        arguments: [true, false], ["He dives. [2]", "It was not told. [0]"]
+    )
+    func answerTurnedOff(isStopped: Bool, reply: String) async throws {
         try await prepared()
         let gate = Gate()
-        notes.mind = { Slow(gates: ["Who dives?": gate]) }
+        notes.mind = { Slow(gates: ["Who dives?": gate], reply: reply) }
         let questions = RecapQuestions(about: audiobook, notes: notes)
         questions.ask("Who dives?")
         try await gate.reached()

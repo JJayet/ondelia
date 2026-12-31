@@ -115,8 +115,8 @@ final class RecapQuestions {
         guard !answer.text.isEmpty else { throw RecapFailure.unwritable }
         if let chapter = answer.chapter {
             answer.start = await notes.place(of: "\(answer.text) \(question)", in: chapter, of: audiobook)
-            try checkWanted()
         }
+        try checkWanted()
         return answer
     }
 
