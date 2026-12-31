@@ -41,6 +41,12 @@ The Librarian
 - It follows the order of a series: the first volume, or the one after the last you finished.
 - With ChatGPT, it chooses better in a large library, and finds another idea when the first one is a book you already heard.
 
+And also
+
+- While you listen, your AudiobookShelf server gets your position about every 30 seconds.
+- Tall covers are no longer squashed on the Lock Screen.
+- An audiobook you pause during a call stays paused after it.
+
 ### Français
 
 Texte promotionnel
@@ -74,6 +80,12 @@ Le Libraire
 
 - Il suit l'ordre d'une série : le premier tome, ou celui qui suit le dernier que vous avez terminé.
 - Avec ChatGPT, il choisit mieux dans une grande bibliothèque, et trouve une autre idée quand la première est un livre que vous avez déjà écouté.
+
+Et aussi
+
+- Pendant l'écoute, votre serveur AudiobookShelf reçoit votre position toutes les 30 secondes environ.
+- Les couvertures en hauteur ne sont plus écrasées sur l'écran verrouillé.
+- Un livre mis en pause pendant un appel reste en pause ensuite.
 
 ## 2.0.0 (1) — 2026-12-27
 
