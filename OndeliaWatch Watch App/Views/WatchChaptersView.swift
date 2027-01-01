@@ -25,7 +25,7 @@ struct WatchChaptersView: View {
             }
             .listItemTint(isCurrent ? .accentColor.opacity(0.25) : nil)
             .accessibilityLabel(title(of: chapter))
-            .accessibilityValue("\(length(of: chapter)), \(transfers.state(bookID: book.id, chapter: number).spoken)")
+            .accessibilityValue("\(length(of: chapter).spelledOut), \(transfers.state(bookID: book.id, chapter: number).spoken)")
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
         }
         .navigationTitle(Text(String(localized: "Chapters")))
@@ -35,8 +35,8 @@ struct WatchChaptersView: View {
         chapter.ownTitle ?? "\(String(localized: "Ch.")) \(chapter.chapterNumber)"
     }
 
-    private func length(of chapter: ChapterModel) -> String {
-        max(chapter.endTime - chapter.startTime, 0).hoursMinutesFormatted
+    private func length(of chapter: ChapterModel) -> TimeInterval {
+        max(chapter.endTime - chapter.startTime, 0)
     }
 
     private func row(_ chapter: ChapterModel, number: Int, isCurrent: Bool) -> some View {
@@ -46,7 +46,7 @@ struct WatchChaptersView: View {
                 Text(title(of: chapter))
                     .font(.footnote.weight(isCurrent ? .semibold : .regular))
                     .lineLimit(2)
-                Text(length(of: chapter))
+                Text(length(of: chapter).hoursMinutesFormatted)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

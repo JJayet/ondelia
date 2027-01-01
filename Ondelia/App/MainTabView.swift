@@ -52,6 +52,8 @@ struct MainTabView: View {
                     MilestoneToast(milestone: milestone) {
                         withAnimation { statistics.newlyUnlocked = nil }
                     }
+                    // One that comes right after another is announced and stays as long.
+                    .id(milestone.id)
                 }
             }
             .animation(.spring(duration: 0.4), value: statistics.newlyUnlocked)

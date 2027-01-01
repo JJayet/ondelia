@@ -15,7 +15,8 @@ struct LinkBooksView: View {
     @State private var index = 0
     @State private var proposal = Proposal.searching
     @State private var isLinking = false
-    @State private var showingPicker = false
+    /// The one the listener searches for. Kept apart from `audiobook`, which moves on as that page slides away.
+    @State private var searched: AudiobookModel?
     @State private var attempt = 0
 
     private var audiobook: AudiobookModel? { books.indices.contains(index) ? books[index] : nil }
@@ -26,11 +27,9 @@ struct LinkBooksView: View {
                 if let audiobook { question(audiobook) } else { finished }
             }
             .padding(.horizontal, 20)
-            .navigationDestination(isPresented: $showingPicker) {
-                if let audiobook { HardcoverBookPickerView(audiobook: audiobook, isPushed: true) }
-            }
-            .onChange(of: showingPicker) { _, isShown in
-                if !isShown, audiobook?.hardcover != nil { next() }
+            .navigationDestination(item: $searched) { HardcoverBookPickerView(audiobook: $0, isPushed: true) }
+            .onChange(of: searched) { old, new in
+                if new == nil, old?.hardcover != nil { next() }
             }
             .navigationTitle(NSLocalizedString("Books to Link", comment: "Sheet: link audiobooks to Hardcover one by one"))
             .navigationSubtitle(audiobook == nil ? "" : String(
@@ -115,7 +114,7 @@ struct LinkBooksView: View {
                 }
             }
             HStack {
-                plainButton(NSLocalizedString("Search Myself", comment: "Linking audiobooks: open the search")) { showingPicker = true }
+                plainButton(NSLocalizedString("Search Myself", comment: "Linking audiobooks: open the search")) { searched = audiobook }
                 plainButton(NSLocalizedString("Skip", comment: "Linking audiobooks: go to the next one")) { next() }
             }
             .disabled(isLinking)

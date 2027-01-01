@@ -988,7 +988,7 @@
       }
     },
     "Call 3114" : {
-      "comment" : "The Librarian, in France: call the suicide prevention line",
+      "comment" : "In France, to a listener in distress: call the suicide prevention line",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -4675,6 +4675,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qui est le second, déjà ?"
+          }
+        }
+      }
+    },
+    "Wikipedia did not answer. Check your connection: it is asked again when you come back to this page." : {
+      "comment" : "About the Book: just switched on, and the search failed",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wikipédia n’a pas répondu. Vérifiez votre connexion : elle sera de nouveau interrogée quand vous reviendrez sur cette page."
           }
         }
       }

@@ -117,6 +117,7 @@ struct RecapQuestionSheet: View {
                     .foregroundStyle(Color.quietText)
             case .answered(let answer):
                 Text(answer.text).scaledFont(19, weight: .semibold).lineSpacing(3).textSelection(.enabled)
+                if Distress.isVoiced(in: turn.question) { HelplineButton().padding(.top, 16) }
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 22) { sources(of: answer) }
                     VStack(alignment: .leading, spacing: 0) { sources(of: answer) }

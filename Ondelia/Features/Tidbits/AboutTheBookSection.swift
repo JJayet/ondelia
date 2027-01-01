@@ -22,7 +22,7 @@ struct AboutTheBookSection: View {
     @State private var narrators: [Narrator] = []
     /// Switched on from here: the listener is waiting for an answer, even if it is that there is nothing.
     @State private var firstLook: FirstLook?
-    private enum FirstLook { case going, over }
+    private enum FirstLook { case going, over, failed }
     private let store = BookTidbits.shared
 
     static var title: String { NSLocalizedString("About the Book", comment: "Tidbits from Wikipedia, on the audiobook's page") }
@@ -32,10 +32,8 @@ struct AboutTheBookSection: View {
             switch store.isOn {
             case nil: if TidbitQuery(audiobook) != nil { invitation }
             case true?:
-                let tidbits = store.tidbits(around: audiobook)
-                let people = tidbits.map { self.people($0) } ?? []
-                if let tidbits, !tidbits.lines.isEmpty || !people.isEmpty {
-                    content(tidbits, people)
+                if hasContent, let tidbits = store.tidbits(around: audiobook) {
+                    content(tidbits, people(tidbits))
                 } else if let firstLook {
                     outcome(of: firstLook)
                 }
@@ -47,11 +45,19 @@ struct AboutTheBookSection: View {
         .task(id: store.isOn == true ? TidbitQuery(audiobook) : nil) {
             guard store.isOn == true else { return }
             narrators = readers()
+            if firstLook == .failed { firstLook = .going }
             await store.look(around: audiobook)?.value
-            if firstLook != nil, !Task.isCancelled { firstLook = .over }
+            guard firstLook == .going, !Task.isCancelled else { return }
+            let outcome = store.tidbits(around: audiobook) == nil ? FirstLook.failed : .over
+            firstLook = outcome
+            if !hasContent { AccessibilityNotification.Announcement(words(for: outcome)).post() }
         }
         .sheet(item: $sheet) { TidbitSheet(subject: $0, audiobook: audiobook) }
         .navigationDestination(isPresented: $showsEnding) { AfterTheBookView(audiobook: audiobook) }
+    }
+
+    private var hasContent: Bool {
+        store.tidbits(around: audiobook).map { !$0.lines.isEmpty || !people($0).isEmpty } ?? false
     }
 
     private var heading: some View {
@@ -108,15 +114,27 @@ struct AboutTheBookSection: View {
         heading
         HStack(spacing: 10) {
             if look == .going { ProgressView() }
-            Text(look == .going
-                ? NSLocalizedString("Looking for tidbits…", comment: "About the Book: just switched on")
-                : NSLocalizedString("Nothing to tell about this book for now.", comment: "About the Book: just switched on, and nothing was found"))
+            Text(words(for: look))
                 .scaledFont(15.5)
                 .foregroundStyle(Color.quietText)
         }
         .padding(.top, 8)
         .padding(.bottom, 20)
         .accessibilityElement(children: .combine)
+    }
+
+    private func words(for look: FirstLook) -> String {
+        switch look {
+        case .going:
+            NSLocalizedString("Looking for tidbits…", comment: "About the Book: just switched on")
+        case .over:
+            NSLocalizedString("Nothing to tell about this book for now.", comment: "About the Book: just switched on, and nothing was found")
+        case .failed:
+            NSLocalizedString(
+                "Wikipedia did not answer. Check your connection: it is asked again when you come back to this page.",
+                comment: "About the Book: just switched on, and the search failed"
+            )
+        }
     }
 
     // MARK: - What there is

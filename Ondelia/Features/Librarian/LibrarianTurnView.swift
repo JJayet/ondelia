@@ -67,15 +67,8 @@ struct LibrarianTurnView: View {
             .textSelection(.enabled)
             .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.answer)
             .arrives(when: isNew)
-        if Distress.isVoiced(in: turn.message), let helpline = Distress.helpline() {
-            Button {
-                withHapticFeedback { openURL(helpline) }
-            } label: {
-                Label(NSLocalizedString("Call 3114", comment: "The Librarian, in France: call the suicide prevention line"), systemImage: "phone.fill")
-            }
-            .buttonStyle(.capsule(height: 52))
-            .padding(.top, 18)
-            .arrives(1, when: isNew)
+        if Distress.isVoiced(in: turn.message) || Distress.givesNumber(reply.say) {
+            HelplineButton().padding(.top, 18).arrives(1, when: isNew)
         }
         if let offer = reply.offer {
             if !isBeside {

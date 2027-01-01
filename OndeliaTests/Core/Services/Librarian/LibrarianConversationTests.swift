@@ -106,10 +106,10 @@ struct LibrarianConversationTests {
     @Test("The number to call is the one the answer gives, and there is none where it gives none")
     func helpline() {
         #expect(Distress.helpline(region: .france)?.absoluteString == "tel:3114")
-        #expect(Distress.answer(region: .france).contains("3114"))
+        #expect(Distress.givesNumber(Distress.answer(region: .france)))
         for region in [Locale.Region.belgium, .unitedStates, nil] {
             #expect(Distress.helpline(region: region) == nil)
-            #expect(!Distress.answer(region: region).contains("3114"))
+            #expect(!Distress.givesNumber(Distress.answer(region: region)))
         }
     }
 
