@@ -9,6 +9,7 @@ struct SpeedPickerView: View {
 
     var body: some View {
         List(PlaybackSpeed.choices(including: book.speed), id: \.self) { speed in
+            let isChosen = PlaybackSpeed.isSame(speed, book.speed)
             Button {
                 audio.setRate(speed, for: book)
                 dismiss()
@@ -16,12 +17,12 @@ struct SpeedPickerView: View {
                 HStack {
                     Text(verbatim: PlaybackSpeed.displayName(speed))
                     Spacer(minLength: 0)
-                    if PlaybackSpeed.isSame(speed, book.speed) {
-                        Image(systemName: "checkmark").font(.caption)
+                    if isChosen {
+                        Image(systemName: "checkmark").font(.caption).accessibilityHidden(true)
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .accessibilityAddTraits(isChosen ? .isSelected : [])
         }
         .navigationTitle(Text(String(localized: "Speed")))
     }

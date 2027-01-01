@@ -57,7 +57,7 @@ private struct TidbitPage<Content: View>: View {
                 TidbitInitials(name: name, isCharacter: isCharacter, size: 54)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name).scaledFont(21, weight: .bold).accessibilityAddTraits(.isHeader)
-                    if let detail { Text(detail).scaledFont(14).foregroundStyle(.secondary) }
+                    if let detail { Text(detail).scaledFont(14).foregroundStyle(Color.quietText) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -115,8 +115,8 @@ struct TidbitCredit: View {
     var lines: [Tidbits.Line] = []
 
     private var credit: String {
-        let source = lines.first { $0.isFromWikipedia && $0.translator != nil }?.origin
-            ?? NSLocalizedString("Wikipedia", comment: "Where a tidbit comes from")
+        let told = lines.filter(\.isFromWikipedia)
+        let source = (told.first { $0.translator != nil } ?? told.first)?.origin ?? Tidbits.Source.article(article).name
         return String(
             format: NSLocalizedString("From %@, CC BY-SA 4.0", comment: "Tidbits: the source, as in \"Wikipedia\", and its licence"),
             source
@@ -125,7 +125,7 @@ struct TidbitCredit: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if lines.contains(where: \.isFromWikipedia) { Text(credit).scaledFont(13).foregroundStyle(.secondary) }
+            if lines.contains(where: \.isFromWikipedia) { Text(credit).scaledFont(13).foregroundStyle(Color.quietText) }
             if let url = article.url {
                 Link(destination: url) {
                     Text(NSLocalizedString("Read the Full Article", comment: "Tidbits: open Wikipedia"))
@@ -148,22 +148,23 @@ struct TidbitWorkRow<Action: View>: View {
     @ViewBuilder let action: Action
 
     var body: some View {
-        HStack(spacing: 16) {
+        RowOrColumn(spacing: 16, columnSpacing: 2) {
             if let year {
                 // Not a quantity: no separator in "1872".
                 Text(verbatim: String(year))
                     .scaledFont(15)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .frame(minWidth: 40, alignment: .leading)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).scaledFont(15.5, weight: .semibold)
-                if let detail { Text(detail).scaledFont(14).foregroundStyle(.secondary) }
+                if let detail { Text(detail).scaledFont(14).foregroundStyle(Color.quietText) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             action
         }
+        .padding(.vertical, 6)
         .frame(minHeight: 60)
         .overlay(alignment: .bottom) { RowHairline() }
     }
@@ -222,7 +223,7 @@ struct TidbitWantButton: View {
                 ? NSLocalizedString("Add", comment: "Tidbits: keep a book in Want to Read")
                 : NSLocalizedString("In Want to Read", comment: "A book the listener does not have was kept"))
                 .scaledFont(14, weight: .semibold)
-                .foregroundStyle(kept == nil ? AnyShapeStyle(Color.chosenAccent) : AnyShapeStyle(.secondary))
+                .foregroundStyle(kept == nil ? AnyShapeStyle(Color.chosenAccent) : AnyShapeStyle(Color.quietText))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -397,11 +398,11 @@ private struct TidbitCharacterPage: View {
             Text(verbatim: String(role.year))
                 .scaledFont(15)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .frame(minWidth: 40, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 Text(role.label).scaledFont(15.5, weight: .semibold)
-                if let actor = role.actor { Text(actor).scaledFont(14).foregroundStyle(.secondary) }
+                if let actor = role.actor { Text(actor).scaledFont(14).foregroundStyle(Color.quietText) }
             }
         }
         .padding(.vertical, 8)
@@ -417,15 +418,13 @@ private struct TidbitCharacterPage: View {
                 comment: "Tidbits: over what is hidden until the audiobook is finished"
             ))
             .scaledFont(14.5)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             Button(NSLocalizedString("Show Anyway", comment: "Tidbits: reveal what gives the story away")) {
                 withHapticFeedback { withAnimation(.easeOut(duration: 0.25)) { isRevealed = true } }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.text)
             .scaledFont(14.5, weight: .semibold)
             .accentText()
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
             .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.showAnywayButton)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -10,6 +10,17 @@ struct TidbitMindTests {
         TidbitPick(numbers: [1], text: text).holds(to: [sentence], known: known, isTranslated: isTranslated)
     }
 
+    @Test("A line of Wikipedia says who reworded it, and the page of a site only its name")
+    func origins() throws {
+        let origins = [nil, Tidbits.Writer.device, .chatGPT].map {
+            Tidbits.Line(text: "", source: .article(article), translator: $0).origin
+        }
+        #expect(Set(origins).count == 3)
+        #expect(!origins.contains(Tidbits.Source.article(article).name))
+        let page = Tidbits.Source.page(try #require(URL(string: "https://www.audible.com/a")))
+        #expect(Tidbits.Line(text: "", source: page).origin == page.name)
+    }
+
     // MARK: - The article
 
     @Test("What tells the story and what lists references are told apart from the rest", arguments: [

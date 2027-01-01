@@ -6,13 +6,21 @@ import SwiftUI
 /// swipe one away, or clear the lot.
 struct OnWatchStorageView: View {
     @Query private var audiobooks: [AudiobookModel]
+    @State private var isConfirmingClear = false
 
     private var transfers: WatchTransferState { .shared }
     private var sync: PhoneSyncService { .shared }
 
     var body: some View {
+        let books = booksWithContent
+        let bytes = sync.bytesOnDisk()
         List {
-            ForEach(booksWithContent, id: \.id) { book in
+            if books.isEmpty {
+                Text(String(localized: "Nothing on the watch"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(books, id: \.id) { book in
                 Section(book.displayTitle) {
                     ForEach(entries(of: book), id: \.number) { entry in
                         row(book: book, entry: entry)
@@ -24,16 +32,21 @@ struct OnWatchStorageView: View {
                     }
                 }
             }
-            Section {
-                Button(role: .destructive) {
-                    sync.clearAll()
-                } label: {
-                    Text("\(sync.bytesOnDisk().fileSizeFormatted) \(String(localized: "used · Clear"))")
-                        .frame(maxWidth: .infinity)
+            if !books.isEmpty || bytes > 0 {
+                Section(String(localized: "\(bytes.fileSizeFormatted) used")) {
+                    Button(String(localized: "Clear Watch"), role: .destructive) { isConfirmingClear = true }
                 }
             }
         }
         .navigationTitle(Text(String(localized: "On the watch")))
+        .confirmationDialog(
+            String(localized: "Clear the watch?"), isPresented: $isConfirmingClear, titleVisibility: .visible
+        ) {
+            Button(String(localized: "Clear Watch"), role: .destructive) { sync.clearAll() }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "Every chapter is deleted from this watch. What is on the iPhone stays there."))
+        }
     }
 
     // MARK: - Rows
@@ -68,10 +81,11 @@ struct OnWatchStorageView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(entry.title) · \(entry.length.hoursMinutesFormatted)")
                     .font(.footnote)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 statusLine(entry)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
             if entry.state.isReady {
                 Button {
                     Task {
@@ -79,9 +93,13 @@ struct OnWatchStorageView: View {
                         WatchAudioManager.shared.playChapter(number: entry.number)
                     }
                 } label: {
-                    Image(systemName: "play.fill").font(.caption)
+                    Image(systemName: "play.fill")
+                        .font(.caption)
+                        .frame(width: 38, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Listen to \(entry.title)"))
             }
         }
     }
@@ -96,7 +114,7 @@ struct OnWatchStorageView: View {
         case .receiving(let fraction):
             VStack(alignment: .leading, spacing: 2) {
                 ProgressView(value: fraction)
-                Text("\(String(localized: "sending from iPhone")) · \(Int((fraction * 100).rounded())) %")
+                Text("\(String(localized: "sending from iPhone")) · \(fraction.percentFormatted)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

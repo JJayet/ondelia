@@ -20,6 +20,11 @@ enum Distress {
         "don't want to live", "don't want to be alive", "i'm suicidal", "i am suicidal", "feel suicidal", "feeling suicidal"
     ]
 
+    /// Calls the number `answer` gives. Nil where it gives none.
+    static func helpline(region: Locale.Region? = Locale.current.region) -> URL? {
+        region == .france ? URL(string: "tel:3114") : nil
+    }
+
     /// "3114" is France's suicide prevention line: free, day and night.
     static func answer(region: Locale.Region? = Locale.current.region) -> String {
         region == .france

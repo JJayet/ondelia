@@ -46,6 +46,8 @@ struct LibrarianView: View {
             }
         }
         .background(backdrop)
+        // The orb stands for it in the bar; the pages opened from here have it on their way back.
+        .navigationTitle(LibrarianHeading.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) { LibrarianHeading() }
@@ -54,9 +56,8 @@ struct LibrarianView: View {
                     Button {
                         withHapticFeedback { showsHistory = true }
                     } label: {
-                        Image(systemName: "clock.arrow.circlepath")
+                        Label(LibrarianHistorySheet.title, systemImage: "clock.arrow.circlepath")
                     }
-                    .accessibilityLabel(LibrarianHistorySheet.title)
                     .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.historyButton)
                 }
             }
@@ -66,9 +67,8 @@ struct LibrarianView: View {
                     Button {
                         withHapticFeedback { showsMemory = true }
                     } label: {
-                        Image(systemName: "gearshape")
+                        Label(LibrarianMemorySheet.title, systemImage: "gearshape")
                     }
-                    .accessibilityLabel(LibrarianMemorySheet.title)
                     .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.tastesButton)
                 }
             }
@@ -105,7 +105,7 @@ struct LibrarianView: View {
                         comment: "The Librarian, on a large screen: where the audiobook will be"
                     ))
                     .scaledFont(15.5)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 24)
                     .padding(.vertical, 30)
@@ -143,12 +143,14 @@ struct LibrarianTabView: View {
 
 /// Who speaks: the orb is enough to see it, and VoiceOver says it.
 private struct LibrarianHeading: View {
+    static var title: String { NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation") }
+
     var body: some View {
         LibrarianOrb(size: 24)
             .coverPlace(CoverSpot(spot: .headingOrb, cover: CoverSpot.orb), cornerRadius: 0) { AnyView(LibrarianOrb.flying($0)) }
             .rises(by: 0, after: 0.2, when: PageFlights.shared.isArriving)
             .accessibilityElement()
-            .accessibilityLabel(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"))
+            .accessibilityLabel(Self.title)
             .accessibilityAddTraits(.isHeader)
     }
 }

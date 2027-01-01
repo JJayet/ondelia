@@ -20,6 +20,9 @@ struct AboutTheBookSection: View {
     @State private var showsEnding = false
     /// Read once: they go through the whole Library.
     @State private var narrators: [Narrator] = []
+    /// Switched on from here: the listener is waiting for an answer, even if it is that there is nothing.
+    @State private var firstLook: FirstLook?
+    private enum FirstLook { case going, over }
     private let store = BookTidbits.shared
 
     static var title: String { NSLocalizedString("About the Book", comment: "Tidbits from Wikipedia, on the audiobook's page") }
@@ -28,7 +31,14 @@ struct AboutTheBookSection: View {
         VStack(alignment: .leading, spacing: 0) {
             switch store.isOn {
             case nil: if TidbitQuery(audiobook) != nil { invitation }
-            case true?: if let tidbits = store.tidbits(around: audiobook) { content(tidbits) }
+            case true?:
+                let tidbits = store.tidbits(around: audiobook)
+                let people = tidbits.map { self.people($0) } ?? []
+                if let tidbits, !tidbits.lines.isEmpty || !people.isEmpty {
+                    content(tidbits, people)
+                } else if let firstLook {
+                    outcome(of: firstLook)
+                }
             case false?: EmptyView()
             }
         }
@@ -37,7 +47,8 @@ struct AboutTheBookSection: View {
         .task(id: store.isOn == true ? TidbitQuery(audiobook) : nil) {
             guard store.isOn == true else { return }
             narrators = readers()
-            store.look(around: audiobook)
+            await store.look(around: audiobook)?.value
+            if firstLook != nil, !Task.isCancelled { firstLook = .over }
         }
         .sheet(item: $sheet) { TidbitSheet(subject: $0, audiobook: audiobook) }
         .navigationDestination(isPresented: $showsEnding) { AfterTheBookView(audiobook: audiobook) }
@@ -65,46 +76,67 @@ struct AboutTheBookSection: View {
                 comment: "About the Book: asked once, before anything is sent"
             ))
         .scaledFont(15.5)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.quietText)
         .padding(.top, 8)
         .padding(.bottom, 14)
-        HStack(spacing: 10) {
-            Button(NSLocalizedString("Turn On", comment: "About the Book: yes, look things up")) {
-                withHapticFeedback(.medium) { withAnimation { store.setOn(true) } }
-            }
-            .buttonStyle(.capsule(height: 46))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.turnOnButton)
-            Button(NSLocalizedString("No Thanks", comment: "About the Book: no, do not look things up")) {
-                withHapticFeedback { withAnimation { store.setOn(false) } }
-            }
-            .buttonStyle(.capsule(.quiet, height: 46))
-            .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.noThanksButton)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { choices }.fixedSize(horizontal: true, vertical: false)
+            VStack(spacing: 10) { choices }
         }
-        .fixedSize(horizontal: true, vertical: false)
         .padding(.bottom, 20)
+    }
+
+    @ViewBuilder
+    private var choices: some View {
+        Button(NSLocalizedString("Turn On", comment: "About the Book: yes, look things up")) {
+            withHapticFeedback(.medium) {
+                firstLook = .going
+                withAnimation { store.setOn(true) }
+            }
+        }
+        .buttonStyle(.capsule(height: 46))
+        .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.turnOnButton)
+        Button(NSLocalizedString("No Thanks", comment: "About the Book: no, do not look things up")) {
+            withHapticFeedback { withAnimation { store.setOn(false) } }
+        }
+        .buttonStyle(.capsule(.quiet, height: 46))
+        .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.noThanksButton)
+    }
+
+    @ViewBuilder
+    private func outcome(of look: FirstLook) -> some View {
+        heading
+        HStack(spacing: 10) {
+            if look == .going { ProgressView() }
+            Text(look == .going
+                ? NSLocalizedString("Looking for tidbits…", comment: "About the Book: just switched on")
+                : NSLocalizedString("Nothing to tell about this book for now.", comment: "About the Book: just switched on, and nothing was found"))
+                .scaledFont(15.5)
+                .foregroundStyle(Color.quietText)
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 20)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - What there is
 
     @ViewBuilder
-    private func content(_ tidbits: Tidbits) -> some View {
-        let people = people(tidbits)
-        if !tidbits.lines.isEmpty || !people.isEmpty {
-            heading
-            if !tidbits.lines.isEmpty { line(tidbits.lines) }
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: 24), count: isWide && people.count > 1 ? 2 : 1), spacing: 0
-            ) {
-                ForEach(people) { person in
-                    TidbitPersonRow(person: person) { sheet = person.subject }
-                }
+    private func content(_ tidbits: Tidbits, _ people: [TidbitPersonRow.Person]) -> some View {
+        heading
+        if !tidbits.lines.isEmpty { line(tidbits.lines) }
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: 24), count: isWide && people.count > 1 ? 2 : 1), spacing: 0
+        ) {
+            ForEach(people) { person in
+                TidbitPersonRow(person: person) { sheet = person.subject }
             }
-            if audiobook.isFinished, tidbits.characters.contains(where: \.hasSecrets) {
-                BookPageRow(title: AfterTheBookView.title) { showsEnding = true }
-                    .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.endingRow)
-            }
-            Color.clear.frame(height: 16)
         }
+        if audiobook.isFinished, tidbits.characters.contains(where: \.hasSecrets) {
+            BookPageRow(title: AfterTheBookView.title) { showsEnding = true }
+                .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.endingRow)
+        }
+        Color.clear.frame(height: 16)
     }
 
     @ViewBuilder
@@ -118,18 +150,15 @@ struct AboutTheBookSection: View {
             .id(index)
             .transition(.opacity)
             .padding(.top, 8)
-        HStack(spacing: 12) {
-            TidbitSourceLink(source: line.source, origin: line.origin)
-            Spacer(minLength: 0)
+        RowOrColumn(spacing: 12, columnSpacing: 0) {
+            TidbitSourceLink(source: line.source, origin: line.origin).frame(maxWidth: .infinity, alignment: .leading)
             if lines.count > 1 {
                 Button(NSLocalizedString("Another", comment: "About the Book: show the next tidbit")) {
                     withHapticFeedback { withAnimation(.easeOut(duration: 0.25)) { shown = index + 1 } }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.text)
                 .scaledFont(14.5, weight: .semibold)
                 .accentText()
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
                 .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.anotherButton)
             }
         }
@@ -193,66 +222,6 @@ extension Tidbits {
     func narrator(named name: String) -> Person? { narrators.first { TidbitFinder.isSame($0.name, name) } }
 }
 
-/// Someone in "About the Book", and a way to know more.
-struct TidbitPersonRow: View {
-    struct Person: Identifiable {
-        let subject: TidbitSheet.Subject
-        let name: String
-        let detail: String
-        var isCharacter = false
-        var id: String { subject.id }
-    }
-
-    let person: Person
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            withHapticFeedback { action() }
-        } label: {
-            HStack(spacing: 13) {
-                TidbitInitials(name: person.name, isCharacter: person.isCharacter, size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(person.name).scaledFont(16, weight: .semibold)
-                    Text(person.detail).scaledFont(13.5).foregroundStyle(.secondary)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                RowChevron()
-            }
-            .frame(minHeight: 66)
-            .overlay(alignment: .bottom) { RowHairline() }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.personRow(person.id))
-    }
-}
-
-/// Initials in a circle: there is no picture to show without asking for one more thing.
-struct TidbitInitials: View {
-    let name: String
-    /// "Captain Nemo" is an N: the title before the name says nothing.
-    var isCharacter = false
-    let size: CGFloat
-
-    private var letters: String {
-        let words = name.split(separator: " ")
-        let shown = isCharacter ? words.suffix(1) : words.prefix(1) + words.dropFirst().suffix(1)
-        return shown.compactMap(\.first).map { String($0).uppercased() }.joined()
-    }
-
-    var body: some View {
-        Text(letters)
-            .font(.system(size: size * 0.36, weight: .semibold))
-            .frame(width: size, height: size)
-            .background(.primary.opacity(0.14), in: Circle())
-            .overlay { Circle().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5) }
-            .accessibilityHidden(true)
-    }
-}
-
 /// "Wikipedia", or the name of a site, which opens the page the line comes from.
 struct TidbitSourceLink: View {
     let source: Tidbits.Source
@@ -263,8 +232,8 @@ struct TidbitSourceLink: View {
             Link(destination: url) {
                 Text(origin)
                     .scaledFont(13)
-                    // `.secondary` alone would be a paler accent, in a link.
-                    .foregroundStyle(Color.secondary)
+                    // A hierarchical style would be a paler accent, in a link.
+                    .foregroundStyle(Color.quietText)
                     .multilineTextAlignment(.leading)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -289,12 +258,13 @@ extension Tidbits.Source {
 }
 
 extension Tidbits.Line {
-    /// "Wikipedia in English, translated on this device"
+    /// "Wikipedia in English, translated by AI on this device". Even in the listener's language, a model
+    /// chose each line and shortened it.
     var origin: String {
         guard isFromWikipedia else { return source.name }
         return switch translator {
-        case nil: source.name
-        case .device: NSLocalizedString("Wikipedia in English, translated on this device", comment: "Where a tidbit comes from")
+        case nil: NSLocalizedString("Wikipedia, reworded by AI", comment: "Where a tidbit comes from")
+        case .device: NSLocalizedString("Wikipedia in English, translated by AI on this device", comment: "Where a tidbit comes from")
         case .chatGPT: NSLocalizedString("Wikipedia in English, translated by ChatGPT", comment: "Where a tidbit comes from")
         }
     }

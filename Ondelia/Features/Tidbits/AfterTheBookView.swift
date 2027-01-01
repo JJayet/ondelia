@@ -6,7 +6,7 @@ struct AfterTheBookView: View {
     let audiobook: AudiobookModel
     private let store = BookTidbits.shared
 
-    static var title: String { NSLocalizedString("Now we can talk about it", comment: "Tidbits, once the audiobook is finished") }
+    static var title: String { NSLocalizedString("Now We Can Talk About It", comment: "Tidbits, once the audiobook is finished") }
 
     var body: some View {
         let characters = (store.tidbits(around: audiobook)?.characters ?? []).filter(\.hasSecrets)
@@ -16,7 +16,7 @@ struct AfterTheBookView: View {
                     CoverArtView(audiobook: audiobook, size: 84, cornerRadius: 12)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(NSLocalizedString("Book finished", comment: "Tidbits: over the title of a finished audiobook"))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.quietText)
                         Text(audiobook.title ?? AudiobookModel.unknownTitle).fontWeight(.semibold)
                     }
                     .scaledFont(14.5)

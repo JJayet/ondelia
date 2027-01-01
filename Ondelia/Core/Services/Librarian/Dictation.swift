@@ -11,7 +11,10 @@ final class Dictation {
 
     static var isSupported: Bool { SpeechTranscriber.isAvailable }
 
+    /// Asked for, with the microphone not open yet: the listener's permission comes first, or a download.
+    private(set) var isStarting = false
     private(set) var isListening = false
+    var isOn: Bool { isStarting || isListening }
     /// What was heard since it started; the last words can still change.
     private(set) var text = ""
     var problem: Problem?
@@ -26,7 +29,7 @@ final class Dictation {
         text = ""
         problem = nil
         isDiscarded = false
-        isListening = true
+        isStarting = true
         listening = Task {
             do {
                 try await listen(in: locale)
@@ -38,7 +41,7 @@ final class Dictation {
                 }
             }
             silence?.cancel()
-            isListening = false
+            (isStarting, isListening) = (false, false)
             listening = nil
         }
     }
@@ -50,6 +53,18 @@ final class Dictation {
         isDiscarded = discarding
         microphone?.stop()
         if discarding || microphone == nil { listening?.cancel() }
+    }
+
+    /// `draft` with what was heard so far, `new`, in place of what was heard before, `old`. What the listener typed
+    /// meanwhile stays.
+    static func draft(_ draft: String, with new: String, after old: String) -> String {
+        if !old.isEmpty, let heard = draft.range(of: old, options: .backwards) {
+            return draft.replacingCharacters(in: heard, with: new)
+        }
+        // They changed the words heard: only what follows can be added.
+        let more = old.isEmpty ? new : new.hasPrefix(old) ? String(new.dropFirst(old.count)) : ""
+        guard let last = draft.last, let first = more.first else { return draft + more }
+        return draft + (last.isWhitespace || first.isWhitespace || first.isPunctuation ? "" : " ") + more
     }
 
     private func listen(in locale: Locale) async throws {
@@ -72,6 +87,7 @@ final class Dictation {
         do {
             let microphone = try await Microphone.open(format: format)
             self.microphone = microphone
+            (isStarting, isListening) = (false, true)
             defer {
                 microphone.stop()
                 self.microphone = nil

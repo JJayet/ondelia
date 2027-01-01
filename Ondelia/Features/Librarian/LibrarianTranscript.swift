@@ -73,6 +73,7 @@ struct LibrarianOpening: View {
     let isTight: Bool
     @State private var isConnecting = false
     @Environment(\.isShortScreen) private var isShort
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -84,21 +85,22 @@ struct LibrarianOpening: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 26)
             if let apology {
-                Text(apology).scaledFont(16.5).foregroundStyle(.secondary).padding(.top, 12)
+                Text(apology).scaledFont(16.5).foregroundStyle(Color.quietText).padding(.top, 12)
                     .rises(by: 30, after: Self.wordsEnd + 0.08, when: arrives)
             }
             if !LibrarianConversation.hasChatGPT {
                 Button(NSLocalizedString("Connect ChatGPT", comment: "The Librarian: answer with the listener's ChatGPT")) {
                     withHapticFeedback { isConnecting = true }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.text)
                 .scaledFont(16, weight: .semibold)
                 .accentText()
-                .frame(minHeight: 44)
                 .padding(.top, 6)
                 .rises(by: 30, after: Self.wordsEnd + 0.14, when: arrives)
                 .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.connectButton)
             }
+            // Under the field otherwise, where large words would leave no room for the conversation.
+            if dynamicTypeSize.isAccessibilitySize { LibrarianWriter().padding(.top, 12) }
         }
         .padding(.top, isShort || isTight ? 26 : 54)
         .padding(.bottom, 40)
@@ -129,6 +131,24 @@ struct LibrarianOpening: View {
     }
 }
 
+/// Who answers, and what that is worth. Nothing where nobody can.
+struct LibrarianWriter: View {
+    var body: some View {
+        if LibrarianConversation.silence == nil {
+            Text(Self.words)
+                .scaledFont(12.5)
+                .foregroundStyle(Color.quietText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    static var words: String {
+        LibrarianConversation.hasChatGPT
+            ? NSLocalizedString("Answers by your ChatGPT, which can make mistakes.", comment: "The Librarian: by the field")
+            : NSLocalizedString("Answers by AI on your device, which can make mistakes.", comment: "The Librarian: by the field")
+    }
+}
+
 /// Goes out from the orb as it lands.
 private struct LibrarianRipple: View {
     @State private var isOut = false
@@ -142,142 +162,5 @@ private struct LibrarianRipple: View {
             .animation(.easeOut(duration: 1.1).delay(0.43), value: isOut)
             .onAppear { isOut = true }
             .accessibilityHidden(true)
-    }
-}
-
-/// One message and its answer.
-private struct LibrarianTurnView: View {
-    let turn: LibrarianConversation.Turn
-    let isLast: Bool
-    let isBeside: Bool
-    /// Its audiobook is the one beside the conversation.
-    let isShown: Bool
-    let onPick: (UUID) -> Void
-    @State private var isConnecting = false
-    /// Asked with the conversation on screen, as opposed to found there: what it shows comes in.
-    @State private var isNew: Bool
-    @Environment(\.isShortScreen) private var isShort
-    @Environment(\.openURL) private var openURL
-    private let conversation = LibrarianConversation.shared
-    private let tastes = LibrarianTastes.shared
-
-    init(turn: LibrarianConversation.Turn, isLast: Bool, isBeside: Bool, isShown: Bool, onPick: @escaping (UUID) -> Void) {
-        (self.turn, self.isLast, self.isBeside, self.isShown, self.onPick) = (turn, isLast, isBeside, isShown, onPick)
-        let isThinking = if case .thinking = turn.state { true } else { false }
-        _isNew = State(initialValue: isThinking)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(turn.message)
-                .scaledFont(16.5, weight: .semibold)
-                .accentText()
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.leading, 52)
-                // Clear of the bar, which blurs what is right under it.
-                .padding(.top, 24)
-                .padding(.bottom, 16)
-                .arrives(when: isNew)
-            switch turn.state {
-            case .thinking: thinking.arrives(1, when: isNew)
-            case .answered(let reply): answer(reply)
-            case .failed(let failure): failed(failure).arrives(when: isNew)
-            }
-        }
-        .padding(.bottom, isLast ? 20 : 30)
-    }
-
-    private var thinking: some View {
-        HStack(spacing: 15) {
-            LibrarianOrb(size: 32, breath: .thinking)
-            Text(conversation.isSlow
-                ? NSLocalizedString("I’m going through the shelves…", comment: "The Librarian, when the answer takes its time")
-                : NSLocalizedString("I’m thinking…", comment: "The Librarian, before the answer"))
-                .scaledFont(18, weight: .semibold)
-                .foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder
-    private func answer(_ reply: LibrarianConversation.Reply) -> some View {
-        Text(reply.say)
-            .scaledFont(isShort ? 21 : 23, weight: .bold)
-            .textSelection(.enabled)
-            .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.answer)
-            .arrives(when: isNew)
-        if let offer = reply.offer {
-            if !isBeside {
-                LibrarianOfferView(offer: offer, layout: .inline(cover: isShort ? 104 : 116)).padding(.top, 18).arrives(1, when: isNew)
-            } else if !(isShown && isLast) {
-                chip(offer).padding(.top, 14)
-            }
-        }
-        if let taste = reply.taste, tastes.notes.contains(taste) { note(taste).padding(.top, 12).arrives(2, when: isNew) }
-    }
-
-    /// An older offer: a tap brings it beside the conversation again.
-    private func chip(_ offer: LibrarianConversation.Offer) -> some View {
-        Button {
-            withHapticFeedback { onPick(turn.id) }
-        } label: {
-            HStack(spacing: 11) {
-                LibrarianOfferCover(offer: offer, size: 42, cornerRadius: 9)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(offer.title).scaledFont(14.5, weight: .semibold)
-                    Text(offer.tag).scaledFont(12.5).foregroundStyle(.secondary)
-                }
-                .lineLimit(1)
-            }
-            .padding(7)
-            .padding(.trailing, 9)
-            .background(isShown ? Color.primary.opacity(0.13) : .calmFill, in: .rect(cornerRadius: 16, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isShown ? .isSelected : [])
-    }
-
-    private func note(_ taste: String) -> some View {
-        HStack(spacing: 10) {
-            Text(String(format: NSLocalizedString("I’ll remember: %@", comment: "The Librarian notes a lasting taste of the listener"), taste))
-                .scaledFont(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 11)
-            ForgetButton(note: taste)
-        }
-        .padding(.horizontal, 15)
-        .background(.primary.opacity(0.08), in: .rect(cornerRadius: 16, style: .continuous))
-    }
-
-    private func failed(_ failure: LibrarianFailure) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(NSLocalizedString("I couldn’t answer you.", comment: "The Librarian: no answer came")).scaledFont(21, weight: .bold)
-            Text(failure.message).scaledFont(15).foregroundStyle(.secondary).padding(.top, 8)
-            if isLast {
-                HStack(spacing: 10) {
-                    // What would change something comes before asking again.
-                    if failure == .limitReached, let usage = ChatGPTAccount.usageURL {
-                        Button(ChatGPTAccountRow.usageTitle) { withHapticFeedback { openURL(usage) } }
-                            .buttonStyle(.capsule(height: 52))
-                    } else if failure == .signedOut, !LibrarianConversation.hasChatGPT {
-                        Button(NSLocalizedString("Connect ChatGPT", comment: "The Librarian: answer with the listener's ChatGPT")) {
-                            withHapticFeedback { isConnecting = true }
-                        }
-                        .buttonStyle(.capsule(height: 52))
-                    }
-                    Button(NSLocalizedString("Try Again", comment: "Retry button")) {
-                        withHapticFeedback { conversation.retry() }
-                    }
-                    .buttonStyle(.capsule([.limitReached, .signedOut].contains(failure) ? .quiet : .prominent, height: 52))
-                    .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.retryButton)
-                }
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.top, 16)
-                .sheet(isPresented: $isConnecting) { ChatGPTConsentSheet(use: .librarian) }
-            }
-        }
     }
 }

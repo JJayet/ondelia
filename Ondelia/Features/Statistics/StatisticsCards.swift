@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Card chrome shared by every statistics section: an icon, the uppercase label, optional
-/// trailing detail, then whatever the section draws.
+/// Card chrome shared by every statistics section: an icon, its title, optional trailing detail, then whatever the
+/// section draws.
 struct StatCard<Trailing: View, Content: View>: View {
     let symbol: String
     let title: String
@@ -10,11 +10,14 @@ struct StatCard<Trailing: View, Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.tint)
-                SectionLabel(title)
+            RowOrColumn(spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol)
+                        .scaledSymbol(13, weight: .semibold)
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                    SectionLabel(title).accessibilityAddTraits(.isHeader)
+                }
                 trailing
             }
             content
@@ -24,56 +27,21 @@ struct StatCard<Trailing: View, Content: View>: View {
     }
 }
 
-/// Twelve weeks of days, GitHub style. Shade follows the day's share of the busiest day.
-struct HeatmapCard: View {
-    let stats: ListeningStats
-    private static let weeks = 12
-
-    var body: some View {
-        let grid = stats.heatmap(weeks: Self.weeks)
-        let peak = grid.joined().max() ?? 0
-        let active = grid.joined().filter { $0 > 0 }.count
-        StatCard(symbol: "calendar", title: NSLocalizedString("Listening Heatmap", comment: "Statistics card")) {
-            Spacer()
-            Text(String(format: NSLocalizedString("%d active", comment: "Heatmap: active days count"), active))
-                .scaledFont(12, weight: .semibold)
-                .foregroundStyle(.secondary)
-        } content: {
-            HStack(spacing: 4) {
-                ForEach(Array(grid.enumerated()), id: \.offset) { _, week in
-                    VStack(spacing: 4) {
-                        ForEach(Array(week.enumerated()), id: \.offset) { _, seconds in
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .fill(fill(seconds, peak: peak))
-                                .aspectRatio(1, contentMode: .fit)
-                        }
-                    }
-                }
-            }
-            .accessibilityLabel(
-                String(format: NSLocalizedString("%d active days in the last %d weeks", comment: "Heatmap accessibility"), active, Self.weeks)
-            )
-        }
-    }
-
-    private func fill(_ seconds: TimeInterval, peak: TimeInterval) -> AnyShapeStyle {
-        guard seconds >= 0 else { return AnyShapeStyle(.clear) }
-        guard seconds > 0, peak > 0 else { return AnyShapeStyle(.quaternary) }
-        return AnyShapeStyle(Color.chosenAccent.opacity(0.3 + 0.7 * min(seconds / peak, 1)))
-    }
-}
-
 /// Five buckets of the day, as one stacked bar and a list.
 struct TimeOfDayCard: View {
     let stats: ListeningStats
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let buckets = stats.secondsByTimeOfDay
         let total = buckets.values.reduce(0, +)
         StatCard(symbol: "clock", title: NSLocalizedString("Time of Day", comment: "Statistics card")) {
-            Spacer()
             if let favourite = stats.favouriteTimeOfDay {
-                Text(favourite.title).glassPill(height: 28, tinted: true)
+                Text(favourite.title)
+                    .scaledFont(13, weight: .semibold)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 28)
+                    .background(.quaternary, in: Capsule())
             }
         } content: {
             if total > 0 {
@@ -83,32 +51,41 @@ struct TimeOfDayCard: View {
                             let share = (buckets[bucket] ?? 0) / total
                             if share > 0 {
                                 Capsule()
-                                    .fill(Color.chosenAccent.opacity(1 - 0.16 * Double(bucket.rawValue)))
+                                    .fill(bucket.shade)
                                     .frame(width: max(geometry.size.width * share - 2, 4))
                             }
                         }
                     }
                 }
                 .frame(height: 10)
+                .accessibilityHidden(true)
             }
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(ListeningStats.TimeOfDay.allCases) { bucket in
-                    HStack {
-                        Text(bucket.title)
-                        Spacer()
-                        Text((buckets[bucket] ?? 0).hoursMinutesFormatted).foregroundStyle(.secondary)
-                    }
-                    .scaledFont(13)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible()), count: dynamicTypeSize >= .xLarge ? 1 : 2), spacing: 8
+            ) {
+                ForEach(ListeningStats.TimeOfDay.allCases) { bucket in row(bucket, seconds: buckets[bucket] ?? 0) }
             }
         }
+    }
+
+    private func row(_ bucket: ListeningStats.TimeOfDay, seconds: TimeInterval) -> some View {
+        HStack(spacing: 6) {
+            // The same as in the bar over it.
+            Circle().fill(bucket.shade).frame(width: 8, height: 8)
+            Text(bucket.title).frame(maxWidth: .infinity, alignment: .leading)
+            Text(seconds.hoursMinutesFormatted).foregroundStyle(Color.quietText)
+        }
+        .scaledFont(13)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
 extension ListeningStats.TimeOfDay {
+    @MainActor var shade: Color { Color.chosenAccent.opacity(1 - 0.16 * Double(rawValue)) }
+
     var title: String {
         switch self {
         case .morning: NSLocalizedString("Morning", comment: "Time of day: 5–12")
@@ -126,24 +103,30 @@ struct RankedListCard: View {
     let symbol: String
     let rows: [ListeningStats.Ranked]
     var empty: String = NSLocalizedString("Nothing yet", comment: "Statistics: empty list")
+    @ScaledMetric(relativeTo: .caption) private var badge: CGFloat = 22
 
     var body: some View {
         StatCard(symbol: symbol, title: title) { EmptyView() } content: {
             if rows.isEmpty {
-                Text(empty).scaledFont(13).foregroundStyle(.secondary)
+                Text(empty).scaledFont(13).foregroundStyle(Color.quietText)
             }
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 HStack(spacing: 12) {
                     Text(verbatim: "\(index + 1)")
-                        .scaledFont(12, weight: .bold)
-                        .frame(width: 22, height: 22)
+                        .scaledSymbol(12, weight: .bold)
+                        .frame(width: min(badge, 40), height: min(badge, 40))
                         .background(.quaternary, in: Circle())
-                    Text(row.name).scaledFont(14, weight: .medium).lineLimit(1)
-                    Spacer()
-                    Text(row.seconds.hoursMinutesFormatted)
-                        .scaledFont(13)
-                        .foregroundStyle(.secondary)
+                    RowOrColumn(spacing: 12, columnSpacing: 2) {
+                        Text(row.name)
+                            .scaledFont(14, weight: .medium)
+                            .lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(row.seconds.hoursMinutesFormatted)
+                            .scaledFont(13)
+                            .foregroundStyle(Color.quietText)
+                    }
                 }
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -154,21 +137,23 @@ struct CompletedCard: View {
     let stats: ListeningStats
     /// Completions counted before the log existed, added to the all-time figure only.
     let legacyBooks: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         StatCard(symbol: "checkmark.seal", title: NSLocalizedString("Completed Audiobooks", comment: "Statistics card")) { EmptyView() } content: {
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible()), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), spacing: 10
+            ) {
                 figure("\(stats.completedThisYear)", NSLocalizedString("This Year", comment: "Completed: this year"))
                 figure("\(stats.booksCompleted + legacyBooks)", NSLocalizedString("All Time", comment: "Completed: all time"))
                 figure(stats.fastestFinish.map(days) ?? "—", NSLocalizedString("Fastest", comment: "Completed: fastest finish"))
                 figure(stats.averageFinish.map(days) ?? "—", NSLocalizedString("Avg Finish", comment: "Completed: average finish"))
             }
             if let top = stats.topNarratorByFinishes {
-                HStack {
+                RowOrColumn(spacing: 8, columnSpacing: 2) {
                     SectionLabel(NSLocalizedString("Top Narrator", comment: "Completed: most finished narrator"))
                     Text(String(format: NSLocalizedString("%@ · %d finished", comment: "Completed: narrator and count"), top.name, top.count))
                         .scaledFont(14, weight: .semibold)
-                        .lineLimit(1)
                 }
             }
         }
@@ -188,5 +173,6 @@ struct CompletedCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }

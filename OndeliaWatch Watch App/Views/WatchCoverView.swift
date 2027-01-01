@@ -22,6 +22,7 @@ struct WatchCoverView: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: side / 5, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 

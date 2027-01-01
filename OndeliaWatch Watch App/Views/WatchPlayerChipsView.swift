@@ -1,3 +1,4 @@
+import Accessibility
 import LibraryModels
 import SwiftUI
 import WatchKit
@@ -12,9 +13,14 @@ struct WatchPlayerChipsView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            chip(speedLabel) { showSpeed = true }
-            chip(sleepLabel, highlighted: audio.sleepTimer.isActive) { showSleep = true }
-            chip(icon: "bookmark", action: addBookmark)
+            chip { showSpeed = true } label: { Text(speedLabel) }
+                .accessibilityLabel(String(localized: "Playback Speed"))
+                .accessibilityValue(speedLabel)
+            chip(highlighted: audio.sleepTimer.isActive) { showSleep = true } label: { Text(sleepLabel) }
+                .accessibilityLabel(String(localized: "Sleep Timer"))
+                .accessibilityValue(audio.sleepTimeRemaining?.spelledOut ?? audio.sleepTimer.label)
+            chip(action: addBookmark) { Image(systemName: "bookmark") }
+                .accessibilityLabel(String(localized: "Add Bookmark"))
                 // The player may still hold another book, or nothing yet.
                 .disabled(audio.currentBook?.id != book.id || !audio.isReady)
         }
@@ -30,31 +36,26 @@ struct WatchPlayerChipsView: View {
         return "\(Int((remaining / 60).rounded(.up))) min"
     }
 
-    private func chip(_ title: String, highlighted: Bool = false, action: @escaping () -> Void) -> some View {
+    /// Small as drawn, and 44 pt high under the finger.
+    private func chip(
+        highlighted: Bool = false, action: @escaping () -> Void, @ViewBuilder label: () -> some View
+    ) -> some View {
         Button(action: action) {
-            Text(title)
+            label()
                 .font(.caption2.weight(.semibold))
                 .lineLimit(1)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
+                .background(highlighted ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: Capsule())
+                .frame(minWidth: 38, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background(highlighted ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: Capsule())
-    }
-
-    private func chip(icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.caption2.weight(.semibold))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-        }
-        .buttonStyle(.plain)
-        .background(.quaternary, in: Capsule())
     }
 
     private func addBookmark() {
         WKInterfaceDevice.current().play(.click)
         audio.addBookmark()
+        AccessibilityNotification.Announcement(String(localized: "Bookmark added")).post()
     }
 }

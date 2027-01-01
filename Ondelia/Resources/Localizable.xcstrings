@@ -3195,17 +3195,6 @@
         }
       }
     },
-    "Playback speed" : {
-      "comment" : "Playback speed accessibility label",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vitesse de lecture"
-          }
-        }
-      }
-    },
     "Plotlines" : {
       "comment" : "The story so far: tab",
       "localizations" : {

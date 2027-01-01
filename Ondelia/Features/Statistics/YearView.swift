@@ -4,6 +4,7 @@ import SwiftUI
 struct YearView: View {
     let statistics: ReadingStatistics
     @State var year: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     static func title(_ year: Int) -> String {
         String(format: NSLocalizedString("Your Year %@", comment: "Stats: row and page, %@ is the year"), String(year))
@@ -93,18 +94,22 @@ struct YearView: View {
                 at: 1
             )
         }
-        return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
+        return LazyVGrid(
+            columns: Array(
+                repeating: GridItem(.flexible(), alignment: .top), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2
+            ),
+            spacing: 14
+        ) {
             ForEach(tiles, id: \.title) { tile in
                 VStack(alignment: .leading, spacing: 6) {
                     SectionLabel(tile.title)
                     Text(tile.value)
                         .scaledFont(26, weight: .bold)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.8)
                     Text(tile.detail)
                         .scaledFont(11.5)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .foregroundStyle(Color.quietText)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)

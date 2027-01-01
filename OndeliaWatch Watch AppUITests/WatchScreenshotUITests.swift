@@ -25,7 +25,7 @@ final class WatchScreenshotUITests: XCTestCase {
         snap("01-in-progress")
 
         // The row itself is the navigation link; its trailing button is the play/download action.
-        rows.element(boundBy: 0).staticTexts.firstMatch.tap()
+        rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'play' OR label CONTAINS[c] 'lecture'")).firstMatch.waitForExistence(timeout: 5)
                       || app.navigationBars.firstMatch.waitForExistence(timeout: 5))
         snap("02-player")

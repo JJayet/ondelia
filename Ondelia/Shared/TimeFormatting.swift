@@ -9,6 +9,13 @@ extension TimeInterval {
             : duration.formatted(.time(pattern: .minuteSecond))
     }
 
+    /// "12 minutes, 4 seconds", for VoiceOver, which reads a clock digit by digit.
+    var spelledOut: String {
+        Duration.seconds(max(self, 0).rounded()).formatted(
+            .units(allowed: [.hours, .minutes, .seconds], width: .wide, maximumUnitCount: 2)
+        )
+    }
+
     /// `2h 5m`, `2h`, or `5m`. The coarse form used for totals and library rows.
     var hoursMinutesFormatted: String {
         let hours = Int(self) / 3600

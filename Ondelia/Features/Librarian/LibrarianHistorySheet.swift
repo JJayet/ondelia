@@ -22,7 +22,7 @@ struct LibrarianHistorySheet: View {
                     if previous.isEmpty {
                         Text(NSLocalizedString("Nothing for now.", comment: "The Librarian: no taste of the listener was noted"))
                             .scaledFont(15)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.quietText)
                             .listRowSeparator(.hidden)
                     }
                     if !conversation.turns.isEmpty { startOver }
@@ -54,7 +54,7 @@ struct LibrarianHistorySheet: View {
         } label: {
             VStack(alignment: .leading, spacing: 3) {
                 Text(kept.turns.first?.message ?? "").scaledFont(16, weight: .semibold).lineLimit(2)
-                Text(details(of: kept)).scaledFont(13).foregroundStyle(.secondary).lineLimit(1)
+                Text(details(of: kept)).scaledFont(13).foregroundStyle(Color.quietText).lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 12)
