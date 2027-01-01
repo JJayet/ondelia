@@ -86,7 +86,7 @@ final class CollectionNavigationUITests: AudiobookUITestCase {
         XCTAssertTrue(collectionTitle.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
 
         app.buttons["More"].firstMatch.tap()
-        let add = app.buttons["Add to Queue"].firstMatch
+        let add = app.buttons["Add to “Up Next”"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 3), "On screen instead:\n\(app.debugDescription)")
         add.tap()
 

@@ -11,8 +11,9 @@ struct WantedBookRow: View {
         Button {
             withHapticFeedback { onOpen() }
         } label: {
-            HStack(alignment: .top, spacing: 15) {
+            RowOrColumn(alignment: .top, spacing: 15, columnSpacing: 10) {
                 WantedCoverView(book: book, size: isCard ? 92 : 68)
+                    .accessibilityHidden(true)
                     .coverPlace(CoverSpot(spot: .wanted, cover: book.id.uuidString), cornerRadius: 12) { _ in
                         // None lands here.
                         AnyView(EmptyView())
@@ -20,15 +21,15 @@ struct WantedBookRow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(book.title)
                         .scaledFont(16, weight: .semibold)
-                        .lineLimit(2)
+                        .wrapsWhenLarge(2)
                     if let meta = book.meta {
-                        Text(meta).scaledFont(13).foregroundStyle(.secondary).lineLimit(1).padding(.top, 3)
+                        Text(meta).scaledFont(13).foregroundStyle(Color.quietText).wrapsWhenLarge().padding(.top, 3)
                     }
                     if let reason = book.reason {
-                        Text(reason).scaledFont(14).lineLimit(4).padding(.top, 6)
+                        Text(reason).scaledFont(14).wrapsWhenLarge(4).padding(.top, 6)
                     }
                     if isCard {
-                        Text(book.origin).scaledFont(12.5).foregroundStyle(.secondary).padding(.top, 5)
+                        Text(book.origin).scaledFont(12.5).foregroundStyle(Color.quietText).padding(.top, 5)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -76,8 +77,8 @@ struct WantToReadFooter: View {
                 .scaledFont(15.5)
                 .padding(.vertical, 14)
             }
-            HStack(spacing: 14) {
-                Text(status).scaledFont(14).foregroundStyle(.secondary)
+            RowOrColumn(spacing: 14, columnSpacing: 0) {
+                Text(status).scaledFont(14).foregroundStyle(Color.quietText)
                 if !hardcover.isLinked {
                     HardcoverSignInButton(
                         title: NSLocalizedString("Connect Hardcover", comment: "Want to Read: share the list with Hardcover"),
@@ -86,10 +87,9 @@ struct WantToReadFooter: View {
                         Task { await wanted.syncHardcover(force: true) }
                     }
                     .labelStyle(.titleOnly)
-                    .buttonStyle(.plain)
+                    .buttonStyle(.text)
                     .scaledFont(14, weight: .semibold)
                     .accentText()
-                    .frame(minHeight: 44)
                 }
             }
             .frame(minHeight: 56)

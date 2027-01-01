@@ -27,13 +27,13 @@ struct LibraryTableLine<Cover: View, Marks: View>: View {
             }
             Text(author.isEmpty ? "–" : author)
                 .scaledFont(14)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .lineLimit(1)
             progressCell
             Text(duration.hoursMinutesFormatted)
                 .scaledFont(13.5)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
@@ -56,7 +56,7 @@ struct LibraryTableLine<Cover: View, Marks: View>: View {
                 ? NSLocalizedString("Completed", comment: "Filter: completed books")
                 : NSLocalizedString("Not Started", comment: "Filter: books not started"))
                 .scaledFont(13)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .lineLimit(1)
         }
     }
@@ -76,7 +76,7 @@ struct LibraryTableHeading: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .scaledFont(12.5, weight: .semibold)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.quietText)
         .lineLimit(1)
         .padding(.horizontal, 10)
         .frame(minHeight: 32)
@@ -89,7 +89,7 @@ struct LibraryTableHeading: View {
             HStack(spacing: 4) {
                 Text(option.displayName)
                 if sort == option {
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).accessibilityHidden(true)
+                    Image(systemName: "chevron.down").scaledSymbol(9, weight: .bold).accessibilityHidden(true)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)

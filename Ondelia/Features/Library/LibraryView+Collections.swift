@@ -27,8 +27,7 @@ extension LibraryView {
     }
 
     /// A Collection's long-press menu: hear it after the rest, download what is not on this device,
-    /// rename, and remove it. A server series or server collection is hidden rather than deleted, which is
-    /// what deleting it does anyway (`deleteCollection`).
+    /// rename, and remove it.
     @ViewBuilder
     func collectionMenu(_ group: CollectionGroup) -> some View {
         let service = AudiobookShelfService.shared
@@ -57,16 +56,22 @@ extension LibraryView {
             Label(NSLocalizedString("Rename", comment: "Rename button"), systemImage: "pencil")
         }
         Divider()
-        Button(role: .destructive) {
-            withHapticFeedback { audiobookManager.deleteCollection(group.collection) }
-        } label: {
-            if group.serverSeries != nil {
-                Label(NSLocalizedString("Hide", comment: "Hide a server audiobook, series or author"), systemImage: "eye.slash")
-            } else {
-                Label(NSLocalizedString("Delete Collection", comment: "Delete a collection, keeping its books"), systemImage: "trash")
-            }
-        }
-        .tint(.red)
+        RemoveCollectionButton(group: group) { askToRemove(group.collection) }
+    }
+
+    /// A server's series is hidden at once: Settings shows it again. Nothing brings back the others, so they ask.
+    func askToRemove(_ collection: CollectionModel) {
+        withHapticFeedback {}
+        let isOnServer = AudiobookShelfCatalog.shared.seriesByCollection[collection.id] != nil
+        guard !isOnServer || collection.isSeries else { return removeCollection(collection) }
+        activeAlert = .confirmDeleteCollection(collection)
+    }
+
+    func removeCollection(_ collection: CollectionModel) {
+        // Not left on the page of a collection that no longer exists.
+        if collectionForDetail?.id == collection.id { collectionForDetail = nil }
+        if collectionFromAll?.id == collection.id { collectionFromAll = nil }
+        audiobookManager.deleteCollection(collection)
     }
 
     func collectionDetail(_ collection: CollectionModel, embedded: Bool = false) -> some View {
@@ -82,11 +87,7 @@ extension LibraryView {
                 newCollectionName = collection.name
                 activeAlert = .renameCollection
             },
-            onDelete: { collection in
-                collectionForDetail = nil
-                collectionFromAll = nil
-                audiobookManager.deleteCollection(collection)
-            },
+            onDelete: askToRemove,
             embedded: embedded
         )
         .modifier(LibraryRefresh())

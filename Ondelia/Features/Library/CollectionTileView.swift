@@ -20,18 +20,19 @@ struct CollectionTileView: View {
 
                 Text(group.name)
                     .scaledFont(14.5, weight: .semibold)
-                    .lineLimit(1)
+                    .wrapsWhenLarge()
                     .padding(.top, 11)
 
                 Text(card.summary)
                     .scaledFont(12.5)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .foregroundStyle(Color.quietText)
+                    .wrapsWhenLarge()
                     .padding(.top, 3)
 
                 ProgressLine(value: group.progressFraction, height: 4)
                     .padding(.top, 9)
             }
+            .multilineTextAlignment(.leading)
             .padding(13)
             .frame(width: width, alignment: .leading)
             .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
@@ -40,6 +41,6 @@ struct CollectionTileView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(group.name)
-        .accessibilityValue(card.count)
+        .accessibilityValue(group.spoken(card))
     }
 }

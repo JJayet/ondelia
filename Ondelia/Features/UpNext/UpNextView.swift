@@ -36,19 +36,12 @@ struct UpNextView: View {
                 pageLayout(rows, chained: chained, entries: entries)
             }
         }
-        .overlay(alignment: .bottom) {
-            if let removed { undoPill(removed) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let removed { undoBar(removed) }
         }
         .task {
             try? await Task.sleep(for: .seconds(0.9))
             isEntering = false
-        }
-        .task(id: removed?.row.id) {
-            guard removed != nil else { return }
-            // Read out, it has to be found first.
-            try? await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 30 : 7))
-            guard !Task.isCancelled else { return }
-            withAnimation { removed = nil }
         }
     }
 
@@ -101,7 +94,7 @@ struct UpNextView: View {
             if let playing = audio.currentAudiobook {
                 Text(NSLocalizedString("Now", comment: "Up Next: over the audiobook in the player"))
                     .scaledFont(14, weight: .semibold)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .padding(.bottom, 9)
                 LibraryHeroView(audiobook: playing, coverSize: coverSize) { onOpen?(playing) }
                     .padding(14)
@@ -122,7 +115,7 @@ struct UpNextView: View {
             "Drag the handles to change the order. A Collection moves as one.", comment: "Up Next, beside the list"
         ))
         .scaledFont(14.5)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.quietText)
         .padding(.top, 5)
         .padding(.horizontal, 4)
     }

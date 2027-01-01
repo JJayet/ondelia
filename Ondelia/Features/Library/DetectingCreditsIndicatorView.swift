@@ -9,7 +9,9 @@ struct DetectingCreditsIndicatorView: View {
         if let progress = detector.progress {
             HStack(spacing: 12) {
                 Image(systemName: "wand.and.stars")
+                    .scaledSymbol(17)
                     .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(NSLocalizedString("Detecting credits…", comment: "An audiobook is being scanned for its credits"))
                         .font(.subheadline)
@@ -17,8 +19,8 @@ struct DetectingCreditsIndicatorView: View {
                     if !progress.title.isEmpty {
                         Text(progress.title)
                             .font(.caption)
-                            .foregroundStyle(Color.secondaryText)
-                            .lineLimit(1)
+                            .foregroundStyle(Color.quietText)
+                            .wrapsWhenLarge()
                     }
                     // Until the audiobook's files are measured, how much there is to hear is not known.
                     if let fraction = progress.fraction {
@@ -31,19 +33,15 @@ struct DetectingCreditsIndicatorView: View {
                             .padding(.top, 4)
                     }
                 }
-                Spacer()
-                Button {
-                    withHapticFeedback { detector.cancel(progress.audiobookID) }
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(progress.fraction?.formatted(.percent.precision(.fractionLength(0))) ?? "")
+                CardCrossButton(label: NSLocalizedString("Cancel", comment: "Cancel button")) {
+                    detector.cancel(progress.audiobookID)
                 }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(NSLocalizedString("Cancel", comment: "Cancel button"))
             }
             .padding()
-            .glassEffect(in: .rect(cornerRadius: 12))
+            .card(cornerRadius: 20)
         }
     }
 }
@@ -60,7 +58,7 @@ struct BookCreditsActivityRow: View {
                 title: NSLocalizedString("Detecting credits…", comment: "An audiobook is being scanned for its credits"),
                 value: fraction?.formatted(.percent.precision(.fractionLength(0))) ?? "",
                 symbol: "xmark.circle.fill",
-                symbolStyle: AnyShapeStyle(.secondary)
+                symbolStyle: AnyShapeStyle(Color.quietText)
             )
             // The cross alone: a tap elsewhere on the row would stop it by mistake.
             .overlay(alignment: .trailing) {
@@ -89,7 +87,9 @@ struct MissedCreditsAnswerView: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "wand.and.stars")
-                .foregroundStyle(.secondary)
+                .scaledSymbol(17)
+                .foregroundStyle(Color.quietText)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(NSLocalizedString(
                     "Credits detected without ChatGPT",
@@ -100,30 +100,24 @@ struct MissedCreditsAnswerView: View {
                 if !missed.title.isEmpty {
                     Text(missed.title)
                         .font(.caption)
-                        .foregroundStyle(Color.secondaryText)
-                        .lineLimit(1)
+                        .foregroundStyle(Color.quietText)
+                        .wrapsWhenLarge()
                 }
                 Text(reason)
                     .font(.caption)
-                    .foregroundStyle(Color.secondaryText)
+                    .foregroundStyle(Color.quietText)
                 if missed.failure == .limitReached, let usage = ChatGPTAccount.usageURL {
                     Link(ChatGPTAccountRow.usageTitle, destination: usage)
                         .font(.caption.weight(.semibold))
                 }
             }
-            Spacer()
-            Button {
-                withHapticFeedback { CreditsDetector.shared.dismissMissedAnswer() }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            CardCrossButton(label: NSLocalizedString("Close", comment: "Close button")) {
+                CreditsDetector.shared.dismissMissedAnswer()
             }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(NSLocalizedString("Close", comment: "Close button"))
         }
         .padding()
-        .glassEffect(in: .rect(cornerRadius: 12))
+        .card(cornerRadius: 20)
     }
 
     /// A refusal is worded for the Librarian, who can be asked another way.

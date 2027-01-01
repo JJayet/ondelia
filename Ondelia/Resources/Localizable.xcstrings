@@ -1130,7 +1130,7 @@
         }
       }
     },
-    "Choose \"Play back to back\" here and the next volume always starts when this one ends." : {
+    "Choose “Play Back to Back” here and the next volume always starts when this one ends." : {
       "comment" : "Tip message: collection auto-continue",
       "localizations" : {
         "fr" : {
@@ -7696,17 +7696,6 @@
         }
       }
     },
-    "Downloading..." : {
-      "comment" : "AudiobookShelf download status in the library",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Téléchargement…"
-          }
-        }
-      }
-    },
     "Downloads" : {
       "comment" : "AudiobookShelf settings section: downloads",
       "localizations" : {
@@ -8253,17 +8242,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les livres importés, et ceux du serveur dès qu’ils rejoignent la bibliothèque, sont associés au résultat Hardcover le plus proche. Un livre qui correspond au même résultat qu’un autre livre du même import reste non associé."
-          }
-        }
-      }
-    },
-    "Importing..." : {
-      "comment" : "Importing audiobook status",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importation…"
           }
         }
       }

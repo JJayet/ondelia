@@ -5,7 +5,7 @@ import SwiftUI
 /// Quiet, inline with the meta line, beside `HardcoverLinkMark`; nothing for the other books.
 struct CreditsScanMark: View {
     let audiobook: AudiobookModel
-    var size: CGFloat = 10
+    var size: CGFloat = 11
 
     static func isShown(for audiobook: AudiobookModel) -> Bool {
         CreditsStore.shared.isScanned(audiobook.id, detectorVersion: CreditsDetector.version)
@@ -15,8 +15,8 @@ struct CreditsScanMark: View {
         if Self.isShown(for: audiobook) {
             // The menu's own icon for the scan.
             Image(systemName: "wand.and.stars")
-                .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(.tertiary)
+                .scaledSymbol(size, weight: .semibold)
+                .foregroundStyle(Color.quietText)
                 .accessibilityLabel(NSLocalizedString(
                     "Credits detection done",
                     comment: "Icon on a book that was scanned for its opening and closing credits"

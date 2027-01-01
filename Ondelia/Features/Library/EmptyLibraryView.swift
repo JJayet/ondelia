@@ -9,7 +9,8 @@ struct EmptyLibraryView: View {
         VStack(spacing: 24) {
             Image(systemName: "books.vertical")
                 .font(.system(size: 80))
-                .foregroundStyle(Color.secondaryText)
+                .foregroundStyle(Color.quietText)
+                .accessibilityHidden(true)
 
             VStack(spacing: 8) {
                 Text(
@@ -29,7 +30,7 @@ struct EmptyLibraryView: View {
                     )
                 )
                 .font(.body)
-                .foregroundStyle(Color.secondaryText)
+                .foregroundStyle(Color.quietText)
                 .multilineTextAlignment(.center)
             }
 

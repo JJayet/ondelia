@@ -47,7 +47,7 @@ extension BookDetailView {
                     BookPageRow(
                         title: progress.isWaiting
                             ? progress.status
-                            : NSLocalizedString("Downloading...", comment: "AudiobookShelf download status in the library"),
+                            : NSLocalizedString("Downloading…", comment: "AudiobookShelf download status in the library"),
                         value: progress.fraction?.formatted(.percent.precision(.fractionLength(0)))
                             ?? progress.received.formatted(.byteCount(style: .file)),
                         symbol: progress.isPaused ? "play.circle.fill" : "pause.circle.fill"
@@ -55,7 +55,7 @@ extension BookDetailView {
                         if progress.isPaused { service.resumeDownload(id: item) } else { service.pauseDownload(id: item) }
                     }
                 } else if service.importing.contains(item) {
-                    BookPageRow(title: NSLocalizedString("Importing...", comment: "Importing audiobook status"))
+                    BookPageRow(title: NSLocalizedString("Importing…", comment: "Importing audiobook status"))
                 } else if AudiobookManager.shared.hasFile(audiobook) {
                     BookPageRow(
                         title: NSLocalizedString("On This Device", comment: "Library source: books on this device"),
@@ -116,7 +116,7 @@ extension BookDetailView {
                 Text(chaptersValue).monospacedDigit()
             }
             .scaledFont(14, weight: .semibold)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .padding(.top, 12)
             .padding(.bottom, 9)
             VStack(spacing: 0) {
@@ -129,14 +129,13 @@ extension BookDetailView {
                     if index + 1 < items.endIndex { RowHairline() }
                 }
                 if shown.count < items.count {
-                    Button(NSLocalizedString("See All", comment: "Library: open the Collections screen")) {
-                        withHapticFeedback { showingChapters = true }
+                    Button { withHapticFeedback { showingChapters = true } } label: {
+                        Text(NSLocalizedString("See All", comment: "Library: open the Collections screen"))
+                            .scaledFont(14.5, weight: .semibold)
+                            .accentText()
+                            .frame(maxWidth: .infinity, minHeight: 48)
                     }
-                    .buttonStyle(.plain)
-                    .scaledFont(14.5, weight: .semibold)
-                    .accentText()
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.text)
                     .accessibilityIdentifier(AccessibilityIdentifiers.Library.chaptersRow)
                 }
             }
@@ -244,48 +243,12 @@ extension BookDetailView {
                 isPresented: $showingSeriesPicker,
                 titleVisibility: .visible
             ) { seriesPickerButtons }
-    }
-}
-
-/// A chapter on the audiobook's page: heard, being heard, or still to come.
-private struct BookChapterLine: View {
-    let chapter: ChapterListItem
-    let isHeard: Bool
-    let isCurrent: Bool
-    let onTap: () -> Void
-
-    var body: some View {
-        Button {
-            withHapticFeedback { onTap() }
-        } label: {
-            HStack(spacing: 14) {
-                Text(verbatim: "\(chapter.number)")
-                    .scaledFont(13.5)
-                    .monospacedDigit()
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(Color.chosenAccent) : AnyShapeStyle(.secondary))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(width: 26, alignment: .trailing)
-                Text(chapter.displayTitle)
-                    .scaledFont(15, weight: isCurrent ? .bold : .medium)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if isCurrent {
-                    Text(NSLocalizedString("In Progress", comment: "Filter: books in progress"))
-                        .scaledFont(13, weight: .semibold)
-                } else if isHeard {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel(NSLocalizedString("Listened", comment: "Book page: a chapter already heard"))
-                }
-            }
-            .foregroundStyle(isCurrent ? AnyShapeStyle(Color.chosenAccent) : AnyShapeStyle(.primary))
-            .frame(minHeight: 48)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
+            .alert(
+                NSLocalizedString("Series", comment: "Series picker title"),
+                isPresented: Binding(get: { seriesProblem != nil }, set: { if !$0 { seriesProblem = nil } }),
+                presenting: seriesProblem
+            ) { _ in
+                Button(NSLocalizedString("OK", comment: "OK button"), role: .cancel) {}
+            } message: { Text($0) }
     }
 }

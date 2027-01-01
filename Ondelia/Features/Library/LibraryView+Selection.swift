@@ -53,6 +53,25 @@ extension LibraryView {
         endSelecting()
     }
 
+    /// What is done most to the audiobooks picked. The count, at the top, opens the rest.
+    var selectionBar: some View {
+        let books = selectedBooks
+        let marksRead = books.isEmpty || books.contains { !$0.isFinished }
+        return SelectionBar(
+            marksRead: marksRead,
+            collect: { collectSelected() },
+            mark: { markSelected(finished: marksRead) },
+            delete: { activeAlert = .confirmDeleteMany(books) }
+        )
+        .disabled(books.isEmpty)
+    }
+
+    private func collectSelected() {
+        let books = selectedBooks
+        endSelecting()
+        openCollectionPicker(for: books)
+    }
+
     @ToolbarContentBuilder
     func libraryToolbar(_ shelfBooks: [AudiobookModel]) -> some ToolbarContent {
         if selecting {
@@ -105,11 +124,7 @@ extension LibraryView {
         }
         .disabled(selectedIDs.count == shelfBooks.count)
 
-        Button {
-            let books = selectedBooks
-            endSelecting()
-            openCollectionPicker(for: books)
-        } label: {
+        Button { collectSelected() } label: {
             Label(NSLocalizedString("Add to Collection", comment: "Collection picker title"), systemImage: "folder.badge.plus")
         }
         .disabled(selectedIDs.isEmpty)
@@ -137,6 +152,52 @@ extension LibraryView {
         }
         .tint(.red)
         .disabled(selectedIDs.isEmpty)
+    }
+}
+
+/// Under the shelf while audiobooks are being picked, as the system's own bars are: its words keep to a size that
+/// fits, and a long press shows them larger.
+private struct SelectionBar: View {
+    let marksRead: Bool
+    let collect: () -> Void
+    let mark: () -> Void
+    let delete: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            item(
+                NSLocalizedString("Add to Collection", comment: "Collection picker title"),
+                symbol: "folder.badge.plus", action: collect
+            )
+            item(
+                marksRead
+                    ? NSLocalizedString("Mark as Read", comment: "Mark as read")
+                    : NSLocalizedString("Mark as Unread", comment: "Mark as unread"),
+                symbol: marksRead ? "checkmark.circle" : "circle", action: mark
+            )
+            item(NSLocalizedString("Delete", comment: "Delete button"), symbol: "trash", action: delete)
+                .foregroundStyle(Color.deleteRed)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, 10)
+        .glassEffect(.regular, in: .rect(cornerRadius: 30, style: .continuous))
+        .frame(maxWidth: 460)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private func item(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button { withHapticFeedback { action() } } label: {
+            VStack(spacing: 2) {
+                Image(systemName: symbol).font(.system(size: 18, weight: .medium)).frame(height: 24)
+                Text(title).scaledFont(11, weight: .medium).lineLimit(2).multilineTextAlignment(.center)
+            }
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityShowsLargeContentViewer { Label(title, systemImage: symbol) }
     }
 }
 

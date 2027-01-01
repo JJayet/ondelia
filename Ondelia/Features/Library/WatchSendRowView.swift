@@ -14,23 +14,36 @@ struct WatchSendRowView: View {
             VStack(spacing: 6) {
                 Button { withHapticFeedback { sync.sendToWatch(book: audiobook) } } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "applewatch").font(.system(size: 13, weight: .semibold))
+                        Image(systemName: "applewatch").scaledSymbol(13, weight: .semibold)
                         Text("Send to Apple Watch")
                     }
                     .scaledFont(13.5, weight: .semibold)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
-                    .glassEffect(.regular, in: Capsule())
+                    .background(.primary.opacity(0.1), in: Capsule())
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
 
                 if let status {
                     Text(status)
                         .scaledFont(11.5)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
+                        .multilineTextAlignment(.center)
                 }
             }
+            .onChange(of: failedChapter) { _, chapter in
+                if chapter != nil, let status { AccessibilityNotification.Announcement(status).post() }
+            }
         }
+    }
+
+    /// Pressing the button again puts it back in line.
+    private var failedChapter: Int? {
+        WatchTransferQueue.shared.pending.first {
+            guard $0.bookID == audiobook.id, case .failed = $0.state else { return false }
+            return true
+        }?.chapterNumber
     }
 
     /// What is happening right now beats what is already there, since only one of them moves.
@@ -48,6 +61,7 @@ struct WatchSendRowView: View {
                 break
             }
         }
+        if let failedChapter { return String(localized: "Chapter \(failedChapter) could not be sent. Try again.") }
         let count = sync.chaptersOnWatch[audiobook.id]?.count ?? 0
         guard count > 0 else { return nil }
         return String(localized: "\(count) chapters on the watch")

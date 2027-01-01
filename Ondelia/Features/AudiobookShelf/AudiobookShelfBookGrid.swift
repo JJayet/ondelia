@@ -26,12 +26,13 @@ struct AudiobookShelfBookGridContent: View {
     var onReachEnd: ((AudiobookShelfAPI.Item) -> Void)?
 
     @AppStorage("library.gridColumns") private var storedColumns = 3
-    private var gridColumns: Int { columns ?? storedColumns }
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var gridColumns: Int { LibraryView.gridColumns(for: columns ?? storedColumns, at: dynamicTypeSize) }
 
     var body: some View {
         let spacing: CGFloat = gridColumns >= 4 ? 10 : 16
         LazyVGrid(
-            columns: columns.map { Array(repeating: GridItem(.flexible(), spacing: spacing), count: $0) }
+            columns: columns.map { _ in Array(repeating: GridItem(.flexible(), spacing: spacing), count: gridColumns) }
                 ?? [GridItem(.adaptive(minimum: 300 / CGFloat(gridColumns)), spacing: spacing)],
             spacing: spacing
         ) {

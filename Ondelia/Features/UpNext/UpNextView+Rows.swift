@@ -19,7 +19,7 @@ extension UpNextView {
                         "Up Next is empty. Add a book or a Collection from its page.", comment: "Up Next: empty state"
                     ))
                     .scaledFont(15.5)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .listRowInsets(Self.insets)
                 }
             }
@@ -54,21 +54,30 @@ extension UpNextView {
     private func single(
         _ book: AudiobookModel, row: PlayQueue.Row, among rows: [PlayQueue.Row], showsRemove: Bool
     ) -> some View {
-        HStack(spacing: 13) {
+        RowOrColumn(spacing: 13, columnSpacing: 0) {
             bookRow(.book(book)).contextMenu { menu(row, among: rows) }
-            if showsRemove { cross(row) }
-            handle(row, among: rows)
+            controls(row, among: rows, showsRemove: showsRemove)
         }
         .listRowInsets(Self.insets)
         .listRowBackground(Color.clear)
     }
 
+    @ViewBuilder
+    private func controls(_ row: PlayQueue.Row, among rows: [PlayQueue.Row], showsRemove: Bool) -> some View {
+        if showsRemove || rows.count > 1 {
+            HStack(spacing: 6) {
+                if showsRemove { cross(row) }
+                handle(row, among: rows)
+            }
+        }
+    }
+
     private func cross(_ row: PlayQueue.Row) -> some View {
         Button { withHapticFeedback { remove(row) } } label: {
             Image(systemName: "xmark")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.secondary)
-                .frame(width: 32, height: 44)
+                .scaledSymbol(13, weight: .bold)
+                .foregroundStyle(Color.quietText)
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -82,9 +91,9 @@ extension UpNextView {
     private func handle(_ row: PlayQueue.Row, among rows: [PlayQueue.Row]) -> some View {
         if rows.count > 1 {
             Image(systemName: "line.3.horizontal")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.secondary)
-                .frame(width: 24, height: 44)
+                .scaledSymbol(17, weight: .medium)
+                .foregroundStyle(Color.quietText)
+                .frame(minWidth: 24, minHeight: 44)
                 .contentShape(Rectangle())
                 .modifier(ArrowKeys { move(row, by: $0, among: rows) })
                 .accessibilityHidden(true)
@@ -135,7 +144,7 @@ extension UpNextView {
         // Renamed since, it goes by its new name.
         let collection = library.collections.first { $0.id == group.id }
         let left = listeningTime(books.map(LibraryEntry.book)).hoursMinutesFormatted
-        return HStack(spacing: 13) {
+        return RowOrColumn(spacing: 13, columnSpacing: 0) {
             Button {
                 withHapticFeedback {
                     // Deleted while its books wait, it has no page left: they are shown here.
@@ -144,8 +153,9 @@ extension UpNextView {
                     playerRouter?.openPage(of: collection)
                 }
             } label: {
-                HStack(spacing: 13) {
+                RowOrColumn(spacing: 13) {
                     CollectionStack(sources: books.prefix(3).map(CollectionCovers.Source.book), size: 52)
+                        .accessibilityHidden(true)
                     labels(title: collection?.name ?? group.name, line: Self.countLabel(books.count) + " · " + left)
                 }
                 .contentShape(Rectangle())
@@ -153,8 +163,7 @@ extension UpNextView {
             .buttonStyle(.plain)
             .contextMenu { menu(row, among: rows) }
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextGroup)
-            if showsRemove { cross(row) }
-            handle(row, among: rows)
+            controls(row, among: rows, showsRemove: showsRemove)
         }
         .listRowInsets(Self.insets)
         .listRowBackground(Color.clear)
@@ -175,13 +184,17 @@ extension UpNextView {
                 if isSheet { dismiss() }
             }
         } label: {
-            HStack(spacing: 13) {
-                switch entry {
-                case .book(let book):
-                    CoverArtView(audiobook: book, size: size, cornerRadius: 11, shadowOpacity: 0.3)
-                        .coverPlace(.shelf, of: .book(book), cornerRadius: 11)
-                case .server(let item): AudiobookShelfCover(item: item.id, title: item.title, size: size, cornerRadius: 11)
+            RowOrColumn(spacing: 13) {
+                Group {
+                    switch entry {
+                    case .book(let book):
+                        CoverArtView(audiobook: book, size: size, cornerRadius: 11, shadowOpacity: 0.3)
+                            .coverPlace(.shelf, of: .book(book), cornerRadius: 11)
+                    case .server(let item):
+                        AudiobookShelfCover(item: item.id, title: item.title, size: size, cornerRadius: 11)
+                    }
                 }
+                .accessibilityHidden(true)
                 labels(
                     above: above,
                     title: entry.title.isEmpty ? AudiobookModel.unknownTitle : entry.title,
@@ -207,22 +220,23 @@ extension UpNextView {
     private func labels(above: String? = nil, title: String, line: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             if let above {
-                Text(above).scaledFont(12.5).foregroundStyle(.secondary)
+                Text(above).scaledFont(12.5).foregroundStyle(Color.quietText)
             }
             Text(title).scaledFont(15.5, weight: .semibold)
             Text(line)
                 .scaledFont(13)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
         }
-        .lineLimit(1)
+        .wrapsWhenLarge()
+        .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Taking out
 
     private static var removeTitle: String {
-        NSLocalizedString("Remove from Queue", comment: "Remove from queue button")
+        NSLocalizedString("Remove from “Up Next”", comment: "Take an audiobook or a collection out of Up Next")
     }
 
     private func removeButton(_ row: PlayQueue.Row) -> some View {
@@ -238,39 +252,16 @@ extension UpNextView {
         withAnimation { removed = queue.remove(row) }
     }
 
-    /// For a few seconds, over the end of the list: what was taken out, and the way back.
-    func undoPill(_ removed: PlayQueue.Removed) -> some View {
-        HStack(spacing: 6) {
-            Text(removedLabel(removed.row))
-                .scaledFont(15, weight: .medium)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                withHapticFeedback {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.44, dampingFraction: 0.82)) {
-                        queue.putBack(removed)
-                        self.removed = nil
-                    }
-                }
-            } label: {
-                Text(NSLocalizedString("Undo", comment: "Up Next: put back what was just taken out"))
-                    .scaledFont(15, weight: .bold)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+    /// Under the list until it is used, closed, or about another row: what was taken out, and the way back.
+    func undoBar(_ removed: PlayQueue.Removed) -> some View {
+        UndoBar(label: removedLabel(removed.row), undoIdentifier: AccessibilityIdentifiers.Player.upNextUndo) {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.44, dampingFraction: 0.82)) {
+                queue.putBack(removed)
+                self.removed = nil
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.upNextUndo)
+        } close: {
+            withAnimation { self.removed = nil }
         }
-        .foregroundStyle(Color(uiColor: .systemBackground))
-        .padding(.leading, 18)
-        .padding(.trailing, 6)
-        .padding(.vertical, 3)
-        .background(Color.primary, in: .rect(cornerRadius: 25))
-        .shadow(color: .black.opacity(0.3), radius: 15, y: 10)
-        .frame(maxWidth: 460)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
         .id(removed.row.id)
         .transition(reduceMotion ? .opacity : .scale(scale: 0.86).combined(with: .opacity))
     }

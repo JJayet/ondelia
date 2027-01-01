@@ -135,13 +135,15 @@ struct AudiobookShelfBookTile: View {
 
                 Text(item.title)
                     .scaledFont(columns >= 3 ? 11.5 : 12.5, weight: .semibold)
-                    .lineLimit(1)
+                    .lineLimit(columns >= 4 ? 1 : 2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
 
                 if columns < 4, let meta {
                     Text(meta)
                         .scaledFont(11)
                         .foregroundStyle(Color.quietText)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,7 +172,7 @@ struct AudiobookShelfBookTile: View {
 
     private var accessibilityState: String {
         if service.downloads[item.id] != nil {
-            return NSLocalizedString("Downloading...", comment: "AudiobookShelf download status in the library")
+            return NSLocalizedString("Downloading…", comment: "AudiobookShelf download status in the library")
         }
         return isOnDevice ? "" : NSLocalizedString("Not on this device", comment: "Missing audio badge")
     }
