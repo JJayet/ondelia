@@ -60,8 +60,11 @@ struct WatchTransferQueueTests {
         let item = try #require(queue.next())
         queue.update(item, state: .failed("export died"))
         #expect(queue.next() == nil)
+        #expect(queue.failedChapters(of: bookID) == [1])
+        #expect(queue.failedChapters(of: UUID()).isEmpty)
 
         queue.enqueue(bookID: bookID, chapters: [1])
+        #expect(queue.failedChapters(of: bookID).isEmpty)
 
         #expect(queue.pending.count == 1)
         #expect(queue.next()?.chapterNumber == 1)

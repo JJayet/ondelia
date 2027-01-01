@@ -42,7 +42,7 @@ struct WatchPlayerView: View {
         ScrollView {
             VStack(spacing: 10) {
                 // About as tall as each other: the play button stays under the finger.
-                if let jump { undoButton(jump) } else { header }
+                if let jump, isInReach { undoButton(jump) } else { header }
                 progress
                 transport
                 WatchPlayerChipsView(book: book, showSpeed: $showSpeed, showSleep: $showSleep)
@@ -79,7 +79,7 @@ struct WatchPlayerView: View {
         .navigationTitle(Text(book.displayTitle))
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadIfPossible() }
-        .task(id: jump) {
+        .task(id: jump?.id) {
             guard jump != nil else { return }
             try? await Task.sleep(for: CrownJump.lifetime)
             if !Task.isCancelled { jump = nil }
@@ -225,6 +225,9 @@ struct WatchPlayerView: View {
     /// player may still hold another book.
     private var canSeek: Bool { isRemote || isLoaded }
 
+    /// Whether a seek gets to what plays: a phone out of reach does not hear of it.
+    private var isInReach: Bool { isRemote ? sync.isReachable : isLoaded }
+
     private var isPlaying: Bool {
         isRemote ? (sync.phoneNowPlaying?.isPlaying ?? false) : (isLoaded && audio.player.isPlaying)
     }
@@ -276,7 +279,7 @@ struct WatchPlayerView: View {
 
     private func commitScrub() {
         guard canSeek else { return }
-        jump = CrownJump(from: scrubOrigin, to: scrub, after: jump)
+        if isInReach { jump = CrownJump(from: scrubOrigin, to: scrub, after: jump) }
         seek(to: scrub)
     }
 

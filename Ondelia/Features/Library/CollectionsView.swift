@@ -72,7 +72,9 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
     }
 
     private var shownGroups: [CollectionGroup] {
-        let shown = groups.filter { (shownScope == .all || Self.scope(of: $0) == shownScope) && matches($0.name) }
+        // Read once: it goes through all of them.
+        let scope = shownScope
+        let shown = groups.filter { (scope == .all || Self.scope(of: $0) == scope) && matches($0.name) }
         switch sort {
         case .name: return shown.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         case .recent: return shown.sorted(by: CollectionGroup.byRecent)
@@ -112,6 +114,8 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
         } secondary: {
             if let picked {
                 detail(picked).id(picked.id)
+            } else if !shownServerOnly.isEmpty {
+                ServerOnlyLabel(count: shownServerOnly.count).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 NoCollectionsView(query: query)
             }

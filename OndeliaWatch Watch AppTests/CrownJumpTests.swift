@@ -16,8 +16,10 @@ struct CrownJumpTests {
         let first = CrownJump(from: 600, to: 1200)
         let second = CrownJump(from: 1203, to: 1500, after: first)
         #expect(second?.origin == 600)
-        // Another turn is another minute to take it back.
-        #expect(second != first)
+        // Another turn, even to the same place, is another minute to take it back.
+        let again = CrownJump(from: 1230, to: 1200, after: first)
+        #expect(again?.origin == 600)
+        #expect(again?.id != first?.id)
         #expect(CrownJump(from: 1500, to: 602, after: second) == nil)
     }
 }

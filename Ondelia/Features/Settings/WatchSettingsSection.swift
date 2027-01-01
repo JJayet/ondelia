@@ -30,7 +30,7 @@ struct WatchSettingsSection: View {
                         NSLocalizedString("Clear the watch?", comment: "Settings: confirmation before erasing everything on the watch"),
                         isPresented: $isConfirmingClear
                     ) {
-                        Button(String(localized: "Clear Watch"), role: .destructive) {
+                        Button(NSLocalizedString("Clear Watch", comment: "Settings: erase everything on the watch"), role: .destructive) {
                             withHapticFeedback { sync.clearWatch() }
                         }
                         Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}

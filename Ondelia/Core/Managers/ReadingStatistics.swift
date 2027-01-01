@@ -91,10 +91,11 @@ final class ReadingStatistics {
     }
 
     /// The book just went from unfinished to finished. Rides on the open session when one is
-    /// running, otherwise leaves a zero-second marker so the completion outlives the book.
+    /// running, otherwise leaves a zero-second marker so the completion outlives the book. One dated
+    /// before that session is not its own: it is given back by Undo, and keeps its date.
     func recordFinish(_ book: AudiobookModel, at: Date = Date()) {
         guard store.isLoaded else { return }
-        if let openSession, openSession.bookID == book.id, !openSession.finishedBook {
+        if let openSession, openSession.bookID == book.id, !openSession.finishedBook, at >= openSession.startedAt {
             openSession.finishedBook = true
         } else {
             let marker = ListeningSessionModel(book: book, startedAt: at, finishedBook: true)

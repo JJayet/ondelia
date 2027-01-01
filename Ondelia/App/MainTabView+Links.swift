@@ -28,9 +28,11 @@ extension MainTabView {
         switch url.host {
         case "player":
             selectedTab = "library"
-            // From the widget, the app may only just be opening.
-            PlaybackCommands.preloadBookInProgress()
-            if let book = globalAudioManager.currentAudiobook { playerRouter.present(book) }
+            Task {
+                // From the widget, the app may only just be opening, and the audiobook may be a finished one.
+                guard let book = await PlaybackCommands.loadedBook(activatesSession: false) else { return }
+                playerRouter.present(book)
+            }
         case "resume":
             // The watch complication's "Resume": the loaded book, else the last one played.
             selectedTab = "library"

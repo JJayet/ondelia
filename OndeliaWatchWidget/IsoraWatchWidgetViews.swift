@@ -68,7 +68,12 @@ private struct CircularNowPlayingView: View {
 
     var body: some View {
         Gauge(value: Double(snapshot.progressPercent), in: 0...100) {
-            Image(systemName: "waveform")
+            // What it is a part of.
+            if let chapter = snapshot.chapter {
+                Text(verbatim: "\(WidgetStrings.chapterAbbreviation) \(chapter.number)").minimumScaleFactor(0.8)
+            } else {
+                Image(systemName: "waveform")
+            }
         } currentValueLabel: {
             Text(snapshot.percentText)
                 .font(.system(.title3, design: .rounded).bold())
@@ -101,7 +106,9 @@ private struct RectangularNowPlayingView: View {
                 .widgetAccentable()
             }
         }
-        .reads(snapshot, and: subtitle)
+        .reads(snapshot, and: String(
+            format: NSLocalizedString("%@ left", comment: "Remaining listening time"), snapshot.remainingInBook.spelledOut
+        ))
     }
 
     @ViewBuilder
@@ -168,8 +175,11 @@ private extension NowPlayingSnapshot {
 private extension View {
     /// For VoiceOver: a gauge alone says a number, and not of what.
     func reads(_ snapshot: NowPlayingSnapshot, and detail: String? = nil) -> some View {
-        accessibilityElement(children: .ignore)
+        let chapter = snapshot.chapter.map {
+            String(format: NSLocalizedString("Chapter %d", comment: "Chapter number"), $0.number)
+        }
+        return accessibilityElement(children: .ignore)
             .accessibilityLabel(snapshot.title ?? "")
-            .accessibilityValue([detail, snapshot.percentText].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityValue([chapter, snapshot.percentText, detail].compactMap { $0 }.joined(separator: ", "))
     }
 }

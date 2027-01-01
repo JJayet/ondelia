@@ -42,10 +42,7 @@ struct WatchSendRowView: View {
 
     /// Pressing the button again puts them back in line.
     private var failedChapters: [Int] {
-        WatchTransferQueue.shared.pending.compactMap {
-            guard $0.bookID == audiobook.id, case .failed = $0.state else { return nil }
-            return $0.chapterNumber
-        }
+        WatchTransferQueue.shared.failedChapters(of: audiobook.id)
     }
 
     private func failure(of chapter: Int) -> String {

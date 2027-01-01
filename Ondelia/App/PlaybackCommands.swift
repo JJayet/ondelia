@@ -11,9 +11,10 @@ import SwiftData
 @MainActor
 enum PlaybackCommands {
     /// The book the transport should act on: whatever is loaded, else the most recently played.
-    /// Returns nil when the store failed to open or the library is empty.
+    /// Returns nil when the store failed to open or the library is empty. Without the audio session,
+    /// it only shows: other apps' audio keeps playing.
     @discardableResult
-    static func loadedBook() async -> AudiobookModel? {
+    static func loadedBook(activatesSession: Bool = true) async -> AudiobookModel? {
         let store = SwiftDataController.shared
         await store.whenLoaded()
         guard store.isLoaded else { return nil }
@@ -26,7 +27,7 @@ enum PlaybackCommands {
         )
         descriptor.fetchLimit = 1
         guard let book = try? store.context.fetch(descriptor).first else { return nil }
-        audio.loadAudiobook(book)
+        audio.loadAudiobook(book, activatesSession: activatesSession)
         return book
     }
 

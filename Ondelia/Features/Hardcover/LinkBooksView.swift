@@ -29,7 +29,8 @@ struct LinkBooksView: View {
             .padding(.horizontal, 20)
             .navigationDestination(item: $searched) { HardcoverBookPickerView(audiobook: $0, isPushed: true) }
             .onChange(of: searched) { old, new in
-                if new == nil, old?.hardcover != nil { next() }
+                guard new == nil else { return }
+                if old?.hardcover != nil { next() } else { announce() }
             }
             .navigationTitle(NSLocalizedString("Books to Link", comment: "Sheet: link audiobooks to Hardcover one by one"))
             .navigationSubtitle(audiobook == nil ? "" : String(
@@ -140,6 +141,13 @@ struct LinkBooksView: View {
             Log.hardcover.error("Search failed: \(error.localizedDescription)")
             proposal = .failed(error.localizedDescription)
         }
+        announce()
+    }
+
+    /// Not over the listener's own search, which hides it: on their way back.
+    private func announce() {
+        guard let audiobook, searched == nil else { return }
+        if case .searching = proposal { return }
         AccessibilityNotification.Announcement(spoken(proposal, for: audiobook)).post()
     }
 

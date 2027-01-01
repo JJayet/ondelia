@@ -33,6 +33,9 @@ struct AudiobookShelfShelfView: View {
     @State private var query = ""
     @State private var results: AudiobookShelfAPI.SearchResults?
     @State private var searchError: String?
+    /// Another try goes through the task of what it is about: one for an earlier server or search ends with it.
+    @State private var loadAttempt = 0
+    @State private var searchAttempt = 0
     private var searchedText: String { query.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
@@ -40,7 +43,7 @@ struct AudiobookShelfShelfView: View {
             VStack(alignment: .leading, spacing: 16) {
                 controls
                 if let error, shelves == nil {
-                    AudiobookShelfLoadFailure(message: error, retry: reload)
+                    AudiobookShelfLoadFailure(message: error) { loadAttempt += 1 }
                 } else if !searchedText.isEmpty {
                     found
                 } else if let shelves, let library {
@@ -54,7 +57,7 @@ struct AudiobookShelfShelfView: View {
         }
         .scrollContentBackground(.hidden)
         .serverSeriesDestinations(library: library ?? "")
-        .task(id: service.browsingAccount?.id) {
+        .task(id: [service.browsingAccount?.id ?? "", "\(loadAttempt)"]) {
             // Another server: its own libraries and shelves.
             libraries = []
             library = nil
@@ -63,7 +66,7 @@ struct AudiobookShelfShelfView: View {
             await loadLibraries()
         }
         // Again once the library is known: a search can be typed before.
-        .task(id: [searchedText, library ?? ""]) { await search() }
+        .task(id: [searchedText, library ?? "", "\(searchAttempt)"]) { await search() }
         .onChange(of: library) { _, id in
             if let account = service.browsingAccount { service.setLibrary(id, for: account.id) }
             shelves = id.map(AudiobookShelfShelves.init(library:))
@@ -83,9 +86,8 @@ struct AudiobookShelfShelfView: View {
         if let searchError {
             AudiobookShelfLoadFailure(
                 title: NSLocalizedString("Couldn't Search", comment: "AudiobookShelf: the server did not answer a search"),
-                message: searchError,
-                retry: search
-            )
+                message: searchError
+            ) { searchAttempt += 1 }
         } else if let results {
             AudiobookShelfSearchResultsView(results: results, query: query)
         } else {
@@ -179,13 +181,17 @@ struct AudiobookShelfShelfView: View {
         guard libraries.isEmpty else { return }
         do {
             let (server, token) = try service.requiredSession(for: service.browsingAccount)
-            libraries = try await AudiobookShelfAPI.libraries(server: server, token: token)
+            let found = try await AudiobookShelfAPI.libraries(server: server, token: token)
+            // Another server was chosen meanwhile: its own are on their way.
+            guard !Task.isCancelled else { return }
+            libraries = found
             let saved = service.browsingAccount?.library
             library = libraries.contains { $0.id == saved } ? saved : libraries.first?.id
             if library == nil {
                 error = NSLocalizedString("This server has no book library.", comment: "AudiobookShelf: server has no book library")
             }
         } catch {
+            guard !Task.isCancelled else { return }
             self.error = error.localizedDescription
         }
     }

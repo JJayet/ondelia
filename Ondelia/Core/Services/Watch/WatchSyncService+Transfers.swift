@@ -10,11 +10,14 @@ extension WatchSyncService {
     /// tick, which fires far more often than a watch screen can use.
     private static let progressForwardInterval: TimeInterval = 2
 
-    /// "Send to Apple Watch": the chapter the listener is in and the two after it.
+    /// "Send to Apple Watch": the chapter the listener is in and the two after it, with any that failed before,
+    /// which the button's own message invites to send again.
     func sendToWatch(book: AudiobookModel) {
         let chapters = book.sortedChapters
         guard !chapters.isEmpty else { return }
         let current = chapters.current(at: GlobalAudioManager.shared.position(in: book)) ?? chapters[0]
+        let queue = WatchTransferQueue.shared
+        queue.enqueue(bookID: book.id, chapters: queue.failedChapters(of: book.id))
         enqueueWindow(bookID: book.id, around: Int(current.chapterNumber), chapterCount: chapters.count)
     }
 

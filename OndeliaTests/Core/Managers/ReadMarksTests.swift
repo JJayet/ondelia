@@ -69,6 +69,19 @@ struct ReadMarksTests {
         #expect(finishes == [yesterday])
     }
 
+    @Test("A finish given back keeps its date, whatever was listened to since")
+    func undoesUnreadAfterListening() {
+        let dune = book("Dune")
+        state.apply(.finish, to: dune, from: .player, at: yesterday)
+        marks.toggle(dune)
+        statistics.addListeningTime(60, for: dune)
+
+        marks.undo()
+        #expect(dune.isFinished)
+        #expect(finishes == [yesterday])
+        #expect(statistics.sessions.map(\.seconds).reduce(0, +) == 60)
+    }
+
     @Test("Several come back to their places in Up Next, and those already read are left alone")
     func undoesSeveral() {
         let (first, second, third) = (book("First", at: 10), book("Second", at: 20), book("Third"))

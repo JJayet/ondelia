@@ -64,12 +64,14 @@ struct ImportFolderTests {
             for url in manager.audiobooks.compactMap(\.resolvedFileURL) { try? FileManager.default.removeItem(at: url) }
         }
 
-        manager.handleImportRequest(urls: [sources[0]], mergesWithoutAsking: true)
-        manager.handleImportRequest(urls: [sources[1]])
-        for _ in 0..<80 where manager.importedIDs.count < 2 {
-            try? await Task.sleep(for: .milliseconds(100))
+        for (index, source) in sources.enumerated() {
+            let isDownload = index == 0
+            manager.handleImportRequest(urls: [source], mergesWithoutAsking: isDownload)
+            for _ in 0..<80 where manager.importedIDs.count <= index {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            #expect(manager.importedIDs.count == index + 1)
+            #expect(spoken.words.count == (isDownload ? 0 : 1))
         }
-        #expect(manager.importedIDs.count == 2)
-        #expect(spoken.words.count == 1)
     }
 }
