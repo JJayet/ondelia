@@ -37,7 +37,8 @@ struct UpNextView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let removed { undoBar(removed) }
+            // The way back from Mark as Read shows at the same place on the page: this one waits for it to leave.
+            if let removed, isSheet || ReadMarks.shared.last == nil { undoBar(removed) }
         }
         .task {
             try? await Task.sleep(for: .seconds(0.9))

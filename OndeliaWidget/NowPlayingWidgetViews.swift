@@ -155,7 +155,7 @@ struct MediumNowPlayingView: View {
                         .accessibilityHidden(true)
                     
                     // Time info
-                    Text(entry.currentTime.clockFormatted)
+                    Text(entry.timeLeft)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .accessibilityLabel(entry.spokenTimeLeft)
@@ -170,6 +170,11 @@ struct MediumNowPlayingView: View {
 }
 
 extension NowPlayingEntry {
+    /// "3h 20m left".
+    var timeLeft: String {
+        String(localized: "\(max(duration - currentTime, 0).hoursMinutesFormatted) left")
+    }
+
     /// "3 hours, 20 minutes left": VoiceOver reads a clock digit by digit.
     var spokenTimeLeft: String {
         String(localized: "\(max(duration - currentTime, 0).spelledOut) left")

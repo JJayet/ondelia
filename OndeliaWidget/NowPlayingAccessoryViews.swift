@@ -19,7 +19,7 @@ struct AccessoryNowPlayingView: View {
     /// "3h 20m left", or that nothing has been played.
     private var left: String {
         guard entry.audiobook != nil else { return String(localized: "Nothing playing") }
-        return String(localized: "\(max(entry.duration - entry.currentTime, 0).hoursMinutesFormatted) left")
+        return entry.timeLeft
     }
 
     private var circular: some View {

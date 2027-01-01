@@ -88,7 +88,7 @@ extension NextBookRowView {
 
     private func line(_ next: LibraryEntry) -> some View {
         HStack(spacing: 10) {
-            cover(next, size: 30)
+            cover(next, size: 30).accessibilityHidden(true)
             Text(String(format: NSLocalizedString("Next: %@", comment: "Player: next queued book"), title(next)))
                 .scaledFont(14, weight: .semibold)
                 .lineLimit(1)
@@ -102,7 +102,7 @@ extension NextBookRowView {
 
     private func footer(_ next: LibraryEntry) -> some View {
         HStack(spacing: 12) {
-            cover(next, size: 44)
+            cover(next, size: 44).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(NSLocalizedString("After This Book", comment: "Chapters sheet: over the audiobook that plays next"))
                     .scaledFont(12.5)

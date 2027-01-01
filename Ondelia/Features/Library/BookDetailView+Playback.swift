@@ -43,6 +43,7 @@ extension BookDetailView {
             }
         }
         .buttonStyle(.capsule())
+        .accessibilityValue(isLoaded ? audioManager.waitNotice : "")
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.resumeButton)
     }
 

@@ -146,6 +146,7 @@ struct LibraryHeroView: View {
         .accessibilityLabel(audiobook.isFinished
             ? NSLocalizedString("Listen Again", comment: "Book page: play a finished audiobook from its start")
             : PlayPauseIcon.label(for: isLoaded ? audio.playbackState : .paused))
+        .accessibilityValue(isLoaded ? audio.waitNotice : "")
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.heroPlayButton)
     }
 }

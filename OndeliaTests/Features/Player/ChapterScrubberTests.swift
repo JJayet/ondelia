@@ -11,9 +11,8 @@ struct ChapterScrubberTests {
         #expect(abs(ChapterScrubber.step(over: span) * span - seconds) < 0.001)
     }
 
-    @Test("A chapter shorter than the step is one step long", arguments: [0.0, 0.5, 12.0])
+    @Test("A short chapter takes ten swipes", arguments: [0.0, 0.5, 12.0, 120.0])
     func neverPastTheEnd(span: Double) {
-        let step = ChapterScrubber.step(over: span)
-        #expect(step > 0 && step <= 1)
+        #expect(ChapterScrubber.step(over: span) == 0.1)
     }
 }

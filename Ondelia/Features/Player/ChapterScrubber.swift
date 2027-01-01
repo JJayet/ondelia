@@ -121,9 +121,9 @@ struct ChapterScrubber: View {
     }
 
     /// What one swipe of VoiceOver moves by, as a share of the bar: half a minute, or five over a whole audiobook.
-    /// Without it, a swipe is a tenth of the bar.
+    /// Never more than a tenth, which a swipe is by default: it would cross a short chapter.
     static func step(over span: TimeInterval) -> Double {
-        min((span > 2 * 3600 ? 300 : 30) / max(span, 1), 1)
+        min((span > 2 * 3600 ? 300 : 30) / max(span, 1), 0.1)
     }
 
     private func ratio(at x: CGFloat, in width: CGFloat) -> Double {

@@ -25,6 +25,7 @@ struct FinishedPile: View {
                     .rotationEffect(.degrees(index == 0 ? -5 : -10))
                     .offset(x: index == 0 ? -65 : -79)
                     .zIndex(index == 0 ? 1 : 0)
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: "\(count)")
