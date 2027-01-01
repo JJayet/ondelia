@@ -273,7 +273,8 @@ struct WatchPlayerView: View {
 
     private func beginScrub() {
         guard canSeek, !isScrubbing else { return }
-        scrubOrigin = elapsed
+        // The phone's, when it is the one that moves: a copy loaded here may have been paused elsewhere.
+        scrubOrigin = isRemote ? sync.phoneNowPlaying?.position ?? elapsed : elapsed
         isScrubbing = true
     }
 
