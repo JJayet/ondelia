@@ -23,6 +23,18 @@ extension ChapterNotes {
         canWrite && audio(audiobook) != nil || !notes(for: audiobook.id).isEmpty
     }
 
+    /// Whether the story can be told and asked about, now or in a moment.
+    func hasNotes(on audiobook: AudiobookModel) -> Bool {
+        told(.brief, of: audiobook) != nil || isUpToDate(on: audiobook) || isCatchingUp(on: audiobook)
+    }
+
+    /// The listener is there: the notes go up to where they are.
+    func getReady(on audiobook: AudiobookModel) async {
+        mind()?.warmUp()
+        guard !isUpToDate(on: audiobook), !isPreparing(audiobook.id) else { return }
+        await catchUp(on: audiobook)
+    }
+
     /// Too little was heard: nothing went wrong.
     func isTooSoon(for length: RecapLength, in audiobook: AudiobookModel) -> Bool {
         let position = audiobook.latestPosition

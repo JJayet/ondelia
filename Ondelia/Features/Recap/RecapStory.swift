@@ -111,12 +111,11 @@ struct RecapStory: View {
                 }
             }
             .scaledFont(14.5, weight: .semibold)
-            .foregroundStyle(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .foregroundStyle(isChosen ? AnyShapeStyle(Color.onAccent) : AnyShapeStyle(.primary))
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .overlay {
-                Capsule().strokeBorder(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.24)), lineWidth: 1.5)
-            }
+            .background(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: Capsule())
+            .overlay { if !isChosen { Capsule().strokeBorder(.primary.opacity(0.24), lineWidth: 1.5) } }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -177,7 +176,7 @@ struct RecapStory: View {
     private func notice(_ text: String) -> some View {
         Text(text)
             .scaledFont(17)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -185,7 +184,7 @@ struct RecapStory: View {
         VStack(alignment: .leading, spacing: 22) {
             if length != .lately { OpenPlotlines(audiobook: audiobook, onOpen: onPlotline) }
             RecapQuestionButton(action: onQuestion)
-            Text(origin).scaledFont(14).foregroundStyle(.secondary)
+            Text(origin).scaledFont(14).foregroundStyle(Color.quietText)
         }
     }
 
@@ -194,21 +193,21 @@ struct RecapStory: View {
         if length == .lately {
             return isChatGPT
                 ? NSLocalizedString(
-                    "Written with your ChatGPT, from the five minutes you just heard. Nothing about what comes next.",
+                    "Written by your ChatGPT, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes.",
                     comment: "Under the summary of the last five minutes"
                 )
                 : NSLocalizedString(
-                    "Written on your device, from the five minutes you just heard. Nothing about what comes next.",
+                    "Written by AI on your device, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes.",
                     comment: "Under the summary of the last five minutes"
                 )
         }
         return isChatGPT
             ? NSLocalizedString(
-                "Written with your ChatGPT, from the chapters you heard. Nothing about what comes next.",
+                "Written by your ChatGPT, from the chapters you heard. It says nothing about what comes next, and can contain mistakes.",
                 comment: "Under the recap of an audiobook"
             )
             : NSLocalizedString(
-                "Written on your device, from the chapters you heard. Nothing about what comes next.",
+                "Written by AI on your device, from the chapters you heard. It says nothing about what comes next, and can contain mistakes.",
                 comment: "Under the recap of an audiobook"
             )
     }
@@ -249,33 +248,5 @@ private struct RecapSentence: View {
             // The voice says where the word begins, not the space.
             return (text, index == 0 ? start : start + 1)
         }
-    }
-}
-
-/// "A question about the story?", under it and over its people.
-struct RecapQuestionButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            withHapticFeedback { action() }
-        } label: {
-            HStack(spacing: 14) {
-                LibrarianOrb(size: 24)
-                Text(NSLocalizedString("A question about the story?", comment: "The story so far: opens the questions"))
-                    .scaledFont(16, weight: .semibold)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 18)
-            .frame(minHeight: 58)
-            .card(cornerRadius: 29)
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(AccessibilityIdentifiers.Recap.questionButton)
     }
 }

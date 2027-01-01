@@ -124,7 +124,8 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
   **Plotlines**: see below. **Characters**: who they are, what they did, their last scene. **Chapters**: the notes, which
   open the audiobook at that chapter.
 - **From the player**: a menu in its corner, and in "···" while reading along, where the small cover has the corner. I Lost
-  Track first, then the summary, the plotlines, the characters and a question. The page opens over the player. The
+  Track first, then the story, the plotlines, the characters and a question. The page opens over the player; the questions
+  do too, without the page, unless there is no note to answer from: the page is where they are written. The
   audiobook waits meanwhile and goes on when it closes, if it was playing: nobody reads one thing while hearing another.
 - **I Lost Track** (`ChapterNotes+Lately`): the last five minutes in two to four sentences, said at once, then the audiobook
   goes on. No note is needed, only the words of those minutes. Also through Siri and Shortcuts.
@@ -138,6 +139,9 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
   place (`PassagePlayer`).
 - From headphones, the lock screen or the player, the same page comes up over what is there. The audiobook goes on at the
   end, unless the listener is reading something else of the page.
+- Under each tab and over the questions, a line says that an AI wrote it, and that it can make mistakes. VoiceOver reads an
+  answer once it is whole.
+- "Previously…" is the spoken recap, on the audiobook's page and the lock screen. Elsewhere, listeners read "Summary".
 - It never tells what comes after the listener's place, the step back on resuming aside: gone back while it is
   written, they get another.
 - What is heard is written down in blocks of five minutes (`HeardWords`), three at once whatever the number of chapters

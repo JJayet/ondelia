@@ -167,7 +167,7 @@ extension BookDetailView {
     var notesRow: some View {
         if recapDays > 0, ChapterNotes.shared.hasStory(of: audiobook) {
             // To read: a voice nobody asked for is a surprise.
-            BookPageRow(title: RecapButton.title, value: "") { openRecap(speaking: false) }
+            BookPageRow(title: RecapSettingsView.title, value: "") { openRecap(speaking: false) }
                 .accessibilityIdentifier(AccessibilityIdentifiers.Recap.notesRow)
         }
     }

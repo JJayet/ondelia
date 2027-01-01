@@ -1,6 +1,7 @@
 import Foundation
 import LibraryModels
 import Observation
+import SwiftUI
 
 /// An answer about the story, the chapter it comes from, and where in it.
 struct RecapAnswer: Equatable, Sendable {
@@ -27,7 +28,7 @@ struct RecapAnswer: Equatable, Sendable {
 /// The questions asked about one audiobook, for as long as its page is open.
 @MainActor
 @Observable
-final class RecapQuestions {
+final class RecapQuestions: Identifiable {
     struct Turn: Identifiable, Equatable {
         enum State: Equatable {
             case waiting
@@ -48,10 +49,15 @@ final class RecapQuestions {
     private(set) var turns: [Turn] = []
     private let audiobook: AudiobookModel
     @ObservationIgnored private let notes: ChapterNotes
+    /// For VoiceOver: nothing else says that the answer is there.
+    @ObservationIgnored private let announce: @MainActor (String) -> Void
     @ObservationIgnored private var asking: Task<Void, Never>?
 
-    init(about audiobook: AudiobookModel, notes: ChapterNotes = .shared) {
-        (self.audiobook, self.notes) = (audiobook, notes)
+    init(
+        about audiobook: AudiobookModel, notes: ChapterNotes = .shared,
+        announce: @escaping @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+    ) {
+        (self.audiobook, self.notes, self.announce) = (audiobook, notes, announce)
     }
 
     var isBusy: Bool { turns.last?.state == .waiting || asking != nil }
@@ -70,7 +76,7 @@ final class RecapQuestions {
         turns.append(turn)
         // Nobody else is told, and no model answers it.
         if Distress.isVoiced(in: question) {
-            set(.answered(RecapAnswer(Distress.answer(), heard: [])), for: turn.id)
+            settle(.answered(RecapAnswer(Distress.answer(), heard: [])), for: turn.id)
             return
         }
         let id = audiobook.id
@@ -81,9 +87,9 @@ final class RecapQuestions {
                 asking = nil
             }
             do {
-                set(.answered(try await answer(question, after: before, in: turn.id)), for: turn.id)
+                settle(.answered(try await answer(question, after: before, in: turn.id)), for: turn.id)
             } catch {
-                set(.failed(error as? RecapFailure ?? .unwritable), for: turn.id)
+                settle(.failed(error as? RecapFailure ?? .unwritable), for: turn.id)
             }
         }
         (asking, notes.asking[id]) = (task, task)
@@ -124,6 +130,17 @@ final class RecapQuestions {
     private func checkWanted() throws {
         try Task.checkCancellation()
         guard notes.isOn() else { throw RecapFailure.unavailable }
+    }
+
+    /// Nothing more comes for this one.
+    private func settle(_ state: Turn.State, for id: UUID) {
+        set(state, for: id)
+        guard !Task.isCancelled else { return }
+        switch state {
+        case .waiting: break
+        case .answered(let answer): announce(answer.text)
+        case .failed(let failure): announce(failure.message)
+        }
     }
 
     private func set(_ state: Turn.State, for id: UUID) {

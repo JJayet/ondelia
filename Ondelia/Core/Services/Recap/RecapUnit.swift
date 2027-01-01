@@ -62,8 +62,8 @@ enum RecapUnit: String, Codable, Sendable {
 
     func backTo(_ number: Int) -> String {
         String(format: self == .chapter
-            ? NSLocalizedString("Back to chapter %d", comment: "The story so far: show the notes on all the chapters")
-            : NSLocalizedString("Back to part %d", comment: "The story so far: show the notes on all the parts"), number)
+            ? NSLocalizedString("Back to Chapter %d", comment: "The story so far: show the notes on all the chapters")
+            : NSLocalizedString("Back to Part %d", comment: "The story so far: show the notes on all the parts"), number)
     }
 
     func listenAgain(_ number: Int) -> String {
@@ -74,14 +74,14 @@ enum RecapUnit: String, Codable, Sendable {
 
     func lastScene(_ number: Int) -> String {
         String(format: self == .chapter
-            ? NSLocalizedString("Last scene, chapter %d", comment: "The story so far: listen again to where a character was last")
-            : NSLocalizedString("Last scene, part %d", comment: "The story so far: listen again to where a character was last"), number)
+            ? NSLocalizedString("Last Scene, Chapter %d", comment: "The story so far: listen again to where a character was last")
+            : NSLocalizedString("Last Scene, Part %d", comment: "The story so far: listen again to where a character was last"), number)
     }
 
     func see(_ number: Int) -> String {
         String(format: self == .chapter
-            ? NSLocalizedString("See chapter %d", comment: "The story so far: under an answer")
-            : NSLocalizedString("See part %d", comment: "The story so far: under an answer"), number)
+            ? NSLocalizedString("See Chapter %d", comment: "The story so far: under an answer")
+            : NSLocalizedString("See Part %d", comment: "The story so far: under an answer"), number)
     }
 
     /// Of a sentence of the recap.

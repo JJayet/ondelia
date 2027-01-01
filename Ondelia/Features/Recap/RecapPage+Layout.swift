@@ -10,10 +10,9 @@ extension RecapPage {
                 Button {
                     withHapticFeedback { if isCover { player.end() } else { close() } }
                 } label: {
-                    Image(systemName: "xmark")
+                    Label(NSLocalizedString("Close", comment: "Close button"), systemImage: "xmark")
                 }
                 .keyboardShortcut(.cancelAction)
-                .accessibilityLabel(NSLocalizedString("Close", comment: "Close button"))
                 .accessibilityIdentifier(AccessibilityIdentifiers.Recap.closeButton)
             }
         }
@@ -25,9 +24,10 @@ extension RecapPage {
                         showsSettings = true
                     }
                 } label: {
-                    Image(systemName: "gearshape")
+                    Label(
+                        NSLocalizedString("Summary Settings", comment: "The story so far: opens its settings"), systemImage: "gearshape"
+                    )
                 }
-                .accessibilityLabel(NSLocalizedString("Summary Settings", comment: "The story so far: opens its settings"))
                 .accessibilityIdentifier(AccessibilityIdentifiers.Recap.settingsButton)
             }
         }
@@ -54,23 +54,32 @@ extension RecapPage {
 
     private var arrives: Bool { PageFlights.shared.isArriving }
 
-    /// On the line of the bar, between its buttons.
+    /// On the line of the bar, between its buttons: the cover flies to it, which the bar's own title has no room for.
+    /// Larger text has a line of its own under them.
     private var heading: some View {
-        HStack(spacing: 13) {
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        let isBeside = isUnderBar && !isLarge
+        return HStack(spacing: 13) {
             CoverArtView(audiobook: audiobook, size: 54, cornerRadius: 13)
                 .coverPlace(.recap, of: .book(audiobook), cornerRadius: 13)
             VStack(alignment: .leading, spacing: 1) {
-                Text(RecapButton.title).scaledFont(21, weight: .bold).accessibilityAddTraits(.isHeader)
-                Text(audiobook.title ?? AudiobookModel.unknownTitle).scaledFont(13.5).foregroundStyle(.secondary)
+                Text(RecapSettingsView.title)
+                    .scaledFont(21, weight: .bold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Text(audiobook.title ?? AudiobookModel.unknownTitle)
+                    .scaledFont(13.5)
+                    .foregroundStyle(Color.quietText)
+                    .lineLimit(isLarge ? 2 : 1)
+                    .minimumScaleFactor(0.85)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
             .rises(0, by: 26, after: 0.05, when: arrives)
             Spacer(minLength: 0)
         }
-        .padding(.leading, isUnderBar ? 68 : 24)
-        .padding(.trailing, isUnderBar ? 66 : 0)
-        .padding(.top, isUnderBar ? -49 : 14)
+        .padding(.leading, isBeside ? 68 : 24)
+        .padding(.trailing, isBeside ? 66 : 24)
+        .padding(.top, isBeside ? -49 : 14)
         .padding(.bottom, 12)
     }
 
@@ -84,11 +93,12 @@ extension RecapPage {
                 .multilineTextAlignment(.center)
                 .padding(.top, 22)
             if let author = audiobook.author {
-                Text(author).scaledFont(15).foregroundStyle(.secondary).padding(.top, 5)
+                Text(author).scaledFont(15).foregroundStyle(Color.quietText).padding(.top, 5)
             }
             if isReady { controls.padding(.top, 28) }
             Spacer(minLength: 0)
         }
+        .scrollsWhenLarge()
         .padding(.bottom, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -98,7 +108,7 @@ extension RecapPage {
         if isReady {
             VStack(alignment: .leading, spacing: 0) {
                 if !isPhone {
-                    Text(RecapButton.title)
+                    Text(RecapSettingsView.title)
                         .scaledFont(26, weight: .bold)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.horizontal, margin)
@@ -141,7 +151,6 @@ extension RecapPage {
                 .init(id: .people, name: NSLocalizedString("Characters", comment: "The story so far: tab"), identifier: IDs.peopleTab),
                 .init(id: .chapters, name: ChapterNotes.unit(of: audiobook).all, identifier: IDs.chaptersTab)
             ],
-            // Four of them, on a phone.
             shown: tab, pillFill: .primary.opacity(0.13), gap: 10
         ) { show($0) }
     }
@@ -175,6 +184,8 @@ extension RecapPage {
             .accessibilityIdentifier(AccessibilityIdentifiers.Recap.skipButton)
         }
         .frame(maxWidth: 460)
+        // They stay on the screen: past this size, there would be no room for the story.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
     }
 
     private var resumeTitle: String {
@@ -182,6 +193,6 @@ extension RecapPage {
               let index = audiobook.sortedChapters.currentIndex(at: audiobook.latestPosition) else {
             return NSLocalizedString("Resume", comment: "Wide shelf: eyebrow over the book to pick up")
         }
-        return String(format: NSLocalizedString("Resume at chapter %d", comment: "The story so far: go on with the audiobook"), index + 1)
+        return String(format: NSLocalizedString("Resume at Chapter %d", comment: "The story so far: go on with the audiobook"), index + 1)
     }
 }

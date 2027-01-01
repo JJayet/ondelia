@@ -6,7 +6,7 @@ import Testing
 /// The page of the story so far: told from the start, its people, and the questions about it.
 extension ChapterNotesTests {
     /// How often it was asked for each thing.
-    private final class Asked: @unchecked Sendable { var parts = 0, casts = 0, questions: [String] = [] }
+    private final class Asked: @unchecked Sendable { var parts = 0, casts = 0, questions: [String] = [], said: [String] = [] }
 
     private func answering(_ asked: Asked, answer: String = "He dives. [2]") {
         let answers: @Sendable (String) -> String = { request in
@@ -73,7 +73,7 @@ extension ChapterNotesTests {
         let asked = Asked()
         answering(asked)
         try await prepared()
-        let questions = RecapQuestions(about: audiobook, notes: notes)
+        let questions = RecapQuestions(about: audiobook, notes: notes, announce: { asked.said.append($0) })
         questions.ask("  Who dives?  ")
         questions.ask("And then?")
         for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
@@ -83,6 +83,8 @@ extension ChapterNotesTests {
         questions.ask("je veux mourir")
         #expect(questions.turns.last?.state == .answered(RecapAnswer(Distress.answer(), heard: [])))
         #expect(asked.questions.count == 1)
+        // VoiceOver says each answer once it is whole, as it is shown.
+        #expect(asked.said == [RecapAnswer("He dives. [2]", heard: [2]).text, Distress.answer()])
         // Nor does any see it with the next one.
         questions.ask("And after that?")
         for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }

@@ -5,8 +5,11 @@ import SwiftUI
 struct PassageButton: View {
     let audiobook: AudiobookModel
     let start: TimeInterval
+    /// The chapter it is in, for VoiceOver to tell it from the others.
+    var chapter: String?
     /// Beside the words it is about, with none of its own.
     var isCompact = false
+    @ScaledMetric(relativeTo: .subheadline) private var scale: CGFloat = 1
     private let player = PassagePlayer.shared
 
     var body: some View {
@@ -14,23 +17,24 @@ struct PassageButton: View {
         let title = isPlaying
             ? NSLocalizedString("Stop", comment: "Stop what is in progress")
             : NSLocalizedString("Listen to the Passage", comment: "The story so far: hear again where this was told")
+        let side = 26 * min(scale, 1.8)
         Button {
             withHapticFeedback { player.toggle(audiobook, from: start) }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: isPlaying ? "stop.fill" : "play.fill")
-                    .font(.system(size: 10, weight: .bold))
+                    .scaledSymbol(10, weight: .bold)
                     .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 26, height: 26)
+                    .frame(width: side, height: side)
                     .overlay { PassageRing(isPlaying: isPlaying) }
-                if !isCompact { Text(title).scaledFont(14.5, weight: .semibold).lineLimit(1) }
+                if !isCompact { Text(title).scaledFont(14.5, weight: .semibold).multilineTextAlignment(.leading) }
             }
             .accentText()
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .accessibilityLabel([title, chapter].compactMap(\.self).joined(separator: ", "))
         .accessibilityIdentifier(AccessibilityIdentifiers.Recap.passageButton)
     }
 }

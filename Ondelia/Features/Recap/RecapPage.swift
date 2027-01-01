@@ -17,9 +17,6 @@ struct RecapPage: View {
     /// The voice starts with the page.
     var speaks = true
     let place: Place
-    /// The questions open with the page.
-    private var asks = false
-    @State private var hasAsked = false
     var isCover: Bool { place == .cover }
 
     @State var tab = Tab.story
@@ -45,6 +42,7 @@ struct RecapPage: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isFoldSplit) private var isFoldSplit
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     let player = RecapPlayer.shared
     let notes = ChapterNotes.shared
 
@@ -57,19 +55,17 @@ struct RecapPage: View {
     }
 
     /// Over the player. Whoever lost track is told at once; the others came to look.
-    init(audiobook: AudiobookModel, opensOn entry: RecapEntry) {
+    init(audiobook: AudiobookModel, for visit: RecapVisit) {
+        let entry = visit.entry
         self.init(audiobook: audiobook, length: entry == .lately ? .lately : .brief, speaks: entry == .lately, place: .player)
-        asks = entry == .question
-        _tab = State(initialValue: entry == .plot ? .plot : entry == .people ? .people : .story)
+        _tab = State(initialValue: visit.chapter != nil ? .chapters : entry == .plot ? .plot : entry == .people ? .people : .story)
+        _chapter = State(initialValue: visit.chapter)
     }
 
     var isPhone: Bool { horizontalSizeClass != .regular && !isFoldSplit }
     /// Until then, the page is about getting it ready. The last five minutes need no notes.
     var isReady: Bool { length == .lately || hasNotes }
-    var hasNotes: Bool {
-        notes.told(.brief, of: audiobook) != nil || notes.isUpToDate(on: audiobook)
-            || notes.isCatchingUp(on: audiobook)
-    }
+    var hasNotes: Bool { notes.hasNotes(on: audiobook) }
 
     var body: some View {
         FoldSplit(showsMiniPlayer: false) {
@@ -86,8 +82,10 @@ struct RecapPage: View {
             }
         }
         .background(BookBackdrop(audiobook: audiobook))
-        .navigationTitle("")
+        .navigationTitle(RecapSettingsView.title)
         .navigationBarTitleDisplayMode(.inline)
+        // Its own is on that line, with the cover.
+        .toolbar(removing: .title)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar { buttons }
         .toolbar(isPhone ? .hidden : .automatic, for: .tabBar)
@@ -96,14 +94,6 @@ struct RecapPage: View {
         }
         .sheet(isPresented: $showsSettings) { RecapSettingsView() }
         .task(id: Need(length: length, isReady: isReady)) { await write() }
-        .task(id: hasNotes) {
-            // Without notes there is nothing to answer from yet.
-            guard asks, hasNotes, !hasAsked else { return }
-            // Once the page is there.
-            try? await Task.sleep(for: .milliseconds(450))
-            guard !Task.isCancelled else { return }
-            (hasAsked, showsQuestion) = (true, true)
-        }
         // Locked, the audiobook follows at once: nobody sees the end, and the system would not wait.
         .onChange(of: scenePhase, initial: true) { _, phase in player.isOnScreen = phase == .active }
         .onDisappear(perform: leave)
@@ -127,8 +117,7 @@ struct RecapPage: View {
         failure = nil
         notes.findKept(of: audiobook)
         notes.findPlot(of: audiobook)
-        notes.mind()?.warmUp()
-        if length != .lately, !notes.isUpToDate(on: audiobook), !notes.isPreparing(audiobook.id) { await notes.catchUp(on: audiobook) }
+        if length == .lately { notes.mind()?.warmUp() } else { await notes.getReady(on: audiobook) }
         guard !Task.isCancelled, notes.isInLibrary(audiobook.id), isReady else { return }
         if speaks, !hasSpoken, !player.isActive(for: audiobook) {
             hasSpoken = true

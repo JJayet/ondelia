@@ -35,11 +35,9 @@ struct RecapPlot: View {
                             ))
                         }
                     } else {
-                        Text(NSLocalizedString(
+                        RecapFootnote(text: NSLocalizedString(
                             "An answer shows here only once you have heard it.", comment: "The story so far: under the plotlines"
                         ))
-                        .scaledFont(14)
-                        .foregroundStyle(.secondary)
                         .padding(.top, 16)
                     }
                 }
@@ -98,7 +96,7 @@ struct RecapPlot: View {
     }
 
     private func notice(_ text: String) -> some View {
-        Text(text).scaledFont(17).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.vertical, 10)
+        Text(text).scaledFont(17).foregroundStyle(Color.quietText).fixedSize(horizontal: false, vertical: true).padding(.vertical, 10)
     }
 }
 
@@ -112,6 +110,8 @@ private struct PlotlineRow: View {
 
     /// Where each step is told, by its chapter. Looked for once the row unfolds.
     @State private var places: [Int: TimeInterval] = [:]
+    /// That of the line beside the steps.
+    @ScaledMetric(relativeTo: .footnote) private var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let service = ChapterNotes.shared
 
@@ -131,8 +131,8 @@ private struct PlotlineRow: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .scaledSymbol(14, weight: .semibold)
+                        .foregroundStyle(Color.quietText)
                         .rotationEffect(.degrees(isUnfolded ? 180 : 0))
                         .accessibilityHidden(true)
                 }
@@ -153,9 +153,9 @@ private struct PlotlineRow: View {
     /// Where it stands, under the question.
     private func last(_ step: Plotline.Step) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(step.text).scaledFont(15).foregroundStyle(.secondary).lineLimit(2)
+            Text(step.text).scaledFont(15).foregroundStyle(Color.quietText).lineLimit(2)
             HStack(spacing: 7) {
-                Text(unit.name(step.chapter)).foregroundStyle(.secondary)
+                Text(unit.name(step.chapter)).foregroundStyle(Color.quietText)
                 if isNew { NewMark() }
             }
             .scaledFont(13, weight: .medium)
@@ -171,7 +171,9 @@ private struct PlotlineRow: View {
                 ) {
                     onChapter(step.chapter)
                 } passage: {
-                    if let start = places[step.chapter] { PassageButton(audiobook: audiobook, start: start, isCompact: true) }
+                    if let start = places[step.chapter] {
+                        PassageButton(audiobook: audiobook, start: start, chapter: unit.name(step.chapter), isCompact: true)
+                    }
                 }
             }
             if !plotline.isSettled {
@@ -192,7 +194,7 @@ private struct PlotlineRow: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.leading, 25)
+                .padding(.leading, 12 + 13 * min(scale, 1.8))
             }
         }
         .padding(.bottom, 8)
@@ -201,115 +203,6 @@ private struct PlotlineRow: View {
                 let place = await service.place(of: "\(step.text) \(plotline.title)", in: step.chapter, of: audiobook)
                 guard !Task.isCancelled else { return }
                 places[step.chapter] = place
-            }
-        }
-    }
-}
-
-/// One step on the line that joins them: a ring while the question is open, a tick once it is answered.
-private struct PlotStepRow<Passage: View>: View {
-    let step: Plotline.Step
-    let name: String
-    let hint: String
-    let isFirst: Bool
-    let isLast: Bool
-    let isNew: Bool
-    let onChapter: () -> Void
-    @ViewBuilder let passage: Passage
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(spacing: 0) {
-                Rectangle().fill(.tint.opacity(isFirst ? 0 : 0.35)).frame(width: 1.5, height: 5)
-                dot.frame(width: 13, height: 13)
-                Rectangle().fill(.tint.opacity(isLast ? 0 : 0.35)).frame(width: 1.5)
-            }
-            .accessibilityHidden(true)
-            Button {
-                withHapticFeedback { onChapter() }
-            } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 7) {
-                        Text(name).accentText()
-                        if isNew { NewMark() }
-                    }
-                    .scaledFont(13.5, weight: .semibold)
-                    Text(step.text).scaledFont(16).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 16)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(hint)
-            passage.padding(.top, -6).padding(.trailing, -9)
-        }
-        // The line is as tall as the words beside it.
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    @ViewBuilder
-    private var dot: some View {
-        if step.isAnswer {
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.tint)
-        } else if isLast {
-            Circle().strokeBorder(.tint, lineWidth: 2)
-        } else {
-            Circle().fill(.tint).padding(2.5)
-        }
-    }
-}
-
-/// Since the listener last looked.
-private struct NewMark: View {
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(.tint).frame(width: 6, height: 6).accessibilityHidden(true)
-            Text(NSLocalizedString("New", comment: "The Librarian: over an offered book the listener does not have")).accentText()
-        }
-    }
-}
-
-/// Under the story: what it leaves open, each a tap away from how it got there.
-struct OpenPlotlines: View {
-    let audiobook: AudiobookModel
-    let onOpen: (Int) -> Void
-
-    /// How many. The others are in their tab.
-    private static let most = 3
-
-    var body: some View {
-        let open = ChapterNotes.shared.plotlines(of: audiobook).filter { !$0.isSettled }
-            .sorted { ($0.lastChapter, $1.id) > ($1.lastChapter, $0.id) }.prefix(Self.most)
-        if !open.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(NSLocalizedString("Still Open", comment: "Plotlines the story has not answered"))
-                    .scaledFont(14.5, weight: .semibold)
-                    .accentText()
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.bottom, 2)
-                ForEach(open) { plotline in
-                    Button {
-                        withHapticFeedback { onOpen(plotline.id) }
-                    } label: {
-                        HStack(spacing: 12) {
-                            Text(plotline.title)
-                                .scaledFont(17, weight: .semibold)
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(.secondary)
-                                .accessibilityHidden(true)
-                        }
-                        .padding(.vertical, 10)
-                        .frame(minHeight: 50)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .overlay(alignment: .bottom) { if plotline.id != open.last?.id { RowHairline() } }
-                }
             }
         }
     }

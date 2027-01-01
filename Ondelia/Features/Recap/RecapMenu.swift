@@ -11,7 +11,7 @@ enum RecapEntry: String, Identifiable, CaseIterable {
     var name: String {
         switch self {
         case .lately: NSLocalizedString("I Lost Track", comment: "Player and Siri: sums up the last five minutes")
-        case .story: RecapButton.title
+        case .story: NSLocalizedString("The Story", comment: "The story so far: tab")
         case .plot: NSLocalizedString("Plotlines", comment: "The story so far: tab")
         case .people: NSLocalizedString("Characters", comment: "The story so far: tab")
         case .question: NSLocalizedString("Ask a Question", comment: "Player: a question about the story so far")
@@ -20,13 +20,22 @@ enum RecapEntry: String, Identifiable, CaseIterable {
 
     var symbol: String {
         switch self {
-        case .lately: "gobackward"
+        case .lately: "text.quote"
         case .story: "clock.arrow.circlepath"
         case .plot: "point.topleft.down.to.point.bottomright.curvepath"
         case .people: "person.2"
         case .question: "questionmark.bubble"
         }
     }
+}
+
+/// The summary, opened over the player on one of its pages.
+struct RecapVisit: Identifiable {
+    let entry: RecapEntry
+    /// The chapter whose note to show.
+    var chapter: Int?
+
+    var id: RecapEntry { entry }
 }
 
 /// In the corner of the player: the last five minutes for whoever lost track, then the summary and what it holds.

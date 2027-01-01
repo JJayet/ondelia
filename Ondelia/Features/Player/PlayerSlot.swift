@@ -29,7 +29,7 @@ struct PlayerSlot: View {
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.undoSeekRow)
             } else if RecapPlayer.shared.replayable == audiobook.id {
                 button(
-                    NSLocalizedString("Hear the Recap Again", comment: "Player: right after the recap"),
+                    NSLocalizedString("Hear the Summary Again", comment: "Player: right after the recap"),
                     systemImage: "clock.arrow.circlepath"
                 ) { RecapPlayer.shared.replay() }
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.replayRecapRow)

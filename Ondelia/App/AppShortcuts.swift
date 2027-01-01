@@ -209,7 +209,7 @@ struct AudiobookShortcuts: AppShortcutsProvider {
                 "Catch me up in \(.applicationName)"
             ],
             shortTitle: "I Lost Track",
-            systemImageName: "gobackward"
+            systemImageName: "text.quote"
         )
         AppShortcut(
             intent: PausePlaybackIntent(),

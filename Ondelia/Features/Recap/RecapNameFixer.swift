@@ -19,7 +19,7 @@ struct RecapNameFixer: View {
                         heard
                     ))
                     .scaledFont(14)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     HStack(spacing: 10) {
                         TextField(heard, text: $written)
                             .scaledFont(16)
@@ -40,7 +40,7 @@ struct RecapNameFixer: View {
                         ? NSLocalizedString("No name was found in these notes.", comment: "Chapter notes: nothing to correct")
                         : NSLocalizedString("Which one?", comment: "Chapter notes: over the names to choose from"))
                         .scaledFont(14)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                     ScrollView(.horizontal) {
                         HStack(spacing: 8) {
                             ForEach(names, id: \.self) { name in
@@ -66,7 +66,7 @@ struct RecapNameFixer: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }

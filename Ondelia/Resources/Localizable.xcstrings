@@ -594,6 +594,17 @@
         }
       }
     },
+    "Answer" : {
+      "comment" : "Accessibility: the step of a plotline that answers it",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponse"
+          }
+        }
+      }
+    },
     "Answer me…" : {
       "comment" : "The Librarian: the empty field, once the conversation has begun",
       "localizations" : {
@@ -612,6 +623,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Élucidées"
+          }
+        }
+      }
+    },
+    "Answers by AI on your device, which can make mistakes." : {
+      "comment" : "The story so far: over the questions",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réponses viennent d'une IA sur votre appareil, qui peut se tromper."
+          }
+        }
+      }
+    },
+    "Answers by your ChatGPT, which can make mistakes." : {
+      "comment" : "The story so far: over the questions",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réponses viennent de votre ChatGPT, qui peut se tromper."
           }
         }
       }
@@ -704,7 +737,7 @@
         }
       }
     },
-    "Back to chapter %d" : {
+    "Back to Chapter %d" : {
       "comment" : "The story so far: show the notes on all the chapters",
       "localizations" : {
         "fr" : {
@@ -715,7 +748,7 @@
         }
       }
     },
-    "Back to part %d" : {
+    "Back to Part %d" : {
       "comment" : "The story so far: show the notes on all the parts",
       "localizations" : {
         "fr" : {
@@ -1309,7 +1342,7 @@
         }
       }
     },
-    "Hear the Recap Again" : {
+    "Hear the Summary Again" : {
       "comment" : "Player: right after the recap",
       "localizations" : {
         "fr" : {
@@ -1823,7 +1856,7 @@
         }
       }
     },
-    "Last scene, chapter %d" : {
+    "Last Scene, Chapter %d" : {
       "comment" : "The story so far: listen again to where a character was last",
       "localizations" : {
         "fr" : {
@@ -1834,7 +1867,7 @@
         }
       }
     },
-    "Last scene, part %d" : {
+    "Last Scene, Part %d" : {
       "comment" : "The story so far: listen again to where a character was last",
       "localizations" : {
         "fr" : {
@@ -2318,7 +2351,7 @@
         }
       }
     },
-    "Offer a Recap After" : {
+    "Offer a Summary After" : {
       "comment" : "Settings: how many days away",
       "localizations" : {
         "fr" : {
@@ -2747,7 +2780,7 @@
         }
       }
     },
-    "Resume at chapter %d" : {
+    "Resume at Chapter %d" : {
       "comment" : "The story so far: go on with the audiobook",
       "localizations" : {
         "fr" : {
@@ -2802,7 +2835,7 @@
         }
       }
     },
-    "See chapter %d" : {
+    "See Chapter %d" : {
       "comment" : "The story so far: under an answer",
       "localizations" : {
         "fr" : {
@@ -2846,7 +2879,7 @@
         }
       }
     },
-    "See part %d" : {
+    "See Part %d" : {
       "comment" : "The story so far: under an answer",
       "localizations" : {
         "fr" : {
@@ -3714,57 +3747,57 @@
         }
       }
     },
-    "With your ChatGPT." : {
-      "comment" : "The story so far: who answers the questions",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec votre ChatGPT."
-          }
-        }
-      }
-    },
-    "Written on your device, from the chapters you heard. Nothing about what comes next." : {
+    "Written by AI on your device, from the chapters you heard. It says nothing about what comes next, and can contain mistakes." : {
       "comment" : "Under the recap of an audiobook",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Résumé écrit sur votre appareil, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite."
+            "value" : "Résumé écrit par une IA sur votre appareil, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite, et peut contenir des erreurs."
           }
         }
       }
     },
-    "Written on your device, from the five minutes you just heard. Nothing about what comes next." : {
+    "Written by AI on your device, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes." : {
       "comment" : "Under the summary of the last five minutes",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Résumé écrit sur votre appareil, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite."
+            "value" : "Résumé écrit par une IA sur votre appareil, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite, et peut contenir des erreurs."
           }
         }
       }
     },
-    "Written with your ChatGPT, from the chapters you heard. Nothing about what comes next." : {
+    "Written by AI, which can make mistakes." : {
+      "comment" : "The story so far: under its plotlines, its characters, its chapters",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrit par une IA, qui peut se tromper."
+          }
+        }
+      }
+    },
+    "Written by your ChatGPT, from the chapters you heard. It says nothing about what comes next, and can contain mistakes." : {
       "comment" : "Under the recap of an audiobook",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Résumé écrit avec votre ChatGPT, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite."
+            "value" : "Résumé écrit par votre ChatGPT, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite, et peut contenir des erreurs."
           }
         }
       }
     },
-    "Written with your ChatGPT, from the five minutes you just heard. Nothing about what comes next." : {
+    "Written by your ChatGPT, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes." : {
       "comment" : "Under the summary of the last five minutes",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Résumé écrit avec votre ChatGPT, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite."
+            "value" : "Résumé écrit par votre ChatGPT, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite, et peut contenir des erreurs."
           }
         }
       }

@@ -50,6 +50,7 @@ struct RecapChapters: View {
                         .buttonStyle(.capsule(.quiet, height: 48))
                         .padding(.top, 14)
                     }
+                    if !entries.isEmpty { RecapFootnote().padding(.top, 16) }
                 }
                 .padding(.horizontal, margin)
                 .padding(.top, 12)
@@ -90,9 +91,9 @@ struct RecapChapters: View {
                 withHapticFeedback { onListen(entry.chapter) }
             } label: {
                 Image(systemName: "headphones")
-                    .font(.system(size: 19, weight: .medium))
+                    .scaledSymbol(19, weight: .medium)
                     .foregroundStyle(.tint)
-                    .frame(width: 44, height: 44)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -121,7 +122,7 @@ struct RecapChapters: View {
                 .accessibilityLabel(NSLocalizedString("Being written", comment: "Accessibility: a note on a chapter"))
         } else {
             HStack(spacing: 14) {
-                Text(NSLocalizedString("Not summed up yet.", comment: "Chapter notes: it could not be written")).foregroundStyle(.secondary)
+                Text(NSLocalizedString("Not summed up yet.", comment: "Chapter notes: it could not be written")).foregroundStyle(Color.quietText)
                 if service.canWrite, service.audio(audiobook) != nil {
                     Button(NSLocalizedString("Try Again", comment: "Retry button")) {
                         withHapticFeedback {

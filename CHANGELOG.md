@@ -46,6 +46,7 @@ And also
 - While you listen, your AudiobookShelf server gets your position about every 30 seconds of the audiobook.
 - Tall covers are no longer squashed on the Lock Screen.
 - An audiobook you pause during a call stays paused after it.
+- Small text stands out more on the color of a cover, and follows Increase Contrast. The summary stays readable at the largest text sizes, and VoiceOver reads its answers.
 
 ### Français
 
@@ -86,6 +87,7 @@ Et aussi
 - Pendant l'écoute, votre serveur AudiobookShelf reçoit votre position environ toutes les 30 secondes du livre.
 - Les couvertures en hauteur ne sont plus écrasées sur l'écran verrouillé.
 - Un livre mis en pause pendant un appel reste en pause ensuite.
+- Les petits textes ressortent mieux sur la couleur d'une couverture, et suivent Augmenter le contraste. Le résumé reste lisible avec les plus grands textes, et VoiceOver lit ses réponses.
 
 ## 2.0.0 (1) — 2026-12-27
 
