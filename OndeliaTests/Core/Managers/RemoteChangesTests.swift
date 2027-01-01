@@ -24,13 +24,13 @@ struct RemoteChangesTests {
         context.autosaveEnabled = false
         context.author = author
         insert(context)
-        let thread = Thread.current
+        let thread = ObjectIdentifier(Thread.current)
         nonisolated(unsafe) var answers: [Bool] = []
         let observer = NotificationCenter.default.addObserver(
             forName: .NSManagedObjectContextDidSave, object: nil, queue: nil
         ) { notification in
             // Other tests save too, on their own threads.
-            guard Thread.current === thread else { return }
+            guard ObjectIdentifier(Thread.current) == thread else { return }
             answers.append(AudiobookManager.isFromElsewhere(notification))
         }
         defer { NotificationCenter.default.removeObserver(observer) }

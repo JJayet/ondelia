@@ -11,6 +11,7 @@ struct RecapQuestionSheet: View {
     @FocusState private var isTyping: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let service = ChapterNotes.shared
 
     /// The last chapter there is something to say about.
@@ -27,7 +28,7 @@ struct RecapQuestionSheet: View {
                         Text(NSLocalizedString("A question?", comment: "The story so far: title of the questions"))
                             .scaledFont(20, weight: .bold)
                             .accessibilityAddTraits(.isHeader)
-                        Text(promise).scaledFont(13.5).foregroundStyle(.secondary)
+                        if !isLarge { terms }
                     }
                 }
             }
@@ -36,15 +37,23 @@ struct RecapQuestionSheet: View {
         }
         .tintedSheet()
         .presentationDetents([.medium, .large])
+        .onDisappear { PassagePlayer.shared.stop() }
     }
 
-    private var promise: String {
-        let stop = last.map {
-            String(format: NSLocalizedString("I stop at chapter %d, like you.", comment: "The story so far: over the questions"), $0)
-        }
+    private var unit: RecapUnit { ChapterNotes.unit(of: audiobook) }
+
+    /// Larger text goes with the talk: over it, it would leave no room.
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    /// Who answers, what that is worth, and where they stop.
+    private var terms: some View {
         let writer = ChatGPTAccount.shared.answers(for: .recap)
-            ? NSLocalizedString("With your ChatGPT.", comment: "The story so far: who answers the questions") : nil
-        return [writer, stop].compactMap(\.self).joined(separator: "\n")
+            ? NSLocalizedString("Answers by your ChatGPT, which can make mistakes.", comment: "The story so far: over the questions")
+            : NSLocalizedString("Answers by AI on your device, which can make mistakes.", comment: "The story so far: over the questions")
+        return Text([writer, last.map(unit.promise)].compactMap(\.self).joined(separator: "\n"))
+            .scaledFont(13.5)
+            .foregroundStyle(Color.quietText)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var suggestions: [String] {
@@ -52,7 +61,7 @@ struct RecapQuestionSheet: View {
         return [
             names.last.map { String(format: NSLocalizedString("Who is %@, again?", comment: "The story so far: a question to tap"), $0) },
             names.first.map { String(format: NSLocalizedString("What does %@ want?", comment: "The story so far: a question to tap"), $0) },
-            last.map { String(format: NSLocalizedString("What happened in chapter %d?", comment: "The story so far: a question to tap"), $0) }
+            last.map(unit.whatHappened)
         ].compactMap(\.self)
     }
 
@@ -60,6 +69,7 @@ struct RecapQuestionSheet: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    if isLarge { terms.padding(.bottom, 12) }
                     if questions.turns.isEmpty {
                         ForEach(Array(suggestions.enumerated()), id: \.element) { index, suggestion in
                             Button {
@@ -104,23 +114,12 @@ struct RecapQuestionSheet: View {
             case .waiting:
                 Text(NSLocalizedString("Going back over your chapters…", comment: "The story so far: a model is reading the notes"))
                     .scaledFont(17, weight: .semibold)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
             case .answered(let answer):
                 Text(answer.text).scaledFont(19, weight: .semibold).lineSpacing(3).textSelection(.enabled)
-                if let chapter = answer.chapter {
-                    Button {
-                        withHapticFeedback {
-                            dismiss()
-                            onChapter(chapter)
-                        }
-                    } label: {
-                        Text(String(format: NSLocalizedString("See chapter %d", comment: "The story so far: under an answer"), chapter))
-                            .scaledFont(14.5, weight: .semibold)
-                            .accentText()
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 22) { sources(of: answer) }
+                    VStack(alignment: .leading, spacing: 0) { sources(of: answer) }
                 }
             case .failed(let failure):
                 Text(failure.message).scaledFont(17, weight: .semibold)
@@ -132,6 +131,28 @@ struct RecapQuestionSheet: View {
         }
         .padding(.bottom, 20)
         .arrives(when: true)
+    }
+
+    /// Where it comes from: to hear, and to read.
+    @ViewBuilder
+    private func sources(of answer: RecapAnswer) -> some View {
+        if let start = answer.start { PassageButton(audiobook: audiobook, start: start, chapter: answer.chapter.map(unit.name)) }
+        if let chapter = answer.chapter, answer.isNoted {
+            Button {
+                withHapticFeedback {
+                    dismiss()
+                    onChapter(chapter)
+                }
+            } label: {
+                Text(unit.see(chapter))
+                    .scaledFont(14.5, weight: .semibold)
+                    .accentText()
+                    .multilineTextAlignment(.leading)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private var hasDraft: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -151,7 +172,7 @@ struct RecapQuestionSheet: View {
             } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(hasDraft ? AnyShapeStyle(Color.onAccent) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(hasDraft ? AnyShapeStyle(Color.onAccent) : AnyShapeStyle(Color.quietText))
                     .frame(width: 44, height: 44)
                     .background(hasDraft ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: Circle())
                     .contentShape(Circle())
@@ -163,7 +184,7 @@ struct RecapQuestionSheet: View {
         .padding(4)
         .padding(.leading, 14)
         .background(.primary.opacity(0.08), in: Capsule())
-        .overlay { Capsule().strokeBorder(.primary.opacity(0.2), lineWidth: 0.5) }
+        .overlay { Capsule().strokeBorder(Color.hairline, lineWidth: 0.5) }
     }
 
     private func ask(_ question: String) {

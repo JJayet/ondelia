@@ -61,12 +61,12 @@ struct RecapPerson: Codable, Equatable, Identifiable, Sendable {
                 RecapText.tidy(String($0)).trimmingCharacters(in: CharacterSet(charactersIn: " —–-*:"))
             }.filter { !$0.isEmpty }
             guard fields.count >= 2, fields[0].count <= 40 else { continue }
-            var person = RecapPerson(name: capitalized(fields[0]), role: "", about: "")
+            var person = RecapPerson(name: RecapText.capitalized(fields[0]), role: "", about: "")
             // "A man", "Un homme d'équipage": nobody in particular.
             guard !isAnyone(person.name) || person.properName != nil,
                   let last = notes.last(where: { mentions(person.shortName, $0.text) }) else { continue }
-            person.role = fields.count > 2 ? capitalized(fields[1]) : ""
-            person.about = sentence(fields[fields.count > 2 ? 2 : 1])
+            person.role = fields.count > 2 ? RecapText.capitalized(fields[1]) : ""
+            person.about = RecapText.sentence(fields[fields.count > 2 ? 2 : 1])
             person.lastChapter = last.number
             // "Ned", after "Ned Land".
             guard !people.contains(where: { $0.isSame(as: person) }) else { continue }
@@ -81,13 +81,6 @@ struct RecapPerson: Codable, Equatable, Identifiable, Sendable {
 
     private static func isAnyone(_ name: String) -> Bool {
         ["un ", "une ", "des ", "a ", "an ", "some "].contains { name.lowercased().hasPrefix($0) }
-    }
-
-    private static func capitalized(_ text: String) -> String { text.prefix(1).localizedUppercase + text.dropFirst() }
-
-    private static func sentence(_ text: String) -> String {
-        let text = capitalized(text)
-        return text.last.map { ".!?…".contains($0) } == true ? text : text + "."
     }
 
     private static func mentions(_ name: String, _ text: String) -> Bool {

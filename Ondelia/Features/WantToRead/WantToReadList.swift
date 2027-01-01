@@ -52,7 +52,7 @@ struct WantedBookRow: View {
 extension WantedBook {
     /// "Martha Wells · 3h 15m", of what is known.
     var meta: String? {
-        let parts = [author, duration > 0 ? duration.hoursMinutesFormatted : nil].compactMap { $0 }
+        let parts = [author, length].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

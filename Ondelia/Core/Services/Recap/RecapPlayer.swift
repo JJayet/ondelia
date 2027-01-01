@@ -2,18 +2,6 @@ import Foundation
 import LibraryModels
 import Observation
 
-/// What plays the audiobook around its recap: `GlobalAudioManager`, or a stand-in under test.
-@MainActor
-protocol RecapStage: AnyObject {
-    var currentAudiobook: AudiobookModel? { get }
-    /// Opens `audiobook` where it is, silent.
-    func openForRecap(_ audiobook: AudiobookModel)
-    func activateAudioSession() async
-    func startPlaybackAfterOpeningBook()
-    /// The recap started, stopped or moved on.
-    func recapDidChange()
-}
-
 /// Reads "Previously…" out loud, then lets the audiobook go on from where it was.
 ///
 /// The audiobook stays loaded and paused meanwhile, so the lock screen, the headphones and the car drive
@@ -70,6 +58,8 @@ final class RecapPlayer {
     @ObservationIgnored private var last: Recap?
     @ObservationIgnored private var endedAt = Date.distantPast
     @ObservationIgnored var wasInterrupted = false
+    /// How many were begun: whoever waits for one is not to take the next for it.
+    @ObservationIgnored private var begun = 0
 
     init(
         audio: any RecapStage = GlobalAudioManager.shared, notes: ChapterNotes = .shared,
@@ -94,12 +84,6 @@ final class RecapPlayer {
     var timeLeft: TimeInterval {
         guard let recap else { return 0 }
         return duration - recap.duration + recap.timeLeft(from: index)
-    }
-
-    /// How much of the sentence being said was.
-    var fraction: Double {
-        guard let recap, recap.sentences.indices.contains(index) else { return 0 }
-        return isWaiting ? 1 : Double(spoken) / Double(max(recap.sentences[index].utf16.count, 1))
     }
 
     // MARK: - Playing
@@ -133,6 +117,20 @@ final class RecapPlayer {
         }
     }
 
+    /// The same for whoever asks without a screen, by voice: returns once it is being said, or throws why it is not.
+    /// Asked for again meanwhile, the first one has nothing left to say.
+    func tell(_ audiobook: AudiobookModel, _ length: RecapLength) async throws {
+        start(audiobook, length)
+        let mine = begun
+        await preparing?.value
+        guard mine == begun else { return }
+        // The voice waits for the sound to be turned on.
+        await opening?.value
+        guard mine == begun, isActive(for: audiobook), case .failed(let failure) = state else { return }
+        end()
+        throw failure
+    }
+
     /// The same one again, from its start, after it ended.
     func replay() {
         guard let last, let audiobook = audio.currentAudiobook, audiobook.id == replayable else { return }
@@ -162,6 +160,7 @@ final class RecapPlayer {
 
     private func begin(_ audiobook: AudiobookModel, inPage: Bool) {
         end()
+        begun += 1
         forgetReplay()
         audio.openForRecap(audiobook)
         self.audiobook = audiobook
@@ -213,6 +212,8 @@ final class RecapPlayer {
     }
 
     func pause() {
+        // Asked for during a call, it is there to stay.
+        wasInterrupted = false
         stopClosing()
         guard state == .speaking else { return }
         voice.pause()

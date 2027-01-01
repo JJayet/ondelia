@@ -24,6 +24,12 @@ struct PlayerView: View {
     @State var showingChapterList = false
     /// The same list, beside the fold.
     @State var showingChapterPopover = false
+    /// The summary is open over the player, on this.
+    @State var recap: RecapVisit?
+    /// The questions about the story are, with nothing between them and the player.
+    @State var questions: RecapQuestions?
+    /// The chapter an answer led to, once they are gone.
+    @State var chapterToSee: Int?
     /// What is being said is in the cover's place.
     @State var readsAlong = false
     /// Pointed at the cover, once.
@@ -93,6 +99,35 @@ struct PlayerView: View {
             BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
         }
         .presentsRecap(over: playerRouter, isPlayer: true)
+        .fullScreenCover(item: $recap, onDismiss: { audioManager.takeUpAgain() }) { visit in
+            NavigationStack { RecapPage(audiobook: audiobook, for: visit) }
+        }
+        .sheet(item: $questions, onDismiss: leaveQuestions, content: questionSheet)
+    }
+}
+
+// MARK: - The summary
+extension PlayerView {
+    func openRecap(_ entry: RecapEntry) {
+        audioManager.setAside()
+        // Without notes there is nothing to answer from: the page is where they are written.
+        if entry == .question, ChapterNotes.shared.hasNotes(on: audiobook) {
+            questions = RecapQuestions(about: audiobook)
+        } else {
+            recap = RecapVisit(entry: entry)
+        }
+    }
+
+    private func questionSheet(_ questions: RecapQuestions) -> some View {
+        RecapQuestionSheet(audiobook: audiobook, questions: questions) { chapterToSee = $0 }
+            .task { await ChapterNotes.shared.getReady(on: audiobook) }
+            .onDisappear { questions.stop() }
+    }
+
+    private func leaveQuestions() {
+        guard let chapter = chapterToSee else { return audioManager.takeUpAgain() }
+        chapterToSee = nil
+        recap = RecapVisit(entry: .story, chapter: chapter)
     }
 }
 

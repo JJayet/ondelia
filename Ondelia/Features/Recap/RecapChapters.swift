@@ -12,6 +12,7 @@ struct RecapChapters: View {
     @State private var showsAll = false
     @State private var flashed: Int?
     @State private var retried: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let service = ChapterNotes.shared
 
     /// How many show before the listener asks for the others.
@@ -44,14 +45,13 @@ struct RecapChapters: View {
                         row(entry).id(entry.id)
                     }
                     if !isWhole, entries.count > Self.first, let last = entries.last {
-                        Button(String(
-                            format: NSLocalizedString("Back to chapter %d", comment: "The story so far: show the notes on all the chapters"), last.id
-                        )) {
+                        Button(last.chapter.unit.backTo(last.id)) {
                             withHapticFeedback { withAnimation(.easeOut(duration: 0.25)) { showsAll = true } }
                         }
                         .buttonStyle(.capsule(.quiet, height: 48))
                         .padding(.top, 14)
                     }
+                    if !entries.isEmpty { RecapFootnote().padding(.top, 16) }
                 }
                 .padding(.horizontal, margin)
                 .padding(.top, 12)
@@ -72,10 +72,10 @@ struct RecapChapters: View {
     private func row(_ entry: Entry) -> some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(String(format: NSLocalizedString("Chapter %d", comment: "Chapter number"), entry.id))
+                Text(entry.chapter.unit.name(entry.id))
                     .scaledFont(13.5, weight: .semibold)
                     .accentText()
-                Text(entry.chapter.title).scaledFont(17, weight: .bold)
+                Text(entry.chapter.title).scaledFont(17, weight: .bold).monospacedDigit()
                 if entry.text.isEmpty { missing(entry.chapter) } else {
                     Text(entry.text)
                         .scaledFont(15.5)
@@ -86,20 +86,20 @@ struct RecapChapters: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
+            // The one that was asked for, which only flashes otherwise.
+            .accessibilityAddTraits(entry.id == target ? .isSelected : [])
             Button {
                 withHapticFeedback { onListen(entry.chapter) }
             } label: {
                 Image(systemName: "headphones")
-                    .font(.system(size: 19, weight: .medium))
+                    .scaledSymbol(19, weight: .medium)
                     .foregroundStyle(.tint)
-                    .frame(width: 44, height: 44)
+                    .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(.trailing, -10)
-            .accessibilityLabel(String(
-                format: NSLocalizedString("Listen to chapter %d again", comment: "The story so far: button beside a note"), entry.id
-            ))
+            .accessibilityLabel(entry.chapter.unit.listenAgain(entry.id))
         }
         .padding(.vertical, 13)
         .background {
@@ -118,24 +118,26 @@ struct RecapChapters: View {
             Capsule()
                 .fill(.primary.opacity(0.18))
                 .frame(maxWidth: 230, minHeight: 13, maxHeight: 13)
-                .phaseAnimator([1, 0.45]) { bar, opacity in bar.opacity(opacity) } animation: { _ in .easeInOut(duration: 0.8) }
+                .phaseAnimator(reduceMotion ? [1] : [1, 0.45]) { bar, opacity in bar.opacity(opacity) } animation: { _ in .easeInOut(duration: 0.8) }
                 .padding(.vertical, 12)
                 .accessibilityLabel(NSLocalizedString("Being written", comment: "Accessibility: a note on a chapter"))
         } else {
             HStack(spacing: 14) {
-                Text(NSLocalizedString("Not summed up yet.", comment: "Chapter notes: it could not be written")).foregroundStyle(.secondary)
+                Text(NSLocalizedString("Not summed up yet.", comment: "Chapter notes: it could not be written")).foregroundStyle(Color.quietText)
                 if service.canWrite, service.audio(audiobook) != nil {
-                    Button(NSLocalizedString("Try Again", comment: "Retry button")) {
+                    Button {
                         withHapticFeedback {
                             retried = chapter.number
                             service.retry(chapter, of: audiobook)
                         }
+                    } label: {
+                        Text(NSLocalizedString("Try Again", comment: "Retry button"))
+                            .fontWeight(.semibold)
+                            .accentText()
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .fontWeight(.semibold)
-                    .accentText()
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
                 }
             }
             .scaledFont(15.5)

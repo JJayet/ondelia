@@ -37,6 +37,59 @@ struct ChatGPTLibrarianTests {
         #expect(!question.instructions.contains("tide"))
     }
 
+    @Test("It is told the place of each in its series, and to follow the order")
+    func series() async throws {
+        let shelf = LibrarianShelf(books: [
+            ShelfBook(id: "1", title: "Caliban’s War", series: ["the expanse"], position: 2),
+            ShelfBook(id: "2", title: "The Churn", series: ["the expanse", "novellas"], position: 0.5),
+            ShelfBook(id: "3", title: "Some Volume", series: ["a series"])
+        ])
+        let (_, question) = try await answer(#"{"say": "Rest."}"#, to: LibrarianRequest(message: "Tired", shelf: shelf))
+        for line in [
+            "1. Caliban’s War | ? | not started | the expanse, 2\n", "2. The Churn | ? | not started | the expanse, 0.5\n",
+            "3. Some Volume | ? | not started | a series\n", "A series goes in order"
+        ] { #expect(question.instructions.contains(line)) }
+    }
+
+    @Test("Of a library that does not fit, it is told the last ones heard and what fits the words, and that there are more")
+    func largeLibrary() {
+        let heard = (0..<300).map {
+            ShelfBook(
+                id: "heard \($0)", title: "Heard \($0)", progress: .finished, isListened: true,
+                lastPlayed: Date(timeIntervalSince1970: Double($0))
+            )
+        }
+        let others = (0..<900).map { ShelfBook(id: "other \($0)", title: "Other \($0)", blurb: $0 == 777 ? "A lighthouse." : "") }
+        let request = LibrarianRequest(message: "Something with a lighthouse", shelf: LibrarianShelf(books: heard + others))
+        let books = ChatGPTLibrarian.books(of: request)
+        #expect(books.count == ChatGPTLibrarian.bookLimit && Set(books.map(\.id)).count == books.count)
+        #expect(books.first?.id == "heard 299" && books.filter(\.isListened).count == ChatGPTLibrarian.historyLimit)
+        #expect(books[ChatGPTLibrarian.historyLimit].id == "other 777")
+        #expect(ChatGPTLibrarian.books(of: LibrarianRequest(message: "Tired", shelf: shelf)).map(\.id) == ["dune", "piranesi"])
+    }
+
+    @Test("A book that cannot be offered is asked for again, once, without saying why")
+    func refused() async throws {
+        let asked = Mutex<[String]>([])
+        func answer(_ texts: [String]) async throws -> LibrarianAnswer {
+            asked.withLock { $0 = [] }
+            return try await ChatGPTLibrarian(language: "French") { question in
+                asked.withLock { asked in
+                    asked.append(question.instructions)
+                    return texts[min(asked.count, texts.count) - 1]
+                }
+            }.checkedAnswer(LibrarianRequest(message: "Tired", shelf: shelf))
+        }
+        let (playing, other) = (#"{"say": "This one.", "number": 1}"#, #"{"say": "That one.", "number": 2}"#)
+        #expect(try await answer([playing, other]) == LibrarianAnswer(say: "That one.", book: .shelf("piranesi")))
+        #expect(asked.withLock { $0.map { $0.contains("with Dune, Frank Herbert, which the app cannot offer") } } == [false, true])
+        // Twice wrong: what it said stays, without a book.
+        #expect(try await answer([playing]).book == nil)
+        #expect(asked.withLock { $0.count } == 2)
+        #expect(try await answer([other]).book == .shelf("piranesi"))
+        #expect(asked.withLock { $0.count } == 1)
+    }
+
     @Test("With the last one finished, or none in the player, it looks for one to start now", arguments: ["dune", nil])
     func nothingPlaying(inPlayer: String?) async throws {
         var shelf = shelf

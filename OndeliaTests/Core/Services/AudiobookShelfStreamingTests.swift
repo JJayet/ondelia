@@ -25,6 +25,8 @@ struct AudiobookShelfStreamingTests {
         #expect(push(Pushed(position: 12, isFinished: false), Pushed(position: 10, isFinished: false), false, false))
         // Nothing moved: nothing to say.
         #expect(!push(Pushed(position: 10.4, isFinished: false), Pushed(position: 10, isFinished: false), false, false))
+        // Playing a finished book again is no more urgent than any other.
+        #expect(!push(Pushed(position: 15, isFinished: true), Pushed(position: 10, isFinished: true), true, false))
         // Marked unread at the same position still counts.
         #expect(push(Pushed(position: 10, isFinished: false), Pushed(position: 10, isFinished: true), false, false))
     }

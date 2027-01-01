@@ -84,6 +84,21 @@ struct LibrarianShelfTests {
         #expect(ShelfBook(audiobook, series: nil).progress == progress)
     }
 
+    @Test("The place in a series is said of the one it counts, whatever Collection holds the audiobook")
+    @MainActor
+    func placeOfItsOwnSeries() {
+        let audiobook = AudiobookModel(title: "Caliban’s War", duration: 36_000)
+        audiobook.hardcover = HardcoverLink(
+            id: 1, title: "Caliban’s War", author: "James S. A. Corey", seriesName: "The Expanse", seriesPosition: 2
+        )
+        #expect(ShelfBook(audiobook, series: "Universe").series == ["the expanse", "universe"])
+        #expect(ShelfBook(audiobook, series: "Universe").placeInSeries == "the expanse, 2")
+        #expect(ShelfBook(audiobook, series: "The Expanse").series == ["the expanse"])
+        #expect(ShelfBook(audiobook, series: nil).placeInSeries == "the expanse, 2")
+        audiobook.hardcover?.seriesPosition = nil
+        #expect(ShelfBook(audiobook, series: "Universe").placeInSeries == "universe")
+    }
+
     @Test("One its server says is finished is, in the Library or not", arguments: [true, false])
     @MainActor
     func finishedOnServer(isFinished: Bool) throws {
@@ -95,6 +110,15 @@ struct LibrarianShelfTests {
         ]
         #expect(books.map(\.progress) == Array(repeating: isFinished ? .finished : .notStarted, count: 2))
         #expect(books.allSatisfy { $0.isListened == isFinished })
+    }
+
+    @Test("A series is followed from the Library to a server that names it otherwise")
+    func seriesByAnotherName() {
+        // Hardcover's name for it, then the server's, which its Collection has.
+        var finished = book("Foundation", series: "foundation", 1, progress: .finished)
+        finished.series.append("fondation")
+        let shelf = LibrarianShelf(books: [finished, book("Fondation et Empire", series: "fondation", 2)])
+        #expect(shelf.eligible(offered: []).map(\.title) == ["Fondation et Empire"])
     }
 
     @Test("A series is entered at its first volume, and followed from the last one finished")
@@ -126,6 +150,21 @@ struct LibrarianShelfTests {
         #expect(ShelfBook.seriesNames("The Expanse #2.5, Other #5") == ["the expanse", "other"])
         #expect(ShelfBook.firstPosition("The Expanse #2.5, Other #5") == 2.5)
         #expect(ShelfBook.seriesNames("").isEmpty)
+        // The place goes with the series that says it.
+        #expect(ShelfBook.seriesNames(ShelfBook.placedFirst("Universe, The Expanse #2")) == ["the expanse", "universe"])
+        #expect(ShelfBook.placedFirst("The Expanse #2, Universe") == "The Expanse #2, Universe")
+    }
+
+    @Test("Fetched through one of its series, an audiobook of a server says its place in that one", arguments: [
+        (#""7""#, "other, 7"), ("null", "the expanse, 2")
+    ])
+    func placeInTheSeriesFetched(sequence: String, place: String) throws {
+        let json = #"{"id": "1", "media": {"metadata": {"title": "Caliban’s War", "#
+            + #""seriesName": "Universe, The Expanse #2, Other #7", "series": {"id": "s", "name": "Other", "sequence": "#
+            + sequence + "}}}}"
+        let book = ShelfBook(try JSONDecoder().decode(AudiobookShelfAPI.Item.self, from: Data(json.utf8)))
+        #expect(book.placeInSeries == place)
+        #expect(Set(book.series) == ["universe", "the expanse", "other"] && book.series.count == 3)
     }
 
     // MARK: - Answers

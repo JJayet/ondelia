@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 import UIKit
 @testable import Isora
@@ -51,6 +52,23 @@ struct AccentColorTests {
             #expect(contrast(palette.accent, palette.background) >= 4.5)
             #expect(contrast(palette.accent, palette.sheet) >= 4.5)
             #expect(contrast(palette.ink, palette.background) >= 7)
+            for ground in Self.covers(dark: dark) { #expect(contrast(palette.text, ground) >= 4.5) }
+        }
+    }
+
+    @Test("Quiet text can be read on the colour of any cover, and more so when iOS is asked for contrast", arguments: [true, false])
+    func quietText(dark: Bool) {
+        func color(_ contrast: UIAccessibilityContrast) -> UIColor {
+            UIColor(Color.quietText).resolvedColor(with: UITraitCollection { traits in
+                traits.userInterfaceStyle = dark ? .dark : .light
+                traits.accessibilityContrast = contrast
+            })
+        }
+        let (usual, strong) = (color(.normal), color(.high))
+        for ground in Self.covers(dark: dark) {
+            let usualContrast = contrast(blend(usual, over: ground), ground)
+            #expect(usualContrast >= 4.5)
+            #expect(contrast(blend(strong, over: ground), ground) > usualContrast)
         }
     }
 
@@ -65,6 +83,7 @@ struct AccentColorTests {
         #expect(accent.color == accent.color)
         #expect(accent.roles.background == accent.roles.background)
         #expect(accent.roles.ink == accent.roles.ink)
+        #expect(accent.roles.text == accent.roles.text)
     }
 
     @Test("Each icon can be shown, and iOS knows the ones to change to", arguments: AppIcon.allCases)
@@ -74,6 +93,25 @@ struct AccentColorTests {
         let icons = try #require(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
         let alternates = try #require(icons["CFBundleAlternateIcons"] as? [String: Any])
         #expect(alternates[name] != nil)
+    }
+
+    /// What is behind the text about a book, whatever its cover.
+    private static func covers(dark: Bool) -> [PaletteColor] {
+        stride(from: CGFloat.zero, to: 1, by: 1 / 24).flatMap { hue in
+            [CGFloat.zero, 0.3, 0.6, 1].flatMap { CoverBackground.ends(hue: hue, saturation: $0, dark: dark) }
+        }
+        .map { PaletteColor(rgb: channels($0).rgb) }
+    }
+
+    private static func channels(_ color: UIColor) -> (rgb: SIMD3<Double>, alpha: Double) {
+        var (red, green, blue, alpha) = (CGFloat.zero, CGFloat.zero, CGFloat.zero, CGFloat.zero)
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return (SIMD3(Double(red), Double(green), Double(blue)), Double(alpha))
+    }
+
+    private func blend(_ color: UIColor, over ground: PaletteColor) -> PaletteColor {
+        let (rgb, alpha) = Self.channels(color)
+        return ground.mixed(with: PaletteColor(rgb: rgb), by: alpha)
     }
 
     private func contrast(_ one: PaletteColor, _ other: PaletteColor) -> Double {

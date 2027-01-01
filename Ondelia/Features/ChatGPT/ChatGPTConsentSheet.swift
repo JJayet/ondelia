@@ -173,7 +173,7 @@ struct ChatGPTConsentSheet: View {
                 (
                     Self.openAITitle,
                     NSLocalizedString(
-                        "Your messages, your books with their authors and narrators, how far you are in them, those in “Up Next”, the collections of your server, and what it remembers about you.",
+                        "Your messages, your books with their authors, narrators and series, how far you are in them, those in “Up Next”, the collections of your server, and what it remembers about you.",
                         comment: "ChatGPT consent, for the Librarian: what is sent"
                     )
                 ),

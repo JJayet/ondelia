@@ -32,7 +32,7 @@ extension AudiobookShelfService {
         if next.isFinished != lastPushed.isFinished { return true }
         let moved = abs(next.position - lastPushed.position)
         if moved < 1 { return false }
-        if next.isFinished || !isPlaying { return true }
+        if !isPlaying { return true }
         return moved >= progressPushInterval
     }
 
@@ -56,11 +56,18 @@ extension AudiobookShelfService {
         #endif
     }
 
-    /// Pushes the book's position when it has moved enough. Called on every progress write.
-    func pushProgress(for book: AudiobookModel) {
+    /// Whether this is the book playing. While another one does, nothing more follows for it.
+    private func isPlaying(_ id: UUID) -> Bool {
+        let audio = GlobalAudioManager.shared
+        return audio.currentAudiobook?.id == id && audio.isPlaying()
+    }
+
+    /// Pushes the book's position when it has moved enough. Called on every progress write, and on
+    /// the player's ticks in between with the position the library has yet to hear about.
+    func pushProgress(for book: AudiobookModel, at livePosition: TimeInterval? = nil) {
         guard Self.syncsListening, let item = itemID(for: book), let (server, token) = session(forItem: item),
               book.duration > 0, !pushingProgress.contains(book.id) else { return }
-        let position = min(max(book.currentPosition, 0), book.duration)
+        let position = min(max(livePosition ?? book.currentPosition, 0), book.duration)
         let next = PushedProgress(position: position, isFinished: book.isFinished)
         // Without a successful pull the server may hold a newer position: ask it first. That
         // includes a book not opened since the launch, which the watch or a Finish can reach.
@@ -71,7 +78,7 @@ extension AudiobookShelfService {
         guard position.isFinite, Self.shouldPush(
             next,
             lastPushed: pushedProgress[book.id],
-            isPlaying: GlobalAudioManager.shared.isPlaying(),
+            isPlaying: isPlaying(book.id),
             awaitingPull: false
         ) else { return }
 
@@ -96,7 +103,7 @@ extension AudiobookShelfService {
                 // Paused, a finish or a last position has no later write to carry it: forgotten,
                 // so the next write or the activation catch-up sends it again. Playing, the next
                 // interval's push carries it, so a failing server is not asked every tick.
-                if !GlobalAudioManager.shared.isPlaying(), pushedProgress[id] == next {
+                if !isPlaying(id), pushedProgress[id] == next {
                     pushedProgress[id] = previous
                 }
                 return
@@ -104,7 +111,7 @@ extension AudiobookShelfService {
             pushingProgress.remove(id)
             // A write that came in while this one was in flight was turned away above. Paused,
             // or marked finished, there may be no later write to carry it, so it goes now.
-            if !book.isDeleted, book.modelContext != nil { pushProgress(for: book) }
+            if !book.isDeleted, book.modelContext != nil { pushProgress(for: book, at: book.latestPosition) }
         }
     }
 
@@ -136,11 +143,14 @@ extension AudiobookShelfService {
            ListenerState.isNewer(remote.updatedAt, than: asked.updatedAt) {
             book.positionUpdatedAt = asked.updatedAt
         }
-        guard let remote,
+        // Asked again while it plays: the library's position can be ten minutes old, the player's is not.
+        let isPlayerAhead = book.latestPosition != book.currentPosition
+            && !GlobalAudioManager.shared.awaitsServerPosition
+        guard let remote, !isPlayerAhead,
               ListenerState.shared.apply(.position(remote.currentTime), to: book, from: .server, at: remote.updatedAt)
         else {
             // Ours is the newer one, and a write turned away while the pull was out may have been the last.
-            pushProgress(for: book)
+            pushProgress(for: book, at: book.latestPosition)
             return true
         }
         // ListenerState does not push a server change back to the server; this is what the

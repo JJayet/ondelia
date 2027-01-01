@@ -123,7 +123,7 @@ struct BookContentsView: View, Equatable {
                 .padding(.bottom, 4)
         } else {
             SheetHeader(closeIdentifier: AccessibilityIdentifiers.Player.contentsCloseButton) {
-                tabs.padding(.leading, -12)
+                tabs.padding(.leading, -8)
             }
         }
     }

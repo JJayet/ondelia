@@ -135,19 +135,29 @@ extension GlobalAudioManager {
         reloadCurrentBook()
     }
 
-    private func handleInterruption(type: AVAudioSession.InterruptionType?, shouldResume: Bool) {
+    func handleInterruption(type: AVAudioSession.InterruptionType?, shouldResume: Bool) {
         switch type {
         case .began:
             Log.audio.debug("🎵 GlobalAudioManager: Interrupted, pausing")
+            isInterrupted = true
+            PassagePlayer.shared.stop(goesOn: false)
             if RecapPlayer.shared.interrupt(resumes: true) { return }
             // Remember whether to come back, so an interruption does not look like the
             // listener pressing pause.
-            wasPlayingBeforeInterruption = playbackState == .playing
-            pausePlayback()
+            let wasPlaying = playbackState == .playing
+            // Behind the summary it is paused already, and still goes on when that closes.
+            if !isSetAside { pausePlayback() }
+            wasPlayingBeforeInterruption = wasPlaying
         case .ended:
+            isInterrupted = false
             if shouldResume { RecapPlayer.shared.interruptionEnded() }
+            defer { wasPlayingBeforeInterruption = false }
             guard shouldResume, wasPlayingBeforeInterruption else { return }
-            wasPlayingBeforeInterruption = false
+            // The summary was opened during the call: the audiobook waits for it to close.
+            guard !isCovered else {
+                isSetAside = true
+                return
+            }
             Log.audio.debug("🎵 GlobalAudioManager: Interruption ended, resuming")
             resumePlayback()
         default:
@@ -159,6 +169,8 @@ extension GlobalAudioManager {
         // Headphones pulled out: pause rather than switch to the speaker mid-sentence.
         guard reason == .oldDeviceUnavailable else { return }
         Log.audio.debug("🎧 GlobalAudioManager: Output disconnected, pausing")
+        isSetAside = false
+        PassagePlayer.shared.stop(goesOn: false)
         if RecapPlayer.shared.interrupt(resumes: false) { return }
         pausePlayback()
     }

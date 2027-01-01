@@ -25,8 +25,6 @@ private struct WantedBookSheet: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                // The close button's.
-                .padding(.trailing, 44)
 
                 if let reason = book.reason {
                     Text(reason).scaledFont(16, weight: .medium).padding(.top, 16)
@@ -57,9 +55,11 @@ private struct WantedBookSheet: View {
                 .frame(minHeight: 48)
                 .accessibilityIdentifier(AccessibilityIdentifiers.WantToRead.removeButton)
             }
-            .padding(24)
+            .padding([.horizontal, .bottom], 24)
+            // Under the close button.
+            .padding(.top, 72)
         }
-        .overlay(alignment: .topTrailing) { SheetCloseButton().padding(16) }
+        .overlay(alignment: .topLeading) { SheetCloseButton().padding(16) }
         .tintedSheet()
         .presentationDetents([.medium, .large])
         .sheet(isPresented: $isImporting) {

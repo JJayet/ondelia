@@ -37,7 +37,7 @@ extension PlayerView {
             }
         }
         .padding(.trailing, 28)
-        .overlay(alignment: .topLeading) { closeButton }
+        .overlay(alignment: .topLeading) { corner(VStackLayout(spacing: 8)) }
     }
 
     /// What there is to look through in the audiobook, always in sight.
@@ -57,7 +57,7 @@ extension PlayerView {
             .padding(.vertical, 20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .closesOnSwipe(closePlayer)
-            .overlay(alignment: .topLeading) { closeButton }
+            .overlay(alignment: .topLeading) { corner(HStackLayout(spacing: 8)) }
     }
 
     var foldControls: some View {
@@ -91,6 +91,16 @@ extension PlayerView {
         }
     }
 
+    private func corner(_ layout: some Layout) -> some View {
+        layout {
+            closeButton
+            RecapMenu(audiobook: audiobook, onOpen: openRecap).equatable()
+        }
+        .fadesInFlight(with: playerRouter?.morph)
+        .padding(.top, 12)
+        .padding(.leading, 20)
+    }
+
     private var closeButton: some View {
         Button {
             withHapticFeedback { closePlayer() }
@@ -102,10 +112,7 @@ extension PlayerView {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .fadesInFlight(with: playerRouter?.morph)
         .keyboardShortcut(.cancelAction)
-        .padding(.top, 12)
-        .padding(.leading, 20)
         .accessibilityLabel(NSLocalizedString("Close Player", comment: "Close player accessibility label"))
         .accessibilityIdentifier(AccessibilityIdentifiers.Player.closeButton)
     }

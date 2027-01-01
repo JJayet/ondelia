@@ -6,7 +6,7 @@ import Testing
 /// The page of the story so far: told from the start, its people, and the questions about it.
 extension ChapterNotesTests {
     /// How often it was asked for each thing.
-    private final class Asked: @unchecked Sendable { var parts = 0, casts = 0, questions: [String] = [] }
+    private final class Asked: @unchecked Sendable { var parts = 0, casts = 0, questions: [String] = [], said: [String] = [] }
 
     private func answering(_ asked: Asked, answer: String = "He dives. [2]") {
         let answers: @Sendable (String) -> String = { request in
@@ -18,6 +18,7 @@ extension ChapterNotesTests {
                 asked.casts += 1
                 return "Ned Lande | a harpooner | wants to leave\nA sailor | a man | sleeps\nNobody | a ghost | is in no note"
             }
+            if request.contains("Follow the plotlines") { return "none" }
             asked.questions.append(request)
             return answer
         }
@@ -72,7 +73,7 @@ extension ChapterNotesTests {
         let asked = Asked()
         answering(asked)
         try await prepared()
-        let questions = RecapQuestions(about: audiobook, notes: notes)
+        let questions = RecapQuestions(about: audiobook, notes: notes, announce: { asked.said.append($0) })
         questions.ask("  Who dives?  ")
         questions.ask("And then?")
         for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
@@ -82,6 +83,8 @@ extension ChapterNotesTests {
         questions.ask("je veux mourir")
         #expect(questions.turns.last?.state == .answered(RecapAnswer(Distress.answer(), heard: [])))
         #expect(asked.questions.count == 1)
+        // VoiceOver says each answer once it is whole, as it is shown.
+        #expect(asked.said == [RecapAnswer("He dives. [2]", heard: [2]).text, Distress.answer()])
         // Nor does any see it with the next one.
         questions.ask("And after that?")
         for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
@@ -89,6 +92,75 @@ extension ChapterNotesTests {
         #expect(asked.questions.last?.contains("Who dives?") == true)
         #expect(asked.questions.last?.contains("mourir") == false)
         #expect(asked.questions.last?.contains(Distress.answer()) == false)
+    }
+
+    @Test("Summaries turned off while a question waits, nothing is sent", arguments: [true, false])
+    func questionTurnedOff(isStopped: Bool) async throws {
+        let asked = Asked()
+        answering(asked)
+        try await prepared()
+        let questions = RecapQuestions(about: audiobook, notes: notes)
+        questions.ask("Who dives?")
+        #expect(notes.asking[audiobook.id] != nil)
+        // From this device, which stops what is under way; or from another one, which only says so.
+        if isStopped { notes.stop() } else { notes.isOn = { false } }
+        for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(asked.questions.isEmpty)
+        #expect(questions.turns.last?.state == .failed(isStopped ? .unwritable : .unavailable))
+        #expect(notes.asking.isEmpty)
+    }
+
+    /// Answers a question once it is let through.
+    private struct Slow: RecapMind {
+        let writer = ChapterNoteModel.Writer.device
+        let version = 1
+        let room = 9_000
+        let gates: [String: Gate]
+        var reply = "He dives. [2]"
+
+        func note(on transcript: String, of chapter: RecapChapter, in book: RecapBook) async throws -> String { "" }
+        func recap(of notes: [String], in book: RecapBook, goesOn: Bool, soFar: @escaping SoFar) async throws -> String { "" }
+        func answer(_ request: String, soFar: SoFar?) async throws -> String {
+            for (question, gate) in gates where request.contains(question) { await gate.pass() }
+            return reply
+        }
+    }
+
+    @Test(
+        "Summaries turned off while an answer is on its way, it is not shown",
+        arguments: [true, false], ["He dives. [2]", "It was not told. [0]"]
+    )
+    func answerTurnedOff(isStopped: Bool, reply: String) async throws {
+        try await prepared()
+        let gate = Gate()
+        notes.mind = { Slow(gates: ["Who dives?": gate], reply: reply) }
+        let questions = RecapQuestions(about: audiobook, notes: notes)
+        questions.ask("Who dives?")
+        try await gate.reached()
+        if isStopped { notes.stop() } else { notes.isOn = { false } }
+        gate.open()
+        for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(questions.turns.last?.state == .failed(isStopped ? .unwritable : .unavailable))
+    }
+
+    @Test("The page closed and opened again, a question of before does not hide the one asked since from being stopped")
+    func questionOfBefore() async throws {
+        try await prepared()
+        let (first, second) = (Gate(), Gate())
+        notes.mind = { Slow(gates: ["Who dives?": first, "Who sails?": second]) }
+        let (before, since) = (RecapQuestions(about: audiobook, notes: notes), RecapQuestions(about: audiobook, notes: notes))
+        before.ask("Who dives?")
+        try await first.reached()
+        before.stop()
+        since.ask("Who sails?")
+        try await second.reached()
+        first.open()
+        for _ in 0..<500 where before.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        notes.stop()
+        second.open()
+        for _ in 0..<500 where since.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(since.turns.last?.state == .failed(.unwritable))
+        #expect(notes.asking.isEmpty)
     }
 
     @Test("A question is answered from what was said too, with the names right and nothing past the listener")
@@ -109,6 +181,27 @@ extension ChapterNotesTests {
         #expect(request.contains("[5] Half of this was heard."))
         #expect(request.contains("The other"))
         #expect(!request.contains("secret"))
+    }
+
+    @Test("An answer says where it was heard, in a chapter with a note or in the one under way", arguments: [1, 5])
+    func answersWithTheirPassage(chapter: Int) async throws {
+        let asked = Asked()
+        answering(asked, answer: "The silver key is under the stove. [\(chapter)]")
+        try await prepared()
+        say("Ned Lande sleeps in the kitchen.", at: 0)
+        say("He hides the silver key under the stove.", at: 300)
+        say("The silver key under the stove is gone.", at: 2_400)
+        audiobook.currentPosition = 2_700
+        let questions = RecapQuestions(about: audiobook, notes: notes)
+        questions.ask("Where did he put it?")
+        for _ in 0..<500 where questions.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+        guard case .answered(let answer) = questions.turns.last?.state else { return try #require(Bool(false)) }
+        #expect(answer.chapter == chapter)
+        #expect(answer.isNoted == (chapter == 1))
+        #expect(answer.start == (chapter == 1 ? 300 : 2_400))
+        // Gone back, there is nothing there to hear yet.
+        audiobook.currentPosition = 2_400
+        #expect(await notes.place(of: answer.text, in: 5, of: audiobook) == nil)
     }
 
     @Test("A failure leaves what another writer left: its words, or that it tried")

@@ -25,6 +25,15 @@ struct WantedBook: Identifiable, Hashable {
         BookIdentity(title: title, author: author, duration: duration, hardcoverID: hardcoverID)
     }
 
+    /// "3h 15m". The Librarian's own idea of it is a guess, and says so. Nil when unknown.
+    var length: String? {
+        guard duration > 0 else { return nil }
+        guard source == .librarian else { return duration.hoursMinutesFormatted }
+        return String(
+            format: NSLocalizedString("about %@", comment: "The length of an audiobook, guessed: \"about 3h\""), duration.hoursMinutesFormatted
+        )
+    }
+
     /// "Suggested by the Librarian, on December 12".
     var origin: String {
         let day = addedAt.formatted(.dateTime.day().month(.wide))

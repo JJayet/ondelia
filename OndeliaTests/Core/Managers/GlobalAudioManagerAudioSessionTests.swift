@@ -48,6 +48,97 @@ struct GlobalAudioManagerAudioSessionTests {
         )
     }
 
+    @Test("Headphones pulled out behind the summary, the audiobook does not go on through the speaker")
+    func headphonesPulledOutBehindTheSummary() async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.setAside()
+        #expect(manager.isSetAside && !manager.isPlaying())
+        changeRoute(.oldDeviceUnavailable)
+        #expect(await waitUntil(timeout: 0.5) { !manager.isSetAside })
+        manager.takeUpAgain()
+        #expect(!manager.isPlaying())
+    }
+
+    @Test("A call taken behind the summary, the audiobook still goes on when it closes")
+    func callBehindTheSummary() async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.setAside()
+        // Nothing changes that could be waited for: called rather than posted.
+        manager.handleInterruption(type: .began, shouldResume: false)
+        manager.handleInterruption(type: .ended, shouldResume: true)
+        #expect(manager.isSetAside && !manager.isPlaying())
+        manager.takeUpAgain()
+        #expect(await waitUntil { manager.isPlaying() })
+    }
+
+    @Test("The summary closed during a call, the audiobook goes on after the call, unless paused since", arguments: [false, true])
+    func summaryClosedDuringACall(isPausedSince: Bool) async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.setAside()
+        manager.handleInterruption(type: .began, shouldResume: false)
+        manager.takeUpAgain()
+        #expect(!manager.isPlaying() && manager.playbackState == .paused)
+        if isPausedSince { manager.remotePause() }
+        manager.handleInterruption(type: .ended, shouldResume: true)
+        if isPausedSince {
+            #expect(!manager.isPlaying() && !manager.pendingAutoplay)
+        } else {
+            #expect(await waitUntil { manager.isPlaying() })
+        }
+    }
+
+    @Test("The summary opened during a call, the audiobook waits for both to be over", arguments: [true, false])
+    func summaryDuringACall(callEndsFirst: Bool) async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.handleInterruption(type: .began, shouldResume: false)
+        manager.setAside()
+        #expect(!manager.isPlaying())
+        if callEndsFirst {
+            manager.handleInterruption(type: .ended, shouldResume: true)
+            #expect(!manager.isPlaying())
+            manager.takeUpAgain()
+        } else {
+            manager.takeUpAgain()
+            #expect(!manager.isPlaying())
+            manager.handleInterruption(type: .ended, shouldResume: true)
+        }
+        #expect(await waitUntil { manager.isPlaying() })
+    }
+
+    @Test("Paused during a call, the audiobook does not go on after it", arguments: [true, false])
+    func pausedDuringACall(isBehindTheSummary: Bool) async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.handleInterruption(type: .began, shouldResume: false)
+        manager.remotePause()
+        if isBehindTheSummary { manager.setAside() }
+        manager.handleInterruption(type: .ended, shouldResume: true)
+        if isBehindTheSummary { manager.takeUpAgain() }
+        #expect(!manager.isPlaying() && !manager.pendingAutoplay)
+    }
+
+    @Test("Downloaded behind the summary, the audiobook still goes on when it closes")
+    func reloadedBehindTheSummary() async throws {
+        try await startPlaying()
+        defer { manager.unload() }
+
+        manager.setAside()
+        manager.reloadCurrentBook()
+        #expect(manager.isSetAside)
+        #expect(await waitUntil(timeout: 5) { manager.isReady && !manager.isPlaying() })
+        manager.takeUpAgain()
+        #expect(await waitUntil { manager.isPlaying() })
+    }
+
     @Test("An interruption pauses, and its end resumes when the system says so")
     func interruptionPausesThenResumes() async throws {
         try await startPlaying()

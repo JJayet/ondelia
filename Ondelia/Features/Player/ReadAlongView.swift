@@ -28,7 +28,7 @@ struct ReadAlongView: View {
                 } label: {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -126,16 +126,17 @@ private struct SpokenWords: View {
 /// A sentence, the first `lit` of its words brighter than those still to be said. None is once it is not the
 /// current one.
 struct LitText: View {
-    static let unlit = LitWords.unlit
-
     /// Spaces included.
     let words: [String]
     let lit: Int
     var isCurrent = true
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         text
-            .textRenderer(LitWords(lit: Double(lit), level: isCurrent ? 1 : 0))
+            .textRenderer(LitWords(
+                lit: Double(lit), level: isCurrent ? 1 : 0, unlit: contrast == .increased ? 0.66 : LitWords.unlit
+            ))
             .animation(.easeOut(duration: 0.2), value: lit)
             .animation(.easeInOut(duration: 0.3), value: isCurrent)
     }
@@ -155,10 +156,12 @@ private struct WordIndex: TextAttribute {
 
 /// Draws the first `lit` words whole and the others faded. At `level` 0, all are.
 private struct LitWords: TextRenderer {
-    static let unlit = 0.38
+    /// Any fainter, large text could no longer be read on the colour of some covers.
+    static let unlit = 0.46
 
     var lit: Double
     var level: Double
+    let unlit: Double
     var animatableData: AnimatablePair<Double, Double> {
         get { AnimatablePair(lit, level) }
         set { (lit, level) = (newValue.first, newValue.second) }
@@ -168,7 +171,7 @@ private struct LitWords: TextRenderer {
         for run in layout.flatMap({ $0 }) {
             let index = Double(run[WordIndex.self]?.value ?? 0)
             var word = context
-            word.opacity = Self.unlit + (1 - Self.unlit) * min(max(lit - index, 0), 1) * level
+            word.opacity = unlit + (1 - unlit) * min(max(lit - index, 0), 1) * level
             word.draw(run)
         }
     }
@@ -202,7 +205,7 @@ private struct PreparingText: View {
                 .rises(3, by: 60, every: 0.045, after: 0.07)
             Text(explanation)
                 .scaledFont(14.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .padding(.top, 4)
                 .rises(4, by: 60, every: 0.045, after: 0.07)
             Spacer(minLength: 0)

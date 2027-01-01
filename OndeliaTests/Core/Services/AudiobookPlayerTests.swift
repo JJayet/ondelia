@@ -270,6 +270,86 @@ struct AudiobookPlayerTests {
         player.pause()
     }
 
+    @Test("An end set in a file is where playback stops, with none of the files after it")
+    func endInAFile() async throws {
+        let player = AudiobookPlayer()
+        try #require(await player.load(try multiChapterBook(count: 3)))
+        defer { player.tearDown() }
+
+        let second = Self.fixtureDuration
+        player.seek(to: second - 1)
+        #expect(player.end(at: second + 0.4))
+        let items = player.player.items()
+        #expect(items.count == 2)
+        #expect(items.first?.forwardPlaybackEndTime.isValid == false)
+        #expect(abs((items.last?.forwardPlaybackEndTime.seconds ?? 0) - 0.4) < 0.001)
+        #expect(player.tracks.count == 2)
+        #expect(abs(player.duration - (second + 0.4)) < 0.001)
+
+        // At the very end of a file, the next one is not begun.
+        #expect(player.end(at: second))
+        #expect(player.player.items().count == 1)
+        #expect(player.duration == second)
+    }
+
+    @Test("In a missing file, there is nothing to play before an end that comes before the next one")
+    func endInAMissingFile() async throws {
+        let book = try multiChapterBook(count: 3)
+        let folder = try #require(book.fileURL.map { URL(filePath: $0) })
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("02.m4a"))
+        let player = AudiobookPlayer()
+        try #require(await player.load(book))
+        defer { player.tearDown() }
+
+        let second = Self.fixtureDuration
+        player.seek(to: second + 0.5)
+        #expect(player.end(at: second + 1.5) == false)
+        // It ends in the third file: that one plays from its start.
+        #expect(player.end(at: second * 2 + 1))
+        #expect(player.player.items().count == 1)
+    }
+
+    @Test("Nor is there anything to play after the last file there is")
+    func endAfterTheLastFile() async throws {
+        let book = try multiChapterBook(count: 3)
+        let folder = try #require(book.fileURL.map { URL(filePath: $0) })
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("03.m4a"))
+        let player = AudiobookPlayer()
+        try #require(await player.load(book))
+        defer { player.tearDown() }
+
+        let second = Self.fixtureDuration
+        player.seek(to: second * 2 + 0.5)
+        #expect(player.end(at: second * 2 + 1.5) == false)
+        player.seek(to: second * 2 - 0.5)
+        #expect(player.end(at: second * 2 + 1.5))
+    }
+
+    @Test("Playback stops at the end that was set, at any speed", .needsRealTimePlayback, arguments: [Float(0.75), 2])
+    func playsToTheEndThatWasSet(rate: Float) async throws {
+        let player = AudiobookPlayer()
+        try #require(await player.load(try multiChapterBook(count: 3)))
+        defer { player.tearDown() }
+
+        var ended = 0
+        player.onPlaybackEnded = { ended += 1 }
+        var furthest = 0.0
+        player.onTick = { _, time in furthest = max(furthest, time) }
+        player.setPlaybackRate(rate)
+        let start = player.tracks[1].start
+        player.seek(to: start - 0.5)
+        try #require(player.end(at: start + 0.6))
+        // Its own clock: the player's says no more than the end.
+        let item = try #require(player.player.items().last)
+        player.play()
+
+        #expect(await waitUntil(timeout: 8) { ended == 1 })
+        #expect(player.isPlaying == false)
+        #expect(item.currentTime().seconds < 0.65)
+        // It played the second file, rather than ending with the first.
+        #expect(furthest > start + 0.2)
+    }
+
     @Test("Reaching the end of the last chapter reports the end of the book", .needsRealTimePlayback)
     func lastChapterEndReportsBookEnd() async throws {
         let player = AudiobookPlayer()

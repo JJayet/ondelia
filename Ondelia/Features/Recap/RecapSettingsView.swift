@@ -71,9 +71,9 @@ struct RecapSettingsView: View {
 
     @ViewBuilder
     private var controls: some View {
-        SettingsSection(title: NSLocalizedString("Offer a Recap After", comment: "Settings: how many days away")) {
+        SettingsSection(title: NSLocalizedString("Offer a Summary After", comment: "Settings: how many days away")) {
             Picker(
-                NSLocalizedString("Offer a Recap After", comment: "Settings: how many days away"), selection: $days
+                NSLocalizedString("Offer a Summary After", comment: "Settings: how many days away"), selection: $days
             ) {
                 ForEach(RecapPlan.daysChoices, id: \.self) { choice in
                     Text(String(format: NSLocalizedString("%d days", comment: "Days count"), choice)).tag(choice)

@@ -10,6 +10,7 @@ struct RecapStory: View {
     let failure: RecapFailure?
     let onLength: (RecapLength) -> Void
     let onQuestion: () -> Void
+    let onPlotline: (Int) -> Void
 
     @State private var isFollowing = true
     /// Stays while the next one is being written.
@@ -31,7 +32,7 @@ struct RecapStory: View {
                     if length == .full { NotesToPrepare(audiobook: audiobook).padding(.bottom, 14) }
                     if let recap = recap ?? shown { sentences(recap) }
                     if isWriting { waiting }
-                    if let failure = shownFailure { notice(failure.message) }
+                    if let failure = shownFailure { notice(message(for: failure)) }
                     if (recap ?? shown) != nil { foot.padding(.top, 26) }
                 }
                 .padding(.horizontal, margin)
@@ -58,6 +59,12 @@ struct RecapStory: View {
         return recap == nil ? failure : nil
     }
 
+    private func message(for failure: RecapFailure) -> String {
+        failure == .unwritable && notes.isTooSoon(for: length, in: audiobook)
+            ? NSLocalizedString("There is nothing to tell yet.", comment: "The story so far: the audiobook has only begun")
+            : failure.message
+    }
+
     private func scroll(_ proxy: ScrollViewProxy) {
         guard isActive else { return }
         withAnimation(reduceMotion ? nil : Motion.rise) {
@@ -73,10 +80,18 @@ struct RecapStory: View {
     // MARK: - Short or not
 
     private var lengths: some View {
-        HStack(spacing: 8) {
-            choice(.brief, NSLocalizedString("In Brief", comment: "The story so far: the short one"))
-            choice(.full, NSLocalizedString("In Detail", comment: "The story so far: the long one"))
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                if length == .lately || notes.canTellLately(of: audiobook) {
+                    choice(.lately, NSLocalizedString("Last 5 Minutes", comment: "The story so far: what was just heard"))
+                }
+                choice(.brief, NSLocalizedString("In Brief", comment: "The story so far: the short one"))
+                choice(.full, NSLocalizedString("In Detail", comment: "The story so far: the long one"))
+            }
         }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .scrollClipDisabled()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(NSLocalizedString("Length of the summary", comment: "The story so far: short or long"))
     }
@@ -96,17 +111,16 @@ struct RecapStory: View {
                 }
             }
             .scaledFont(14.5, weight: .semibold)
-            .foregroundStyle(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .foregroundStyle(isChosen ? AnyShapeStyle(Color.onAccent) : AnyShapeStyle(.primary))
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .overlay {
-                Capsule().strokeBorder(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(0.24)), lineWidth: 1.5)
-            }
+            .background(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: Capsule())
+            .overlay { if !isChosen { Capsule().strokeBorder(.primary.opacity(0.24), lineWidth: 1.5) } }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
-        .accessibilityIdentifier(choice == .brief ? "recap_brief" : "recap_full")
+        .accessibilityIdentifier("recap_\(choice)")
     }
 
     // MARK: - The sentences
@@ -162,25 +176,40 @@ struct RecapStory: View {
     private func notice(_ text: String) -> some View {
         Text(text)
             .scaledFont(17)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private var foot: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 22) {
+            if length != .lately { OpenPlotlines(audiobook: audiobook, onOpen: onPlotline) }
             RecapQuestionButton(action: onQuestion)
-            Text((recap ?? shown)?.writer == ChapterNoteModel.Writer.chatGPT.rawValue
+            Text(origin).scaledFont(14).foregroundStyle(Color.quietText)
+        }
+    }
+
+    private var origin: String {
+        let isChatGPT = (recap ?? shown)?.writer == ChapterNoteModel.Writer.chatGPT.rawValue
+        if length == .lately {
+            return isChatGPT
                 ? NSLocalizedString(
-                    "Written with your ChatGPT, from the chapters you heard. Nothing about what comes next.",
-                    comment: "Under the recap of an audiobook"
+                    "Written by your ChatGPT, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes.",
+                    comment: "Under the summary of the last five minutes"
                 )
                 : NSLocalizedString(
-                    "Written on your device, from the chapters you heard. Nothing about what comes next.",
-                    comment: "Under the recap of an audiobook"
-                ))
-            .scaledFont(14)
-            .foregroundStyle(.secondary)
+                    "Written by AI on your device, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes.",
+                    comment: "Under the summary of the last five minutes"
+                )
         }
+        return isChatGPT
+            ? NSLocalizedString(
+                "Written by your ChatGPT, from the chapters you heard. It says nothing about what comes next, and can contain mistakes.",
+                comment: "Under the recap of an audiobook"
+            )
+            : NSLocalizedString(
+                "Written by AI on your device, from the chapters you heard. It says nothing about what comes next, and can contain mistakes.",
+                comment: "Under the recap of an audiobook"
+            )
     }
 }
 
@@ -219,33 +248,5 @@ private struct RecapSentence: View {
             // The voice says where the word begins, not the space.
             return (text, index == 0 ? start : start + 1)
         }
-    }
-}
-
-/// "A question about the story?", under it and over its people.
-struct RecapQuestionButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            withHapticFeedback { action() }
-        } label: {
-            HStack(spacing: 14) {
-                LibrarianOrb(size: 24)
-                Text(NSLocalizedString("A question about the story?", comment: "The story so far: opens the questions"))
-                    .scaledFont(16, weight: .semibold)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 18)
-            .frame(minHeight: 58)
-            .card(cornerRadius: 29)
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(AccessibilityIdentifiers.Recap.questionButton)
     }
 }

@@ -185,6 +185,99 @@
         }
       }
     },
+    "%d parts already heard" : {
+      "comment" : "Parts without notes yet",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d part already heard"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d parts already heard"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d partie déjà écoutée"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d parties déjà écoutées"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%d parts to sum up" : {
+      "comment" : "The story so far: parts without notes yet",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d part to sum up"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d parts to sum up"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d partie à résumer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d parties à résumer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A button at the top of the player opens the story, its characters and your questions. For audiobooks without chapters too." : {
+      "comment" : "What's New 2.1: the summary's button",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un bouton en haut du lecteur ouvre l'histoire, ses personnages et vos questions. Même pour les livres sans chapitres."
+          }
+        }
+      }
+    },
     "A character by %@" : {
       "comment" : "Tidbits: who made the character up",
       "localizations" : {
@@ -218,24 +311,13 @@
         }
       }
     },
-    "A summary of the story in about 30 seconds, its characters, and answers to your questions. Never what comes next." : {
-      "comment" : "What's New 2.0: the recap",
+    "about %@" : {
+      "comment" : "The length of an audiobook, guessed: \"about 3h\"",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un résumé de l’histoire en 30 secondes environ, ses personnages, et des réponses à vos questions. Jamais la suite."
-          }
-        }
-      }
-    },
-    "A whole new design" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un tout nouveau design"
+            "value" : "environ %@"
           }
         }
       }
@@ -427,13 +509,13 @@
         }
       }
     },
-    "An intelligent Librarian" : {
-      "comment" : "What's New 2.0: title",
+    "An answer shows here only once you have heard it." : {
+      "comment" : "The story so far: under the plotlines",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un Libraire intelligent"
+            "value" : "Une réponse n'apparaît ici qu'une fois que vous l'avez entendue."
           }
         }
       }
@@ -512,6 +594,17 @@
         }
       }
     },
+    "Answer" : {
+      "comment" : "Accessibility: the step of a plotline that answers it",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponse"
+          }
+        }
+      }
+    },
     "Answer me…" : {
       "comment" : "The Librarian: the empty field, once the conversation has begun",
       "localizations" : {
@@ -523,6 +616,39 @@
         }
       }
     },
+    "Answered" : {
+      "comment" : "Plotlines the story has answered",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Élucidées"
+          }
+        }
+      }
+    },
+    "Answers by AI on your device, which can make mistakes." : {
+      "comment" : "The story so far: over the questions",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réponses viennent d'une IA sur votre appareil, qui peut se tromper."
+          }
+        }
+      }
+    },
+    "Answers by your ChatGPT, which can make mistakes." : {
+      "comment" : "The story so far: over the questions",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réponses viennent de votre ChatGPT, qui peut se tromper."
+          }
+        }
+      }
+    },
     "Apple Intelligence is still getting ready. Try again in a while." : {
       "comment" : "The Librarian cannot answer",
       "localizations" : {
@@ -530,6 +656,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Intelligence se prépare encore. Réessayez dans un moment."
+          }
+        }
+      }
+    },
+    "Ask a Question" : {
+      "comment" : "Player: a question about the story so far",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poser une question"
+          }
+        }
+      }
+    },
+    "Ask About It" : {
+      "comment" : "The story so far: a question about a plotline",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poser une question"
           }
         }
       }
@@ -589,13 +737,24 @@
         }
       }
     },
-    "Back to chapter %d" : {
+    "Back to Chapter %d" : {
       "comment" : "The story so far: show the notes on all the chapters",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remonter jusqu’au chapitre %d"
+          }
+        }
+      }
+    },
+    "Back to Part %d" : {
+      "comment" : "The story so far: show the notes on all the parts",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remonter jusqu’à la partie %d"
           }
         }
       }
@@ -618,17 +777,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revenir à la voix"
-          }
-        }
-      }
-    },
-    "Behind the book" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les coulisses du livre"
           }
         }
       }
@@ -1018,17 +1166,6 @@
         }
       }
     },
-    "Find the thread again" : {
-      "comment" : "What's New 2.0: title",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reprenez le fil"
-          }
-        }
-      }
-    },
     "Finding the thread again…" : {
       "comment" : "The recap of an audiobook is being written",
       "localizations" : {
@@ -1047,6 +1184,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "terminé en %@"
+          }
+        }
+      }
+    },
+    "Follow the plotlines" : {
+      "comment" : "What's New 2.1: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez les intrigues"
+          }
+        }
+      }
+    },
+    "Following the plotlines…" : {
+      "comment" : "The story so far: a model is reading the notes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je suis les intrigues…"
           }
         }
       }
@@ -1183,7 +1342,7 @@
         }
       }
     },
-    "Hear the Recap Again" : {
+    "Hear the Summary Again" : {
       "comment" : "Player: right after the recap",
       "localizations" : {
         "fr" : {
@@ -1271,6 +1430,17 @@
         }
       }
     },
+    "I Lost Track" : {
+      "comment" : "Player and Siri: sums up the last five minutes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai décroché"
+          }
+        }
+      }
+    },
     "I stop at chapter %d, like you." : {
       "comment" : "The story so far: over the questions",
       "localizations" : {
@@ -1278,6 +1448,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Je m’arrête au chapitre %d, comme vous."
+          }
+        }
+      }
+    },
+    "I stop at part %d, like you." : {
+      "comment" : "The story so far: over the questions",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je m’arrête à la partie %d, comme vous."
           }
         }
       }
@@ -1653,6 +1834,17 @@
         }
       }
     },
+    "Last 5 Minutes" : {
+      "comment" : "The story so far: what was just heard",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 dernières minutes"
+          }
+        }
+      }
+    },
     "Last listened %@" : {
       "comment" : "Book page: how long ago, as in \\\"12 days ago\\\"",
       "localizations" : {
@@ -1664,13 +1856,24 @@
         }
       }
     },
-    "Last scene, chapter %d" : {
+    "Last Scene, Chapter %d" : {
       "comment" : "The story so far: listen again to where a character was last",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dernière scène, chapitre %d"
+          }
+        }
+      }
+    },
+    "Last Scene, Part %d" : {
+      "comment" : "The story so far: listen again to where a character was last",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière scène, partie %d"
           }
         }
       }
@@ -1774,6 +1977,17 @@
         }
       }
     },
+    "Listen to part %d again" : {
+      "comment" : "The story so far: button beside a note",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réécouter la partie %d"
+          }
+        }
+      }
+    },
     "Listen to the First One" : {
       "comment" : "Onboarding: play the first imported book",
       "localizations" : {
@@ -1781,6 +1995,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écouter le premier"
+          }
+        }
+      }
+    },
+    "Listen to the Passage" : {
+      "comment" : "The story so far: hear again where this was told",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réécouter le passage"
           }
         }
       }
@@ -1825,6 +2050,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous cherchez quoi lire ?"
+          }
+        }
+      }
+    },
+    "Lost track?" : {
+      "comment" : "What's New 2.1: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez décroché ?"
           }
         }
       }
@@ -1957,6 +2193,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas de compte, pas de publicité. Vos livres restent sur votre %@."
+          }
+        }
+      }
+    },
+    "No plotline stands out yet. They come up as the story goes." : {
+      "comment" : "The story so far: none was found",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune intrigue ne se dégage encore. Elles apparaissent au fil de l'histoire."
           }
         }
       }
@@ -2104,7 +2351,7 @@
         }
       }
     },
-    "Offer a Recap After" : {
+    "Offer a Summary After" : {
       "comment" : "Settings: how many days away",
       "localizations" : {
         "fr" : {
@@ -2236,6 +2483,39 @@
         }
       }
     },
+    "Part %1$d of %2$d" : {
+      "comment" : "Writing the notes on the parts heard",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partie %1$d sur %2$d"
+          }
+        }
+      }
+    },
+    "Part %d" : {
+      "comment" : "A part of an audiobook without chapters, by its number",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partie %d"
+          }
+        }
+      }
+    },
+    "Part %d, where you are" : {
+      "comment" : "The story so far: over its last sentences",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partie %d, où vous en êtes"
+          }
+        }
+      }
+    },
     "Part of these collections, which you might also like" : {
       "comment" : "The Librarian: over the server collections that hold the offered book",
       "localizations" : {
@@ -2269,6 +2549,28 @@
         }
       }
     },
+    "Parts" : {
+      "comment" : "The story so far: tab, for an audiobook without chapters",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parties"
+          }
+        }
+      }
+    },
+    "Parts %1$d to %2$d" : {
+      "comment" : "The story so far: over some parts of an audiobook without chapters",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parties %1$d à %2$d"
+          }
+        }
+      }
+    },
     "Pause the Summary" : {
       "comment" : "The story so far: the voice",
       "localizations" : {
@@ -2287,6 +2589,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Période"
+          }
+        }
+      }
+    },
+    "Plotlines" : {
+      "comment" : "The story so far: tab",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intrigues"
           }
         }
       }
@@ -2467,7 +2780,7 @@
         }
       }
     },
-    "Resume at chapter %d" : {
+    "Resume at Chapter %d" : {
       "comment" : "The story so far: go on with the audiobook",
       "localizations" : {
         "fr" : {
@@ -2511,17 +2824,6 @@
         }
       }
     },
-    "Say how you feel, and it finds your next audiobook. With Apple Intelligence, or your ChatGPT." : {
-      "comment" : "What's New 2.0: the Librarian",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dites comment vous vous sentez, il trouve votre prochain livre. Avec Apple Intelligence, ou votre ChatGPT."
-          }
-        }
-      }
-    },
     "Search the Text" : {
       "comment" : "Reading along: open the transcript's own screen",
       "localizations" : {
@@ -2533,7 +2835,7 @@
         }
       }
     },
-    "See chapter %d" : {
+    "See Chapter %d" : {
       "comment" : "The story so far: under an answer",
       "localizations" : {
         "fr" : {
@@ -2573,6 +2875,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir sur Hardcover"
+          }
+        }
+      }
+    },
+    "See Part %d" : {
+      "comment" : "The story so far: under an answer",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la partie %d"
           }
         }
       }
@@ -2753,6 +3066,17 @@
         }
       }
     },
+    "Still Open" : {
+      "comment" : "Plotlines the story has not answered",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours en suspens"
+          }
+        }
+      }
+    },
     "Stop" : {
       "comment" : "The Librarian: take the message back",
       "localizations" : {
@@ -2786,6 +3110,28 @@
         }
       }
     },
+    "Sum up the last five minutes of the current audiobook, then go on with it" : {
+      "comment" : "Siri and Shortcuts: what \"I Lost Track\" does",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résume les cinq dernières minutes du livre audio en cours, puis reprend la lecture"
+          }
+        }
+      }
+    },
+    "Summaries are turned off in the settings" : {
+      "comment" : "Siri: why there is no summary",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les résumés sont désactivés dans les réglages"
+          }
+        }
+      }
+    },
     "Summaries need Apple Intelligence, turned on in the Settings app." : {
       "comment" : "Recap: why none can be written",
       "localizations" : {
@@ -2809,7 +3155,7 @@
       }
     },
     "Summary" : {
-      "comment" : "Settings: the summaries of the chapters heard",
+      "comment" : "Player: accessibility label of the menu of the story so far\nSettings: the summaries of the chapters heard",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -2837,6 +3183,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Résumé : chapitre %1$d sur %2$d"
+          }
+        }
+      }
+    },
+    "Summary: part %1$d of %2$d" : {
+      "comment" : "Live Activity: the notes on the parts heard",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé : partie %1$d sur %2$d"
           }
         }
       }
@@ -3093,6 +3450,17 @@
         }
       }
     },
+    "The last five minutes in a few sentences, then your audiobook goes on." : {
+      "comment" : "What's New 2.1: I Lost Track",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les cinq dernières minutes en quelques phrases, puis votre livre reprend."
+          }
+        }
+      }
+    },
     "The Librarian has an idea" : {
       "comment" : "End of an audiobook, with none to follow",
       "localizations" : {
@@ -3137,6 +3505,17 @@
         }
       }
     },
+    "The summary, from the player" : {
+      "comment" : "What's New 2.1: title",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le résumé, depuis le lecteur"
+          }
+        }
+      }
+    },
     "The text of the chapters you listen to and your questions about the story, to sum it up and answer you." : {
       "comment" : "ChatGPT consent, for the recap: what is sent",
       "localizations" : {
@@ -3159,13 +3538,24 @@
         }
       }
     },
-    "The whole app is redrawn: calmer, smoother, and in the color you choose." : {
-      "comment" : "What's New 2.0: the design",
+    "There is nothing to tell yet" : {
+      "comment" : "Siri: why there is no summary",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toute l’app est redessinée : plus calme, plus fluide, et dans la couleur de votre choix."
+            "value" : "Il n'y a encore rien à raconter"
+          }
+        }
+      }
+    },
+    "There is nothing to tell yet." : {
+      "comment" : "The story so far: the audiobook has only begun",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il n'y a encore rien à raconter."
           }
         }
       }
@@ -3177,6 +3567,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette phrase vient du chapitre %d, voir ses notes"
+          }
+        }
+      }
+    },
+    "This sentence comes from part %d, see its notes" : {
+      "comment" : "The story so far",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette phrase vient de la partie %d, voir ses notes"
           }
         }
       }
@@ -3258,6 +3659,17 @@
         }
       }
     },
+    "What happened in part %d?" : {
+      "comment" : "The story so far: a question to tap",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que s’est-il passé dans la partie %d ?"
+          }
+        }
+      }
+    },
     "What now?" : {
       "comment" : "End of an audiobook, with none to follow",
       "localizations" : {
@@ -3269,6 +3681,17 @@
         }
       }
     },
+    "What the story left open and what it answered, chapter by chapter. Never before you have heard it." : {
+      "comment" : "What's New 2.1: plotlines",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que l'histoire laisse en suspens et ce qu'elle a élucidé, chapitre par chapitre. Jamais avant que vous l'ayez entendu."
+          }
+        }
+      }
+    },
     "What’s new with Ondelia?" : {
       "comment" : "What's New title, which never says the version",
       "localizations" : {
@@ -3276,6 +3699,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quoi de neuf dans Ondélie ?"
+          }
+        }
+      }
+    },
+    "Where do things stand? %@" : {
+      "comment" : "The story so far: a question about a plotline, which follows",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où en est-on ? %@"
           }
         }
       }
@@ -3313,35 +3747,57 @@
         }
       }
     },
-    "With your ChatGPT." : {
-      "comment" : "The story so far: who answers the questions",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avec votre ChatGPT."
-          }
-        }
-      }
-    },
-    "Written on your device, from the chapters you heard. Nothing about what comes next." : {
+    "Written by AI on your device, from the chapters you heard. It says nothing about what comes next, and can contain mistakes." : {
       "comment" : "Under the recap of an audiobook",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Résumé écrit sur votre appareil, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite."
+            "value" : "Résumé écrit par une IA sur votre appareil, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite, et peut contenir des erreurs."
           }
         }
       }
     },
-    "Written with your ChatGPT, from the chapters you heard. Nothing about what comes next." : {
+    "Written by AI on your device, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes." : {
+      "comment" : "Under the summary of the last five minutes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé écrit par une IA sur votre appareil, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite, et peut contenir des erreurs."
+          }
+        }
+      }
+    },
+    "Written by AI, which can make mistakes." : {
+      "comment" : "The story so far: under its plotlines, its characters, its chapters",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrit par une IA, qui peut se tromper."
+          }
+        }
+      }
+    },
+    "Written by your ChatGPT, from the chapters you heard. It says nothing about what comes next, and can contain mistakes." : {
       "comment" : "Under the recap of an audiobook",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Résumé écrit avec votre ChatGPT, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite."
+            "value" : "Résumé écrit par votre ChatGPT, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite, et peut contenir des erreurs."
+          }
+        }
+      }
+    },
+    "Written by your ChatGPT, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes." : {
+      "comment" : "Under the summary of the last five minutes",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résumé écrit par votre ChatGPT, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite, et peut contenir des erreurs."
           }
         }
       }
@@ -3379,13 +3835,13 @@
         }
       }
     },
-    "Your messages, your books with their authors and narrators, how far you are in them, those in “Up Next”, the collections of your server, and what it remembers about you." : {
+    "Your messages, your books with their authors, narrators and series, how far you are in them, those in “Up Next”, the collections of your server, and what it remembers about you." : {
       "comment" : "ChatGPT consent, for the Librarian: what is sent",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos messages, vos livres avec leurs auteurs et leurs narrateurs, où vous en êtes, ceux d’« À suivre », les collections de votre serveur, et ce qu’il a retenu."
+            "value" : "Vos messages, vos livres avec leurs auteurs, leurs narrateurs et leurs séries, où vous en êtes, ceux d’« À suivre », les collections de votre serveur, et ce qu’il a retenu."
           }
         }
       }
@@ -10721,17 +11177,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Des anecdotes sur le livre, son auteur, ses personnages et son narrateur. Pour les trouver, Ondélie envoie le titre, l'auteur et le narrateur à Wikipédia, jamais votre progression ni vos signets."
-          }
-        }
-      }
-    },
-    "Tidbits on the author, the characters and the narrator, from Wikipedia." : {
-      "comment" : "What's New 2.0: About the Book",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des anecdotes de Wikipédia sur l'auteur, les personnages et le narrateur."
           }
         }
       }

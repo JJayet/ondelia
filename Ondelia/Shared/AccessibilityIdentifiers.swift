@@ -36,6 +36,10 @@ enum AccessibilityIdentifiers {
         static let undoSeekRow = "player_undo_seek_row"
         static let skipCreditsRow = "player_skip_credits_row"
         static let replayRecapRow = "player_replay_recap_row"
+        /// The menu of the story so far.
+        static let recapButton = "player_recap_button"
+        /// What it opens: the name of a `RecapEntry`.
+        static func recapEntry(_ name: String) -> String { "player_recap_\(name)" }
     }
     
     // MARK: - Library View
@@ -129,7 +133,10 @@ enum AccessibilityIdentifiers {
         static let questionButton = "recap_question"
         static let questionField = "recap_question_field"
         static let questionCloseButton = "recap_question_close"
+        static let passageButton = "recap_passage"
         static let storyTab = "recap_tab_story"
+        static let plotTab = "recap_tab_plot"
+        static let plotline = "recap_plotline"
         static let peopleTab = "recap_tab_people"
         static let chaptersTab = "recap_tab_chapters"
         /// The audiobook page's row for the chapter notes, and what the notes offer.

@@ -55,6 +55,24 @@ final class RecapUITests: AudiobookUITestCase {
         XCTAssertTrue(recap(AccessibilityIdentifiers.Recap.startButton).waitForExistence(timeout: 3), app.debugDescription)
     }
 
+    /// A question the story left open unfolds on its steps, and a step leads to the note it comes from.
+    func testAPlotlineLeadsToItsChapters() {
+        openPage()
+        recap(AccessibilityIdentifiers.Recap.plotTab).tap()
+        let plotline = app.buttons.matching(identifier: AccessibilityIdentifiers.Recap.plotline)
+            .matching(NSPredicate(format: "label CONTAINS 'Will Ned Land manage to escape?'")).firstMatch
+        XCTAssertTrue(plotline.waitForExistence(timeout: 3), app.debugDescription)
+        plotline.tap()
+        let step = app.buttons.matching(NSPredicate(format: "label CONTAINS 'harpoons a dugong'")).firstMatch
+        XCTAssertTrue(step.waitForExistence(timeout: 3), app.debugDescription)
+        step.tap()
+        // The note on "Arabian Tunnel", among those of the other chapters.
+        let note = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'takes the helm himself'")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertTrue(note.isSelected, app.debugDescription)
+    }
+
     /// From its row, the page is there to read: it opens on the story and says nothing.
     func testTheRowOpensTheStoryWithoutTheVoice() {
         openBook()
@@ -69,6 +87,41 @@ final class RecapUITests: AudiobookUITestCase {
         speaks.isInverted = true
         wait(for: [speaks], timeout: 3)
         XCTAssertEqual(voice.label, "Listen to the Summary")
+    }
+
+    /// From the corner of the player: the page opens on what was picked, and closing it leads back.
+    func testThePlayerOpensTheSummary() {
+        openBook()
+        XCTAssertTrue(openPlayerFromDetail(), app.debugDescription)
+        let menu = app.buttons[AccessibilityIdentifiers.Player.recapButton]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
+        menu.tap()
+        let plotlines = app.buttons["Plotlines"].firstMatch
+        XCTAssertTrue(plotlines.waitForExistence(timeout: 3), app.debugDescription)
+        plotlines.tap()
+        let tab = recap(AccessibilityIdentifiers.Recap.plotTab)
+        XCTAssertTrue(tab.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(tab.isSelected, app.debugDescription)
+        recap(AccessibilityIdentifiers.Recap.closeButton).tap()
+        XCTAssertTrue(playPauseButton.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    /// A question is asked over the player itself, and closing it leads back there.
+    func testThePlayerAsksAQuestion() {
+        openBook()
+        XCTAssertTrue(openPlayerFromDetail(), app.debugDescription)
+        let menu = app.buttons[AccessibilityIdentifiers.Player.recapButton]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
+        menu.tap()
+        let question = app.buttons["Ask a Question"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 3), app.debugDescription)
+        question.tap()
+        let close = recap(AccessibilityIdentifiers.Recap.questionCloseButton)
+        XCTAssertTrue(close.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(recap(AccessibilityIdentifiers.Recap.storyTab).exists, app.debugDescription)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(playPauseButton.waitForExistence(timeout: 5), app.debugDescription)
     }
 
     /// Over the player, the page once took itself for off screen, and went away under the listener's finger.

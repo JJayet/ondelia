@@ -10,7 +10,7 @@ extension AudiobookManager {
     /// books back. The next import starts after that: the books are still needed while the
     /// offer is on screen.
     func run(_ request: ImportRequest) async {
-        await waitUntil { self.swiftDataController.isLoaded && !self.isLoadingLibrary }
+        await waitUntilObserved { self.swiftDataController.isLoaded && !self.isLoadingLibrary }
         isImportRunning = true
         defer {
             isImportRunning = false

@@ -11,7 +11,7 @@ struct RecapVoiceRow: View {
         VStack(alignment: .leading, spacing: 10) {
             SettingsCard {
                 SettingsRow(title: NSLocalizedString("Voice", comment: "Recap setting: who says it out loud")) {
-                    Text(voice?.name ?? "").scaledFont(15).foregroundStyle(.secondary)
+                    Text(voice?.name ?? "").scaledFont(15).foregroundStyle(Color.quietText)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -21,7 +21,7 @@ struct RecapVoiceRow: View {
                     comment: "Recap setting, under the voice. Use the names of the iOS settings"
                 ))
                 .scaledFont(13.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .padding(.horizontal, 8)
             }
         }

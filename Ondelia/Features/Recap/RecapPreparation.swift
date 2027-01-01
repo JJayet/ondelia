@@ -21,7 +21,7 @@ struct RecapPreparation: View {
                 .accessibilityAddTraits(.isHeader)
             Text(explanation)
                 .scaledFont(16.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
                 .padding(.bottom, 24)
@@ -43,20 +43,17 @@ struct RecapPreparation: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .scrollsWhenLarge()
         .animation(.easeInOut(duration: 0.3), value: progress)
     }
 
+    private var unit: RecapUnit { ChapterNotes.unit(of: audiobook) }
+
     private var title: String {
         if let progress {
-            return String(
-                format: NSLocalizedString("Chapter %d of %d", comment: "Writing the notes on the chapters heard"),
-                min(progress.done + 1, progress.total), progress.total
-            )
+            return unit.progress(min(progress.done + 1, progress.total), of: progress.total)
         }
-        return String(
-            format: NSLocalizedString("%d chapters to sum up", comment: "The story so far: chapters without notes yet"),
-            service.unwritten(in: audiobook).count
-        )
+        return unit.toSumUp(service.unwritten(in: audiobook).count)
     }
 
     private var explanation: String {
@@ -82,6 +79,7 @@ struct NotesToPrepare: View {
     let audiobook: AudiobookModel
     /// The title of the audiobook, where nothing else says which it is.
     var showsTitle = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let service = ChapterNotes.shared
 
     private var progress: ChapterNotes.Progress? {
@@ -90,18 +88,20 @@ struct NotesToPrepare: View {
 
     var body: some View {
         let unwritten = service.unwritten(in: audiobook)
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 14))
         if progress != nil || !unwritten.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 if showsTitle {
                     Text(audiobook.title ?? AudiobookModel.unknownTitle)
                         .scaledFont(13, weight: .semibold)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .lineLimit(1)
                 }
-                HStack(spacing: 14) {
+                row {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(title(unwritten)).scaledFont(16, weight: .semibold).monospacedDigit()
-                        Text(subtitle(unwritten)).scaledFont(13.5).foregroundStyle(.secondary)
+                        Text(subtitle(unwritten)).scaledFont(13.5).foregroundStyle(Color.quietText)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if progress != nil {
@@ -130,16 +130,13 @@ struct NotesToPrepare: View {
         }
     }
 
+    private var unit: RecapUnit { ChapterNotes.unit(of: audiobook) }
+
     private func title(_ unwritten: [RecapChapter]) -> String {
         if let progress {
-            return String(
-                format: NSLocalizedString("Chapter %d of %d", comment: "Writing the notes on the chapters heard"),
-                min(progress.done + 1, progress.total), progress.total
-            )
+            return unit.progress(min(progress.done + 1, progress.total), of: progress.total)
         }
-        return String(
-            format: NSLocalizedString("%d chapters already heard", comment: "Chapters without notes yet"), unwritten.count
-        )
+        return unit.alreadyHeard(unwritten.count)
     }
 
     private func subtitle(_ unwritten: [RecapChapter]) -> String {

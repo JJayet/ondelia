@@ -6,7 +6,7 @@ import Foundation
 /// nothing shows. The full list of changes is in `CHANGELOG.md`.
 enum WhatsNew {
     /// The version these highlights present, which may be older than the app's.
-    static let version = "2.0"
+    static let version = "2.1"
     static let seenKey = "whatsNew.seen"
 
     struct Highlight: Identifiable {
@@ -19,38 +19,30 @@ enum WhatsNew {
     static var highlights: [Highlight] {
         [
             Highlight(
-                symbol: "paintpalette",
-                title: NSLocalizedString("A whole new design", comment: "What's New 2.0: title"),
+                symbol: RecapEntry.plot.symbol,
+                title: NSLocalizedString("Follow the plotlines", comment: "What's New 2.1: title"),
                 detail: NSLocalizedString(
-                    "The whole app is redrawn: calmer, smoother, and in the color you choose.",
-                    comment: "What's New 2.0: the design"
+                    "What the story left open and what it answered, chapter by chapter. Never before you have heard it.",
+                    comment: "What's New 2.1: plotlines"
                 )
             ),
             Highlight(
-                symbol: "sparkles",
-                title: NSLocalizedString("An intelligent Librarian", comment: "What's New 2.0: title"),
+                symbol: RecapEntry.lately.symbol,
+                title: NSLocalizedString("Lost track?", comment: "What's New 2.1: title"),
                 detail: NSLocalizedString(
-                    "Say how you feel, and it finds your next audiobook. With Apple Intelligence, or your ChatGPT.",
-                    comment: "What's New 2.0: the Librarian"
+                    "The last five minutes in a few sentences, then your audiobook goes on.",
+                    comment: "What's New 2.1: I Lost Track"
                 )
             ),
             Highlight(
-                symbol: "text.quote",
-                title: NSLocalizedString("Behind the book", comment: "What's New 2.0: title"),
-                detail: NSLocalizedString(
-                    "Tidbits on the author, the characters and the narrator, from Wikipedia.",
-                    comment: "What's New 2.0: About the Book"
-                )
-            ),
-            Highlight(
-                symbol: "clock.arrow.circlepath",
-                title: NSLocalizedString("Find the thread again", comment: "What's New 2.0: title"),
+                symbol: RecapEntry.story.symbol,
+                title: NSLocalizedString("The summary, from the player", comment: "What's New 2.1: title"),
                 detail: NSLocalizedString(
                     """
-                    A summary of the story in about 30 seconds, its characters, and answers to your questions. \
-                    Never what comes next.
+                    A button at the top of the player opens the story, its characters and your questions. \
+                    For audiobooks without chapters too.
                     """,
-                    comment: "What's New 2.0: the recap"
+                    comment: "What's New 2.1: the summary's button"
                 )
             )
         ]

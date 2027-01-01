@@ -8,11 +8,13 @@ struct RecapDock: View {
     let length: RecapLength
     let isCover: Bool
     let onChapter: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let player = RecapPlayer.shared
     private let notes = ChapterNotes.shared
 
     private var isActive: Bool { player.isActive(for: audiobook) && player.length == length }
     private var recap: Recap? { isActive ? player.recap : notes.told(length, of: audiobook) }
+    private var unit: RecapUnit { ChapterNotes.unit(of: audiobook) }
     private var isSpeaking: Bool { isActive && (player.state == .speaking || player.state == .preparing) }
 
     var body: some View {
@@ -35,34 +37,53 @@ struct RecapDock: View {
 
             VStack(spacing: 0) {
                 RecapPieces(recap: recap, isActive: isActive).padding(.top, 13)
-                HStack {
-                    Text(left).foregroundStyle(.secondary).monospacedDigit()
-                    Spacer()
-                    if let chapter { link(to: chapter) }
-                }
-                .scaledFont(13.5, weight: .medium)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(minHeight: 44)
-                .padding(.top, -7)
+                words
+                    .scaledFont(13.5, weight: .medium)
+                    .frame(minHeight: 44)
+                    .padding(.top, -7)
             }
         }
         .padding(.leading, 8)
         .padding(.trailing, 18)
         .frame(minHeight: 66)
-        .background(Color.sheet.opacity(0.9), in: Capsule())
-        .overlay { Capsule().strokeBorder(.primary.opacity(0.14), lineWidth: 0.5) }
+        .background(Color.sheet.opacity(0.9), in: Self.shape)
+        .overlay { Self.shape.strokeBorder(Color.hairline, lineWidth: 0.5) }
     }
+
+    /// A capsule, until larger text makes it taller.
+    private static let shape = RoundedRectangle(cornerRadius: 33, style: .continuous)
+
+    @ViewBuilder
+    private var words: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 0) {
+                timeLeft.padding(.top, 14)
+                if let chapter { link(to: chapter) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 4)
+        } else {
+            HStack {
+                timeLeft
+                Spacer()
+                if let chapter { link(to: chapter) }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+        }
+    }
+
+    private var timeLeft: some View { Text(left).foregroundStyle(Color.quietText).monospacedDigit() }
 
     private func link(to chapter: Int) -> some View {
         Button {
             withHapticFeedback { onChapter(chapter) }
         } label: {
             HStack(spacing: 4) {
-                Text(String(format: NSLocalizedString("Chapter %d", comment: "Chapter number"), chapter))
+                Text(unit.name(chapter))
                     .contentTransition(.numericText())
                     .animation(.easeInOut(duration: 0.25), value: chapter)
-                Image(systemName: "chevron.right").font(.system(size: 9, weight: .heavy))
+                Image(systemName: "chevron.right").scaledSymbol(9, weight: .heavy)
             }
             .fontWeight(.semibold)
             .accentText()
@@ -70,9 +91,7 @@ struct RecapDock: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(
-            format: NSLocalizedString("This sentence comes from chapter %d, see its notes", comment: "The story so far"), chapter
-        ))
+        .accessibilityLabel(unit.origin(chapter))
     }
 
     private var chapter: Int? {

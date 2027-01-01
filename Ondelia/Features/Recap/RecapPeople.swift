@@ -41,23 +41,21 @@ struct RecapPeople: View {
                             Text(NSLocalizedString("Going back over your chapters…", comment: "The story so far: a model is reading the notes"))
                         }
                         .scaledFont(17)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .padding(.vertical, 14)
                     } else {
                         Text(failure?.message ?? NSLocalizedString(
                             "Nobody has a name in the story yet.", comment: "The story so far: no characters were found"
                         ))
                         .scaledFont(17)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .padding(.vertical, 14)
                     }
                 } else {
-                    Text(NSLocalizedString(
+                    RecapFootnote(text: NSLocalizedString(
                         "Names are written as they sound. One you correct is corrected everywhere, the transcript included.",
                         comment: "The story so far: under the characters"
                     ))
-                    .scaledFont(14)
-                    .foregroundStyle(.secondary)
                     .padding(.top, 14)
                     RecapNameFixer(audiobookID: audiobook.id, notes: notes)
                 }
@@ -94,6 +92,7 @@ private struct PersonRow: View {
     @State private var written = ""
     @FocusState private var isTyping: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var animation: Animation? { reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86) }
 
@@ -110,13 +109,13 @@ private struct PersonRow: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(person.name).scaledFont(18.5, weight: .bold)
-                        if !person.role.isEmpty { Text(person.role).scaledFont(14.5).foregroundStyle(.secondary) }
+                        if !person.role.isEmpty { Text(person.role).scaledFont(14.5).foregroundStyle(Color.quietText) }
                     }
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .scaledSymbol(14, weight: .semibold)
+                        .foregroundStyle(Color.quietText)
                         .rotationEffect(.degrees(isUnfolded ? 180 : 0))
                         .accessibilityHidden(true)
                 }
@@ -149,10 +148,7 @@ private struct PersonRow: View {
     private var links: some View {
         if let number = person.lastChapter,
            let chapter = ChapterNotes.chapters(of: audiobook).first(where: { $0.number == number }) {
-            link(String(
-                format: NSLocalizedString("Last scene, chapter %d", comment: "The story so far: listen again to where a character was last"),
-                number
-            )) { onListen(chapter) }
+            link(chapter.unit.lastScene(number)) { onListen(chapter) }
         }
         if let name = person.properName, !isCorrecting {
             link(NSLocalizedString("Correct the Name", comment: "The story so far: a character's name was misheard")) {
@@ -168,13 +164,20 @@ private struct PersonRow: View {
         Button {
             withHapticFeedback { action() }
         } label: {
-            Text(title).scaledFont(14.5, weight: .semibold).accentText().lineLimit(1).frame(minHeight: 44).contentShape(Rectangle())
+            Text(title)
+                .scaledFont(14.5, weight: .semibold)
+                .accentText()
+                .multilineTextAlignment(.leading)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
     private var correction: some View {
-        HStack(spacing: 8) {
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return row {
             TextField(person.properName ?? person.name, text: $written)
                 .scaledFont(16)
                 .focused($isTyping)

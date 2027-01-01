@@ -132,6 +132,13 @@ struct LibrarianShelf: Sendable {
 extension ShelfBook {
     var identity: BookIdentity { BookIdentity(title: title, author: author, duration: duration) }
 
+    /// "the expanse, 2". The place is the first series'; alone, it would be nothing.
+    var placeInSeries: String? {
+        guard let name = series.first else { return nil }
+        guard let position else { return name }
+        return "\(name), \(position.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).grouping(.never)))"
+    }
+
     /// `series`: the name of the series Collection that holds it. `isFinished`: its server says so, which the Library
     /// only hears of when the audiobook is opened.
     init(_ audiobook: AudiobookModel, series: String?, isFinished: Bool = false) {
@@ -139,8 +146,12 @@ extension ShelfBook {
         title = audiobook.title ?? ""
         author = audiobook.author
         duration = audiobook.duration
-        self.series = [series ?? audiobook.hardcover?.seriesName].compactMap { $0?.lowercased() }
-        position = audiobook.hardcover?.seriesPosition
+        let link = audiobook.hardcover
+        // The one the place is about first: a server's Collection may be of another.
+        let placed = link?.seriesPosition == nil ? nil : link?.seriesName
+        let names = [placed, series ?? link?.seriesName].compactMap { $0?.lowercased() }
+        self.series = names.first == names.last ? Array(names.prefix(1)) : names
+        position = link?.seriesPosition
         genres = audiobook.hardcover?.genres ?? []
         blurb = audiobook.hardcover?.summary ?? ""
         let left = audiobook.duration - audiobook.currentPosition
@@ -159,13 +170,19 @@ extension ShelfBook {
 
     init(_ item: AudiobookShelfAPI.Item, isFinished: Bool = false) {
         let metadata = item.media.metadata
-        let names = metadata.seriesName ?? metadata.series?.name ?? ""
+        let names = Self.placedFirst(metadata.seriesName ?? metadata.series?.name ?? "")
         id = item.id
         title = item.title
         author = item.author
         duration = item.media.duration ?? 0
-        series = Self.seriesNames(names)
-        position = metadata.series?.sequence.flatMap(Double.init) ?? Self.firstPosition(names)
+        // Fetched through one of its series, it says its place in that one apart.
+        if let name = metadata.series?.name?.lowercased(), let place = metadata.series?.sequence.flatMap(Double.init) {
+            series = [name] + Self.seriesNames(names).filter { $0 != name }
+            position = place
+        } else {
+            series = Self.seriesNames(names)
+            position = Self.firstPosition(names)
+        }
         genres = metadata.genres ?? []
         blurb = metadata.description ?? ""
         if isFinished { (progress, isListened) = (.finished, true) }
@@ -177,6 +194,13 @@ extension ShelfBook {
             let name = $0.replacing(/\s*#[\d.]+\s*$/, with: "").trimmingCharacters(in: .whitespaces).lowercased()
             return name.isEmpty ? nil : name
         }
+    }
+
+    /// "Universe, The Expanse #2": the series that says the place first, since `position` is about it.
+    static func placedFirst(_ list: String) -> String {
+        let parts = list.split(separator: ",")
+        guard let index = parts.firstIndex(where: { firstPosition(String($0)) != nil }), index > 0 else { return list }
+        return ([parts[index]] + parts[..<index] + parts[(index + 1)...]).joined(separator: ",")
     }
 
     /// "The Expanse #2, Other #5": 2.

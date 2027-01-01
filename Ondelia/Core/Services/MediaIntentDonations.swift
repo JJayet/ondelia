@@ -6,9 +6,10 @@ import SwiftData
 /// What makes the app eligible for the system's media suggestions — the row of covers in
 /// Control Center, on the Lock Screen and in Search.
 ///
-/// Two halves, both required: a media user context that says this is an audio app with a
-/// library, and one `INPlayMediaIntent` donation per listening session, which is what the
-/// system ranks. Placement is the system's call; donating only makes the app a candidate.
+/// All required: the audiobook category in `Info.plist`, a media user context that says this is an audio app
+/// with a library, and one `INPlayMediaIntent` donation per listening session, which is what the system ranks.
+/// It also wants a SiriKit Intent Definition file whose Play Media supports `mediaContainer` alone: see Apple's
+/// "Improving Siri Media Interactions and App Selection". Placement is the system's call.
 @MainActor
 enum MediaIntentDonations {
     /// The last donation, so one listening session donates once rather than on every unpause —
@@ -25,36 +26,7 @@ enum MediaIntentDonations {
         }
         lastDonation = (audiobook.id, Date())
 
-        let item = INMediaItem(
-            identifier: audiobook.id.uuidString,
-            title: audiobook.title ?? AudiobookModel.unknownTitle,
-            type: .audioBook,
-            artwork: audiobook.coverImageData.map { INImage(imageData: $0) },
-            artist: audiobook.author ?? AudiobookModel.unknownAuthor
-        )
-        let intent = INPlayMediaIntent(
-            mediaItems: [item],
-            mediaContainer: nil,
-            playShuffled: false,
-            playbackRepeatMode: .none,
-            resumePlayback: true,
-            playbackQueueLocation: .now,
-            playbackSpeed: nil,
-            mediaSearch: INMediaSearch(
-                mediaType: .audioBook,
-                sortOrder: .unknown,
-                mediaName: audiobook.title,
-                artistName: audiobook.author,
-                albumName: nil,
-                genreNames: nil,
-                moodNames: nil,
-                releaseDate: nil,
-                reference: .unknown,
-                mediaIdentifier: audiobook.id.uuidString
-            )
-        )
-
-        let interaction = INInteraction(intent: intent, response: nil)
+        let interaction = INInteraction(intent: intent(toPlay: audiobook), response: nil)
         // The identifier is the book, so a re-donation replaces the old entry rather than
         // stacking another copy of the same book in the suggestions.
         interaction.identifier = audiobook.id.uuidString
@@ -62,6 +34,30 @@ enum MediaIntentDonations {
             guard let error else { return }
             Log.audio.error("Failed to donate the playback intent: \(error.localizedDescription)")
         }
+    }
+
+    /// The audiobook as a container, and nothing else: the only shape the system suggests.
+    static func intent(toPlay audiobook: AudiobookModel) -> INPlayMediaIntent {
+        INPlayMediaIntent(
+            mediaItems: nil,
+            mediaContainer: mediaItem(for: audiobook),
+            playShuffled: nil,
+            playbackRepeatMode: .unknown,
+            resumePlayback: nil,
+            playbackQueueLocation: .unknown,
+            playbackSpeed: nil,
+            mediaSearch: nil
+        )
+    }
+
+    static func mediaItem(for audiobook: AudiobookModel) -> INMediaItem {
+        INMediaItem(
+            identifier: audiobook.id.uuidString,
+            title: audiobook.title ?? AudiobookModel.unknownTitle,
+            type: .audioBook,
+            artwork: audiobook.coverImageData.map { INImage(imageData: $0) },
+            artist: audiobook.author ?? AudiobookModel.unknownAuthor
+        )
     }
 
     /// Tells the system this is a media app and how much it holds. Cheap, so it runs whenever

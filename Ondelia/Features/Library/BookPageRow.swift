@@ -15,7 +15,7 @@ extension Color {
 struct BookPageRow: View {
     let title: String
     var value = ""
-    var valueStyle = AnyShapeStyle(.secondary)
+    var valueStyle = AnyShapeStyle(Color.quietText)
     var symbol: String?
     var symbolStyle = AnyShapeStyle(.tint)
     /// Something is left to do: the value in amber, behind a dot.
@@ -45,7 +45,7 @@ struct BookPageRow: View {
                 .lineLimit(1)
             if let symbol {
                 Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .semibold))
+                    .scaledSymbol(17, weight: .semibold)
                     .foregroundStyle(symbolStyle)
             } else if action != nil {
                 RowChevron()
@@ -75,7 +75,7 @@ struct BookDetailLine: View {
 
     private var line: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(title).foregroundStyle(.secondary)
+            Text(title).foregroundStyle(Color.quietText)
             Spacer(minLength: 0)
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(value).multilineTextAlignment(.trailing)
@@ -91,15 +91,15 @@ struct BookDetailLine: View {
 struct RowChevron: View {
     var body: some View {
         Image(systemName: "chevron.right")
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(.secondary)
+            .scaledSymbol(13, weight: .semibold)
+            .foregroundStyle(Color.quietText)
             .accessibilityHidden(true)
     }
 }
 
 /// Under each row of those pages.
 struct RowHairline: View {
-    var body: some View { Rectangle().fill(.primary.opacity(0.14)).frame(height: 0.5) }
+    var body: some View { Rectangle().fill(Color.hairline).frame(height: 0.5) }
 }
 
 extension Color {
@@ -153,7 +153,7 @@ struct BookCreditsLine: View {
                 }
             }
             .scaledFont(14)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .multilineTextAlignment(alignment == .leading ? .leading : .center)
             .frame(minHeight: 32)
             .contentShape(Rectangle())
@@ -176,7 +176,7 @@ struct BookSummaryView: View {
                 Text(text)
                     .scaledFont(size)
                     .lineSpacing(4)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .lineLimit(isClamped && !isExpanded ? 3 : nil)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: toggle)

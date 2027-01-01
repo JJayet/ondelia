@@ -53,6 +53,10 @@ final class GlobalAudioManager {
     /// When a streamed book last recovered by itself, so one that keeps failing stops trying.
     @ObservationIgnored var lastRecovery: Date?
     var pendingAutoplay = false
+    /// Paused by the summary that covers the player, to go on when it closes. See `setAside`.
+    @ObservationIgnored var isSetAside = false
+    /// The summary covers the player, and nobody pressed play since.
+    @ObservationIgnored var isCovered = false
     /// Where a transport request wants the book, when it arrived before the player existed.
     /// Cleared by the load that honours it. See `loadAudiobook` and `seek`.
     var pendingSeek: TimeInterval?
@@ -96,6 +100,8 @@ final class GlobalAudioManager {
     /// turns it on. Until then other apps' audio plays on. See `resumePlayback`.
     var audioSessionDeferred = false
     var wasPlayingBeforeInterruption = false
+    /// During a call, until it ends or the listener presses play: the system does not always tell that it ended.
+    @ObservationIgnored var isInterrupted = false
     var sessionObservers: [any NSObjectProtocol] = []
     /// `addTarget` hands back an opaque token, so `Any` is what there is to keep.
     var remoteCommandTargets: [(command: MPRemoteCommand, target: Any)] = []
@@ -167,6 +173,7 @@ final class GlobalAudioManager {
         isReady = false
         playbackState = .loading
         pendingAutoplay = false
+        isSetAside = false
         pendingSeek = nil
         openedBeforePull = nil
         audioSessionDeferred = !activatesSession && !hasActivatedAudioSession
@@ -224,14 +231,6 @@ final class GlobalAudioManager {
             done.finish()
         }
         for await _ in waiting {}
-    }
-
-    /// Whether the player still stands where the book opened, give or take a few seconds of
-    /// playing, with the server's answer yet to come. That answer then moves it even while it
-    /// plays; once the listener has gone elsewhere, it does not.
-    var awaitsServerPosition: Bool {
-        guard let openedBeforePull, let player else { return false }
-        return abs(player.currentTime - openedBeforePull) < AudiobookShelfService.pullGrace
     }
 
     private func finishLoad(_ newPlayer: AudiobookPlayer, loaded: Bool, for audiobook: AudiobookModel) {

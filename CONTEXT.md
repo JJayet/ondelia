@@ -118,6 +118,18 @@ _Avoid_: Summary, "previously"
 The few lines kept about one chapter the listener heard, from which a recap is made.
 _Avoid_: Summary
 
+**Part**:
+Half an hour of an audiobook that has no chapters, or only the lengths of its files. It stands in for a chapter wherever the story is told, and nowhere else.
+_Avoid_: Section, segment
+
+**Plotline**:
+A question the story raised and left open for a while, with what each chapter told of it since. It is answered only once the listener heard the answer. Its question is never rewritten.
+_Avoid_: Thread, arc, mystery
+
+**Losing track**:
+Hearing an audiobook without listening to it. The listener is told the last five minutes, and it goes on.
+_Avoid_: Drift, zoning out
+
 ### Timeline
 
 **Pause**:

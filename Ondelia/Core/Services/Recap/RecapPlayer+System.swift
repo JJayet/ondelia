@@ -1,5 +1,18 @@
 import Foundation
+import LibraryModels
 import MediaPlayer
+
+/// What plays the audiobook around its recap: `GlobalAudioManager`, or a stand-in under test.
+@MainActor
+protocol RecapStage: AnyObject {
+    var currentAudiobook: AudiobookModel? { get }
+    /// Opens `audiobook` where it is, silent.
+    func openForRecap(_ audiobook: AudiobookModel)
+    func activateAudioSession() async
+    func startPlaybackAfterOpeningBook()
+    /// The recap started, stopped or moved on.
+    func recapDidChange()
+}
 
 // MARK: - What the system does
 extension RecapPlayer {
@@ -11,8 +24,9 @@ extension RecapPlayer {
             end()
             return true
         }
-        wasInterrupted = resumes && (state == .speaking || closing != nil)
+        let goesOn = resumes && (state == .speaking || closing != nil)
         pause()
+        wasInterrupted = goesOn
         return true
     }
 
@@ -20,6 +34,12 @@ extension RecapPlayer {
         guard wasInterrupted else { return }
         wasInterrupted = false
         resume()
+    }
+
+    /// How much of the sentence being said was.
+    var fraction: Double {
+        guard let recap, recap.sentences.indices.contains(index) else { return 0 }
+        return isWaiting ? 1 : Double(spoken) / Double(max(recap.sentences[index].utf16.count, 1))
     }
 
     /// Laid over the audiobook's own entry on the lock screen while the recap is what plays.

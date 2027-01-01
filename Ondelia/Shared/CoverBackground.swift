@@ -40,14 +40,19 @@ struct CoverBackground: View {
         var (hue, saturation) = (CGFloat.zero, CGFloat.zero)
         UIColor(CoverTintCache.tint(for: audiobook).primary)
             .getHue(&hue, saturation: &saturation, brightness: nil, alpha: nil)
-        return colorScheme == .dark
+        return Self.ends(hue: hue, saturation: saturation, dark: colorScheme == .dark).map { Color(uiColor: $0) }
+    }
+
+    /// Its top and its bottom, for a cover of that hue.
+    static func ends(hue: CGFloat, saturation: CGFloat, dark: Bool) -> [UIColor] {
+        dark
             ? [
-                Color(hue: hue, saturation: min(saturation, 0.62), brightness: 0.31),
-                Color(hue: hue, saturation: min(saturation, 0.62), brightness: 0.2)
+                UIColor(hue: hue, saturation: min(saturation, 0.62), brightness: 0.31, alpha: 1),
+                UIColor(hue: hue, saturation: min(saturation, 0.62), brightness: 0.2, alpha: 1)
             ]
             : [
-                Color(hue: hue, saturation: min(saturation * 0.2, 0.12), brightness: 0.97),
-                Color(hue: hue, saturation: min(saturation * 0.26, 0.16), brightness: 0.94)
+                UIColor(hue: hue, saturation: min(saturation * 0.2, 0.12), brightness: 0.97, alpha: 1),
+                UIColor(hue: hue, saturation: min(saturation * 0.26, 0.16), brightness: 0.94, alpha: 1)
             ]
     }
 }
@@ -64,6 +69,22 @@ extension Color {
         traits.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.14) : UIColor(white: 0, alpha: 0.07)
     })
 
+    /// Text that matters less than the one beside it. The system's own grey is made for white and black: on these
+    /// backgrounds it was too faint to read.
+    static let quietText = Color(uiColor: UIColor { traits in
+        let isDark = traits.userInterfaceStyle == .dark
+        return UIColor(
+            white: isDark ? 1 : 0, alpha: traits.accessibilityContrast == .high ? 0.88 : isDark ? 0.76 : 0.65
+        )
+    })
+
+    /// Between two rows, and around a field.
+    static let hairline = Color(uiColor: UIColor { traits in
+        UIColor(
+            white: traits.userInterfaceStyle == .dark ? 1 : 0, alpha: traits.accessibilityContrast == .high ? 0.55 : 0.14
+        )
+    })
+
     /// The listener's colour. `Color.accentColor` reads the asset catalogue, not the choice.
     @MainActor static var chosenAccent: Color { ThemeManager.shared.accentColor.color }
     /// Text and symbols on a button filled with it.
@@ -76,9 +97,9 @@ extension Color {
     @MainActor static var sheet: Color { ThemeManager.shared.accentColor.roles.sheet }
 }
 
-/// The accent as small text. Its light-mode colour is deep enough to read.
+/// The accent as small text, deep enough to read on the colour of any cover.
 struct AccentText: ViewModifier {
-    func body(content: Content) -> some View { content.foregroundStyle(Color.chosenAccent) }
+    func body(content: Content) -> some View { content.foregroundStyle(ThemeManager.shared.accentColor.roles.text) }
 }
 
 extension View {

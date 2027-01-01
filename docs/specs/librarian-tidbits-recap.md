@@ -1,6 +1,6 @@
-# Spec: the Librarian, tidbits, the recap and Want to Read (2.0)
+# Spec: the Librarian, tidbits, the recap and Want to Read (2.0, 2.1)
 
-Status: in progress · 2026-12-25. See ADR 0007. Design: "iOS audiobook player design", sections 4 and 5 of
+Status: in progress · 2026-12-28. See ADR 0007. Design: "iOS audiobook player design", sections 4 and 5 of
 "Premiers pas et couleurs", 3 and 9 of "Toutes les tailles", all of "Autour du livre".
 
 ## Decisions taken
@@ -66,6 +66,13 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
   another edition of these. The app checks it, whoever answered. Stopped within five minutes of its end counts as
   finished, and so does one its server says is, whoever played it. One finished and then deleted is still refused, from
   the listening log; ChatGPT is not told of those.
+- A book the app cannot offer is not taken away in silence, under words that announce it: whoever answered is asked for
+  another, once, without being told why.
+- A series goes in order. On this device the shortlist sees to it. ChatGPT is told the series of each audiobook and its
+  place in it, and to offer the first volume or the next one; the app does not refuse another, as the listener may know
+  the ones before from elsewhere.
+- ChatGPT is told of 400 audiobooks at most. Of a larger library: the last 150 heard, then what the app itself would
+  offer for the words of the conversation. It knows that there are more, and one it names is still found to be theirs.
 - **What it remembers**: tastes the listener stated, seven words at most, each shown as it is noted and removable. Never
   moods, health or private life: that is asked of the model and cannot be checked, so the page says what it is meant for
   and lets the listener drop the rest. On this device only.
@@ -112,15 +119,29 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
   audiobook's page says nothing of it.
 - Offered after a pause of 3 or 7 days; 7 by default. Under Resume, about 30 seconds, then the audiobook goes on from
   where it was. A row of the audiobook's page opens the same page at any time, without the voice.
-- Its page has three tabs. **Story**: in brief, or in detail from the first chapter, in parts with a title; words light up
-  with the voice, a tap on a sentence goes there, and each one leads to the chapter it comes from. **Characters**: who
-  they are, what they did, their last scene. **Chapters**: the notes, which open the audiobook at that chapter.
+- Its page has four tabs. **Story**: the last five minutes, in brief, or in detail from the first chapter, in parts with a
+  title; words light up with the voice, a tap on a sentence goes there, and each one leads to the chapter it comes from.
+  **Plotlines**: see below. **Characters**: who they are, what they did, their last scene. **Chapters**: the notes, which
+  open the audiobook at that chapter.
+- **From the player**: a menu in its corner, and in "···" while reading along, where the small cover has the corner. I Lost
+  Track first, then the story, the plotlines, the characters and a question. The page opens over the player; the questions
+  do too, without the page, unless there is no note to answer from: the page is where they are written. The
+  audiobook waits meanwhile and goes on when it closes, if it was playing: nobody reads one thing while hearing another.
+- **I Lost Track** (`ChapterNotes+Lately`): the last five minutes in two to four sentences, said at once, then the audiobook
+  goes on. No note is needed, only the words of those minutes. Also through Siri and Shortcuts.
+- **An audiobook without chapters**, or whose chapters last over 90 minutes on average, is told in parts of half an hour
+  (`RecapUnit`). They exist for the summary alone: the audiobook gets no chapters from it.
 - The listener may ask a question about the story. The answer comes from the notes and from what was said: the passages
   that share the question's words, those of the chapters whose note does, then the last ones (`RecapPassage`), an hour
   of text at most with ChatGPT. It says which chapter, and says so when they do not tell. When the text of the two
   likeliest chapters is missing, up to 15 seconds are spent hearing them again.
+- An answer leads to the passage it comes from: a minute of the audiobook at most, never past the listener, who keeps their
+  place (`PassagePlayer`).
 - From headphones, the lock screen or the player, the same page comes up over what is there. The audiobook goes on at the
   end, unless the listener is reading something else of the page.
+- Under each tab and over the questions, a line says that an AI wrote it, and that it can make mistakes. VoiceOver reads an
+  answer once it is whole.
+- "Previously…" is the spoken recap, on the audiobook's page and the lock screen. Elsewhere, listeners read "Summary".
 - It never tells what comes after the listener's place, the step back on resuming aside: gone back while it is
   written, they get another.
 - What is heard is written down in blocks of five minutes (`HeardWords`), three at once whatever the number of chapters
@@ -145,6 +166,27 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
   default.
 - An audiobook already started has its past chapters prepared in one go, when the listener asks. The system keeps the app
   running for it, and shows how far it is in the Dynamic Island and on the Lock Screen (`ContinuedActivity`).
+
+### Plotlines
+
+- The questions the story raises and leaves open for a while: a mystery, a threat, a promise. Those still open come first,
+  then those answered. One unfolds on what each chapter told of it, with the passage to listen to and a question to ask.
+  What moved since the listener last looked is marked as new. The story ends on the ones still open.
+- **Never ahead** (`PlotLedger`): the notes are read in order, ten at most at a time, and whoever writes is given what is
+  open and the notes that follow. What was written is never written again, and a question keeps its first words: put any
+  other way, it could tell what was learnt since. Gone back, the listener sees only what was found in the chapters behind
+  them, and finds the rest again when they get there.
+- **Nothing from memory**: a step that has little in common with the note on its chapter is dropped, and so is a name no
+  note has. Twelve open ones are followed at once, those that moved last; past ten, one more comes up at a time.
+- Kept in a cache on this device, not synced. They follow the notes, and are read again from the first note that changed.
+
+### What is checked, and what is not
+
+- The app keeps what comes after the listener from whoever writes. `QualityStageTests` holds it to that with a story whose
+  end is on disk.
+- What a model makes of what it is given is looked at on demand: `RecapQualityTests` and `LibrarianQualityTests` (see
+  `QualityModel`) put questions meant to trip it, about what is not told yet, what never happened, and a classic it knows.
+  To run before a release, and after a change to a prompt.
 
 ## Credits, through ChatGPT
 
@@ -174,3 +216,4 @@ deployed to the CloudKit production schema before a release that contains them.
 4. Tidbits.
 5. The recap.
 6. Release notes, What's New, version 2.0.0.
+7. 2.1.0: plotlines, the last five minutes, the summary from the player, audiobooks without chapters, passages.

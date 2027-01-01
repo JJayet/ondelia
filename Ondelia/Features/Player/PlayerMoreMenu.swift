@@ -9,18 +9,24 @@ struct PlayerMoreMenu: View, Equatable {
     let showsBookmarks: Binding<Bool>?
     /// None where the text has its own tab, beside the player.
     let readsAlong: Binding<Bool>?
+    let onRecap: (RecapEntry) -> Void
     /// The audiobook's id and whether its text shows, held as values so `==` can read them off the main actor.
     private let audiobookID: UUID
     private let isReading: Bool
     /// A bookmark was just added: the button says so for a moment.
     @State private var addedAt: Date?
+    @AppStorage(RecapPlan.daysKey) private var days = RecapPlan.defaultDays
     @Environment(\.playerRouter) private var playerRouter
 
-    init(audiobook: AudiobookModel, showsBookmarks: Binding<Bool>?, readsAlong: Binding<Bool>?) {
+    init(
+        audiobook: AudiobookModel, showsBookmarks: Binding<Bool>?, readsAlong: Binding<Bool>?,
+        onRecap: @escaping (RecapEntry) -> Void
+    ) {
         self.audiobook = audiobook
         self.audiobookID = audiobook.id
         self.showsBookmarks = showsBookmarks
         self.readsAlong = readsAlong
+        self.onRecap = onRecap
         isReading = readsAlong?.wrappedValue == true
     }
 
@@ -41,6 +47,15 @@ struct PlayerMoreMenu: View, Equatable {
                             ? NSLocalizedString("Back to the Cover", comment: "Player: stop reading along")
                             : NSLocalizedString("Read Along", comment: "Player: show what is being said in place of the cover"),
                         systemImage: isReading ? "photo" : "text.alignleft"
+                    )
+                }
+            }
+            // While reading, the small cover is where the summary's own button was.
+            if isReading, days > 0, ChapterNotes.shared.canTell(about: audiobook) {
+                Menu { RecapMenuItems(onOpen: onRecap) } label: {
+                    Label(
+                        NSLocalizedString("Summary", comment: "Player: accessibility label of the menu of the story so far"),
+                        systemImage: RecapEntry.story.symbol
                     )
                 }
             }

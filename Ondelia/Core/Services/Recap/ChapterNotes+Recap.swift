@@ -18,6 +18,30 @@ extension ChapterNotes {
             || !RecapPlan.told(Self.heard(in: audiobook), in: notes(for: audiobook.id)).isEmpty
     }
 
+    /// Whether there is or could be a summary of `audiobook`, wherever the listener is in it.
+    func canTell(about audiobook: AudiobookModel) -> Bool {
+        canWrite && audio(audiobook) != nil || !notes(for: audiobook.id).isEmpty
+    }
+
+    /// Whether the story can be told and asked about, now or in a moment.
+    func hasNotes(on audiobook: AudiobookModel) -> Bool {
+        told(.brief, of: audiobook) != nil || isUpToDate(on: audiobook) || isCatchingUp(on: audiobook)
+    }
+
+    /// The listener is there: the notes go up to where they are.
+    func getReady(on audiobook: AudiobookModel) async {
+        mind()?.warmUp()
+        guard !isUpToDate(on: audiobook), !isPreparing(audiobook.id) else { return }
+        await catchUp(on: audiobook)
+    }
+
+    /// Too little was heard: nothing went wrong.
+    func isTooSoon(for length: RecapLength, in audiobook: AudiobookModel) -> Bool {
+        let position = audiobook.latestPosition
+        guard length != .lately else { return position < Self.soonest }
+        return Self.heard(in: audiobook).isEmpty && RecapPlan.stretch(of: Self.chapters(of: audiobook), upTo: position) == nil
+    }
+
     private func isDue(_ audiobook: AudiobookModel) -> Bool {
         !audiobook.isFinished && audiobook.currentPosition > 0
             && RecapPlan.isDue(lastPlayed: audiobook.lastPlayed, days: RecapPlan.days)
@@ -36,9 +60,15 @@ extension ChapterNotes {
 
     /// The recap written before, when it still ends where the listener is.
     func findKept(of audiobook: AudiobookModel) {
-        guard ready[audiobook.id] == nil, let kept = keptRecap(of: audiobook.id),
-              kept.isCurrent(at: audiobook.latestPosition) else { return }
+        if let known = ready[audiobook.id], Self.isNumbered(known, as: audiobook) { return }
+        guard let kept = keptRecap(of: audiobook), kept.isCurrent(at: audiobook.latestPosition) else { return }
         ready[audiobook.id] = kept
+    }
+
+    /// Whether its numbers are those of what the audiobook is told in now: a download can bring chapters to one that
+    /// had none.
+    static func isNumbered(_ recap: Recap, as audiobook: AudiobookModel) -> Bool {
+        recap.chapters.isEmpty || recap.unit ?? .chapter == unit(of: audiobook)
     }
 
     /// The recap that ends where the listener is, written now if need be. Unasked, it is written again after each
@@ -47,7 +77,7 @@ extension ChapterNotes {
         let id = audiobook.id
         while true {
             let position = audiobook.latestPosition
-            if let kept = keptRecap(of: id), kept.isCurrent(at: position) {
+            if let kept = keptRecap(of: audiobook), kept.isCurrent(at: position) {
                 if ready[id] == nil { ready[id] = kept }
                 return kept
             }
@@ -62,7 +92,7 @@ extension ChapterNotes {
             try Task.checkCancellation()
             guard isInLibrary(id) else { throw CancellationError() }
             // The listener may have gone back while it was written: it would tell what they are about to hear.
-            if !recap.isAhead(of: audiobook.latestPosition) { return recap }
+            if !recap.isAhead(of: audiobook.latestPosition), Self.isNumbered(recap, as: audiobook) { return recap }
         }
     }
 
@@ -90,7 +120,9 @@ extension ChapterNotes {
         }
         let source = await source(of: told, in: audiobook, room: isAsked ? mind.textRoom : mind.textRoom / 8)
 
-        var recap = Recap(sentences: [], position: position, language: Self.language, writer: mind.writer.rawValue)
+        var recap = Recap(
+            sentences: [], position: position, language: Self.language, writer: mind.writer.rawValue, unit: book.unit
+        )
         if !told.isEmpty {
             recap = try await tell(told, from: source, of: book, by: mind, in: id, goesOn: stretch != nil, as: recap)
             try Task.checkCancellation()
@@ -142,17 +174,17 @@ extension ChapterNotes {
 
     /// The recap for a play nobody waits on: ending where the listener is, or in the same chapter.
     func recapAtOnce(of audiobook: AudiobookModel) -> Recap? {
-        guard isDue(audiobook), let kept = keptRecap(of: audiobook.id) else { return nil }
+        guard isDue(audiobook), let kept = keptRecap(of: audiobook) else { return nil }
         let position = audiobook.latestPosition
         if kept.isCurrent(at: position) { return kept }
-        guard let chapter = audiobook.sortedChapters.current(at: position) else { return nil }
-        return (chapter.startTime - 5...position).contains(kept.position) ? kept : nil
+        guard let chapter = Self.chapters(of: audiobook).last(where: { $0.range.lowerBound <= position }) else { return nil }
+        return (chapter.range.lowerBound - 5...position).contains(kept.position) ? kept : nil
     }
 
     // MARK: Files
 
     /// What is kept in a file of its own for each audiobook.
-    enum Kept: String, CaseIterable { case recap = "", story = "-story", people = "-people" }
+    enum Kept: String, CaseIterable { case recap = "", story = "-story", people = "-people", plot = "-plot" }
 
     private func file(_ kept: Kept, of audiobookID: UUID) -> URL {
         files.appending(path: "\(audiobookID.uuidString)\(kept.rawValue).json")
@@ -171,17 +203,18 @@ extension ChapterNotes {
         }
     }
 
-    private func keptRecap(of audiobookID: UUID) -> Recap? {
-        guard let recap: Recap = kept(.recap, of: audiobookID),
+    private func keptRecap(of audiobook: AudiobookModel) -> Recap? {
+        guard let recap: Recap = kept(.recap, of: audiobook.id),
               // The app changed language since.
-              recap.language == Self.language else { return nil }
-        return recap.fixed(by: fixes(for: audiobookID))
+              recap.language == Self.language, Self.isNumbered(recap, as: audiobook) else { return nil }
+        return recap.fixed(by: fixes(for: audiobook.id))
     }
 
     /// The audiobook left the Library.
     func forget(_ audiobookID: UUID) {
         stop(about: audiobookID)
-        (ready[audiobookID], stories[audiobookID], people[audiobookID]) = (nil, nil, nil)
+        (ready[audiobookID], stories[audiobookID], lately[audiobookID], people[audiobookID]) = (nil, nil, nil, nil)
+        ledgers[audiobookID] = nil
         known = Known()
         HeardWords(of: audiobookID, in: files).forget()
         for kept in Kept.allCases { try? FileManager.default.removeItem(at: file(kept, of: audiobookID)) }

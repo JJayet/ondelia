@@ -6,8 +6,8 @@ import SwiftUI
 // MARK: - Playback controls and helpers
 extension GlobalAudioManager {
     func pausePlayback() {
-        // A pause during a load is the listener's latest word: the queued autoplay is off.
-        pendingAutoplay = false
+        // A pause during a load, a call, or behind the summary, is the listener's latest word: nothing goes on by itself.
+        (pendingAutoplay, isSetAside, wasPlayingBeforeInterruption) = (false, false, false)
         player?.pause()
         playbackState = .paused
         playbackStateDidChange()
@@ -15,7 +15,9 @@ extension GlobalAudioManager {
 
     func resumePlayback() {
         // The listener wants the audiobook itself.
+        (isSetAside, isCovered, isInterrupted) = (false, false, false)
         RecapPlayer.shared.end()
+        PassagePlayer.shared.stop(goesOn: false)
         guard playbackState != .failed else {
             retryPlayback()
             return

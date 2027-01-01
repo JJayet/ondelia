@@ -6,6 +6,7 @@ struct RecapChapter: Equatable, Sendable, Identifiable {
     let number: Int
     let title: String
     let range: Range<TimeInterval>
+    var unit = RecapUnit.chapter
 
     var id: TimeInterval { range.lowerBound }
     var duration: TimeInterval { range.upperBound - range.lowerBound }
@@ -48,6 +49,28 @@ enum RecapPlan {
     /// The most of a chapter under way that is heard again to end the recap where the listener stopped.
     static let longestStretch: TimeInterval = 20 * 60
 
+    /// Chapters longer than this on average are the files of an audiobook, or the whole of it.
+    static let longestChapter: TimeInterval = 90 * 60
+    /// What an audiobook is cut into then: whole blocks of what is heard.
+    static let part: TimeInterval = 6 * HeardWords.block
+
+    /// Whether the chapters of an audiobook say nothing of its story, for lack of any or for being too long.
+    static func isCut(_ count: Int, lasting duration: TimeInterval) -> Bool {
+        count == 0 || duration / Double(count) > longestChapter
+    }
+
+    /// An audiobook of `duration` without chapters, in parts of half an hour. A short end goes with the part before it.
+    static func parts(of duration: TimeInterval) -> [RecapChapter] {
+        let count = max(1, Int(((duration - part / 3) / part).rounded(.up)))
+        return (0..<count).map { index in
+            let start = Double(index) * part
+            let end = index == count - 1 ? duration : start + part
+            return RecapChapter(
+                number: index + 1, title: "\(start.clockFormatted) – \(end.clockFormatted)", range: start..<max(start, end), unit: .part
+            )
+        }
+    }
+
     /// Whether the listener was away long enough.
     static func isDue(lastPlayed: Date, days: Int, now: Date = Date()) -> Bool {
         days > 0 && lastPlayed > .distantPast && now.timeIntervalSince(lastPlayed) >= Double(days) * 24 * 3600
@@ -75,7 +98,7 @@ enum RecapPlan {
         // On a block of the chapter, so what was written down of it as it played serves.
         let skipped = max(0, position - longestStretch - chapter.range.lowerBound)
         let start = chapter.range.lowerBound + (skipped / HeardWords.block).rounded(.up) * HeardWords.block
-        return RecapChapter(number: chapter.number, title: chapter.title, range: start..<position)
+        return RecapChapter(number: chapter.number, title: chapter.title, range: start..<position, unit: chapter.unit)
     }
 
     /// The note on `chapter`. Two devices may each have written one: the last with words in it.

@@ -27,10 +27,10 @@ struct RecapButton: View {
                     withHapticFeedback(.medium) { action() }
                 } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: "clock.arrow.circlepath").font(.system(size: 17, weight: .semibold)).accessibilityHidden(true)
+                        Image(systemName: "clock.arrow.circlepath").scaledSymbol(17, weight: .semibold).accessibilityHidden(true)
                         Text(Self.title)
                         if let recap = notes.told(.brief, of: audiobook) {
-                            Text(Self.time(recap.duration, by: 5)).fontWeight(.regular).foregroundStyle(.secondary).monospacedDigit()
+                            Text(Self.time(recap.duration, by: 5)).fontWeight(.regular).foregroundStyle(Color.quietText).monospacedDigit()
                         }
                     }
                 }

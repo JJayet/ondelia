@@ -5,6 +5,90 @@ ready to paste into App Store Connect, in English and French: promotional text (
 subtitle (max 30), keywords (max 100, comma-separated, no spaces, no words already in the name
 or subtitle) and "What's New".
 
+## 2.1.0 (1) — 2026-12-28
+
+### English
+
+Promotional text
+Follow the plotlines of your audiobook: what is still open, what was answered, and in which chapter. Lost track? Hear the last five minutes in a few words.
+
+Subtitle
+Audiobooks & AudiobookShelf
+
+Keywords
+m4b,mp3,player,recap,summary,plot,chapters,silence,sleep,bookmarks,carplay,watch,widget,hardcover
+
+What's New
+
+Plotlines
+
+- The summary of an audiobook has a new tab, Plotlines: the questions the story left open, and those it answered. Open one to see what each chapter told of it.
+- An answer shows only once you have heard it. What moved since your last visit is marked as new.
+
+From the player
+
+- A new button at the top of the player opens the summary, the plotlines, the characters, or a question about the story. Your audiobook waits, and goes on when you close it.
+- I Lost Track sums up the last five minutes in a few sentences, then goes on. You can also ask Siri.
+
+The summary
+
+- Audiobooks without chapters have summaries too, in parts of half an hour.
+- Listen to the Passage plays the moment an answer comes from, and you keep your place.
+- A summary you stop stops at once, and an answer says so when the story has not told yet.
+
+The Librarian
+
+- It follows the order of a series: the first volume, or the one after the last you finished.
+- With ChatGPT, it chooses better in a large library, and finds another idea when the first one is a book you already heard.
+
+And also
+
+- While you listen, your AudiobookShelf server gets your position about every 30 seconds of the audiobook.
+- Tall covers are no longer squashed on the Lock Screen.
+- An audiobook you pause during a call stays paused after it.
+- Small text stands out more on the color of a cover, and follows Increase Contrast. The summary stays readable at the largest text sizes, and VoiceOver reads its answers.
+
+### Français
+
+Texte promotionnel
+Suivez les intrigues de votre livre : ce qui reste en suspens, ce qui est élucidé, et dans quel chapitre. Décroché ? Les cinq dernières minutes en quelques mots.
+
+Sous-titre
+Livre audio & AudiobookShelf
+
+Mots-clés
+m4b,mp3,lecteur,résumé,intrigue,chapitre,silence,sommeil,signets,montre,carplay,sso,hardcover
+
+Nouveautés
+
+Les intrigues
+
+- Le résumé d'un livre a un nouvel onglet, Intrigues : les questions que l'histoire laisse en suspens, et celles qu'elle a élucidées. Ouvrez-en une pour voir ce que chaque chapitre en a dit.
+- Une réponse n'apparaît qu'une fois que vous l'avez entendue. Ce qui a avancé depuis votre dernière visite est signalé.
+
+Depuis le lecteur
+
+- Un nouveau bouton, en haut du lecteur, ouvre le résumé, les intrigues, les personnages, ou une question sur l'histoire. Votre livre attend, et reprend quand vous refermez.
+- J'ai décroché résume les cinq dernières minutes en quelques phrases, puis la lecture reprend. Vous pouvez aussi le demander à Siri.
+
+Le résumé
+
+- Les livres sans chapitres ont aussi leur résumé, par parties d'une demi-heure.
+- Réécouter le passage vous fait entendre le moment d'où vient une réponse, sans perdre votre place.
+- Un résumé que vous arrêtez s'arrête tout de suite, et une réponse le dit quand l'histoire n'en a pas encore parlé.
+
+Le Libraire
+
+- Il suit l'ordre d'une série : le premier tome, ou celui qui suit le dernier que vous avez terminé.
+- Avec ChatGPT, il choisit mieux dans une grande bibliothèque, et trouve une autre idée quand la première est un livre que vous avez déjà écouté.
+
+Et aussi
+
+- Pendant l'écoute, votre serveur AudiobookShelf reçoit votre position environ toutes les 30 secondes du livre.
+- Les couvertures en hauteur ne sont plus écrasées sur l'écran verrouillé.
+- Un livre mis en pause pendant un appel reste en pause ensuite.
+- Les petits textes ressortent mieux sur la couleur d'une couverture, et suivent Augmenter le contraste. Le résumé reste lisible avec les plus grands textes, et VoiceOver lit ses réponses.
+
 ## 2.0.0 (1) — 2026-12-27
 
 ### English

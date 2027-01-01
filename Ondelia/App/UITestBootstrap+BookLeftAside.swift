@@ -160,6 +160,33 @@ extension UITestBootstrap {
         let files = ChapterNotes.shared.files
         try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
         try JSONEncoder().encode(recap).write(to: files.appending(path: "\(book.id.uuidString).json"))
+        keepPlot(of: book, told: notes.filter { !$0.value.isEmpty }.sorted { $0.key < $1.key }.map { (number: $0.key, text: $0.value) })
+    }
+
+    /// Two questions still open, and one answered.
+    private static func keepPlot(of book: AudiobookModel, told: [PlotLedger.Note]) {
+        var ledger = PlotLedger(language: ChapterNotes.language)
+        ledger.read(
+            text(
+                """
+                Comment le Nautilus quittera-t-il la mer Rouge ? | 28 | Nemo révèle un passage sous l'isthme de Suez. | ?
+                Comment le Nautilus quittera-t-il la mer Rouge ? | 29 | Nemo prend la barre, et le Nautilus passe sous Suez. | !
+                Pourquoi Nemo a-t-il fui les hommes ? | 27 | Il défend pourtant un pêcheur contre un requin. | ?
+                Ned Land parviendra-t-il à s'enfuir ? | 27 | Ned Land tue le requin, et reste prisonnier. | ?
+                Ned Land parviendra-t-il à s'enfuir ? | 29 | Ned Land harponne un dugong, et ne pense qu'à partir. | ?
+                """,
+                """
+                How will the Nautilus leave the Red Sea? | 28 | Nemo reveals a passage under the isthmus of Suez. | ?
+                How will the Nautilus leave the Red Sea? | 29 | Nemo takes the helm, and the Nautilus goes under Suez. | !
+                Why did Nemo turn away from mankind? | 27 | Yet he defends a diver from a shark. | ?
+                Will Ned Land manage to escape? | 27 | Ned Land kills the shark, and is still a prisoner. | ?
+                Will Ned Land manage to escape? | 29 | Ned Land harpoons a dugong, and thinks only of leaving. | ?
+                """
+            ),
+            of: told, raw: told.map(\.text),
+            known: RecapText.words(in: told.map(\.text).joined(separator: " ") + " " + (book.title ?? ""), from: 2)
+        )
+        ChapterNotes.shared.keep(ledger, as: .plot, of: book.id)
     }
 
     // MARK: - Want to Read

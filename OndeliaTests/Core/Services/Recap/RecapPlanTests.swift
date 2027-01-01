@@ -217,5 +217,9 @@ struct RecapTextTests {
         #expect(RecapAnswer("The book has not told it yet. [0]", heard: [1, 2]).chapter == nil)
         #expect(RecapAnswer("He leaves. [30]", heard: [1, 2]).chapter == nil)
         #expect(RecapAnswer("He leaves. [3", heard: [3], isWhole: false).text == "He leaves.")
+        // The chapter under way: it can be the source, and has no note to see.
+        let underWay = RecapAnswer("He leaves. [3]", heard: [1, 2, 3], noted: [1, 2])
+        #expect(underWay.chapter == 3 && !underWay.isNoted)
+        #expect(RecapAnswer("He leaves. [2]", heard: [1, 2, 3], noted: [1, 2]).isNoted)
     }
 }

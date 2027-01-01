@@ -30,7 +30,7 @@ private struct RecapPresenter: ViewModifier {
                 router?.present(audiobook)
             }
         } content: { audiobook in
-            NavigationStack { RecapPage(audiobook: audiobook, length: player.length, speaks: false, isCover: true) }
+            NavigationStack { RecapPage(audiobook: audiobook, length: player.length, speaks: false, place: .cover) }
         }
     }
 }

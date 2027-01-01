@@ -63,6 +63,8 @@ enum PlaybackCommands {
             let descriptor = FetchDescriptor<AudiobookModel>(sortBy: [SortDescriptor(\.lastPlayed, order: .reverse)])
             return bestMatch(for: name, in: (try? store.context.fetch(descriptor)) ?? [])
         }
+        // Deleted since it was donated, say.
+        guard identifier == nil else { return nil }
         return await loadedBook()
     }
 
@@ -124,8 +126,12 @@ enum PlaybackCommands {
     static func setPlaying(_ playing: Bool) async {
         guard await loadedBook() != nil else { return }
         let audio = GlobalAudioManager.shared
-        guard audio.isPlaying() != playing || audio.isLoading else { return }
-        playing ? audio.resumePlayback() : audio.pausePlayback()
+        if playing {
+            if !audio.isPlaying() || audio.isLoading { audio.resumePlayback() }
+        } else if audio.isPlaying() || audio.isLoading || audio.isWaiting
+                    || PassagePlayer.shared.passage != nil || RecapPlayer.shared.isActive {
+            audio.remotePause()
+        }
     }
 
     static func perform(_ command: PlaybackCommand) async {
@@ -133,6 +139,8 @@ enum PlaybackCommands {
         let audio = GlobalAudioManager.shared
         let recap = RecapPlayer.shared
         switch command {
+        // The audiobook is paused behind it.
+        case .toggle where PassagePlayer.shared.passage != nil: audio.remoteToggle()
         case .toggle: recap.isActive ? recap.toggle() : audio.togglePlayback()
         case .skipForward: recap.isActive ? recap.forward() : audio.skipForward()
         case .skipBackward: recap.isActive ? recap.back() : audio.skipBackward()

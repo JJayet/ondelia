@@ -56,14 +56,19 @@ extension GlobalAudioManager {
                     }
                     return
                 }
-                let stopsAtChapterEnd = self.sleepChapterEnd != nil
-                let audiobookID = self.currentAudiobook?.id
-                self.pausePlayback()
-                self.cancelSleepTimer()
-                self.sleepShake.startAfterStop {
-                    GlobalAudioManager.shared.resumeAfterSleep(audiobookID, untilChapterEnd: stopsAtChapterEnd)
-                }
+                self.sleepTimerRanOut()
             }
+        }
+    }
+
+    func sleepTimerRanOut() {
+        let stopsAtChapterEnd = sleepChapterEnd != nil
+        let audiobookID = currentAudiobook?.id
+        // Whatever is heard: a summary or a passage would go on with the audiobook after it.
+        remotePause()
+        cancelSleepTimer()
+        sleepShake.startAfterStop {
+            GlobalAudioManager.shared.resumeAfterSleep(audiobookID, untilChapterEnd: stopsAtChapterEnd)
         }
     }
 

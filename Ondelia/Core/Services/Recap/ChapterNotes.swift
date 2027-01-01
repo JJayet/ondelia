@@ -42,8 +42,14 @@ final class ChapterNotes {
     /// The same, told from the start. See `+Story`.
     var stories: [UUID: Recap] = [:]
     var storyDrafts: [UUID: Recap] = [:]
+    /// The last five minutes. See `+Lately`.
+    var lately: [UUID: Recap] = [:]
+    var latelyDrafts: [UUID: Recap] = [:]
     /// Who is in them. See `+People`.
     var people: [UUID: [RecapPerson]] = [:]
+
+    /// What it left open. See `+Plot`.
+    var ledgers: [UUID: PlotLedger] = [:]
 
     /// Who writes, as the listener chose. Nil when nobody can.
     @ObservationIgnored var mind: @MainActor () -> (any RecapMind)? = { ChapterNotes.defaultMind }
@@ -52,13 +58,19 @@ final class ChapterNotes {
         let ear = try await RecapEar(audio, downloads: downloads)
         return { try await ear.hear($0) }
     }
+    /// Whether the listener wants summaries at all. Off, nothing is heard, written or sent.
+    @ObservationIgnored var isOn: @MainActor () -> Bool = { RecapPlan.days > 0 }
     @ObservationIgnored let store: SwiftDataController
     @ObservationIgnored let files: URL
     nonisolated static let folder = URL.cachesDirectory.appending(path: "Recaps")
     @ObservationIgnored var isInBackground: @MainActor () -> Bool = { UIApplication.shared.applicationState == .background }
     @ObservationIgnored var making: [UUID: Task<Recap, any Error>] = [:]
     @ObservationIgnored var telling: [UUID: Task<Recap, any Error>] = [:]
+    @ObservationIgnored var catchingUp: [UUID: Task<Recap, any Error>] = [:]
     @ObservationIgnored var meeting: [UUID: Task<Void, any Error>] = [:]
+    @ObservationIgnored var following: [UUID: Task<Void, any Error>] = [:]
+    /// The question being answered. See `RecapQuestions`.
+    @ObservationIgnored var asking: [UUID: Task<Void, Never>] = [:]
 
     /// How many of the last chapters are written down unasked: one may have been skipped on a hot device,
     /// or heard before there were notes.
@@ -89,6 +101,8 @@ final class ChapterNotes {
     /// Hears what was just played. See `played(_:to:)`.
     @ObservationIgnored var listening: Task<Void, Never>?
     @ObservationIgnored var listenedTo: TimeInterval?
+    /// The part being played of an audiobook without chapters, and how far.
+    @ObservationIgnored var reached: (audiobookID: UUID, part: Int, position: TimeInterval)?
     /// Raised when a record changes: the views that show them read them again.
     var revision = 0
     /// What was read from the store since then: a page asks several times each time it is drawn.
@@ -109,7 +123,7 @@ final class ChapterNotes {
 
     /// Unit tests play audiobooks all the time; none of them should start a model.
     private static var defaultMind: (any RecapMind)? {
-        guard !CreditsDetector.isUnderTest else { return nil }
+        guard !CreditsDetector.isUnderTest, RecapPlan.days > 0 else { return nil }
         if ChatGPTAccount.shared.answers(for: .recap) { return ChatGPTRecapMind() }
         return DeviceRecapMind.isAvailable ? DeviceRecapMind() : nil
     }
@@ -161,9 +175,15 @@ final class ChapterNotes {
         return unwritten(in: audiobook).filter { recent.contains($0) }
     }
 
+    /// Hears and writes nothing more, about any audiobook. What there is stays.
     func stop() {
-        waiting = []
-        current?.cancel()
+        var underWay = Set(waiting.map(\.audiobookID))
+        if let working { underWay.insert(working.audiobookID) }
+        for ids in [
+            Set(making.keys), Set(telling.keys), Set(catchingUp.keys), Set(meeting.keys), Set(following.keys), Set(asking.keys)
+        ] { underWay.formUnion(ids) }
+        for id in underWay { stop(about: id) }
+        listening?.cancel()
     }
 
     /// Writes nothing more about one audiobook.
@@ -172,7 +192,10 @@ final class ChapterNotes {
         if progress?.audiobookID == audiobookID { current?.cancel() }
         making[audiobookID]?.cancel()
         telling[audiobookID]?.cancel()
+        catchingUp[audiobookID]?.cancel()
         meeting[audiobookID]?.cancel()
+        following[audiobookID]?.cancel()
+        asking[audiobookID]?.cancel()
         listening?.cancel()
     }
 
@@ -237,16 +260,15 @@ final class ChapterNotes {
         _ = try? await story(of: audiobook)
         guard !Task.isCancelled, isInLibrary(audiobookID) else { return }
         try? await meetPeople(of: audiobook)
+        guard !Task.isCancelled, isInLibrary(audiobookID) else { return }
+        try? await followPlot(of: audiobook)
     }
 
     private var activityContent: ContinuedActivity.Content? {
         guard let working, let progress else { return nil }
         return .init(
             title: working.book.title,
-            subtitle: String(
-                format: NSLocalizedString("Summary: chapter %1$d of %2$d", comment: "Live Activity: the notes on the chapters heard"),
-                min(progress.done + 1, progress.total), progress.total
-            ),
+            subtitle: working.book.unit.activity(min(progress.done + 1, progress.total), of: progress.total),
             done: Int64(progress.fraction * 1_000), total: 1_000
         )
     }

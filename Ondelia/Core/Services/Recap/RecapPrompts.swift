@@ -11,7 +11,7 @@ extension RecapMind {
 
     /// The same, from the chapters themselves.
     func question(about source: RecapSource, in book: RecapBook, goesOn: Bool) -> String {
-        source.told(of: book) + brief(of: "chapter", goesOn: goesOn)
+        source.told(of: book) + brief(of: book.unit.word, goesOn: goesOn)
     }
 
     private func brief(of piece: String, goesOn: Bool) -> String {
@@ -23,6 +23,17 @@ extension RecapMind {
                     + "stand. Say each thing once.")
     }
 
+    /// For the last five minutes. `before` are the last notes, to know who is who.
+    func lately(_ text: String, after before: [String], in book: RecapBook) -> String {
+        (before.isEmpty ? "" : "These notes tell what came before. They are only there for you to understand what follows, so "
+            + "do not tell it:\n\n\(before.joined(separator: "\n"))\n\n")
+            + "These are the last five minutes heard of \(book.line), word for word as a machine heard them: names may be "
+            + "misspelled.\n\n\(text)\n\n"
+            + "The listener's mind wandered while they played. Write what a voice tells them before the book goes on: two to four "
+            + "short sentences, 50 words at most, in the order things happened. The last one says where things stand as it "
+            + "stops: who is there, and what they are doing or speaking of. Say only what these words say, and each thing once."
+    }
+
     /// For one part of the story told from its start: see `RecapText.titled`.
     func part(of notes: [String], in book: RecapBook) -> String {
         "These notes say what happens in one part of \(book.line), in order:\n\n\(fitting(notes).joined(separator: "\n"))\n\n"
@@ -30,7 +41,7 @@ extension RecapMind {
     }
 
     /// The same, from the chapters themselves.
-    func part(of source: RecapSource, in book: RecapBook) -> String { source.told(of: book) + part(of: "chapter") }
+    func part(of source: RecapSource, in book: RecapBook) -> String { source.told(of: book) + part(of: book.unit.word) }
 
     private func part(of piece: String) -> String {
         "Write first a line with a title of two to five words for this part, without a full stop. Then, on the next "
@@ -48,6 +59,38 @@ extension RecapMind {
             + "without a name."
     }
 
+    /// See `PlotLedger.read`. `notes` come right after what the `ledger` has.
+    func plot(in notes: [PlotLedger.Note], after ledger: PlotLedger, of book: RecapBook) -> String {
+        let (open, unit) = (ledger.open, book.unit.word)
+        let known = open.enumerated().map { place, plotline in
+            "\(PlotLedger.letter(place)). \(plotline.title) \(plotline.steps.last?.text ?? "")"
+        }
+        let told = notes.map { "\(unit.capitalized) \($0.number): \($0.text)" }.joined(separator: "\n")
+        let limit = ledger.newOnes(in: notes.count)
+        var request = """
+            Follow the plotlines of \(book.line): the questions its story raises and leaves open for a while, such as a mystery, \
+            a secret, a threat, a search, a promise or a quarrel.
+
+
+            """
+        if !known.isEmpty {
+            request += "These are open, each after its letter, with what was last told of it:\n\n\(known.joined(separator: "\n"))\n\n"
+        }
+        request += "These notes tell what happens \(ledger.count == 0 ? "first" : "next"), in order:\n\n\(told)\n\n"
+        request += known.isEmpty
+            ? "Write one line each time a note raises a plotline or moves it forward, "
+            : "Write one line each time a note moves a plotline forward, and one for each new plotline a note raises, "
+        request += """
+            \(limit) new \(limit == 1 ? "one" : "ones") at most, only what matters to the whole story. Each line has four parts with a \
+            vertical bar between them: \(known.isEmpty ? "" : "the letter of the plotline, or for a new one ")its question in four to \
+            nine words | the number of the \(unit) | what the note on this \(unit) tells of it, in one short sentence | ? if it is \
+            still open after that, or ! if the note gives the answer outright
+            Say only what the notes say. Never guess an answer or hint at one. If they raise nothing and move nothing forward, \
+            write: none
+            """
+        return request
+    }
+
     /// See `RecapAnswer`. `before` is what was asked and answered already. The notes and the `passages` have half of the
     /// room each.
     func answer(
@@ -56,20 +99,20 @@ extension RecapMind {
     ) -> String {
         let last = max(notes.last?.number ?? 0, passages.last?.chapter ?? 0)
         let known = relevant(notes, to: question, room: passages.isEmpty ? room : room / 2)
-            .map { "Chapter \($0.number): \($0.text)" }.joined(separator: "\n")
+            .map { "\(book.unit.word.capitalized) \($0.number): \($0.text)" }.joined(separator: "\n")
         let talk = before.map { "The listener asked: “\($0.question)”\nYou answered: “\($0.answer)”\n\n" }.joined()
         let said = passages.map { "[\($0.chapter)] \($0.text)" }.joined(separator: "\n")
         let source = passages.isEmpty ? "notes" : "notes and passages"
         return "These notes tell \(book.line) so far, up to where the listener is:\n\n\(known)\n\n"
-            + (passages.isEmpty ? "" : "These are passages of the book, each after the number of its chapter, word for word "
+            + (passages.isEmpty ? "" : "These are passages of the book, each after the number of its \(book.unit.word), word for word "
                 + "as a machine heard them:\n\n\(said)\n\n")
             + talk
             + "The listener asks: “\(question)”\n\n"
             + "Answer from these \(source) alone, in one or two short sentences, 40 words at most. Then write the number of the "
-            + "chapter the answer comes from in brackets, like [12]. The listener stopped at chapter \(last) and the book goes "
-            + "on: speak of where things stand at that point, never of the end. Asked whether something happens that the "
-            + "\(source) do not tell, say that it has not happened so far. Asked anything else they do not tell, say that the "
-            + "book has not told it yet. In both cases write [0]."
+            + "\(book.unit.word) the answer comes from in brackets, like [12]. The listener stopped at \(book.unit.word) \(last) "
+            + "and the book goes on: speak of where things stand at that point, never of the end. The \(source) leave things out: from their silence, "
+            + "never conclude that something did not happen, or not yet. When they do not give the answer, say that you find "
+            + "nothing about it up to \(book.unit.word) \(last), and write [0]."
     }
 
     /// Each cut to its share of the room, when together they are too long.

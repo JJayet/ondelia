@@ -59,15 +59,16 @@ private struct HighlightRow: View {
     let highlight: WhatsNew.Highlight
     let order: Int
     @State private var isDrawn = false
+    @ScaledMetric(relativeTo: .title3) private var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: highlight.symbol)
-                .font(.system(size: 20, weight: .medium))
+                .scaledSymbol(20, weight: .medium)
                 .foregroundStyle(.tint)
                 .symbolEffect(.drawOn, isActive: !isDrawn && !reduceMotion)
-                .frame(width: 30)
+                .frame(width: 30 * min(scale, 1.8))
                 .task {
                     try? await Task.sleep(for: .seconds(Arrival.start + Double(order) * Arrival.step + 0.1))
                     isDrawn = true

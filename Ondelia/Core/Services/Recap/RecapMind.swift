@@ -5,6 +5,7 @@ import LibraryModels
 struct RecapBook: Equatable, Sendable {
     let title: String
     var author: String?
+    var unit = RecapUnit.chapter
 
     /// "Twenty Thousand Leagues Under the Seas, by Jules Verne"
     var line: String { author.map { "\(title), by \($0)" } ?? title }
@@ -13,7 +14,9 @@ struct RecapBook: Equatable, Sendable {
 extension RecapBook {
     @MainActor
     init(of audiobook: AudiobookModel) {
-        self.init(title: audiobook.title ?? AudiobookModel.unknownTitle, author: audiobook.author)
+        self.init(
+            title: audiobook.title ?? AudiobookModel.unknownTitle, author: audiobook.author, unit: ChapterNotes.unit(of: audiobook)
+        )
     }
 }
 
