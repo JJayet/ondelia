@@ -5,6 +5,84 @@ ready to paste into App Store Connect, in English and French: promotional text (
 subtitle (max 30), keywords (max 100, comma-separated, no spaces, no words already in the name
 or subtitle) and "What's New".
 
+## 2.1.1 (1) — 2027-01-01
+
+### English
+
+Promotional text
+Larger text now brings larger covers, full titles and chapter names you can read. Marked an audiobook as read by mistake? Undo it, and your place comes back.
+
+Subtitle
+Audiobooks & AudiobookShelf
+
+Keywords
+m4b,mp3,player,recap,summary,plot,chapters,silence,sleep,bookmarks,carplay,watch,widget,hardcover
+
+What's New
+
+Nothing lost by mistake
+
+- Mark as Read can be undone: your place in the audiobook comes back. In Up Next, Undo stays until you use it or close it.
+- Deleting a collection, signing out of a server or of Hardcover, and clearing your Apple Watch ask first.
+- On Apple Watch, a turn of the Digital Crown that took you away can be taken back.
+
+Easier to read and to hear
+
+- At the largest text sizes, covers grow, titles show in full, and chapters, Read Along and statistics follow.
+- VoiceOver says when a bookmark is added, when credits are skipped, when playback fails and when the Librarian answers. At the end of an audiobook, the next one waits for you to start it.
+- Small text stands out more, and buttons are easier to hit.
+
+In your Library
+
+- While you select audiobooks, a bar holds Add to Collection, Mark as Read and Delete.
+- Download All and Up Next are in a menu on the page of a server series, and Download All is on an author's page.
+- A tap on a bookmark, from an audiobook's page, starts playing there.
+- Recent searches are on iPhone too.
+
+And also
+
+- A tap on a widget opens the player, and so does a tap on the Apple Watch complication.
+- When a server, a search, Hardcover or a transcript fails, Ondelia says why and what to try.
+- The Librarian and the tidbits say when AI wrote what you read.
+
+### Français
+
+Texte promotionnel
+Texte agrandi : des couvertures plus grandes, des titres entiers et des chapitres lisibles. Un livre marqué terminé par erreur ? Annulez, et retrouvez votre position.
+
+Sous-titre
+Livre audio & AudiobookShelf
+
+Mots-clés
+m4b,mp3,lecteur,résumé,intrigue,chapitre,silence,sommeil,signets,montre,carplay,sso,hardcover
+
+Nouveautés
+
+Rien de perdu par erreur
+
+- Marquer comme terminé peut s'annuler : vous retrouvez votre position dans le livre. Dans « À suivre », Annuler reste affiché jusqu'à ce que vous l'utilisiez ou le fermiez.
+- Supprimer une collection, se déconnecter d'un serveur ou de Hardcover et vider votre Apple Watch demandent d'abord confirmation.
+- Sur Apple Watch, un tour de Digital Crown qui vous a éloigné de votre position peut s'annuler.
+
+Plus facile à lire et à entendre
+
+- Aux plus grandes tailles de texte, les couvertures grandissent, les titres s'affichent en entier, et les chapitres, Lire en écoutant et les statistiques suivent.
+- VoiceOver annonce un signet ajouté, un générique passé, une lecture qui échoue et les réponses du Libraire. À la fin d'un livre, le suivant attend que vous le lanciez.
+- Les petits textes ressortent mieux, et les boutons sont plus faciles à toucher.
+
+Dans votre bibliothèque
+
+- Pendant que vous sélectionnez des livres, une barre réunit Ajouter à une collection, Marquer comme terminé et Supprimer.
+- Tout télécharger et « À suivre » sont dans un menu sur la page d'une série du serveur, et Tout télécharger est sur la page d'un auteur.
+- Toucher un signet, depuis la page d'un livre, lance la lecture à cet endroit.
+- Les recherches récentes sont aussi sur iPhone.
+
+Et aussi
+
+- Toucher un widget ouvre le lecteur, tout comme toucher la complication de l'Apple Watch.
+- Quand un serveur, une recherche, Hardcover ou une transcription échoue, Ondelia dit pourquoi et quoi essayer.
+- Le Libraire et les anecdotes disent quand une IA a écrit ce que vous lisez.
+
 ## 2.1.0 (1) — 2026-12-28
 
 ### English

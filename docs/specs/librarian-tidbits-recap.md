@@ -108,7 +108,7 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 - It gives the address of the page each thing is on. OpenAI says which pages were opened, and what is on none of them is
   dropped. The site is named under each line, and links to the page.
 - A plan that allows no search gives Wikipedia alone. At the plan's limit, it is asked again after an hour.
-- Once the audiobook is finished, its page leads to "Now we can talk about it".
+- Once the audiobook is finished, its page leads to "Now We Can Talk About It".
 - Kept in a cache on this device, not synced. Looked up again after 90 days, or 14 when nothing was found.
 - Sent: the title, the author and up to two narrators, by an app that names itself, as Wikimedia asks. ChatGPT also gets
   the lines Wikipedia gave, not to repeat them. The titles of other audiobooks are compared on this device.
