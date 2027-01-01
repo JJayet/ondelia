@@ -71,13 +71,23 @@ struct ChatGPTAccountRow: View {
             Button {
                 withHapticFeedback { isAsking = true }
             } label: {
-                row(NSLocalizedString("Not connected", comment: "AudiobookShelf status: signed out"))
+                row(NSLocalizedString("Not connected", comment: "AudiobookShelf status: signed out"), opensMenu: false)
             }
         }
     }
 
-    private func row(_ status: String) -> some View {
-        SettingsRow(title: "ChatGPT", icon: "bubble.left.and.text.bubble.right") { SettingsValue(text: status) }
+    private func row(_ status: String, opensMenu: Bool) -> some View {
+        SettingsRow(title: "ChatGPT", icon: "bubble.left.and.text.bubble.right") {
+            HStack(spacing: 6) {
+                SettingsValue(text: status, chevron: false)
+                if opensMenu {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .scaledSymbol(12, weight: .medium)
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
     }
 
     private var menu: some View {
@@ -91,7 +101,7 @@ struct ChatGPTAccountRow: View {
                 Label(NSLocalizedString("Sign Out", comment: "Sign out button"), systemImage: "rectangle.portrait.and.arrow.right")
             }
         } label: {
-            row(NSLocalizedString("Connected", comment: "AudiobookShelf status: signed in"))
+            row(NSLocalizedString("Connected", comment: "AudiobookShelf status: signed in"), opensMenu: true)
         }
     }
 

@@ -22,7 +22,10 @@ struct AudiobookShelfItemMenu: View {
             Button {
                 service.join(item) { PlayQueue.shared.append($0) }
             } label: {
-                Label(NSLocalizedString("Add to Queue", comment: "Add to queue button"), systemImage: "text.badge.plus")
+                Label(
+                    NSLocalizedString("Add to “Up Next”", comment: "Put an audiobook first in Up Next, with none playing"),
+                    systemImage: "text.badge.plus"
+                )
             }
             Button {
                 service.join(item) { ReadMarks.shared.mark([$0], finished: true) }

@@ -45,21 +45,8 @@ private struct AudiobookShelfDownloadAllMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contextMenu {
-            if case .series(let series) = group {
-                AudiobookShelfAddCollectionButton(series: series)
-                Button { withHapticFeedback { series.addToUpNext() } } label: {
-                    Label(NSLocalizedString("Add to Queue", comment: "Add to queue button"), systemImage: "text.badge.plus")
-                }
-            }
-            Button {
-                withHapticFeedback(.medium) {}
-                Task { await AudiobookShelfService.shared.downloadAll(group, library: library) }
-            } label: {
-                Label(
-                    NSLocalizedString("Download All", comment: "AudiobookShelf: download every book of a series or author"),
-                    systemImage: "arrow.down.circle"
-                )
-            }
+            if case .series(let series) = group { AudiobookShelfAddCollectionButton(series: series) }
+            AudiobookShelfGroupActions(group: group, library: library)
             if let serverID {
                 Divider()
                 Button(role: .destructive) {
@@ -72,6 +59,47 @@ private struct AudiobookShelfDownloadAllMenu: ViewModifier {
                 }
             }
         }
+    }
+}
+
+/// What can be done with all the books of a series or an author: in its long press, and in the menu of its page.
+struct AudiobookShelfGroupActions: View {
+    let group: AudiobookShelfService.DownloadGroup
+    let library: String
+
+    var body: some View {
+        if case .series(let series) = group {
+            Button { withHapticFeedback { series.addToUpNext() } } label: {
+                Label(
+                    NSLocalizedString("Add to “Up Next”", comment: "Put an audiobook first in Up Next, with none playing"),
+                    systemImage: "text.badge.plus"
+                )
+            }
+        }
+        Button {
+            withHapticFeedback(.medium) {}
+            Task { await AudiobookShelfService.shared.downloadAll(group, library: library) }
+        } label: {
+            Label(
+                NSLocalizedString("Download All", comment: "AudiobookShelf: download every book of a series or author"),
+                systemImage: "arrow.down.circle"
+            )
+        }
+    }
+}
+
+/// The same, in the bar of the page.
+struct AudiobookShelfGroupMenu: View {
+    let group: AudiobookShelfService.DownloadGroup
+    let library: String
+
+    var body: some View {
+        Menu {
+            AudiobookShelfGroupActions(group: group, library: library)
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel(NSLocalizedString("More", comment: "Book actions menu"))
     }
 }
 
@@ -111,8 +139,8 @@ struct AudiobookShelfBookTile: View {
 
                 if columns < 4, let meta {
                     Text(meta)
-                        .scaledFont(columns >= 3 ? 10 : 11)
-                        .foregroundStyle(.secondary)
+                        .scaledFont(11)
+                        .foregroundStyle(Color.quietText)
                         .lineLimit(1)
                 }
             }

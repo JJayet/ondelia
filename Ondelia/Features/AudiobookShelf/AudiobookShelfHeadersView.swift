@@ -6,6 +6,8 @@ struct AudiobookShelfHeaderField: Identifiable {
     let id = UUID()
     var name = ""
     var value = ""
+    /// Often a secret: dots until the listener asks to see it.
+    var showsValue = false
 }
 
 /// The rows to type extra HTTP headers in, and the one that adds another.
@@ -19,13 +21,12 @@ struct AudiobookShelfHeaderRows: View {
                     NSLocalizedString("Header Name", comment: "AudiobookShelf custom header: name field"),
                     text: $field.name
                 )
-                .foregroundStyle(isRefused(field.name) ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
-                TextField(NSLocalizedString("Value", comment: "AudiobookShelf custom header: value field"), text: $field.value)
-                    .foregroundStyle(.secondary)
+                .foregroundStyle(isRefused(field.name) ? AnyShapeStyle(Color.deleteRed) : AnyShapeStyle(.primary))
+                valueRow($field)
                 if isRefused(field.name) {
                     Text(NSLocalizedString("This header cannot be set.", comment: "AudiobookShelf custom header: reserved or invalid name"))
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.deleteRed)
                 }
             }
             .textInputAutocapitalization(.never)
@@ -35,6 +36,30 @@ struct AudiobookShelfHeaderRows: View {
 
         Button(NSLocalizedString("Add Header", comment: "AudiobookShelf custom header: adds a row"), systemImage: "plus") {
             withHapticFeedback { fields.append(AudiobookShelfHeaderField()) }
+        }
+    }
+
+    private func valueRow(_ field: Binding<AudiobookShelfHeaderField>) -> some View {
+        let title = NSLocalizedString("Value", comment: "AudiobookShelf custom header: value field")
+        let isShown = field.wrappedValue.showsValue
+        return HStack(spacing: 8) {
+            Group {
+                if isShown {
+                    TextField(title, text: field.value)
+                } else {
+                    SecureField(title, text: field.value)
+                }
+            }
+            .foregroundStyle(Color.quietText)
+            Button {
+                withHapticFeedback { field.wrappedValue.showsValue.toggle() }
+            } label: {
+                Image(systemName: isShown ? "eye.slash" : "eye").scaledSymbol(15).frame(width: 44)
+            }
+            .buttonStyle(.text)
+            .accessibilityLabel(isShown
+                ? NSLocalizedString("Hide Value", comment: "AudiobookShelf custom header: hide what is typed as its value")
+                : NSLocalizedString("Show Value", comment: "AudiobookShelf custom header: show what is typed as its value"))
         }
     }
 

@@ -22,7 +22,7 @@ final class LibrarianSettingsUITests: AudiobookUITestCase {
 
     /// Nothing is left to choose about credits that are not looked for.
     func testCreditsTurnedOffHaveNothingElseToChoose() {
-        let title = "Detect credits"
+        let title = "Detect Credits"
         let way = app.buttons["Opening and Closing Credits"]
         settingsTab.tap()
         XCTAssertTrue(way.waitForExistence(timeout: 5), app.debugDescription)

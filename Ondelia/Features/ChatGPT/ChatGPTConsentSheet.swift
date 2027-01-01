@@ -49,7 +49,7 @@ struct ChatGPTConsentSheet: View {
             ForEach(points, id: \.title) { point in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(point.title).scaledFont(16, weight: .semibold)
-                    Text(point.text).scaledFont(14.5).foregroundStyle(.secondary)
+                    Text(point.text).scaledFont(14.5).foregroundStyle(Color.quietText)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 13)
@@ -61,7 +61,7 @@ struct ChatGPTConsentSheet: View {
                 comment: "ChatGPT consent: who pays"
             ))
             .scaledFont(14.5)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .padding(.top, 13)
             .padding(.bottom, 16)
 
@@ -83,11 +83,11 @@ struct ChatGPTConsentSheet: View {
             .disabled(isSigningIn)
             .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.continueButton)
 
-            Button(refusal) { withHapticFeedback { dismiss() } }
-                .buttonStyle(.plain)
-                .scaledFont(16, weight: .semibold)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .padding(.top, 4)
+            Button { withHapticFeedback { dismiss() } } label: {
+                Text(refusal).scaledFont(16, weight: .semibold).frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.text)
+            .padding(.top, 4)
         }
     }
 
@@ -102,7 +102,7 @@ struct ChatGPTConsentSheet: View {
                 comment: "ChatGPT: said once, after the first sign-in"
             ))
             .scaledFont(16)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .padding(.top, 6)
             .padding(.bottom, 22)
             Button(NSLocalizedString("Got It", comment: "Dismiss the skip length tip")) { withHapticFeedback { dismiss() } }

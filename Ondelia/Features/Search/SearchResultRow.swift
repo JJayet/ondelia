@@ -9,7 +9,8 @@ struct SearchResultRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            cover
+            // Its label is the title, which comes next.
+            cover.accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 if !entry.title.isEmpty {
                     Text(Self.highlighted(entry.title, query: query))
@@ -26,13 +27,13 @@ struct SearchResultRow: View {
                 if !entry.author.isEmpty {
                     Text(Self.highlighted(entry.author, query: query))
                         .font(.subheadline)
-                        .foregroundStyle(Color.secondaryText)
+                        .foregroundStyle(Color.quietText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 } else {
                     Text(AudiobookModel.unknownAuthor)
                         .font(.subheadline)
-                        .foregroundStyle(Color.secondaryText)
+                        .foregroundStyle(Color.quietText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
@@ -42,13 +43,13 @@ struct SearchResultRow: View {
                 Text(percentageString(audiobook))
                     .font(.subheadline) // a little bigger than caption
                     .fontWeight(.semibold)
-                    .foregroundStyle(Color.secondaryText)
+                    .foregroundStyle(Color.quietText)
                     .monospacedDigit()
                     .accessibilityLabel(accessibilityProgress(audiobook))
             } else {
                 Image(systemName: "icloud")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.secondaryText)
+                    .foregroundStyle(Color.quietText)
                     .accessibilityLabel(NSLocalizedString("On the server", comment: "Server audiobook not in the Library"))
             }
         }

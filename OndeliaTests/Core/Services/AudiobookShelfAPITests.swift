@@ -89,4 +89,17 @@ struct AudiobookShelfAccountTests {
         #expect(account.library == "lib_1")
         #expect(account.id == AudiobookShelfAccount.id(server: account.server, username: "jo"))
     }
+
+    @Test("A refusal while signing in gives its code, and not the words meant for a saved sign-in")
+    func signInMessage() {
+        typealias Failure = AudiobookShelfAPI.Failure
+        for code in [401, 403] {
+            let message = AudiobookShelfAPI.signInMessage(for: Failure.http(code))
+            #expect(message.contains("\(code)"))
+            #expect(message != Failure.http(code).localizedDescription)
+        }
+        for failure in [Failure.badCredentials, .http(500), .invalidServer, .ssoRefused] {
+            #expect(AudiobookShelfAPI.signInMessage(for: failure) == failure.localizedDescription)
+        }
+    }
 }

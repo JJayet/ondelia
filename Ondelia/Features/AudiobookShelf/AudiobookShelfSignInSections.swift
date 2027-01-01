@@ -20,6 +20,8 @@ struct AudiobookShelfSignInSections: View {
     @State private var options = AudiobookShelfAPI.SignInOptions()
     @State private var isSigningIn = false
     @State private var error: String?
+    private enum Field { case server, username, password }
+    @FocusState private var focused: Field?
 
     /// What the server is asked again for when it changes.
     private struct Lookup: Equatable {
@@ -31,6 +33,14 @@ struct AudiobookShelfSignInSections: View {
     private var isPortValid: Bool { port.isEmpty || Int(port).map { (1...65535).contains($0) } == true }
     private var serverURL: URL? {
         isPortValid ? AudiobookShelfAPI.serverURL(from: server, port: Int(port)) : nil
+    }
+    /// Why the buttons below do not answer.
+    private var addressProblem: String? {
+        if !isPortValid {
+            return NSLocalizedString("The port is a number from 1 to 65535.", comment: "AudiobookShelf sign-in: port out of range")
+        }
+        guard serverURL == nil, !server.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return AudiobookShelfAPI.Failure.invalidServer.errorDescription
     }
 
     var body: some View {
@@ -46,6 +56,9 @@ struct AudiobookShelfSignInSections: View {
             .textContentType(.URL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .focused($focused, equals: .server)
+            .submitLabel(.next)
+            .onSubmit { focused = options.takesPassword ? .username : nil }
             .task(id: Lookup(server: serverURL, headers: usableHeaders)) { await lookUpOptions() }
 
             TextField(
@@ -62,7 +75,11 @@ struct AudiobookShelfSignInSections: View {
         } header: {
             Text(NSLocalizedString("Server", comment: "AudiobookShelf settings section: server"))
         } footer: {
-            if !headers.isEmpty { AudiobookShelfHeadersFooter() }
+            if let addressProblem {
+                Text(addressProblem).foregroundStyle(Color.deleteRed)
+            } else if !headers.isEmpty {
+                AudiobookShelfHeadersFooter()
+            }
         }
         .onAppear {
             if server.isEmpty { server = address }
@@ -78,9 +95,14 @@ struct AudiobookShelfSignInSections: View {
                     .textContentType(.username)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .focused($focused, equals: .username)
+                    .submitLabel(.next)
+                    .onSubmit { focused = .password }
 
                 SecureField(NSLocalizedString("Password", comment: "AudiobookShelf password field"), text: $password)
                     .textContentType(.password)
+                    .focused($focused, equals: .password)
+                    .submitLabel(.go)
                     .onSubmit(signIn)
             } header: {
                 Text(NSLocalizedString("Account", comment: "AudiobookShelf settings section: account"))
@@ -97,14 +119,10 @@ struct AudiobookShelfSignInSections: View {
         Section {
             if options.takesPassword {
                 Button(action: signIn) {
-                    HStack {
-                        Text(NSLocalizedString("Sign In", comment: "AudiobookShelf sign-in button"))
-                        if isSigningIn {
-                            Spacer()
-                            ProgressView()
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
+                    AudiobookShelfSignInLabel(
+                        title: NSLocalizedString("Sign In", comment: "AudiobookShelf sign-in button"),
+                        isBusy: isSigningIn
+                    )
                 }
                 .disabled(isSigningIn || serverURL == nil || username.isEmpty)
             }
@@ -114,7 +132,7 @@ struct AudiobookShelfSignInSections: View {
                 )
             }
         } footer: {
-            if let error { Text(error).foregroundStyle(.red) }
+            if let error { AudiobookShelfSignInError(message: error) }
         }
     }
 
@@ -135,16 +153,17 @@ struct AudiobookShelfSignInSections: View {
     private func signIn() {
         guard !isSigningIn, !username.isEmpty, let serverURL else { return }
         withHapticFeedback {}
+        // Gone for the try: the same words again are then a new answer.
+        error = nil
         Task {
             isSigningIn = true
             defer { isSigningIn = false }
             do {
                 try await service.signIn(to: serverURL, username: username, password: password, headers: usableHeaders)
                 password = ""
-                error = nil
                 await signedIn()
             } catch {
-                self.error = error.localizedDescription
+                self.error = AudiobookShelfAPI.signInMessage(for: error)
             }
         }
     }
@@ -152,5 +171,31 @@ struct AudiobookShelfSignInSections: View {
     private func signedIn() async {
         await AudiobookShelfCatalog.shared.refresh()
         onSignedIn()
+    }
+}
+
+/// The words of a sign-in button, which stay in place while it works.
+struct AudiobookShelfSignInLabel: View {
+    let title: String
+    let isBusy: Bool
+
+    var body: some View {
+        Text(title)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) {
+                if isBusy { ProgressView() }
+            }
+    }
+}
+
+/// Why a sign-in failed: read out as it comes, and copied for whoever runs the server.
+struct AudiobookShelfSignInError: View {
+    let message: String
+
+    var body: some View {
+        Text(message)
+            .foregroundStyle(Color.deleteRed)
+            .textSelection(.enabled)
+            .onChange(of: message, initial: true) { AccessibilityNotification.Announcement(message).post() }
     }
 }

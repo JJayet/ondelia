@@ -38,15 +38,19 @@ struct SettingsRow<Trailing: View>: View {
                     .foregroundStyle(iconTint ?? .chosenAccent)
                     .frame(width: 28, height: 28)
                     .background((iconTint ?? .chosenAccent).opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
             }
 
-            Text(title)
-                .scaledFont(15)
-                .foregroundStyle(titleColor)
+            // Large text gets the value under the title, as in `SettingsPicker`.
+            RowOrColumn(spacing: 8, columnSpacing: 4, from: .xxLarge) {
+                Text(title)
+                    .scaledFont(15)
+                    .foregroundStyle(titleColor)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer(minLength: 8)
-
-            trailing
+                trailing
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 15)
@@ -74,7 +78,7 @@ struct SettingsToggle: View {
                 if let subtitle {
                     Text(subtitle)
                         .scaledFont(12)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                 }
             }
         }
@@ -122,7 +126,7 @@ struct SettingsPicker<Value: Hashable>: View {
                         .multilineTextAlignment(isStacked ? .leading : .trailing)
                         .fixedSize(horizontal: false, vertical: true)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 12, weight: .medium))
+                        .scaledSymbol(12, weight: .medium)
                 }
                 // As tall as a switch, and the whole height of the row to touch.
                 .frame(minHeight: 28)
@@ -138,7 +142,8 @@ struct SettingsPicker<Value: Hashable>: View {
     }
 }
 
-/// The right-hand value of a row that opens something rather than holding a control.
+/// The right-hand value of a row that opens something rather than holding a control. The chevron is for a page that
+/// slides in: a sheet, an alert or a menu comes without.
 struct SettingsValue: View {
     let text: String
     var chevron = true
@@ -147,11 +152,12 @@ struct SettingsValue: View {
         HStack(spacing: 6) {
             Text(text)
                 .scaledFont(15)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
             if chevron {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .scaledSymbol(12, weight: .semibold)
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -167,17 +173,20 @@ struct HardcoverStatusLine: View {
         HStack(spacing: 5) {
             if needsSignIn {
                 Image(systemName: "exclamationmark.circle")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.orange)
+                    .scaledSymbol(11)
+                    .foregroundStyle(Color.hardcoverAmber)
+                    .accessibilityHidden(true)
             } else if service.isLinked {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.green)
+                    .scaledSymbol(11)
+                    .foregroundStyle(Color.okGreen)
+                    .accessibilityHidden(true)
             }
             Text(text)
                 .scaledFont(11.5)
-                .foregroundStyle(needsSignIn ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-                .lineLimit(1)
+                .foregroundStyle(needsSignIn ? Color.hardcoverAmber : Color.quietText)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
         }
     }
 

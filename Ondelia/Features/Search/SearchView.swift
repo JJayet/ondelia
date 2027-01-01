@@ -84,7 +84,7 @@ struct SearchView: View {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
     }
 
-    private var filtersActive: Bool { filter != .all || sort != .relevance }
+    var filtersActive: Bool { filter != .all || sort != .relevance }
 
     var body: some View {
         // Around the fold the left half carries its own field: the system's would cross it.
@@ -119,7 +119,11 @@ struct SearchView: View {
                         header
 
                         if debouncedQuery.isEmpty {
-                            emptyPrompt.listRowSeparator(.hidden)
+                            if recents.isEmpty {
+                                emptyPrompt.listRowSeparator(.hidden)
+                            } else {
+                                recentSearchRows.listRowSeparator(.hidden)
+                            }
                         } else if results.isEmpty {
                             noResults
                         } else {
@@ -251,43 +255,5 @@ struct SearchView: View {
                     .environment(\.audiobookShelfAddToCollection, AudiobookShelfAction { actionSheet = .collection($0) })
                     .environment(\.audiobookShelfPlay, AudiobookShelfAction { present($0) })
             }
-    }
-
-    private var header: some View {
-        HStack(spacing: 12) {
-            Picker(NSLocalizedString("Filter", comment: "Search filter picker label"), selection: $filter) {
-                ForEach(SearchFilter.allCases, id: \.self) { f in Text(f.label).tag(f) }
-            }
-            .pickerStyle(.segmented)
-
-            Spacer(minLength: 8)
-
-            Menu {
-                Picker(NSLocalizedString("Sort by", comment: "Search sort picker label"), selection: $sort) {
-                    ForEach(SearchSort.allCases, id: \.self) { s in Text(s.label).tag(s) }
-                }
-            } label: {
-                Image(systemName: "arrow.up.arrow.down")
-            }
-            .accessibilityLabel(NSLocalizedString("Sort by", comment: "Search sort picker label"))
-            .accessibilityValue(sort.label)
-
-            if filtersActive {
-                Button {
-                    withHapticFeedback { resetFilters() }
-                } label: {
-                    Label(NSLocalizedString("Clear", comment: "Clear filters short label"), systemImage: "xmark.circle")
-                }
-                .buttonStyle(.borderless)
-                .tint(.chosenAccent)
-                .font(.caption)
-            }
-        }
-        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-    }
-
-    func resetFilters() {
-        filter = .all
-        sort = .relevance
     }
 }

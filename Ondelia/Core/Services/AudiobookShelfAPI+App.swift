@@ -54,6 +54,23 @@ extension AudiobookShelfAPI.Failure: @retroactive LocalizedError {
     }
 }
 
+extension AudiobookShelfAPI {
+    /// What to tell someone who is signing in. A refusal that is not about the password comes from what stands in
+    /// front of the server, and "sign in again" would send them to the screen they are on.
+    static func signInMessage(for error: any Error) -> String {
+        guard case .http(let code)? = error as? Failure, code == 401 || code == 403 else {
+            return error.localizedDescription
+        }
+        return String(
+            format: NSLocalizedString(
+                "The server refused the request (%d). If it is behind a reverse proxy, add the headers the proxy asks for under Custom Headers.",
+                comment: "AudiobookShelf sign-in: refused before the password was read, %d is the status code"
+            ),
+            code
+        )
+    }
+}
+
 extension AudiobookShelfAPI.Series {
     var hiddenKind: HiddenServerEntryModel.Kind { isServerCollection ? .collection : .series }
 }

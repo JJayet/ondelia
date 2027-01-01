@@ -73,6 +73,7 @@ struct OnboardingBooksStep: View {
 
     @Binding var expanded: Source?
     @Binding var address: String
+    var isAddressFocused: FocusState<Bool>.Binding
     /// Books are held over the window, on a Mac.
     let isDropTargeted: Bool
     let onPickFiles: () -> Void
@@ -80,7 +81,6 @@ struct OnboardingBooksStep: View {
     let onLater: () -> Void
 
     private let manager = AudiobookManager.shared
-    @FocusState private var isAddressFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -166,9 +166,9 @@ struct OnboardingBooksStep: View {
                 .foregroundStyle(Color.ink.opacity(0.78))
                 .padding(.bottom, 7)
                 .contentShape(.rect)
-                .onTapGesture { isAddressFocused = true }
+                .onTapGesture { isAddressFocused.wrappedValue = true }
                 .accessibilityHidden(true)
-            HStack(spacing: 9) {
+            RowOrColumn(spacing: 9, columnSpacing: 10) {
                 TextField(
                     label,
                     text: $address,
@@ -181,7 +181,7 @@ struct OnboardingBooksStep: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.go)
-                .focused($isAddressFocused)
+                .focused(isAddressFocused)
                 .onSubmit { if !isEmpty { onConnect() } }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
@@ -192,7 +192,7 @@ struct OnboardingBooksStep: View {
                         .fill(Color.calmFill)
                         .strokeBorder(Color.ink.opacity(0.34), lineWidth: 0.5)
                         .contentShape(.rect)
-                        .onTapGesture { isAddressFocused = true }
+                        .onTapGesture { isAddressFocused.wrappedValue = true }
                 }
                 .accessibilityLabel(label)
 

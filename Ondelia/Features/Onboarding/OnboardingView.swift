@@ -35,7 +35,9 @@ struct OnboardingView: View {
     @State private var formerImports = AudiobookManager.shared.importedIDs.count
     /// The middle of the left half when a fold divides the window, nil otherwise.
     @State private var bookCenter: CGFloat?
+    @FocusState private var isAddressFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -102,9 +104,10 @@ struct OnboardingView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) { content }
+                    .background { ground }
                     .padding(.horizontal, 24)
                     .padding(.top, 64)
-                    .padding(.bottom, step == .welcome || step == .look ? 12 : 0)
+                    .padding(.bottom, step == .welcome || step == .look || coversTheBook ? 12 : 0)
                     // A narrow column in the middle of an iPad or a Mac.
                     .frame(maxWidth: 460)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .bottom)
@@ -112,6 +115,18 @@ struct OnboardingView: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
         }
+    }
+
+    /// The words reach the book when the keyboard pushes them up, or at the largest text sizes.
+    private var coversTheBook: Bool { isAddressFocused || dynamicTypeSize >= .accessibility3 }
+
+    private var ground: some View {
+        RoundedRectangle(cornerRadius: 28)
+            .fill(Color.page.opacity(0.94))
+            .padding(.horizontal, -16)
+            .padding(.vertical, -12)
+            .opacity(coversTheBook ? 1 : 0)
+            .animation(.easeOut(duration: 0.25), value: coversTheBook)
     }
 
     @ViewBuilder
@@ -129,6 +144,7 @@ struct OnboardingView: View {
             OnboardingBooksStep(
                 expanded: $expandedSource,
                 address: $address,
+                isAddressFocused: $isAddressFocused,
                 isDropTargeted: isDropTargeted,
                 onPickFiles: { showingImporter = true },
                 onConnect: { showingSignIn = true },
@@ -155,6 +171,7 @@ struct OnboardingView: View {
                 .foregroundStyle(Color.ink)
                 .frame(width: 44, height: 44)
                 .background(Color.quietFill, in: .circle)
+                .background(coversTheBook ? Color.page : .clear, in: .circle)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)

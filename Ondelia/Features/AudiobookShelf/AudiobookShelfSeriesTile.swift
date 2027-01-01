@@ -30,7 +30,7 @@ struct AudiobookShelfSeriesTile: View {
                     books.count
                 ))
                 .scaledFont(12.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .lineLimit(1)
                 .padding(.top, 3)
             }

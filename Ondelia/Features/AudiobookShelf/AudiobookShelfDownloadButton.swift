@@ -42,7 +42,8 @@ struct AudiobookShelfDownloadButton: View {
                         systemImage: "arrow.down.circle"
                     )
                     .scaledFont(15.5, weight: .semibold)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }

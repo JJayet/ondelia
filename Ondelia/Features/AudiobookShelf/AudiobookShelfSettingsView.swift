@@ -65,6 +65,7 @@ struct AudiobookShelfSettingsView: View {
             ForEach(service.accounts) { account in
                 if isFoldSplit {
                     Button { withHapticFeedback { picked = .server(account.id) } } label: { serverLabel(account) }
+                        .accessibilityAddTraits(current == .server(account.id) ? .isSelected : [])
                         .listRowBackground(pickedBackground(current == .server(account.id)))
                 } else {
                     NavigationLink {
@@ -77,6 +78,7 @@ struct AudiobookShelfSettingsView: View {
             }
             if isFoldSplit {
                 Button { withHapticFeedback { picked = .add } } label: { addServerLabel }
+                    .accessibilityAddTraits(current == .add ? .isSelected : [])
                     .listRowBackground(pickedBackground(current == .add))
             } else {
                 NavigationLink {
@@ -100,7 +102,7 @@ struct AudiobookShelfSettingsView: View {
                 ? NSLocalizedString("Sign in again", comment: "AudiobookShelf: the server asks for a new sign-in")
                 : account.username)
                 .font(.caption)
-                .foregroundStyle(needsSignIn ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .foregroundStyle(needsSignIn ? Color.hardcoverAmber : Color.quietText)
         }
     }
 
@@ -116,7 +118,7 @@ struct AudiobookShelfSettingsView: View {
     @ViewBuilder private var settingsSections: some View {
         Section {
             Toggle(
-                NSLocalizedString("Show server audiobooks in Library", comment: "AudiobookShelf setting: blend server books into the Library"),
+                NSLocalizedString("Show Server Audiobooks in Library", comment: "AudiobookShelf setting: blend server books into the Library"),
                 isOn: $showsInLibrary
             )
             Toggle(
@@ -128,11 +130,11 @@ struct AudiobookShelfSettingsView: View {
         } footer: {
             let shelf = showsInLibrary
                 ? NSLocalizedString(
-                    "Every book of your server library appears in Library, Search and Collections. Tap one to stream it; long-press to download it.",
+                    "Every book of your server library appears in Library, Search and Collections.",
                     comment: "AudiobookShelf settings footer, server books shown in the Library"
                 )
                 : NSLocalizedString(
-                    "Your server's books are in Library, under AudiobookShelf. Tap one to download it; downloaded books play offline.",
+                    "Your server's books are in Library, under AudiobookShelf. Downloaded books play offline.",
                     comment: "AudiobookShelf settings: where the server books are"
                 )
             let finished = NSLocalizedString(

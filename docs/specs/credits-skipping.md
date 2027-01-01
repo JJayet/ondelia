@@ -12,7 +12,7 @@ Status: Phase 1 in progress · 2026-12-13. See ADR 0005.
 | Where | Anywhere on the timeline, not only at the audiobook's two ends: a merged audiobook has credits between its parts. |
 | Default | A Skip button in the player. Skipping automatically is opt-in: a wrong skip costs story. |
 | Chapter skips | When skipping automatically, next and previous chapter step over chapters that are nothing but credits. Tapping one in the list plays it. |
-| When detection runs | When an audiobook with audio on the device is first played, and from a "Detect credits" action. Not for the whole Library at import. |
+| When detection runs | When an audiobook with audio on the device is first played, and from a "Detect Credits" action. Not for the whole Library at import. |
 | Detection source | The on-device transcript. Chapter titles are only a hint for where to look first. |
 | Watch | Does not skip in this version. |
 | Length and progress | Credits still count in duration, progress and statistics. |
@@ -65,13 +65,13 @@ playback tick (`AudiobookPlayer.onTick`).
    Second run, with titles as corroboration: twelve spans, one per credits chapter, each on its
    chapter's bounds, none on the in-story commercials. 69 minutes of audio in 54 seconds.
 3. **Detection**: a background lane in `SpeechTranscriptionManager` that the transcript view
-   pre-empts; candidates; the classifier with transcript fixtures; scheduling; "Detect credits".
+   pre-empts; candidates; the classifier with transcript fixtures; scheduling; "Detect Credits".
    Built (`CreditsDetector`): one scan per audiobook, of every candidate stretch, starting at
    the playhead; when the audiobook is imported (added in the last ten minutes) or first
    played. Spans are saved stretch by stretch; a span found under the playhead in its first 30
    seconds is skipped at once. A finished scan is recorded and synced; an interrupted one is
-   simply run again. Settings → Speed and Credits → "Detect credits" (on by default), and "Detect
-   credits" in an audiobook's menu to run it again. Detections below 0.8 are saved but neither
+   simply run again. Settings → Speed and Credits → "Detect Credits" (on by default), and "Detect
+   Credits" in an audiobook's menu to run it again. Detections below 0.8 are saved but neither
    shown nor skipped until the review sheet exists. Not built yet: repetition as evidence,
    more languages in the phrase list.
 4. **Polish**: a review sheet listing every span of an audiobook; a tip; the release notes.

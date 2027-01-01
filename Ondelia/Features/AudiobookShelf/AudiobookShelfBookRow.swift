@@ -38,7 +38,7 @@ struct AudiobookShelfBookRow: View {
                     .multilineTextAlignment(.leading)
                 Text(status)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -71,7 +71,7 @@ struct AudiobookShelfBookRow: View {
         } else {
             Image(systemName: "icloud")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .accessibilityLabel(NSLocalizedString("On the server", comment: "Server audiobook not in the Library"))
         }
     }

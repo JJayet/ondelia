@@ -26,6 +26,12 @@ struct LinkBooksView: View {
                 if let audiobook { question(audiobook) } else { finished }
             }
             .padding(.horizontal, 20)
+            .navigationDestination(isPresented: $showingPicker) {
+                if let audiobook { HardcoverBookPickerView(audiobook: audiobook, isPushed: true) }
+            }
+            .onChange(of: showingPicker) { _, isShown in
+                if !isShown, audiobook?.hardcover != nil { next() }
+            }
             .navigationTitle(NSLocalizedString("Books to Link", comment: "Sheet: link audiobooks to Hardcover one by one"))
             .navigationSubtitle(audiobook == nil ? "" : String(
                 format: NSLocalizedString("%d of %d", comment: "Position in a count: chapter 51 of 75, book 1 of 3"),
@@ -33,7 +39,7 @@ struct LinkBooksView: View {
             ))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
             }
         }
         .presentationDetents([.fraction(0.62), .large])
@@ -65,9 +71,6 @@ struct LinkBooksView: View {
             }
         }
         .safeAreaInset(edge: .bottom) { answers(audiobook) }
-        .sheet(isPresented: $showingPicker, onDismiss: { if audiobook.hardcover != nil { next() } }) {
-            HardcoverBookPickerView(audiobook: audiobook)
-        }
     }
 
     @ViewBuilder
@@ -123,7 +126,10 @@ struct LinkBooksView: View {
     // MARK: Steps
 
     private func search() async {
-        guard let audiobook else { return }
+        guard let audiobook else {
+            AccessibilityNotification.Announcement(NSLocalizedString("All Done", comment: "Linking audiobooks: none left")).post()
+            return
+        }
         proposal = .searching
         do {
             let matches = try await service.matches(for: audiobook, searching: service.searchQuery(for: audiobook))
@@ -135,6 +141,20 @@ struct LinkBooksView: View {
             Log.hardcover.error("Search failed: \(error.localizedDescription)")
             proposal = .failed(error.localizedDescription)
         }
+        AccessibilityNotification.Announcement(spoken(proposal, for: audiobook)).post()
+    }
+
+    /// The whole question, as the audiobook it is about has changed too.
+    private func spoken(_ proposal: Proposal, for audiobook: AudiobookModel) -> String {
+        let answer: [String?] = switch proposal {
+        case .searching: []
+        case .found(let match): [match.hit.title, match.hit.author, match.reason]
+        case .nothing: [NSLocalizedString("Nothing Found", comment: "Linking audiobooks: Hardcover has no match")]
+        case .failed(let message): [NSLocalizedString("Search Failed", comment: "Hardcover search failure title"), message]
+        }
+        let title = audiobook.title ?? AudiobookModel.unknownTitle
+        let place = NSLocalizedString("On Hardcover", comment: "Linking audiobooks: the match found")
+        return ([title, place] + answer.compactMap { $0 }).joined(separator: ". ")
     }
 
     private func link(_ match: HardcoverMatch, to audiobook: AudiobookModel) {
@@ -154,7 +174,7 @@ struct LinkBooksView: View {
     // MARK: Pieces
 
     private func label(_ text: String) -> some View {
-        Text(text).scaledFont(13.5).foregroundStyle(.secondary)
+        Text(text).scaledFont(13.5).foregroundStyle(Color.quietText)
     }
 
     private func card(isMatch: Bool, @ViewBuilder content: () -> some View) -> some View {
@@ -167,7 +187,7 @@ struct LinkBooksView: View {
     private func lines(_ title: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).scaledFont(16, weight: .semibold).lineLimit(2)
-            Text(subtitle).scaledFont(13.5).foregroundStyle(.secondary).lineLimit(3)
+            Text(subtitle).scaledFont(13.5).foregroundStyle(Color.quietText).lineLimit(3)
         }
     }
 

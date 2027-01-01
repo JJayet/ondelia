@@ -36,7 +36,7 @@ private struct SettingsCategoryIcon: View {
 
     var body: some View {
         if let icon = category.icon {
-            Image(systemName: icon).font(.system(size: 18, weight: .medium)).accessibilityHidden(true)
+            Image(systemName: icon).scaledSymbol(18, weight: .medium).accessibilityHidden(true)
         } else {
             LibrarianOrb(size: 19)
         }
@@ -46,6 +46,7 @@ private struct SettingsCategoryIcon: View {
 /// The categories of a wide window, down its left column.
 struct SettingsCategoryList: View {
     @Binding var selection: SettingsCategory
+    @ScaledMetric(relativeTo: .title3) private var iconWidth: CGFloat = 26
 
     var body: some View {
         ScrollView {
@@ -64,7 +65,7 @@ struct SettingsCategoryList: View {
                         HStack(spacing: 13) {
                             SettingsCategoryIcon(category: category)
                                 .foregroundStyle(.tint)
-                                .frame(width: 26)
+                                .frame(width: min(iconWidth, 46))
                             Text(category.title)
                                 .scaledFont(16, weight: .semibold)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,7 +85,7 @@ struct SettingsCategoryList: View {
 
                 Text(NSLocalizedString("Ondelia is free and open source.", comment: "Settings: under the list of categories"))
                     .scaledFont(14)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .padding(.horizontal, 14)
                     .padding(.top, 16)
             }

@@ -190,7 +190,7 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
 
 ## Credits, through ChatGPT
 
-- **Settings > Speed and Credits > Detect credits** comes first; off, credits play like the rest and what is under it goes.
+- **Settings > Speed and Credits > Detect Credits** comes first; off, credits play like the rest and what is under it goes.
 - **Who Detects Credits**, under it: this device by default. Once the listener picked ChatGPT, every
   scan ends with it: on import, at the first play, or asked for from the ⋯ menu. Audiobooks already scanned are not
   scanned again by themselves.

@@ -15,7 +15,7 @@ import Observation
 final class AudiobookShelfCatalog {
     static let shared = AudiobookShelfCatalog()
 
-    /// The listener's "Show server audiobooks in Library" switch. Synced by `SettingsSync`.
+    /// The listener's "Show Server Audiobooks in Library" switch. Synced by `SettingsSync`.
     static let enabledKey = "audiobookshelf.showInLibrary"
 
     enum Status: Equatable {

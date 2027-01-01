@@ -21,7 +21,7 @@ struct BackupRestoreView: View {
                         description: Text(NSLocalizedString(
                             "A copy of your library is kept once a day.",
                             comment: "Empty backup list description"
-                        ))
+                        )).foregroundStyle(Color.quietText)
                     )
                     .listRowBackground(Color.clear)
                 } else {

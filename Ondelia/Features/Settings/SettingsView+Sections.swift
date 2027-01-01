@@ -63,7 +63,7 @@ extension SettingsView {
             // On by default: a Hardcover series becomes a collection as soon as a volume is linked.
             // Off, the library asks once per series instead.
             SettingsToggle(
-                title: NSLocalizedString("Group series into collections", comment: "Automatic series collections toggle"),
+                title: NSLocalizedString("Group Series into Collections", comment: "Automatic series collections toggle"),
                 isOn: $autoSeriesCollections
             )
             .onChange(of: autoSeriesCollections) { _, _ in AudiobookManager.shared.reconcileSeriesCollections() }
@@ -71,7 +71,7 @@ extension SettingsView {
             SettingsDivider()
 
             SettingsToggle(
-                title: NSLocalizedString("Show series books you don't own", comment: "Toggle for catalogue volumes in series cards"),
+                title: NSLocalizedString("Show Series Books You Don't Own", comment: "Toggle for catalogue volumes in series cards"),
                 isOn: $showMissingSeriesBooks
             )
 
@@ -92,7 +92,7 @@ extension SettingsView {
             SettingsDivider()
 
             SettingsPicker(
-                title: NSLocalizedString("Grid density", comment: "Grid density menu title"),
+                title: NSLocalizedString("Grid Density", comment: "Grid density menu title"),
                 selection: $gridColumns,
                 choices: Array(LibraryView.gridDensityChoices),
                 name: { LibraryView.gridDensityName($0) }
@@ -109,7 +109,7 @@ extension SettingsView {
                 }
             } label: {
                 SettingsRow(title: NSLocalizedString("Monthly Goal", comment: "Monthly goal setting label")) {
-                    SettingsValue(text: statistics.formattedMonthlyGoal)
+                    SettingsValue(text: statistics.formattedMonthlyGoal, chevron: false)
                 }
             }
             .buttonStyle(.plain)
@@ -127,6 +127,7 @@ extension SettingsView {
                         .foregroundStyle(.tint)
                         .frame(width: 28, height: 28)
                         .background(Color.chosenAccent.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Hardcover").scaledFont(15)
@@ -136,8 +137,9 @@ extension SettingsView {
                     Spacer(minLength: 8)
 
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
+                        .scaledSymbol(12, weight: .semibold)
                         .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 15)
@@ -176,7 +178,7 @@ extension SettingsView {
                 comment: "iCloud sync explanation"
             ))
             .scaledFont(11.5)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18)
             .padding(.bottom, 14)
@@ -190,7 +192,7 @@ extension SettingsView {
                 withHapticFeedback { showingStorage = true }
             } label: {
                 SettingsRow(title: NSLocalizedString("Storage", comment: "Storage view title")) {
-                    SettingsValue(text: storageBytes?.formatted(.byteCount(style: .file)) ?? "")
+                    SettingsValue(text: storageBytes?.formatted(.byteCount(style: .file)) ?? "", chevron: false)
                 }
             }
             .buttonStyle(.plain)
@@ -200,11 +202,7 @@ extension SettingsView {
             Button {
                 withHapticFeedback { showingBackupRestore = true }
             } label: {
-                SettingsRow(title: NSLocalizedString("Restore Backup", comment: "Restore backup button label")) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.tertiary)
-                }
+                SettingsRow(title: NSLocalizedString("Restore Backup", comment: "Restore backup button label"))
             }
             .buttonStyle(.plain)
 
@@ -215,7 +213,7 @@ extension SettingsView {
             } label: {
                 SettingsRow(
                     title: NSLocalizedString("Reset Listening Stats", comment: "Reset stats button label"),
-                    titleColor: .red
+                    titleColor: .deleteRed
                 )
             }
             .buttonStyle(.plain)
@@ -227,7 +225,7 @@ extension SettingsView {
             SettingsRow(title: NSLocalizedString("Version", comment: "App version label")) {
                 Text(Bundle.main.shortVersionString)
                     .scaledFont(15)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
             }
 
             SettingsDivider()
@@ -251,7 +249,7 @@ extension SettingsView {
                     if tipsResetPending {
                         Text(NSLocalizedString("On next launch", comment: "Settings: tips reset is pending"))
                             .scaledFont(13)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.quietText)
                     }
                 }
             }
@@ -265,8 +263,9 @@ extension SettingsView {
                 ShareLink(items: diagnosticReports) {
                     SettingsRow(title: NSLocalizedString("Share Diagnostics", comment: "Settings: share the crash and performance reports kept on this device")) {
                         Image(systemName: "square.and.arrow.up")
-                            .font(.system(size: 13, weight: .semibold))
+                            .scaledSymbol(13, weight: .semibold)
                             .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
                     }
                 }
                 .buttonStyle(.plain)

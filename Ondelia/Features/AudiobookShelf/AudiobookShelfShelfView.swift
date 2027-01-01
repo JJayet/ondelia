@@ -32,19 +32,17 @@ struct AudiobookShelfShelfView: View {
     @State private var error: String?
     @State private var query = ""
     @State private var results: AudiobookShelfAPI.SearchResults?
+    @State private var searchError: String?
+    private var searchedText: String { query.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 controls
                 if let error, shelves == nil {
-                    ContentUnavailableView(
-                        NSLocalizedString("Couldn't Load Library", comment: "AudiobookShelf load failure title"),
-                        systemImage: "exclamationmark.triangle",
-                        description: Text(error)
-                    )
-                } else if let results, !query.isEmpty {
-                    AudiobookShelfSearchResultsView(results: results, query: query)
+                    AudiobookShelfLoadFailure(message: error, retry: reload)
+                } else if !searchedText.isEmpty {
+                    found
                 } else if let shelves, let library {
                     AudiobookShelfTabContent(tab: tab, shelves: shelves, library: library)
                 } else if libraries.isEmpty, shelves == nil {
@@ -64,27 +62,41 @@ struct AudiobookShelfShelfView: View {
             error = nil
             await loadLibraries()
         }
-        .task(id: query) { await search() }
+        // Again once the library is known: a search can be typed before.
+        .task(id: [searchedText, library ?? ""]) { await search() }
         .onChange(of: library) { _, id in
             if let account = service.browsingAccount { service.setLibrary(id, for: account.id) }
             shelves = id.map(AudiobookShelfShelves.init(library:))
         }
         .refreshable {
-            error = nil
             guard library != nil else {
                 // The first load failed: there is no library to refresh yet.
-                libraries = []
-                await loadLibraries()
+                await reload()
                 return
             }
+            error = nil
             shelves = library.map(AudiobookShelfShelves.init(library:))
+        }
+    }
+
+    @ViewBuilder private var found: some View {
+        if let searchError {
+            AudiobookShelfLoadFailure(
+                title: NSLocalizedString("Couldn't Search", comment: "AudiobookShelf: the server did not answer a search"),
+                message: searchError,
+                retry: search
+            )
+        } else if let results {
+            AudiobookShelfSearchResultsView(results: results, query: query)
+        } else {
+            ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
         }
     }
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Image(systemName: "magnifyingglass").foregroundStyle(Color.quietText).accessibilityHidden(true)
                 TextField(
                     NSLocalizedString("Search the server", comment: "AudiobookShelf shelf search field"),
                     text: $query
@@ -95,15 +107,16 @@ struct AudiobookShelfShelfView: View {
                     Button {
                         query = ""
                     } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Color.quietText).frame(width: 44)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.text)
                     .accessibilityLabel(NSLocalizedString("Clear", comment: "Clear the search field"))
                 }
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 40)
-            .glassEffect(in: .capsule)
+            .padding(.leading, 14)
+            .padding(.trailing, query.isEmpty ? 14 : 0)
+            .frame(minHeight: 44)
+            .background(Color.quietFill, in: .capsule)
 
             if query.isEmpty {
                 HStack {
@@ -119,9 +132,7 @@ struct AudiobookShelfShelfView: View {
                                 ForEach(libraries) { Text($0.name).tag(Optional($0.id)) }
                             }
                         } label: {
-                            Image(systemName: "rectangle.stack")
-                                .frame(width: 34, height: 34)
-                                .glassEffect(.regular, in: Circle())
+                            menuSymbol("rectangle.stack")
                         }
                         .accessibilityLabel(NSLocalizedString("Library", comment: "AudiobookShelf library picker"))
                     }
@@ -144,12 +155,24 @@ struct AudiobookShelfShelfView: View {
                 ForEach(service.accounts) { Text($0.displayName).tag(Optional($0.id)) }
             }
         } label: {
-            Image(systemName: "server.rack")
-                .frame(width: 34, height: 34)
-                .glassEffect(.regular, in: Circle())
+            menuSymbol("server.rack")
         }
         .accessibilityLabel(NSLocalizedString("Server", comment: "AudiobookShelf settings section: server"))
         .accessibilityValue(service.browsingAccount?.displayName ?? "")
+    }
+
+    private func menuSymbol(_ name: String) -> some View {
+        Image(systemName: name)
+            .frame(width: 34, height: 34)
+            .background(Color.quietFill, in: Circle())
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
+
+    private func reload() async {
+        error = nil
+        libraries = []
+        await loadLibraries()
     }
 
     private func loadLibraries() async {
@@ -168,15 +191,22 @@ struct AudiobookShelfShelfView: View {
     }
 
     private func search() async {
-        let text = query.trimmingCharacters(in: .whitespaces)
+        let text = searchedText
+        searchError = nil
         guard !text.isEmpty else {
             results = nil
             return
         }
         // Debounce: `.task(id:)` cancels this sleep when the next keystroke arrives.
         try? await Task.sleep(for: .milliseconds(350))
-        guard !Task.isCancelled, let library, let (server, token) = service.session(for: service.browsingAccount) else { return }
-        results = try? await AudiobookShelfAPI.search(server: server, token: token, library: library, query: text)
+        guard !Task.isCancelled, let library else { return }
+        do {
+            let (server, token) = try service.requiredSession(for: service.browsingAccount)
+            let answer = try await AudiobookShelfAPI.search(server: server, token: token, library: library, query: text)
+            if !Task.isCancelled { results = answer }
+        } catch {
+            if !Task.isCancelled { searchError = error.localizedDescription }
+        }
     }
 }
 

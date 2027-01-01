@@ -90,7 +90,7 @@ struct AudiobookShelfHiddenView: View {
 
     @ViewBuilder private var footer: some View {
         if let error {
-            Text(error).foregroundStyle(.red)
+            Text(error).foregroundStyle(Color.deleteRed)
         } else if kind == .author {
             Text(NSLocalizedString(
                 "Hiding an author also hides all of their books.",
@@ -109,13 +109,21 @@ struct AudiobookShelfHiddenView: View {
     }
 
     @ViewBuilder private var status: some View {
-        if rows[kind] == nil && !hiddenOnly && error == nil {
-            ProgressView()
+        let text = query.trimmingCharacters(in: .whitespaces)
+        if rows[kind] == nil && !hiddenOnly {
+            // The footer says why nothing came.
+            if error == nil { ProgressView() }
         } else if shown.isEmpty {
-            ContentUnavailableView(
-                NSLocalizedString("Nothing Hidden", comment: "Hidden & Shown: empty list"),
-                systemImage: "eye"
-            )
+            if !text.isEmpty {
+                ContentUnavailableView.search(text: text)
+            } else if hiddenOnly {
+                ContentUnavailableView(
+                    NSLocalizedString("Nothing Hidden", comment: "Hidden & Shown: empty list"),
+                    systemImage: "eye"
+                )
+            } else {
+                ContentUnavailableView(Self.emptyTitle(of: kind), systemImage: "books.vertical")
+            }
         }
     }
 
@@ -124,11 +132,14 @@ struct AudiobookShelfHiddenView: View {
         TextField(NSLocalizedString("Search", comment: "Search view title"), text: $query)
             .textFieldStyle(.plain)
             .padding(.leading, 34)
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .overlay(alignment: .leading) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).padding(.leading, 13)
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(Color.quietText)
+                    .padding(.leading, 13)
+                    .accessibilityHidden(true)
             }
-            .glassEffect(.regular, in: Capsule())
+            .background(Color.quietFill, in: Capsule())
             .padding(.vertical, 4)
     }
 
@@ -158,8 +169,9 @@ struct AudiobookShelfHiddenView: View {
     @ViewBuilder
     private func toggle(for row: Row) -> some View {
         let byAuthor = kind == .book ? hidden.hidingAuthor(of: row.detail, on: account.id) : nil
+        let isShown = byAuthor == nil && !hidden.isHidden(kind, row.id, on: account.id)
         Toggle(isOn: Binding(
-            get: { byAuthor == nil && !hidden.isHidden(kind, row.id, on: account.id) },
+            get: { isShown },
             set: { isShown in
                 withHapticFeedback {
                     if isShown, kind == .book {
@@ -176,16 +188,15 @@ struct AudiobookShelfHiddenView: View {
             }
         )) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.name)
+                // Hidden ones are fainter, so what still shows reads at a glance.
+                Text(row.name).foregroundStyle(isShown ? Color.primaryText : Color.quietText)
                 if let byAuthor {
                     Text(String(format: NSLocalizedString("Hidden with %@", comment: "Hidden & Shown: a book hidden because its author is"), byAuthor))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Color.quietText)
                 } else if let detail = row.detail {
-                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                    Text(detail).font(.caption).foregroundStyle(Color.quietText)
                 }
             }
-            // Hidden rows fade, so what still shows reads at a glance.
-            .opacity(byAuthor == nil && !hidden.isHidden(kind, row.id, on: account.id) ? 1 : 0.5)
         }
         .disabled(byAuthor != nil)
     }
@@ -226,6 +237,15 @@ struct AudiobookShelfHiddenView: View {
         } catch {
             self.error = error.localizedDescription
             hiddenOnly = true
+        }
+    }
+
+    private static func emptyTitle(of kind: HiddenServerEntryModel.Kind) -> String {
+        switch kind {
+        case .book: NSLocalizedString("No Books", comment: "AudiobookShelf empty library title")
+        case .series: NSLocalizedString("No Series", comment: "AudiobookShelf: the server library has no series")
+        case .collection: NSLocalizedString("No Collections", comment: "AudiobookShelf: the server has no collection")
+        case .author: NSLocalizedString("No Authors", comment: "Browse by person: no audiobook names an author")
         }
     }
 
