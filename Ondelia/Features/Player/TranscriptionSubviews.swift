@@ -1,123 +1,86 @@
 import LibraryModels
 import SwiftUI
 
-// MARK: - Header View
-struct TranscriptionHeaderView: View {
-    @Binding var searchText: String
-    @Binding var transcriptionText: String
-    @Binding var highlightedRange: Range<String.Index>?
-    /// Occurrences in the timed transcript; nil hides the count and arrows.
-    var matchCount: Int?
-    var matchIndex: Int?
-    var onPrevious: () -> Void = {}
-    var onNext: () -> Void = {}
+/// Over the transcript while it is searched: which result is shown, and the way to the others.
+struct TranscriptMatchBar: View {
+    let count: Int
+    let index: Int?
+    /// 1 for the next result, -1 for the one before.
+    let onStep: (Int) -> Void
 
-    @State private var showingSearch = false
-    
-    var body: some View {
-        VStack(spacing: 8) {
-            if showingSearch {
-                HStack {
-                    TextField(NSLocalizedString("Search in transcription...", comment: "Search text field placeholder"), text: $searchText)
-                        .textFieldStyle(.roundedBorder)
-                        .onSubmit {
-                            searchInTranscription()
-                            onNext()
-                        }
-
-                    if let matchCount, !searchText.isEmpty {
-                        Text(matchCount == 0
-                            ? NSLocalizedString("No results", comment: "No results title")
-                            : String(
-                                format: NSLocalizedString("%d of %d", comment: "Owned volumes out of the whole series"),
-                                (matchIndex ?? 0) + 1,
-                                matchCount
-                            ))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-
-                        Button { withHapticFeedback { onPrevious() } } label: { Image(systemName: "chevron.up") }
-                            .disabled(matchCount == 0)
-                            .accessibilityLabel(NSLocalizedString("Previous result", comment: "Transcription search: go to the previous occurrence"))
-                        Button { withHapticFeedback { onNext() } } label: { Image(systemName: "chevron.down") }
-                            .disabled(matchCount == 0)
-                            .accessibilityLabel(NSLocalizedString("Next result", comment: "Transcription search: go to the next occurrence"))
-                    }
-
-                    Button(NSLocalizedString("Cancel", comment: "Cancel button")) {
-                        withHapticFeedback {
-                            searchText = ""
-                            highlightedRange = nil
-                            showingSearch = false
-                        }
-                    }
-                    .foregroundStyle(.tint)
-                }
-                .padding(.horizontal)
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
-            
-            HStack {
-                Button(action: {
-                    withHapticFeedback {
-                        withAnimation { showingSearch.toggle() }
-                    }
-                    withAnimation {
-                        if !showingSearch {
-                            searchText = ""
-                            highlightedRange = nil
-                        }
-                    }
-                }) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.tint)
-                }
-                
-                Spacer()
-                
-                // Placeholder for future controls
-                Color.clear
-                    .frame(width: 30, height: 30)
-            }
-            .padding(.horizontal)
-            
-            Divider()
-        }
-        .background(Color.calmFill)
+    private var place: String {
+        guard count > 0 else { return NSLocalizedString("No results", comment: "No results title") }
+        return String(
+            format: NSLocalizedString("%d of %d", comment: "Owned volumes out of the whole series"), (index ?? 0) + 1, count
+        )
     }
-    
-    private func searchInTranscription() {
-        guard !searchText.isEmpty else {
-            highlightedRange = nil
-            return
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(place)
+                .scaledFont(14, weight: .medium)
+                .monospacedDigit()
+                .foregroundStyle(Color.quietText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            step(-1, NSLocalizedString("Previous Result", comment: "Transcription search: go to the previous occurrence"), "chevron.up")
+            step(1, NSLocalizedString("Next Result", comment: "Transcription search: go to the next occurrence"), "chevron.down")
         }
-        
-        let range = transcriptionText.range(of: searchText, options: .caseInsensitive)
-        highlightedRange = range
+        .padding(.leading, 20)
+        .padding(.trailing, 8)
+        .overlay(alignment: .bottom) { SheetHairline() }
+    }
+
+    private func step(_ delta: Int, _ name: String, _ symbol: String) -> some View {
+        Button {
+            withHapticFeedback { onStep(delta) }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.tint)
+                .frame(width: 48, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(count == 0)
+        .accessibilityLabel(name)
+        // Read again as it changes: nothing else says that the list moved.
+        .accessibilityValue(place)
     }
 }
 
 // MARK: - Empty State View
 struct TranscriptionEmptyView: View {
+    /// Why there is no text.
+    let reason: String?
     let onStartTranscription: () -> Void
-    
+
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "doc.text")
                 .font(.system(size: 60))
-                .foregroundStyle(Color.secondaryText)
-            
-            Text(NSLocalizedString("No transcription available", comment: "No transcription available title"))
-                .font(.title2)
-                .fontWeight(.semibold)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Color.primaryText)
+                .foregroundStyle(Color.quietText)
+                .accessibilityHidden(true)
+
+            VStack(spacing: 8) {
+                Text(NSLocalizedString("No transcription available", comment: "No transcription available title"))
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.primaryText)
+                if let reason {
+                    Text(reason)
+                        .scaledFont(15)
+                        .foregroundStyle(Color.quietText)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
 
             Button(NSLocalizedString("Try Again", comment: "Retry button"), action: onStartTranscription)
                 .buttonStyle(.glass)
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scrollsWhenLarge()
     }
 }
 
@@ -130,7 +93,8 @@ struct TranscriptionStreamedView: View {
         VStack(spacing: 20) {
             Image(systemName: "icloud")
                 .font(.system(size: 60))
-                .foregroundStyle(Color.secondaryText)
+                .foregroundStyle(Color.quietText)
+                .accessibilityHidden(true)
 
             Text(TranscriptionError.streamed.localizedDescription)
                 .font(.title3)
@@ -143,55 +107,44 @@ struct TranscriptionStreamedView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scrollsWhenLarge()
     }
 }
 
 // MARK: - Text View
+
+/// A transcript from before the words were timed: one text, which cannot follow the voice.
 struct TranscriptionTextView: View {
     let text: String
     let searchText: String
-    let highlightedRange: Range<String.Index>?
-    
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // Transcription metadata
-            HStack {
-                Label(NSLocalizedString("Transcribed", comment: "Transcription completed status"), systemImage: "checkmark.circle")
-                    .foregroundStyle(.green)
-                    .font(.caption)
-                
-                Spacer()
-            }
-            
+            Label(NSLocalizedString("Transcribed", comment: "Transcription completed status"), systemImage: "checkmark.circle")
+                .foregroundStyle(Color.okGreen)
+                .font(.caption)
+
             Divider()
-            
-            // Main text content
-            ScrollView {
-                Text(attributedText)
-                    .font(.body)
-                    .lineSpacing(4)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+
+            Text(attributedText)
+                .font(.body)
+                .lineSpacing(4)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding()
         .background(Color.calmFill)
         .clipShape(.rect(cornerRadius: 12))
     }
-    
+
     private var attributedText: AttributedString {
         var attributed = AttributedString(text)
-        
-        // Highlight search results
-        if !searchText.isEmpty {
+        for range in text.ranges(ofCaseInsensitive: searchText) {
             // No highlight rather than a crash if the range does not map across.
-            if let range = text.range(of: searchText, options: .caseInsensitive),
-               let attributedRange = Range(range, in: attributed) {
-                attributed[attributedRange].backgroundColor = .yellow
-                attributed[attributedRange].foregroundColor = .black
-            }
+            guard let range = Range(range, in: attributed) else { continue }
+            attributed[range].backgroundColor = .yellow
+            attributed[range].foregroundColor = .black
         }
-        
         return attributed
     }
 }

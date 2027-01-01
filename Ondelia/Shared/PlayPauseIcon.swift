@@ -23,8 +23,13 @@ struct PlayPauseIcon: View {
         }
     }
 
+    /// What a touch and hold shows at the largest text sizes, which the button does not grow with.
+    static func largeLabel(for state: GlobalAudioManager.PlaybackState) -> some View {
+        Label(label(for: state), systemImage: symbol(for: state))
+    }
+
     var body: some View {
-        if audio.playbackState == .loading || audio.isBuffering {
+        if audio.keepsWaiting {
             ProgressView().tint(tint)
         } else {
             let symbol = Self.symbol(for: audio.playbackState)
@@ -36,6 +41,14 @@ struct PlayPauseIcon: View {
 }
 
 extension GlobalAudioManager {
+    /// The play button is a spinner: the audiobook, or the network, is on its way.
+    var keepsWaiting: Bool { playbackState == .loading || isBuffering }
+
+    /// What that spinner says to VoiceOver, beside the button's own name.
+    var waitNotice: String {
+        keepsWaiting ? NSLocalizedString("Loading…", comment: "Loading player content") : ""
+    }
+
     /// Said in place of the author when the book cannot play on, which nothing else explains.
     var playbackNotice: String? {
         playbackState == .failed

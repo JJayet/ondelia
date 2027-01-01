@@ -51,7 +51,7 @@ struct ChapterScrubber: View {
             Text(TimeInterval.timeLeftLabel((max(range.upperBound - shownPosition, 0) / max(rate, 0.1)).clockFormatted))
                 .scaledFont(13.5, weight: .medium)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.top, 2)
         }
@@ -66,7 +66,8 @@ struct ChapterScrubber: View {
                         withHapticFeedback { audioManager.seek(to: range.lowerBound + fraction * span) }
                     }
                 ),
-                in: 0...1
+                in: 0...1,
+                step: Self.step(over: span)
             )
                 .accessibilityLabel(NSLocalizedString("Playback position", comment: "Player progress slider label"))
                 .accessibilityValue(Text(spokenPosition))
@@ -114,15 +115,15 @@ struct ChapterScrubber: View {
         let elapsed = shownFraction * span
         return String(
             format: NSLocalizedString("%@ elapsed, %@ left", comment: "Player: spoken position, two durations such as 5 minutes, 12 seconds"),
-            Self.spoken(elapsed),
-            Self.spoken(span - elapsed)
+            elapsed.spelledOut,
+            (span - elapsed).spelledOut
         )
     }
 
-    private static func spoken(_ time: TimeInterval) -> String {
-        Duration.seconds(time.rounded()).formatted(
-            .units(allowed: [.hours, .minutes, .seconds], width: .wide, maximumUnitCount: 2)
-        )
+    /// What one swipe of VoiceOver moves by, as a share of the bar: half a minute, or five over a whole audiobook.
+    /// Without it, a swipe is a tenth of the bar.
+    static func step(over span: TimeInterval) -> Double {
+        min((span > 2 * 3600 ? 300 : 30) / max(span, 1), 1)
     }
 
     private func ratio(at x: CGFloat, in width: CGFloat) -> Double {

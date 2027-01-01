@@ -9,6 +9,13 @@ struct SkippedCredits: Equatable {
     let spans: [CreditsSpan]
 
     var kind: CreditsSpan.Kind { spans.first?.kind ?? .opening }
+
+    var title: String {
+        switch kind {
+        case .opening: NSLocalizedString("Skipped opening credits", comment: "Player: playback just skipped the opening credits")
+        case .closing: NSLocalizedString("Skipped closing credits", comment: "Player: playback just skipped the closing credits")
+        }
+    }
 }
 
 // MARK: - Opening and closing credits
@@ -110,6 +117,7 @@ extension GlobalAudioManager {
         // Only when the jump was long enough to be offered back.
         skippedCredits = undoSeekOrigin == origin ? SkippedCredits(origin: origin, spans: spans) : nil
         performSeek(to: target, silently: true)
+        if let skippedCredits { announce(skippedCredits.title) }
     }
 
     /// A seek the listener made into credits: they play, this once.

@@ -26,7 +26,7 @@ final class ChapterTranscript {
     private(set) var isStreamed = false
     /// The player has nothing to transcribe, and nothing is on its way: the audiobook did not open.
     private(set) var isMissing = false
-    var errorMessage: String?
+    private var errorMessage: String?
     /// False while the listener has scrolled away from the line being spoken. The list then stays put,
     /// and so does the window: swapping it would replace the text being read.
     var followsPlayback = true { didSet { if followsPlayback { updateRequest() } } }
@@ -49,6 +49,18 @@ final class ChapterTranscript {
 
     var request: TranscriptionRequest? { current.request }
     var isLoaded: Bool { result != nil }
+    /// Why there is nothing to read, once nothing more is on its way.
+    var problem: String? {
+        if failed { return errorMessage }
+        if isMissing { return NSLocalizedString("This audiobook could not be opened.", comment: "Transcript: why there is no text") }
+        guard isLoaded else { return nil }
+        return text.isEmpty
+            ? NSLocalizedString("No words were recognized in this part.", comment: "Transcript: why there is no text")
+            : NSLocalizedString(
+                "This text was written before it could follow the voice. Try again to have it written anew.",
+                comment: "Reading along: the chapter was transcribed by an older version"
+            )
+    }
     var text: String { fixes.applied(to: result?.text ?? live?.text ?? "") }
 
     /// The partial transcript of this window while it is still being recognised.
@@ -125,6 +137,7 @@ final class ChapterTranscript {
         // just emptied.
         if !followsPlayback { followsPlayback = true }
         failed = false
+        errorMessage = nil
         isStreamed = false
         guard let request = key.request else { return }
 

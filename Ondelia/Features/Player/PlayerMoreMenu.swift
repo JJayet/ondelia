@@ -100,7 +100,11 @@ struct PlayerMoreMenu: View, Equatable {
         .buttonStyle(.plain)
         .task(id: addedAt) {
             guard addedAt != nil else { return }
-            try? await Task.sleep(for: .seconds(1.5))
+            // Once the menu is gone: VoiceOver would say its button over it.
+            try? await Task.sleep(for: .seconds(0.5))
+            guard !Task.isCancelled else { return }
+            PlaybackCommands.announceBookmark()
+            try? await Task.sleep(for: .seconds(1))
             if !Task.isCancelled { addedAt = nil }
         }
         .accessibilityLabel(NSLocalizedString("More", comment: "Book actions menu"))

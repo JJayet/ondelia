@@ -6,14 +6,16 @@ extension MiniPlayerBar {
     /// changes without opening the player.
     var wideBar: some View {
         HStack(spacing: 16) {
-            cover(size: 40)
-            titleAndDetails
-                .frame(minWidth: 120, idealWidth: 220, maxWidth: 220, alignment: .leading)
+            opener(spacing: 16) {
+                cover(size: 40)
+                titleAndDetails
+                    .frame(minWidth: 120, idealWidth: 220, maxWidth: 220, alignment: .leading)
+            }
 
             HStack(spacing: 4) {
-                skipButton(.backward)
+                wideSkipButton(.backward)
                 playButton
-                skipButton(.forward)
+                wideSkipButton(.forward)
             }
 
             ProgressLine(value: book?.latestProgress ?? 0, height: 5)
@@ -36,11 +38,11 @@ extension MiniPlayerBar {
     /// The row of the left half on iPhone Duo, half a screen wide.
     var dockedBar: some View {
         HStack(spacing: 4) {
-            cover(size: 42)
-            titleAndDetails
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 8)
-            skipButton(.backward)
+            opener(spacing: 12) {
+                cover(size: 42)
+                titleAndDetails.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            wideSkipButton(.backward)
             playButton
         }
         .padding(.leading, 9)
@@ -59,25 +61,44 @@ extension MiniPlayerBar {
                 .frame(width: 46, height: 46)
                 .background(.tint, in: Circle())
         }
-        .accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
-        .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
+        .namesPlayButton(for: audio)
     }
 
-    private func skipButton(_ direction: SkipButton<EmptyView>.Direction) -> some View {
+    private func wideSkipButton(_ direction: SkipButton<EmptyView>.Direction) -> some View {
+        skipButton(direction) { Image(systemName: $0).font(.system(size: 20, weight: .medium)) }
+    }
+
+    /// `icon` draws the symbol it is given, which says how far it goes.
+    func skipButton(
+        _ direction: SkipButton<EmptyView>.Direction, @ViewBuilder icon: (_ symbol: String) -> some View
+    ) -> some View {
         let isBackward = direction == .backward
         let theme = ThemeManager.shared
-        let seconds = (isBackward ? theme.skipBackInterval : theme.skipForwardInterval).rawValue
+        let interval = isBackward ? theme.skipBackInterval : theme.skipForwardInterval
+        let symbol = "\(isBackward ? "gobackward" : "goforward").\(interval.rawValue)"
+        let name = isBackward
+            ? NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label")
+            : NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label")
         return Button {
             withHapticFeedback { isBackward ? audio.skipBackward() : audio.skipForward() }
         } label: {
-            Image(systemName: "\(isBackward ? "gobackward" : "goforward").\(seconds)")
-                .font(.system(size: 20, weight: .medium))
+            icon(symbol)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(isBackward
-            ? NSLocalizedString("Skip Backward", comment: "Skip backward accessibility label")
-            : NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label"))
+        .accessibilityLabel(name)
+        .accessibilityValue(interval.spelledOut)
+        .accessibilityShowsLargeContentViewer { Label(name, systemImage: symbol) }
+    }
+}
+
+extension View {
+    /// What the mini player's play button says, in all its sizes.
+    func namesPlayButton(for audio: GlobalAudioManager) -> some View {
+        accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
+            .accessibilityValue(audio.waitNotice)
+            .accessibilityShowsLargeContentViewer { PlayPauseIcon.largeLabel(for: audio.playbackState) }
+            .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
     }
 }
 

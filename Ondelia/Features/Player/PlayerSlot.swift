@@ -51,14 +51,15 @@ struct PlayerSlot: View {
                 Text(title)
                     .scaledFont(14, weight: .medium)
                     .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 8)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityShowsLargeContentViewer { Label(title, systemImage: systemImage) }
     }
 
     /// "Back to 12:34", offered for a minute after a jump the listener may not have meant, or
@@ -69,17 +70,13 @@ struct PlayerSlot: View {
             origin.clockFormatted
         )
         guard let skipped = audioManager.skippedCredits, skipped.origin == origin else { return back }
-        let what = switch skipped.kind {
-        case .opening: NSLocalizedString("Skipped opening credits", comment: "Player: playback just skipped the opening credits")
-        case .closing: NSLocalizedString("Skipped closing credits", comment: "Player: playback just skipped the closing credits")
-        }
-        return "\(what) · \(back)"
+        return "\(skipped.title) · \(back)"
     }
 
     /// Offered while credits play: one tap goes to where the audiobook picks up again.
     private func skipCreditsTitle(_ kind: CreditsSpan.Kind) -> String {
         kind == .opening
-            ? NSLocalizedString("Skip opening credits", comment: "Player: skip the opening credits playing now")
-            : NSLocalizedString("Skip closing credits", comment: "Player: skip the closing credits playing now")
+            ? NSLocalizedString("Skip Opening Credits", comment: "Player: skip the opening credits playing now")
+            : NSLocalizedString("Skip Closing Credits", comment: "Player: skip the closing credits playing now")
     }
 }

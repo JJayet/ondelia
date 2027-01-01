@@ -21,11 +21,11 @@ struct SleepTimerMenu: View, Equatable {
             Button(NSLocalizedString("Other Length…", comment: "Sleep timer option: choose hours and minutes")) {
                 choosesLength = true
             }
-            Button(NSLocalizedString("End of chapter", comment: "Sleep timer option: stop at end of current chapter")) {
+            Button(NSLocalizedString("End of Chapter", comment: "Sleep timer option: stop at end of current chapter")) {
                 withHapticFeedback { audioManager.setSleepTimerEndOfChapter() }
             }
             if audioManager.sleepTimer != nil {
-                Button(NSLocalizedString("Cancel timer", comment: "Sleep timer cancel action"), role: .destructive) {
+                Button(NSLocalizedString("Cancel Timer", comment: "Sleep timer cancel action"), role: .destructive) {
                     withHapticFeedback { audioManager.cancelSleepTimer() }
                 }
             }
@@ -35,7 +35,7 @@ struct SleepTimerMenu: View, Equatable {
         .playerMenu(style)
         .accessibilityLabel(NSLocalizedString("Sleep Timer", comment: "Sleep timer accessibility label"))
         .modifier(SleepTimerValue())
-        .sheet(isPresented: $choosesLength) { SleepTimerLengthView() }
+        .sheet(isPresented: $choosesLength) { SleepTimerLengthView().takesOwnTextSize() }
     }
 
     /// More of the one running.
@@ -57,7 +57,7 @@ struct SleepTimerMenu: View, Equatable {
                         withHapticFeedback { audioManager.extendSleepTimer(by: TimeInterval(minutes * 60)) }
                     } label: {
                         Label(
-                            String(format: NSLocalizedString("Add %d minutes", comment: "Sleep timer: stop later"), minutes),
+                            String(format: NSLocalizedString("Add %d Minutes", comment: "Sleep timer: stop later"), minutes),
                             systemImage: "plus"
                         )
                     }
@@ -91,14 +91,14 @@ private struct SleepTimerLabel: View {
         case .bare:
             HStack(spacing: 6) {
                 Image(systemName: moon)
-                    .font(.system(size: 19, weight: .medium))
+                    .scaledSymbol(19, weight: .medium)
                     .nudges(angle: -38, spring: Spring(response: 0.42, dampingRatio: 0.34), trigger: isRunning)
                 if let countdown {
                     Text(countdown)
                         .scaledFont(14, weight: .semibold)
                         .monospacedDigit()
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.8)
                 }
             }
             .foregroundStyle(isRunning ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
@@ -107,11 +107,11 @@ private struct SleepTimerLabel: View {
         case .miniPlayer:
             HStack(spacing: 6) {
                 Image(systemName: moon)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledSymbol(14, weight: .medium)
                 if let countdown { Text(countdown).monospacedDigit() }
             }
             .foregroundStyle(isRunning ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-            .glassPill(height: 36, tinted: isRunning)
+            .miniPlayerPill()
         }
     }
 }
@@ -122,7 +122,7 @@ private struct SleepTimerValue: ViewModifier {
 
     func body(content: Content) -> some View {
         let left = audioManager.sleepTimeRemaining
-        content.accessibilityValue(left > 0 ? left.clockFormatted : "")
+        content.accessibilityValue(left > 0 ? left.spelledOut : "")
     }
 }
 

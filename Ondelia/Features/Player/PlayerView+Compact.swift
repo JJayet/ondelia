@@ -57,6 +57,9 @@ extension PlayerView {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(NSLocalizedString("Close Player", comment: "Close player accessibility label"))
+            .accessibilityShowsLargeContentViewer {
+                Label(NSLocalizedString("Close Player", comment: "Close player accessibility label"), systemImage: "chevron.down")
+            }
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.closeButton)
 
             titleAndTimeLeft
@@ -141,7 +144,7 @@ extension PlayerView {
     @ViewBuilder
     var readAlong: some View {
         if readsAlong {
-            ReadAlongView(audiobook: audiobook).id(audiobook.id).transition(.opacity)
+            ReadAlongView(audiobook: audiobook).takesOwnTextSize().id(audiobook.id).transition(.opacity)
         }
     }
 
@@ -182,37 +185,43 @@ extension PlayerView {
                 ChapterArrow(isNext: false) { audioManager.skipToPreviousChapter() }
             }
 
-            Button {
-                withHapticFeedback {
-                    if inPopover { showingChapterPopover = true } else { showingChapterList = true }
+            if opensList, !chapters.isEmpty {
+                Button {
+                    withHapticFeedback {
+                        if inPopover { showingChapterPopover = true } else { showingChapterList = true }
+                    }
+                } label: {
+                    chapterName(in: chapters, opensList: true)
                 }
-            } label: {
-                AtPlayhead { time in
-                    let index = chapters.currentIndex(at: time)
-                    ChapterHeading(
-                        index: index, title: chapterTitle(in: chapters, at: time),
-                        line: index.map { Self.chapterPosition($0, of: chapters.count) } ?? credits,
-                        showsChevron: opensList && !chapters.isEmpty
-                    )
+                .buttonStyle(.plain)
+                .accessibilityHint(NSLocalizedString("Chapters", comment: "Chapter list sheet title"))
+                .accessibilityIdentifier(AccessibilityIdentifiers.Player.chaptersButton)
+                .popover(isPresented: $showingChapterPopover, arrowEdge: .top) {
+                    BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
+                        .takesOwnTextSize()
+                        .frame(idealWidth: 400, idealHeight: 520)
                 }
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .allowsHitTesting(opensList && !chapters.isEmpty)
-            .accessibilityHint(
-                opensList && !chapters.isEmpty ? NSLocalizedString("Chapters", comment: "Chapter list sheet title") : ""
-            )
-            .accessibilityIdentifier(AccessibilityIdentifiers.Player.chaptersButton)
-            .popover(isPresented: $showingChapterPopover, arrowEdge: .top) {
-                BookContentsView(audiobook: audiobook, opensOn: .chapters).equatable()
-                    .frame(idealWidth: 400, idealHeight: 520)
+            } else {
+                chapterName(in: chapters, opensList: false).accessibilityElement(children: .combine)
             }
 
             if !chapters.isEmpty {
                 ChapterArrow(isNext: true) { audioManager.skipToNextChapter() }
             }
         }
+    }
+
+    private func chapterName(in chapters: [ChapterModel], opensList: Bool) -> some View {
+        AtPlayhead { time in
+            let index = chapters.currentIndex(at: time)
+            ChapterHeading(
+                index: index, title: chapterTitle(in: chapters, at: time),
+                line: index.map { Self.chapterPosition($0, of: chapters.count) } ?? credits,
+                showsChevron: opensList
+            )
+        }
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .contentShape(Rectangle())
     }
 
     /// "Chapter 14 of 42".
@@ -248,6 +257,8 @@ extension PlayerView {
             .buttonStyle(.plain)
             .disabled(audioManager.playbackState == .loading)
             .accessibilityLabel(PlayPauseIcon.label(for: audioManager.playbackState))
+            .accessibilityValue(audioManager.waitNotice)
+            .accessibilityShowsLargeContentViewer { PlayPauseIcon.largeLabel(for: audioManager.playbackState) }
             .accessibilityIdentifier(AccessibilityIdentifiers.Player.playPauseButton)
 
             Spacer(minLength: 8)

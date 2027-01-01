@@ -33,6 +33,7 @@ struct SkipButton<Label: View>: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .accessibilityLabel(title)
+        .accessibilityValue(interval.spelledOut)
         .accessibilityHint(NSLocalizedString("Touch and hold to change the length.", comment: "Skip buttons: accessibility hint"))
         .accessibilityIdentifier(identifier)
     }

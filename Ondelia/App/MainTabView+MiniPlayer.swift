@@ -24,15 +24,7 @@ extension MainTabView {
     @ViewBuilder
     private var miniPlayer: some View {
         if let book = globalAudioManager.currentAudiobook {
-            MiniPlayerBar(morph: playerRouter.morph)
-                .onTapGesture { withHapticFeedback { playerRouter.present(book) } }
-                // The tap gesture is invisible to VoiceOver, which reaches the bar as a
-                // container of buttons and would otherwise have no way to expand it.
-                .accessibilityAction(
-                    named: Text(NSLocalizedString("Open Player", comment: "Accessibility action: expand the mini player"))
-                ) {
-                    playerRouter.present(book)
-                }
+            MiniPlayerBar(morph: playerRouter.morph, onOpen: { playerRouter.present(book) })
         }
     }
 }

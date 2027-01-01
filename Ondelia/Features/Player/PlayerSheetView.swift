@@ -6,6 +6,7 @@ import SwiftUI
 /// player's to fly to it.
 struct PlayerSheetView: View {
     @State private var book: AudiobookModel?
+    @Environment(\.playerRouter) private var playerRouter
 
     init(bookID: UUID) {
         _book = State(initialValue: Self.book(bookID))
@@ -15,13 +16,24 @@ struct PlayerSheetView: View {
         if let book {
             PlayerView(openedBook: book)
         } else {
-            VStack(spacing: 12) {
-                ProgressView()
-                Text(NSLocalizedString("Loading…", comment: "Loading player content"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            missing
         }
+    }
+
+    /// Deleted from another device, say, since what led here was drawn.
+    private var missing: some View {
+        ContentUnavailableView {
+            Label(NSLocalizedString("Couldn't Play", comment: "AudiobookShelf: streaming failed title"), systemImage: "book.closed")
+        } description: {
+            Text(NSLocalizedString("This audiobook is no longer in your Library.", comment: "Player: the audiobook to open was deleted"))
+                .foregroundStyle(Color.quietText)
+        } actions: {
+            Button(NSLocalizedString("Close", comment: "Close button")) { withHapticFeedback { playerRouter?.presented = nil } }
+                .buttonStyle(.capsule(.quiet))
+                .frame(maxWidth: 280)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(PageBackground())
     }
 
     private static func book(_ id: UUID) -> AudiobookModel? {

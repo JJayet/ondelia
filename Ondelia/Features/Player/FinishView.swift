@@ -24,8 +24,10 @@ struct FinishView: View {
     @Environment(\.scenePhase) private var scenePhase
     private let audio = GlobalAudioManager.shared
 
-    /// Long enough to put it off, or to choose another: longer when the screen has to be read out loud first.
-    private static var startsAfter: Int { UIAccessibility.isVoiceOverRunning ? 30 : 10 }
+    /// Long enough to put it off, or to choose another.
+    private static let startsAfter = 10
+    /// With these, reading the screen and reaching a button can take longer than any countdown: the next one waits.
+    private static var waitsToBeAsked: Bool { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning }
     private static let pileCover: CGFloat = 42
 
     var body: some View {
@@ -97,14 +99,15 @@ struct FinishView: View {
         moveOn()
         try? await Task.sleep(for: .milliseconds(430))
         if isNew { withAnimation(.snappy) { count = ReadingStatistics.shared.stats.completedThisYear } }
-        guard finish.startsNext, let next = finish.next else { return }
-        let wait = Self.startsAfter
-        AccessibilityNotification.Announcement(String(
-            format: NSLocalizedString("%1$@ starts in %2$d seconds.", comment: "End of an audiobook, read out loud: the next one starts by itself"),
-            next.title, wait
-        )).post()
-        for left in stride(from: wait, to: 0, by: -1) {
+        // What was being read is gone: VoiceOver goes on from what took its place.
+        if isOver, !Task.isCancelled { AccessibilityNotification.ScreenChanged().post() }
+        guard finish.startsNext, finish.next != nil else { return }
+        for left in stride(from: Self.startsAfter, to: 0, by: -1) {
             guard !isStarting, problem == nil else { return }
+            guard !Self.waitsToBeAsked else {
+                startsIn = nil
+                return
+            }
             withAnimation(.snappy) { startsIn = left }
             do { try await Task.sleep(for: .seconds(1)) } catch { return }
         }

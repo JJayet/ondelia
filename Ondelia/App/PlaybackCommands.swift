@@ -120,6 +120,12 @@ enum PlaybackCommands {
         guard let book = audio.currentAudiobook else { return }
         let time = audio.getCurrentTime()
         AudiobookManager.shared.createBookmark(for: book, at: time, title: BookmarkModel.defaultTitle(at: time))
+        announceBookmark()
+    }
+
+    /// For VoiceOver: nothing in sight changes, or a symbol for a moment.
+    static func announceBookmark() {
+        GlobalAudioManager.shared.announce(NSLocalizedString("Bookmark added", comment: "Read out loud: a bookmark was just added"))
     }
 
     /// Plays or pauses, as asked: a control that showed an old state does what it said it would.

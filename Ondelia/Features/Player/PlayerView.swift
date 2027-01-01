@@ -75,8 +75,8 @@ struct PlayerView: View {
             }
         }
         .animation(.easeOut(duration: 0.22), value: audioManager.bookFinish == nil)
-        // One screen that never scrolls. Its lists open as sheets, which take any text size.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        // One screen that never scrolls, but for its text and its lists, which take any text size.
+        .holdsTextSize()
         .onAppear {
             audioManager.loadAudiobook(openedBook)
             audioManager.isPlayerOpen = true

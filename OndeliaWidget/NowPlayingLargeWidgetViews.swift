@@ -14,6 +14,7 @@ struct LargeNowPlayingView: View {
                     WidgetCover(image: coverImage)
                         .frame(width: 80, height: 80)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .accessibilityHidden(true)
                 } else {
                     RoundedRectangle(cornerRadius: 12)
                         .fill(.quaternary)
@@ -23,6 +24,7 @@ struct LargeNowPlayingView: View {
                                 .font(.title2)
                                 .foregroundStyle(.secondary)
                         }
+                        .accessibilityHidden(true)
                 }
                 
                 VStack(alignment: .leading, spacing: 6) {
@@ -50,12 +52,8 @@ struct LargeNowPlayingView: View {
                 
                 // Playback status
                 VStack {
-                    Button(intent: PlayPauseIntent()) {
-                        Image(systemName: entry.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.title2)
-                            .foregroundStyle(.tint)
-                            .widgetAccentable()
-                    }
+                    WidgetPlayButton(isPlaying: entry.isPlaying)
+                        .foregroundStyle(.tint)
                     Text(entry.isPlaying ? "Playing" : "Paused")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -68,6 +66,7 @@ struct LargeNowPlayingView: View {
                     ProgressView(value: audiobook.progress)
                         .progressViewStyle(.linear)
                         .widgetAccentable()
+                        .accessibilityHidden(true)
 
                     HStack {
                         Text(entry.currentTime.clockFormatted)
@@ -80,11 +79,11 @@ struct LargeNowPlayingView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(entry.spokenTimeLeft)
                 }
             }
         }
-        .padding()
-        .widgetCard()
     }
 }
 
@@ -94,73 +93,56 @@ struct ExtraLargeNowPlayingView: View {
     
     var body: some View {
         ZStack {
-            // Background with cover art
-            WidgetBackdrop(cover: entry.coverImage, cornerRadius: 24, darkness: 0.7)
+            FaintCover(cover: entry.coverImage)
             
-            VStack(spacing: 20) {
-                Spacer()
+            VStack(spacing: 16) {
+                Spacer(minLength: 0)
                 
-                // Content
-                VStack(spacing: 16) {
-                    if let audiobook = entry.audiobook {
-                        // Title and author
-                        VStack(spacing: 4) {
-                            Text(audiobook.title)
-                                .font(.title2.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.center)
-                            
-                            Text(audiobook.author)
-                                .font(.subheadline)
-                                .foregroundStyle(.white.opacity(0.8))
-                                .lineLimit(1)
-                        }
+                if let audiobook = entry.audiobook {
+                    // Title and author
+                    VStack(spacing: 4) {
+                        Text(audiobook.title)
+                            .font(.title2.weight(.semibold))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
                         
-                        // Chapter info
-                        if let chapterTitle = audiobook.chapterTitle {
-                            Text(chapterTitle)
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.7))
-                                .lineLimit(1)
-                        }
-                        
-                        // Progress
-                        VStack(spacing: 8) {
-                            ProgressView(value: audiobook.progress)
-                                .progressViewStyle(.linear)
-                                .tint(.white)
-                                .widgetAccentable()
-                            
-                            HStack {
-                                Text(entry.currentTime.clockFormatted)
-                                    .font(.caption)
-                                    .foregroundStyle(.white.opacity(0.8))
-                                
-                                Spacer()
-                                
-                                HStack(spacing: 4) {
-                                    Image(systemName: entry.isPlaying ? "play.fill" : "pause.fill")
-                                        .font(.caption)
-                                    
-                                    Text(entry.isPlaying ? "Playing" : "Paused")
-                                        .font(.caption)
-                                }
-                                .foregroundStyle(.white.opacity(0.8))
-                                
-                                Spacer()
-                                
-                                Text(entry.duration.clockFormatted)
-                                    .font(.caption)
-                                    .foregroundStyle(.white.opacity(0.8))
-                            }
-                        }
-                        .padding(.horizontal)
+                        Text(audiobook.author)
+                            .font(.subheadline)
+                            .opacity(0.8)
+                            .lineLimit(1)
                     }
+
+                    // Chapter info
+                    if let chapterTitle = audiobook.chapterTitle {
+                        Text(chapterTitle)
+                            .font(.caption)
+                            .opacity(0.8)
+                            .lineLimit(1)
+                    }
+
+                    // Progress
+                    VStack(spacing: 8) {
+                        ProgressView(value: audiobook.progress)
+                            .progressViewStyle(.linear)
+                            .tint(entry.inkOverCover)
+                            .widgetAccentable()
+                            .accessibilityHidden(true)
+                        
+                        HStack {
+                            Text(entry.currentTime.clockFormatted)
+                                .accessibilityLabel(entry.spokenTimeLeft)
+                            Spacer()
+                            WidgetPlayButton(isPlaying: entry.isPlaying)
+                            Spacer()
+                            Text(entry.duration.clockFormatted)
+                                .accessibilityHidden(true)
+                        }
+                        .font(.caption)
+                    }
+                    .padding(.horizontal)
                 }
-                .padding(.bottom, 20)
             }
+            .foregroundStyle(entry.inkOverCover)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 24))
     }
 }

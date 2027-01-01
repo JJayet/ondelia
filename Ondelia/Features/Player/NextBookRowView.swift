@@ -28,6 +28,7 @@ struct NextBookRowView: View, Equatable {
     @State private var showingUpNext = false
     @Environment(\.playerRouter) private var playerRouter
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(audiobook: AudiobookModel, style: Style = .line) {
         self.audiobook = audiobook
@@ -58,7 +59,7 @@ struct NextBookRowView: View, Equatable {
                 .accessibilityIdentifier(AccessibilityIdentifiers.Player.nextBookRow)
             }
         }
-        .sheet(isPresented: $showingUpNext) { UpNextView(onOpen: nil) }
+        .sheet(isPresented: $showingUpNext) { UpNextView(onOpen: nil).takesOwnTextSize() }
     }
 
     private func showUpNext() {
@@ -92,8 +93,8 @@ extension NextBookRowView {
                 .scaledFont(14, weight: .semibold)
                 .lineLimit(1)
             Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .scaledSymbol(11, weight: .semibold)
+                .foregroundStyle(Color.quietText)
         }
         .padding(.horizontal, 8)
         .frame(minHeight: 44)
@@ -105,10 +106,10 @@ extension NextBookRowView {
             VStack(alignment: .leading, spacing: 2) {
                 Text(NSLocalizedString("After This Book", comment: "Chapters sheet: over the audiobook that plays next"))
                     .scaledFont(12.5)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                 Text(title(next)).scaledFont(15, weight: .semibold)
             }
-            .lineLimit(1)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(NSLocalizedString("Change", comment: "Chapters sheet: choose what plays next"))
                 .scaledFont(14, weight: .semibold)

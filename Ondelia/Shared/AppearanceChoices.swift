@@ -104,7 +104,7 @@ struct AppIconRow: View {
                                 }
                             Text(icon.displayName)
                                 .scaledFont(14, weight: isSelected ? .bold : .regular)
-                                .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                                .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.quietText))
                                 .lineLimit(1)
                         }
                         .contentShape(.rect)

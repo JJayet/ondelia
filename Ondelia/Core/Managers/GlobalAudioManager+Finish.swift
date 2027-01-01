@@ -13,6 +13,9 @@ struct BookFinish {
 
 // MARK: - The end of an audiobook, and what follows it
 extension GlobalAudioManager {
+    /// The one in the player, unless it is finished: what another would be listened to after.
+    var bookUnderway: AudiobookModel? { currentAudiobook.flatMap { $0.isFinished ? nil : $0 } }
+
     func handlePlaybackEnded() {
         Log.audio.debug("✅ GlobalAudioManager: Reached the end of the book")
         playbackState = .paused

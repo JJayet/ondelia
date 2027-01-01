@@ -7,7 +7,20 @@ struct NowPlayingWidgetView: View {
     let entry: NowPlayingEntry
     @Environment(\.widgetFamily) var widgetFamily
     
+    /// The sizes whose words are written over the cover.
+    private var isOverCover: Bool {
+        ![.systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline].contains(widgetFamily)
+            && entry.audiobook != nil
+    }
+
     var body: some View {
+        sized.containerBackground(for: .widget) {
+            NowPlayingBackground(cover: isOverCover ? entry.coverImage : nil)
+        }
+    }
+
+    @ViewBuilder
+    private var sized: some View {
         if [.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(widgetFamily) {
             AccessoryNowPlayingView(entry: entry)
         } else if entry.audiobook == nil {
@@ -54,38 +67,46 @@ struct NothingPlayingView: View {
     }
 }
 
+/// Play or pause, as large as a finger needs.
+struct WidgetPlayButton: View {
+    let isPlaying: Bool
+
+    var body: some View {
+        Button(intent: PlayPauseIntent()) {
+            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                .font(.title2)
+                .widgetAccentable()
+                .frame(width: 44, height: 44)
+                .background(.quaternary, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isPlaying ? Text("Pause") : Text("Play"))
+    }
+}
+
 // MARK: - Small Widget View
 struct SmallNowPlayingView: View {
     let entry: NowPlayingEntry
     
     var body: some View {
         ZStack {
-            // Background with cover art
-            WidgetBackdrop(cover: entry.coverImage, cornerRadius: 16, darkness: 0.8)
+            FaintCover(cover: entry.coverImage)
             
-            VStack(spacing: 4) {
-                Spacer()
+            VStack(spacing: 6) {
+                Spacer(minLength: 0)
                 
-                // Play/Pause control
-                Button(intent: PlayPauseIntent()) {
-                    Image(systemName: entry.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.title2)
-                        .foregroundStyle(.white)
-                        .widgetAccentable()
-                }
+                WidgetPlayButton(isPlaying: entry.isPlaying)
                 
-                // Title (truncated)
                 if let audiobook = entry.audiobook {
                     Text(audiobook.title)
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
                 }
             }
-            .padding(8)
+            .foregroundStyle(entry.inkOverCover)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -100,6 +121,7 @@ struct MediumNowPlayingView: View {
                 WidgetCover(image: coverImage)
                     .frame(width: 60, height: 60)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .accessibilityHidden(true)
             } else {
                 RoundedRectangle(cornerRadius: 8)
                     .fill(.quaternary)
@@ -108,6 +130,7 @@ struct MediumNowPlayingView: View {
                         Image(systemName: "book")
                             .foregroundStyle(.secondary)
                     }
+                    .accessibilityHidden(true)
             }
             
             VStack(alignment: .leading, spacing: 4) {
@@ -129,30 +152,31 @@ struct MediumNowPlayingView: View {
                         .progressViewStyle(.linear)
                         .scaleEffect(y: 0.5)
                         .widgetAccentable()
+                        .accessibilityHidden(true)
                     
                     // Time info
-                    HStack {
-                        Text(entry.currentTime.clockFormatted)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                        
-                        Spacer()
-                        
-                        Button(intent: PlayPauseIntent()) {
-                            Image(systemName: entry.isPlaying ? "pause.fill" : "play.fill")
-                                .font(.caption)
-                                .foregroundStyle(.tint)
-                                .widgetAccentable()
-                        }
-                    }
+                    Text(entry.currentTime.clockFormatted)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(entry.spokenTimeLeft)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             
-            Spacer()
+            WidgetPlayButton(isPlaying: entry.isPlaying)
+                .foregroundStyle(.tint)
         }
-        .padding()
-        .widgetCard()
     }
+}
+
+extension NowPlayingEntry {
+    /// "3 hours, 20 minutes left": VoiceOver reads a clock digit by digit.
+    var spokenTimeLeft: String {
+        String(localized: "\(max(duration - currentTime, 0).spelledOut) left")
+    }
+
+    /// For text over the cover, or over the widget's own background when there is none.
+    var inkOverCover: Color { coverImage == nil ? .primary : .white }
 }
 
 // MARK: - Tinted and clear Home Screens
@@ -172,47 +196,36 @@ struct WidgetCover: View {
     }
 }
 
-/// A cover that fills the widget, darkened so the white text over it reads.
-struct WidgetBackdrop: View {
+/// Behind the whole widget: the cover, darkened so that the words over it read, or the system's own material.
+struct NowPlayingBackground: View {
     let cover: UIImage?
-    let cornerRadius: CGFloat
-    let darkness: Double
-    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
         if let cover {
-            if renderingMode == .fullColor {
-                WidgetCover(image: cover)
-                    .overlay {
-                        LinearGradient(
-                            colors: [Color.clear, Color.black.opacity(darkness)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    }
-            } else {
-                // The gradient would be a white veil: the picture steps back instead.
-                WidgetCover(image: cover).opacity(0.35)
-            }
+            LinearGradient(
+                colors: [Color.clear, Color.black.opacity(0.8)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .background { WidgetCover(image: cover) }
         } else {
-            RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(.quaternary)
+            Rectangle().fill(.regularMaterial)
         }
     }
 }
 
-private struct WidgetCard: ViewModifier {
+/// The same cover on a tinted or clear Home Screen, which leaves out what is behind a widget. A gradient would be a
+/// white veil there: the picture steps back instead.
+struct FaintCover: View {
+    let cover: UIImage?
     @Environment(\.widgetRenderingMode) private var renderingMode
 
-    func body(content: Content) -> some View {
-        if renderingMode == .fullColor {
-            content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-        } else {
-            content
+    var body: some View {
+        if let cover, renderingMode != .fullColor {
+            Color.clear
+                .overlay { WidgetCover(image: cover).opacity(0.35) }
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
         }
     }
-}
-
-extension View {
-    func widgetCard() -> some View { modifier(WidgetCard()) }
 }
