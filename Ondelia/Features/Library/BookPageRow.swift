@@ -99,7 +99,7 @@ struct RowChevron: View {
 
 /// Under each row of those pages.
 struct RowHairline: View {
-    var body: some View { Rectangle().fill(.primary.opacity(0.14)).frame(height: 0.5) }
+    var body: some View { Rectangle().fill(Color.hairline).frame(height: 0.5) }
 }
 
 extension Color {

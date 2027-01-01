@@ -15,18 +15,43 @@ struct GlidingTabs<ID: Hashable>: View {
     /// On each side of a name.
     var gap: CGFloat = 13
     let onPick: (ID) -> Void
-    @Namespace private var pill
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // Closer together before they scroll: a name never loses its end.
+        ViewThatFits(in: .horizontal) {
+            GlidingRow(tabs: self, gap: gap)
+            GlidingRow(tabs: self, gap: 7)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) { GlidingRow(tabs: self, gap: gap) }
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
+                    .onChange(of: shown, initial: true) { _, shown in
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                            proxy.scrollTo(shown, anchor: .center)
+                        }
+                    }
+            }
+        }
+    }
+}
+
+private struct GlidingRow<ID: Hashable>: View {
+    let tabs: GlidingTabs<ID>
+    let gap: CGFloat
+    @Namespace private var pill
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var shown: ID { tabs.shown }
+
+    var body: some View {
         HStack(spacing: 0) {
-            ForEach(items) { item in
-                Button { withHapticFeedback { onPick(item.id) } } label: {
+            ForEach(tabs.items) { item in
+                Button { withHapticFeedback { tabs.onPick(item.id) } } label: {
                     Text(item.name)
                         .scaledFont(14.5, weight: .semibold)
-                        .foregroundStyle(item.id == shown ? .primary : .secondary)
+                        .foregroundStyle(item.id == shown ? Color.primary : Color.quietText)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                         .padding(.horizontal, gap)
                         .frame(minHeight: 44)
                         .contentShape(Capsule())
@@ -38,7 +63,7 @@ struct GlidingTabs<ID: Hashable>: View {
             }
         }
         .background {
-            Capsule().fill(pillFill).matchedGeometryEffect(id: shown, in: pill, isSource: false)
+            Capsule().fill(tabs.pillFill).matchedGeometryEffect(id: shown, in: pill, isSource: false)
         }
         .animation(reduceMotion ? nil : .spring(response: 0.44, dampingFraction: 0.82), value: shown)
     }

@@ -1,29 +1,28 @@
 import SwiftUI
 
 /// The top of the player's sheets (chapters and bookmarks, Up Next): what the list holds, a line
-/// about it, and a round button to close.
+/// about it, and a round button to close, where iOS has it.
 struct SheetHeader<Title: View>: View {
     var subtitle: String?
     let closeIdentifier: String
     @ViewBuilder let title: Title
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 12) {
+            SheetCloseButton().accessibilityIdentifier(closeIdentifier)
             VStack(alignment: .leading, spacing: 3) {
                 title
                 if let subtitle {
                     Text(subtitle)
                         .scaledFont(13)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            SheetCloseButton().accessibilityIdentifier(closeIdentifier)
         }
-        .padding(.leading, 24)
-        .padding(.trailing, 16)
+        .padding(.leading, 16)
+        .padding(.trailing, 24)
         .padding(.top, 22)
         .padding(.bottom, 10)
     }
@@ -50,7 +49,7 @@ struct SheetCloseButton: View {
 
 /// Over what a sheet keeps at its bottom while its list scrolls.
 struct SheetHairline: View {
-    var body: some View { Rectangle().fill(.primary.opacity(0.14)).frame(height: 0.5).padding(.horizontal, 12) }
+    var body: some View { Rectangle().fill(Color.hairline).frame(height: 0.5).padding(.horizontal, 12) }
 }
 
 extension View {

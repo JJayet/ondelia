@@ -53,16 +53,16 @@ private struct TidbitPage<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
+                SheetCloseButton().accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.closeButton)
                 TidbitInitials(name: name, isCharacter: isCharacter, size: 54)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name).scaledFont(21, weight: .bold).accessibilityAddTraits(.isHeader)
                     if let detail { Text(detail).scaledFont(14).foregroundStyle(.secondary) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                SheetCloseButton().accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.closeButton)
             }
-            .padding(.leading, 24)
-            .padding(.trailing, 16)
+            .padding(.leading, 16)
+            .padding(.trailing, 24)
             .padding(.top, 20)
             .padding(.bottom, 12)
             ScrollView {

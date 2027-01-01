@@ -60,6 +60,8 @@ enum AccentColor: Int, CaseIterable, Sendable {
     /// The palette's colours, each answering to light and dark.
     struct Roles: Sendable {
         let accent: Color
+        /// The accent as small text.
+        let text: Color
         let onAccent: Color
         let background: Color
         let sheet: Color
@@ -67,11 +69,20 @@ enum AccentColor: Int, CaseIterable, Sendable {
 
         fileprivate init(of accent: AccentColor) {
             let (lightPalette, darkPalette) = (accent.palette(dark: false), accent.palette(dark: true))
-            func color(_ role: KeyPath<Palette, PaletteColor>) -> Color {
-                let (light, dark) = (lightPalette[keyPath: role].uiColor, darkPalette[keyPath: role].uiColor)
-                return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+            /// `increased` is how much closer to the ink it goes for whoever asks iOS for more contrast.
+            func color(_ role: KeyPath<Palette, PaletteColor>, increased: Double = 0) -> Color {
+                func shades(_ palette: Palette) -> (usual: UIColor, strong: UIColor) {
+                    let color = palette[keyPath: role]
+                    return (color.uiColor, color.mixed(with: palette.ink, by: increased).uiColor)
+                }
+                let (light, dark) = (shades(lightPalette), shades(darkPalette))
+                return Color(uiColor: UIColor { traits in
+                    let shades = traits.userInterfaceStyle == .dark ? dark : light
+                    return traits.accessibilityContrast == .high ? shades.strong : shades.usual
+                })
             }
-            self.accent = color(\.accent)
+            self.accent = color(\.accent, increased: 0.4)
+            text = color(\.text, increased: 0.4)
             onAccent = color(\.onAccent)
             background = color(\.background)
             sheet = color(\.sheet)
@@ -112,6 +123,8 @@ struct Palette: Equatable, Sendable {
     let ring: PaletteColor
     /// The sea, from the horizon to the listener. The last one is the background.
     let sea: [PaletteColor]
+    /// The accent as small text: a little closer to the ink, to be read on the colour of any cover.
+    var text: PaletteColor { accent.mixed(with: ink, by: 0.28) }
 
     fileprivate init(
         dark accent: UInt32, on onAccent: UInt32, bar: UInt32, sheet: UInt32, sky: UInt32, ring: UInt32, sea: [UInt32]

@@ -32,7 +32,7 @@ extension LibraryView {
         let shown = shownSection(shelf)
         return VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 0) {
-                GlidingTabs(items: tabs(shelf), shown: shown) { pick($0, from: shown) }
+                GlidingTabs(items: tabs(shelf), shown: shown) { pick($0, from: shown) }.layoutPriority(1)
                 Spacer(minLength: 0)
                 if shown != .wanted {
                     if Platform.isMac, hasUpNextTab { viewModeToggle }
