@@ -12,6 +12,7 @@ struct RecapChapters: View {
     @State private var showsAll = false
     @State private var flashed: Int?
     @State private var retried: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let service = ChapterNotes.shared
 
     /// How many show before the listener asks for the others.
@@ -117,7 +118,7 @@ struct RecapChapters: View {
             Capsule()
                 .fill(.primary.opacity(0.18))
                 .frame(maxWidth: 230, minHeight: 13, maxHeight: 13)
-                .phaseAnimator([1, 0.45]) { bar, opacity in bar.opacity(opacity) } animation: { _ in .easeInOut(duration: 0.8) }
+                .phaseAnimator(reduceMotion ? [1] : [1, 0.45]) { bar, opacity in bar.opacity(opacity) } animation: { _ in .easeInOut(duration: 0.8) }
                 .padding(.vertical, 12)
                 .accessibilityLabel(NSLocalizedString("Being written", comment: "Accessibility: a note on a chapter"))
         } else {

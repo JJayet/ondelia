@@ -28,7 +28,7 @@ struct ReadAlongView: View {
                 } label: {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -205,7 +205,7 @@ private struct PreparingText: View {
                 .rises(3, by: 60, every: 0.045, after: 0.07)
             Text(explanation)
                 .scaledFont(14.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .padding(.top, 4)
                 .rises(4, by: 60, every: 0.045, after: 0.07)
             Spacer(minLength: 0)

@@ -46,7 +46,7 @@ struct PlayerSlot: View {
         } label: {
             HStack(spacing: 9) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledSymbol(13, weight: .semibold)
                     .foregroundStyle(.tint)
                 Text(title)
                     .scaledFont(14, weight: .medium)

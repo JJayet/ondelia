@@ -80,7 +80,7 @@ extension PlayerView {
             }
             .scaledFont(13)
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity)

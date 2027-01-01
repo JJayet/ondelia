@@ -92,6 +92,7 @@ private struct PersonRow: View {
     @State private var written = ""
     @FocusState private var isTyping: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var animation: Animation? { reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86) }
 
@@ -174,7 +175,9 @@ private struct PersonRow: View {
     }
 
     private var correction: some View {
-        HStack(spacing: 8) {
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return row {
             TextField(person.properName ?? person.name, text: $written)
                 .scaledFont(16)
                 .focused($isTyping)

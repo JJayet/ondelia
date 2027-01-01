@@ -40,7 +40,7 @@ struct LibrarianOfferView: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(offer.tag).scaledFont(13, weight: .semibold).accentText()
             Text(offer.title).scaledFont(titleSize, weight: .bold)
-            if let meta { Text(meta).scaledFont(13.5).foregroundStyle(.secondary) }
+            if let meta { Text(meta).scaledFont(13.5).foregroundStyle(Color.quietText) }
         }
         .accessibilityElement(children: .combine)
     }
@@ -111,7 +111,7 @@ struct LibrarianOfferView: View {
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: isQueued ? "checkmark" : "plus")
-                        .font(.system(size: 17, weight: .bold))
+                        .scaledSymbol(17, weight: .bold)
                         .foregroundStyle(isQueued ? AnyShapeStyle(Color.okGreen) : AnyShapeStyle(.tint))
                         .accessibilityHidden(true)
                 }
@@ -135,14 +135,14 @@ struct LibrarianOfferView: View {
 
     private func inWantToRead(_ book: WantedBook) -> some View {
         HStack(spacing: 13) {
-            Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.okGreen).accessibilityHidden(true)
+            Image(systemName: "checkmark").scaledSymbol(15, weight: .bold).foregroundStyle(Color.okGreen).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(NSLocalizedString("In Want to Read", comment: "A book the listener does not have was kept")).scaledFont(15.5, weight: .semibold)
                 Text(HardcoverService.shared.isLinked
                     ? NSLocalizedString("On your Hardcover too", comment: "Under In Want to Read: also on the shelf of the account")
                     : NSLocalizedString("Kept on this device", comment: "Under In Want to Read: not shared with anything"))
                     .scaledFont(13)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(NSLocalizedString("Undo", comment: "Up Next: put back what was just taken out")) {
