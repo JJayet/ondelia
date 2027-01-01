@@ -82,7 +82,7 @@ final class PlayQueue {
 
     /// Where a book waits, for `putBack` once `prepend` moved it; nowhere, for one that does not.
     struct Place {
-        fileprivate let index: Int?
+        let index: Int?
         fileprivate let group: UUID?
     }
 
@@ -102,6 +102,13 @@ final class PlayQueue {
                 groups[group].bookIDs.append(book.id)
             }
         }
+        save()
+    }
+
+    /// Undoes a removal that left its group alone, as `remove` does. One added again since stays where it is.
+    func putBack(_ book: AudiobookModel, removedFrom place: Place) {
+        guard let index = place.index, !contains(book) else { return }
+        bookIDs.insert(book.id, at: min(index, bookIDs.count))
         save()
     }
 

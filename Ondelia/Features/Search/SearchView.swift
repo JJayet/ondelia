@@ -218,7 +218,7 @@ struct SearchView: View {
             .swipeActions(edge: .leading) {
                 Button(book.isFinished ? NSLocalizedString("Mark Unread", comment: "Mark as unread") : NSLocalizedString("Mark Read", comment: "Mark as read")) {
                     withHapticFeedback {
-                        ListenerState.shared.apply(book.isFinished ? .unfinish : .finish, to: book, from: .listener)
+                        ReadMarks.shared.toggle(book)
                     }
                 }.tint(book.isFinished ? .orange : .green)
             }

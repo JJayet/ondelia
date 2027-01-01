@@ -18,7 +18,7 @@ extension MainTabView {
                 // Library's: one joined book of sixteen reads as 16.
                 let server = AudiobookShelfCatalog.shared.seriesByCollection[collection.id]
                 Tab(value: "collection:\(collection.id.uuidString)") {
-                    LibraryView(collection: collection).reportsSidebar($showsSidebar)
+                    LibraryView(collection: collection).offersReadUndo().reportsSidebar($showsSidebar)
                 } label: {
                     if let cover = sidebarCovers[collection] {
                         Label { Text(collection.name) } icon: { Image(uiImage: cover) }

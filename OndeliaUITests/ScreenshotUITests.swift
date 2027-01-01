@@ -11,6 +11,9 @@ final class ScreenshotUITests: AudiobookUITestCase {
         if name.contains("LeftAside") { arguments.append("--seed-left-aside") }
         if name.contains("WithChatGPT") { arguments.append("--chatgpt-signed-in") }
         if ProcessInfo.processInfo.environment["SCREENSHOT_DARK"] == "1" { arguments += ["-selectedTheme", "2"] }
+        if ProcessInfo.processInfo.environment["SCREENSHOT_LARGE"] == "1" {
+            arguments.append("--dynamic-type-accessibility-xxxlarge")
+        }
         // Streamed books are only on the shelf with their server; the last value of a key wins.
         if extraLaunchEnvironment["SHOWCASE_SERVER"]?.isEmpty == false { arguments += ["-audiobookshelf.showInLibrary", "YES"] }
         return arguments

@@ -36,9 +36,7 @@ extension LibraryView {
     // ponytail: each mark/delete call refetches the library. Fine for tens of books; batch the
     // save in ListenerState if someone selects hundreds.
     func markSelected(finished: Bool) {
-        for book in selectedBooks {
-            ListenerState.shared.apply(finished ? .finish : .unfinish, to: book, from: .listener)
-        }
+        ReadMarks.shared.mark(selectedBooks, finished: finished)
         endSelecting()
     }
 

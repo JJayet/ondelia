@@ -106,30 +106,35 @@ struct MilestonesGridView: View {
     }
 }
 
-/// Slides in from the top when a badge is earned, and leaves on its own.
+/// Slides in from the top when a badge is earned, and leaves on its own or at a tap.
 struct MilestoneToast: View {
     let milestone: Milestone
     let dismiss: () -> Void
+    private static var heading: String { NSLocalizedString("Milestone earned", comment: "Toast title") }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: milestone.symbol)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.tint)
-            VStack(alignment: .leading, spacing: 2) {
-                SectionLabel(NSLocalizedString("Milestone earned", comment: "Toast title"))
-                Text(milestone.title).scaledFont(15, weight: .semibold)
+        Button(action: dismiss) {
+            HStack(spacing: 12) {
+                Image(systemName: milestone.symbol)
+                    .scaledSymbol(20, weight: .semibold)
+                    .foregroundStyle(.tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    SectionLabel(Self.heading)
+                    Text(milestone.title).scaledFont(15, weight: .semibold)
+                }
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            // Opaque: it passes over a list that scrolls.
+            .background(Color.sheet, in: .rect(cornerRadius: 22, style: .continuous))
+            .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .card(cornerRadius: 22)
+        .buttonStyle(.plain)
+        .accessibilityHint(NSLocalizedString("Closes this message.", comment: "Accessibility: what a tap on a passing message does"))
         .padding(.horizontal, 16)
-        .onTapGesture(perform: dismiss)
-        .task {
-            try? await Task.sleep(for: .seconds(4))
-            dismiss()
-        }
+        .onAppear { AccessibilityNotification.Announcement("\(Self.heading). \(milestone.title)").post() }
+        .passes(after: 10, leave: dismiss)
         .transition(.move(edge: .top).combined(with: .opacity))
         .sensoryFeedback(.success, trigger: milestone)
     }

@@ -38,7 +38,7 @@ struct BookActionsMenu: View {
         }
 
         Button {
-            ListenerState.shared.apply(audiobook.isFinished ? .unfinish : .finish, to: audiobook, from: .listener)
+            ReadMarks.shared.toggle(audiobook)
         } label: {
             if audiobook.isFinished {
                 Label(NSLocalizedString("Mark as Unread", comment: "Mark as unread"), systemImage: "circle")

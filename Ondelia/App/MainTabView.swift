@@ -113,7 +113,7 @@ struct MainTabView: View {
             if isLargeScreen { searchTab }
 
             Tab(value: "library") {
-                LibraryView().reportsSidebar($showsSidebar)
+                LibraryView().offersReadUndo().reportsSidebar($showsSidebar)
             } label: {
                 Label(NSLocalizedString("Library", comment: "Library tab title"), systemImage: "books.vertical.fill")
             }
@@ -121,7 +121,7 @@ struct MainTabView: View {
 
             if isLargeScreen {
                 Tab(value: "wantToRead") {
-                    WantToReadTabView().reportsSidebar($showsSidebar)
+                    WantToReadTabView().offersReadUndo().reportsSidebar($showsSidebar)
                 } label: {
                     Label(
                         NSLocalizedString("Want to Read", comment: "The books the listener wants and does not have yet"),
@@ -133,7 +133,7 @@ struct MainTabView: View {
 
                 if isLibrarianOn {
                     Tab(value: "librarian") {
-                        LibrarianTabView().reportsSidebar($showsSidebar)
+                        LibrarianTabView().offersReadUndo().reportsSidebar($showsSidebar)
                     } label: {
                         Label {
                             Text(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"))
@@ -145,7 +145,7 @@ struct MainTabView: View {
                 }
 
                 Tab(value: "upNext") {
-                    UpNextTabView().reportsSidebar($showsSidebar)
+                    UpNextTabView().offersReadUndo().reportsSidebar($showsSidebar)
                 } label: {
                     Label(
                         NSLocalizedString("Up Next", comment: "Section title for the play queue"),
@@ -276,7 +276,7 @@ struct MainTabView: View {
             role: .search
         ) {
             // Searchable inside: around the iPhone Duo's fold the view draws its own field.
-            SearchView(query: $searchText, focusRequest: searchFocusRequest).reportsSidebar($showsSidebar)
+            SearchView(query: $searchText, focusRequest: searchFocusRequest).offersReadUndo().reportsSidebar($showsSidebar)
         }
     }
 

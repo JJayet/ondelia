@@ -4,6 +4,7 @@
 #   DEVICES="iPhone 17 Pro Max" LANGS=en scripts/screenshots.sh
 #   WATCH_DEVICES="" scripts/screenshots.sh         # phone and iPad only
 #   DARK=1 scripts/screenshots.sh                   # dark appearance (iPhone/iPad)
+#   LARGE=1 scripts/screenshots.sh                  # the largest text size, to check layouts (iPhone/iPad)
 #   SHOWCASE_SERVER=https://host SHOWCASE_USER=u SHOWCASE_PASSWORD=p scripts/screenshots.sh
 #                                                   # shelf from the account's AudiobookShelf collections
 # Output: Screenshots/<lang>/<device>/<name>.png
@@ -15,6 +16,7 @@ DEVICES=${DEVICES-"iPhone 18 Pro Max|iPad Pro 13-inch (M5)|iPhone Duo"}
 WATCH_DEVICES=${WATCH_DEVICES-"Apple Watch Series 11 (46mm)|Apple Watch Ultra 4 (49mm)"}
 LANGS=${LANGS:-"en fr"}
 DARK=${DARK:-0}
+LARGE=${LARGE:-0}
 OUT=Screenshots
 WORK=$(mktemp -d)
 
@@ -35,10 +37,12 @@ shoot() {
   for lang in ${=LANGS}; do
     local slug=${device// /-}; slug=${slug//[()]/}
     local dest="$OUT/$lang/$slug"; [[ $DARK == 1 ]] && dest="$dest-dark"
+    [[ $LARGE == 1 ]] && dest="$dest-large"
     local result="$WORK/$slug-$lang.xcresult"
     echo "▶ $device · $lang"
     # TEST_RUNNER_ variables reach the test process only from the environment, not as arguments.
     TEST_RUNNER_SCREENSHOT_LANGUAGE="$lang" TEST_RUNNER_SCREENSHOT_DARK="$DARK" \
+    TEST_RUNNER_SCREENSHOT_LARGE="$LARGE" \
     TEST_RUNNER_SHOWCASE_SERVER="${SHOWCASE_SERVER-}" TEST_RUNNER_SHOWCASE_USER="${SHOWCASE_USER-}" \
     TEST_RUNNER_SHOWCASE_PASSWORD="${SHOWCASE_PASSWORD-}" \
     xcodebuild test -project Ondelia.xcodeproj -scheme "$scheme" \

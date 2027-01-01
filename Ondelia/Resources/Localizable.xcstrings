@@ -37,6 +37,28 @@
         }
       }
     },
+    "%@ is marked as read" : {
+      "comment" : "After marking an audiobook, beside Undo",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est marqué comme terminé"
+          }
+        }
+      }
+    },
+    "%@ is marked as unread" : {
+      "comment" : "After marking an audiobook, beside Undo",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est marqué comme non terminé"
+          }
+        }
+      }
+    },
     "%@ · %@ after this one" : {
       "comment" : "Up Next: number of audiobooks and their length, after the one playing",
       "localizations" : {
@@ -99,6 +121,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ retirée de la file"
+          }
+        }
+      }
+    },
+    "%d audiobooks marked as read" : {
+      "comment" : "After marking several, beside Undo",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d livres audio marqués comme terminés"
+          }
+        }
+      }
+    },
+    "%d audiobooks marked as unread" : {
+      "comment" : "After marking several, beside Undo",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d livres audio marqués comme non terminés"
           }
         }
       }
@@ -975,6 +1019,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermé"
+          }
+        }
+      }
+    },
+    "Closes this message." : {
+      "comment" : "Accessibility: what a tap on a passing message does",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferme ce message."
           }
         }
       }
