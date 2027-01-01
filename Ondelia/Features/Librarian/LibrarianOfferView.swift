@@ -145,13 +145,16 @@ struct LibrarianOfferView: View {
                     .foregroundStyle(Color.quietText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button(NSLocalizedString("Undo", comment: "Up Next: put back what was just taken out")) {
+            Button {
                 withHapticFeedback { wanted.remove(book.id) }
+            } label: {
+                Text(NSLocalizedString("Undo", comment: "Up Next: put back what was just taken out"))
+                    .scaledFont(15, weight: .semibold)
+                    .accentText()
+                    .frame(minHeight: 52)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .scaledFont(15, weight: .semibold)
-            .accentText()
-            .frame(minHeight: 52)
         }
         .padding(.horizontal, 18)
         .frame(minHeight: 58)

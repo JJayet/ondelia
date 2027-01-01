@@ -125,17 +125,19 @@ struct RecapChapters: View {
             HStack(spacing: 14) {
                 Text(NSLocalizedString("Not summed up yet.", comment: "Chapter notes: it could not be written")).foregroundStyle(Color.quietText)
                 if service.canWrite, service.audio(audiobook) != nil {
-                    Button(NSLocalizedString("Try Again", comment: "Retry button")) {
+                    Button {
                         withHapticFeedback {
                             retried = chapter.number
                             service.retry(chapter, of: audiobook)
                         }
+                    } label: {
+                        Text(NSLocalizedString("Try Again", comment: "Retry button"))
+                            .fontWeight(.semibold)
+                            .accentText()
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .fontWeight(.semibold)
-                    .accentText()
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
                 }
             }
             .scaledFont(15.5)

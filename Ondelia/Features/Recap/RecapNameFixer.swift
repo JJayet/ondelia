@@ -75,19 +75,21 @@ struct RecapNameFixer: View {
             }
             .padding(.vertical, 6)
         } else {
-            Button(NSLocalizedString("Correct a Name", comment: "Chapter notes: the transcript misheard one")) {
+            Button {
                 withHapticFeedback {
                     Task {
                         names = await RecapNames.names(in: notes)
                         isOpen = true
                     }
                 }
+            } label: {
+                Text(NSLocalizedString("Correct a Name", comment: "Chapter notes: the transcript misheard one"))
+                    .scaledFont(14.5, weight: .semibold)
+                    .accentText()
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .scaledFont(14.5, weight: .semibold)
-            .accentText()
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
     }
 
