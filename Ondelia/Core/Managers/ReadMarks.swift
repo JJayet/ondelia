@@ -36,7 +36,8 @@ final class ReadMarks {
         let audiobook: AudiobookModel
         let position: TimeInterval
         let lastPlayed: Date
-        /// When it was finished, for one marked as unread: the same month gets it back.
+        /// When it was finished, for one marked as unread: the same month gets it back. Nil when the statistics
+        /// have no such date, as after a reset.
         let finishedAt: Date?
         /// A finish takes it out of Up Next.
         let place: PlayQueue.Place
@@ -45,10 +46,13 @@ final class ReadMarks {
     private(set) var last: Mark?
     private let state: ListenerState
     private let queue: PlayQueue
+    /// Where the listener is: a playing audiobook is minutes ahead of what the library has saved.
+    private let position: (AudiobookModel) -> TimeInterval
 
-    init(state: ListenerState, queue: PlayQueue) {
+    init(state: ListenerState, queue: PlayQueue, position: ((AudiobookModel) -> TimeInterval)? = nil) {
         self.state = state
         self.queue = queue
+        self.position = position ?? { $0.latestPosition }
     }
 
     /// Marks those that are not so already.
@@ -56,7 +60,7 @@ final class ReadMarks {
         let before = audiobooks.filter { $0.isFinished != finished }.map { audiobook in
             Before(
                 audiobook: audiobook,
-                position: audiobook.currentPosition,
+                position: position(audiobook),
                 lastPlayed: audiobook.lastPlayed,
                 finishedAt: finished ? nil : finish(of: audiobook),
                 place: queue.place(of: audiobook)
@@ -69,7 +73,8 @@ final class ReadMarks {
 
     func toggle(_ audiobook: AudiobookModel) { mark([audiobook], finished: !audiobook.isFinished) }
 
-    /// Puts everything back. An audiobook deleted since, or marked the other way, is left alone.
+    /// Puts everything back. An audiobook deleted since, or marked the other way, is left alone; one listened to
+    /// since keeps its new place.
     func undo() {
         guard let mark = last else { return }
         last = nil
@@ -77,9 +82,12 @@ final class ReadMarks {
         for entry in mark.before.sorted(by: { ($0.place.index ?? .max) < ($1.place.index ?? .max) }) {
             let audiobook = entry.audiobook
             guard audiobook.modelContext != nil, audiobook.isFinished == mark.isFinished else { continue }
+            let (now, lastPlayed) = (position(audiobook), audiobook.lastPlayed)
+            let hasMoved = now != (mark.isFinished ? audiobook.duration : 0) || lastPlayed != entry.lastPlayed
             state.apply(mark.isFinished ? .unfinish : .finish, to: audiobook, from: .listener, at: entry.finishedAt)
-            state.apply(.seek(entry.position), to: audiobook, from: .listener)
-            audiobook.lastPlayed = entry.lastPlayed
+            if !mark.isFinished, entry.finishedAt == nil { state.statistics.retractFinish(audiobook) }
+            state.apply(.seek(hasMoved ? now : entry.position), to: audiobook, from: .listener)
+            audiobook.lastPlayed = lastPlayed
             queue.putBack(audiobook, removedFrom: entry.place)
         }
         state.store.save()

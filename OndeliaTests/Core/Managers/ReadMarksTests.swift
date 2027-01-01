@@ -96,6 +96,40 @@ struct ReadMarksTests {
         #expect(dune.currentPosition == 0)
     }
 
+    @Test("A place reached since the mark is kept")
+    func keepsLaterPlace() {
+        let dune = book("Dune", at: 3100)
+        state.apply(.finish, to: dune, from: .player, at: yesterday)
+        marks.toggle(dune)
+        state.apply(.position(400), to: dune, from: .player)
+        let played = dune.lastPlayed
+        marks.undo()
+        #expect(dune.isFinished)
+        #expect(dune.currentPosition == 400)
+        #expect(dune.lastPlayed == played)
+    }
+
+    @Test("A playing audiobook gets back where the listener was, not what was last saved")
+    func usesLivePosition() {
+        var live: TimeInterval = 1500
+        let marks = ReadMarks(state: state, queue: queue) { $0.isFinished ? $0.currentPosition : live }
+        let dune = book("Dune", at: 1200)
+        marks.toggle(dune)
+        live = 0
+        marks.undo()
+        #expect(dune.currentPosition == 1500)
+    }
+
+    @Test("A finish the statistics no longer had is not made up by Undo")
+    func inventsNoFinish() {
+        let dune = book("Dune", at: 3600)
+        dune.isFinished = true
+        marks.toggle(dune)
+        marks.undo()
+        #expect(dune.isFinished)
+        #expect(finishes.isEmpty)
+    }
+
     @Test("Nothing to mark leaves the last mark alone")
     func marksNothing() {
         let dune = book("Dune", at: 1200)
