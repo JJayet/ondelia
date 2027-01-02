@@ -15,6 +15,7 @@ extension PhoneSyncService {
     func handle(_ event: SyncEvent) {
         switch event {
         case let .progress(bookID, position, at):
+            followPhone(bookID: bookID, position: position, at: at)
             applyRemoteProgress(bookID: bookID, position: position, at: at)
         case let .transferProgress(bookID, chapterNumber, fraction):
             WatchTransferState.shared.markProgress(bookID: bookID, chapter: chapterNumber, fraction: fraction)
@@ -30,6 +31,13 @@ extension PhoneSyncService {
             // Sent by the watch, never to it.
             break
         }
+    }
+
+    /// The phone says where it is every half minute while it plays; a snapshot can be ten minutes away.
+    func followPhone(bookID: UUID, position: TimeInterval, at: Date) {
+        guard let phoneNowPlaying, phoneNowPlaying.bookID == bookID, at > phoneHeardAt else { return }
+        self.phoneNowPlaying = phoneNowPlaying.moved(to: position)
+        phoneHeardAt = at
     }
 
     /// Last write wins, and if the listener is looking at that book on a paused watch the

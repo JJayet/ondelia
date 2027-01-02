@@ -25,6 +25,7 @@ Nothing lost by mistake
 - Mark as Read can be undone: your place in the audiobook comes back. In Up Next, Undo stays until you use it or close it.
 - Deleting a collection, signing out of a server or of Hardcover, and clearing your Apple Watch ask first.
 - On Apple Watch, a turn of the Digital Crown that took you away can be taken back.
+- While your iPhone plays, Apple Watch keeps up with it, and the Digital Crown starts from where you really are.
 
 Easier to read and to hear
 
@@ -63,6 +64,7 @@ Rien de perdu par erreur
 - Marquer comme terminé peut s'annuler : vous retrouvez votre position dans le livre. Dans « À suivre », Annuler reste affiché jusqu'à ce que vous l'utilisiez ou le fermiez.
 - Supprimer une collection, se déconnecter d'un serveur ou de Hardcover et vider votre Apple Watch demandent d'abord confirmation.
 - Sur Apple Watch, un tour de Digital Crown qui vous a éloigné de votre position peut s'annuler.
+- Pendant la lecture sur votre iPhone, l'Apple Watch suit votre position, et la Digital Crown part de l'endroit où vous en êtes vraiment.
 
 Plus facile à lire et à entendre
 

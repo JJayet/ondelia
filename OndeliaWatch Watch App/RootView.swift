@@ -104,7 +104,8 @@ struct RootView: View {
     private var pendingRequest: (UUID, Int)? {
         guard let nowPlaying = sync.phoneNowPlaying,
               let book = audiobooks.first(where: { $0.id == nowPlaying.bookID }),
-              let chapter = book.chapter(at: nowPlaying.position) else { return nil }
+              let position = sync.phonePosition(at: .now),
+              let chapter = book.chapter(at: position) else { return nil }
         return (book.id, Int(chapter.chapterNumber))
     }
 

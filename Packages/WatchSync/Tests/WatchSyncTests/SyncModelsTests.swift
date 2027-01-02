@@ -55,6 +55,19 @@ struct SyncModelsTests {
         #expect(decoded.nowPlaying == nil)
     }
 
+    @Test("A phone that plays has gone on since it last said where it was")
+    func positionSince() {
+        let playing = NowPlayingState(bookID: UUID(), position: 600, rate: 1.5, isPlaying: true)
+        #expect(playing.position(after: 60) == 690)
+        // The two clocks may disagree by a little.
+        #expect(playing.position(after: -2) == 600)
+        #expect(playing.moved(to: 700).position(after: 60) == 790)
+        // Not heard from for hours, it has most likely stopped.
+        #expect(playing.position(after: 7200) == 1500)
+        let paused = NowPlayingState(bookID: UUID(), position: 600, rate: 1.5, isPlaying: false)
+        #expect(paused.position(after: 60) == 600)
+    }
+
     @Test("Every sync event round-trips")
     func eventRoundTrip() throws {
         let bookID = UUID()

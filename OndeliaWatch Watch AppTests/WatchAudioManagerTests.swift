@@ -51,11 +51,13 @@ struct WatchAudioManagerTests {
     }
 
     /// A snapshot of `book` as the phone would send it, at the phone's speed.
-    private func snapshot(of book: AudiobookModel, speed: Double, sentAt: Date) -> LibrarySnapshot {
+    private func snapshot(
+        of book: AudiobookModel, speed: Double, sentAt: Date, nowPlaying: NowPlayingState? = nil
+    ) -> LibrarySnapshot {
         let summary = BookSummary(
             id: book.id, title: "Test", duration: 3600, currentPosition: book.currentPosition, playbackSpeed: speed
         )
-        return LibrarySnapshot(books: [summary], sentAt: sentAt)
+        return LibrarySnapshot(books: [summary], nowPlaying: nowPlaying, sentAt: sentAt)
     }
 
     @Test func aSpeedChosenHereOutlivesSnapshotsBuiltBeforeThePhoneKnewIt() {
@@ -76,6 +78,32 @@ struct WatchAudioManagerTests {
         #expect(sync.pendingSpeeds[book.id] == nil)
         sync.apply(snapshot(of: book, speed: 2, sentAt: Date()))
         #expect(book.speed == 2)
+    }
+
+    @Test func thePhoneIsFollowedBetweenTwoSnapshots() {
+        let sync = PhoneSyncService.shared
+        let book = makeBook(at: 600)
+        let start = Date()
+        defer {
+            sync.phoneNowPlaying = nil
+            sync.phoneHeardAt = .distantPast
+            WatchLibraryStore.shared.context.delete(book)
+        }
+
+        let state = NowPlayingState(bookID: book.id, position: 600, rate: 1.5, isPlaying: true)
+        sync.apply(snapshot(of: book, speed: 1.5, sentAt: start, nowPlaying: state))
+        #expect(sync.phonePosition(at: start + 60) == 690)
+
+        // Silences cut short: it is further than its speed says.
+        sync.handle(.progress(bookID: book.id, position: 700, at: start + 60))
+        #expect(sync.phonePosition(at: start + 60) == 700)
+        #expect(sync.phonePosition(at: start + 80) == 730)
+        #expect(sync.phoneNowPlaying?.isPlaying == true)
+
+        // What comes late, or is about another audiobook, moves nothing.
+        sync.handle(.progress(bookID: book.id, position: 650, at: start + 30))
+        sync.handle(.progress(bookID: UUID(), position: 5, at: start + 90))
+        #expect(sync.phonePosition(at: start + 80) == 730)
     }
 
     @Test func aSpeedThePhoneNeverConfirmedIsGivenUp() {

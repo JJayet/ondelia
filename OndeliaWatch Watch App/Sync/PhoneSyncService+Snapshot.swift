@@ -45,6 +45,7 @@ extension PhoneSyncService {
         }
         bookOrder = snapshot.books.map(\.id)
         phoneNowPlaying = snapshot.nowPlaying
+        phoneHeardAt = snapshot.sentAt
         skipBackSeconds = snapshot.skipBackSeconds ?? 15
         skipForwardSeconds = snapshot.skipForwardSeconds ?? 15
         WatchAudioManager.shared.applyRemoteSkipIntervals()

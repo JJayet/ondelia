@@ -9,6 +9,26 @@ import WatchSync
 struct WatchPlayerView: View {
     let book: AudiobookModel
 
+    private var sync: PhoneSyncService { .shared }
+
+    private var isPlayingOnPhone: Bool {
+        sync.phoneNowPlaying?.bookID == book.id && sync.phoneNowPlaying?.isPlaying == true
+    }
+
+    var body: some View {
+        // Nothing here moves by itself while the phone plays, so its seconds are counted for it. Otherwise
+        // once an hour is as good as never. The system slows this down with the wrist down.
+        TimelineView(.periodic(from: .now, by: isPlayingOnPhone ? 1 : 3600)) { timeline in
+            WatchPlayerContentView(book: book, now: timeline.date)
+        }
+    }
+}
+
+private struct WatchPlayerContentView: View {
+    let book: AudiobookModel
+    /// The moment this is drawn for.
+    let now: Date
+
     @State private var scrub: Double = 0
     @State private var isScrubbing = false
     /// Where the audiobook was when the Crown began to turn.
@@ -29,9 +49,13 @@ struct WatchPlayerView: View {
 
     private var elapsed: TimeInterval {
         if isScrubbing { return scrub }
+        // It goes on over there, past what is written here and past a copy paused here.
+        if isRemote, isPlaying, let position = sync.phonePosition(at: now) {
+            return duration > 0 ? min(position, duration) : position
+        }
         if isLoaded { return audio.player.currentTime }
-        // The phone may be playing another book.
-        return isRemote ? sync.phoneNowPlaying?.position ?? book.currentPosition : book.currentPosition
+        // Whichever side paused last wrote it.
+        return book.currentPosition
     }
 
     private var duration: TimeInterval {
@@ -273,8 +297,7 @@ struct WatchPlayerView: View {
 
     private func beginScrub() {
         guard canSeek, !isScrubbing else { return }
-        // The phone's, when it is the one that moves: a copy loaded here may have been paused elsewhere.
-        scrubOrigin = isRemote ? sync.phoneNowPlaying?.position ?? elapsed : elapsed
+        scrubOrigin = elapsed
         isScrubbing = true
     }
 
@@ -287,8 +310,11 @@ struct WatchPlayerView: View {
     private func seek(to time: TimeInterval) {
         guard !isRemote else {
             sync.send(RemoteCommand.seek(time))
+            // Until it answers, or a second turn would start from where the first one did.
+            if sync.isReachable { sync.followPhone(bookID: book.id, position: time, at: .now) }
             return
         }
+        guard isLoaded else { return }
         audio.seek(to: time)
     }
 }
