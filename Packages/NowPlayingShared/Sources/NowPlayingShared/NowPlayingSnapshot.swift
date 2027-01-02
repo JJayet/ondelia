@@ -52,10 +52,16 @@ public struct NowPlayingSnapshot: Sendable, Equatable {
         return later
     }
 
-    /// Percent of the current chapter, falling back to percent of the whole audiobook when
-    /// there is no chapter.
+    /// The chapter `progressPercent` is a part of. Nil for one whose end the file did not say.
+    public var measuredChapter: NowPlayingChapter? {
+        guard let chapter, chapter.end > chapter.start else { return nil }
+        return chapter
+    }
+
+    /// Percent of `measuredChapter`, falling back to percent of the whole audiobook when
+    /// there is none.
     public var progressPercent: Int {
-        if let chapter, chapter.end > chapter.start {
+        if let chapter = measuredChapter {
             return Self.percent(current - chapter.start, of: chapter.end - chapter.start)
         }
         return duration > 0 ? Self.percent(current, of: duration) : 0

@@ -65,6 +65,12 @@ struct NowPlayingFilesTests {
 
         write(book)
         #expect(files.read(now: start).progressPercent == 10)
+
+        // A file can leave out where its last chapter ends.
+        write(book, chapter: NowPlayingChapter(title: nil, number: 2, start: 50, end: 0))
+        #expect(files.read(now: start).progressPercent == 10)
+        #expect(files.read(now: start).measuredChapter == nil)
+        #expect(files.read(now: start).chapter?.number == 2)
     }
 
     @Test("A paused audiobook does not advance")

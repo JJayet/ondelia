@@ -69,7 +69,7 @@ private struct CircularNowPlayingView: View {
     var body: some View {
         Gauge(value: Double(snapshot.progressPercent), in: 0...100) {
             // What it is a part of.
-            if let chapter = snapshot.chapter {
+            if let chapter = snapshot.measuredChapter {
                 Text(verbatim: "\(WidgetStrings.chapterAbbreviation) \(chapter.number)").minimumScaleFactor(0.8)
             } else {
                 Image(systemName: "waveform")
@@ -160,7 +160,7 @@ private struct InlineNowPlayingView: View {
     let snapshot: NowPlayingSnapshot
 
     var body: some View {
-        let chapter = snapshot.chapter.map { "\(WidgetStrings.chapterAbbreviation) \($0.number)" }
+        let chapter = snapshot.measuredChapter.map { "\(WidgetStrings.chapterAbbreviation) \($0.number)" }
         let parts = [WidgetStrings.configurationDisplayName, chapter, snapshot.percentText]
             .compactMap { $0 }
         Text(parts.joined(separator: WidgetStrings.separator))
@@ -175,7 +175,7 @@ private extension NowPlayingSnapshot {
 private extension View {
     /// For VoiceOver: a gauge alone says a number, and not of what.
     func reads(_ snapshot: NowPlayingSnapshot, and detail: String? = nil) -> some View {
-        let chapter = snapshot.chapter.map {
+        let chapter = snapshot.measuredChapter.map {
             String(format: NSLocalizedString("Chapter %d", comment: "Chapter number"), $0.number)
         }
         return accessibilityElement(children: .ignore)
