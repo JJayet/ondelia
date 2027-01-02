@@ -56,20 +56,27 @@ struct RecapDock: View {
     @ViewBuilder
     private var words: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 0) {
-                timeLeft.padding(.top, 14)
-                if let chapter { link(to: chapter) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 4)
+            // One line leaves more of the page to the story.
+            ViewThatFits(in: .horizontal) { line; stack }
         } else {
-            HStack {
-                timeLeft
-                Spacer()
-                if let chapter { link(to: chapter) }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
+            line.lineLimit(1).minimumScaleFactor(0.85)
+        }
+    }
+
+    private var stack: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            timeLeft.padding(.top, 14)
+            if let chapter { link(to: chapter) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 4)
+    }
+
+    private var line: some View {
+        HStack {
+            timeLeft
+            Spacer()
+            if let chapter { link(to: chapter) }
         }
     }
 
