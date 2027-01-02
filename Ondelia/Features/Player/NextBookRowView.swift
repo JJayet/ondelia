@@ -100,21 +100,33 @@ extension NextBookRowView {
         .frame(minHeight: 44)
     }
 
+    private var change: String { NSLocalizedString("Change", comment: "Chapters sheet: choose what plays next") }
+
     private func footer(_ next: LibraryEntry) -> some View {
-        HStack(spacing: 12) {
-            cover(next, size: 44).accessibilityHidden(true)
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        return HStack(spacing: 12) {
+            // Larger text needs its room, and "Change" would break in two: an arrow stands for it.
+            if !isLarge { cover(next, size: 44).accessibilityHidden(true) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(NSLocalizedString("After This Book", comment: "Chapters sheet: over the audiobook that plays next"))
                     .scaledFont(12.5)
                     .foregroundStyle(Color.quietText)
                 Text(title(next)).scaledFont(15, weight: .semibold)
             }
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+            .wrapsWhenLarge()
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(NSLocalizedString("Change", comment: "Chapters sheet: choose what plays next"))
-                .scaledFont(14, weight: .semibold)
-                .accentText()
+            Group {
+                if isLarge {
+                    Image(systemName: "chevron.right").accessibilityLabel(change)
+                } else {
+                    Text(change)
+                }
+            }
+            .scaledFont(14, weight: .semibold)
+            .accentText()
         }
+        // It stays under the chapters: past this size, it would leave them no room.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
         .overlay(alignment: .top) { SheetHairline() }

@@ -16,7 +16,7 @@ struct SheetHeader<Title: View>: View {
                     Text(subtitle)
                         .scaledFont(13)
                         .foregroundStyle(Color.quietText)
-                        .lineLimit(1)
+                        .wrapsWhenLarge()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
