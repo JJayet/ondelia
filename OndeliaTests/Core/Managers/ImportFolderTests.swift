@@ -67,10 +67,9 @@ struct ImportFolderTests {
         for (index, source) in sources.enumerated() {
             let isDownload = index == 0
             manager.handleImportRequest(urls: [source], mergesWithoutAsking: isDownload)
-            for _ in 0..<80 where manager.importedIDs.count <= index {
-                try? await Task.sleep(for: .milliseconds(100))
-            }
-            #expect(manager.importedIDs.count == index + 1)
+            // Announced in the same breath as the IDs are noted.
+            let isImported = await waitUntil(timeout: 30) { manager.importedIDs.count == index + 1 }
+            try #require(isImported)
             #expect(spoken.words.count == (isDownload ? 0 : 1))
         }
     }
