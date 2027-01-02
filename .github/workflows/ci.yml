@@ -19,7 +19,8 @@ jobs:
     # Same Xcode as development: CI on Xcode 26 rejected code Xcode 27 accepts.
     runs-on: xcode-27
     # All in one job: a second one waits for a second machine, which often never comes.
-    timeout-minutes: 90
+    # A fresh simulator takes 13 minutes to list its voices for one of the unit tests, and has taken 62.
+    timeout-minutes: 120
     # The image defaults to 27.0; the fold layout needs the iOS 27.1 SDK.
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
