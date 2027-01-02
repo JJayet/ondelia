@@ -149,6 +149,7 @@ extension BookDetailView {
                 ))
                 .scaledFont(14)
                 .foregroundStyle(Color.quietText)
+                .multilineTextAlignment(.center)
                 .rises(1, by: 70, after: 0.07, when: arrives)
             }
         }
