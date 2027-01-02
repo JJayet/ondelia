@@ -3921,6 +3921,17 @@
         }
       }
     },
+    "Stream All" : {
+      "comment" : "Server series or collection: play all its books in a row, without downloading them",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout lire en streaming"
+          }
+        }
+      }
+    },
     "Suggested by the Librarian, %@" : {
       "comment" : "Want to Read: where the idea came from; the argument is a day, as in \"December 12\"",
       "localizations" : {

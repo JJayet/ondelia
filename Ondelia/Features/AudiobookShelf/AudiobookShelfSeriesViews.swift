@@ -122,9 +122,13 @@ struct AudiobookShelfSeriesView: View {
         } fallback: {
             ScrollView {
                 VStack(spacing: 18) {
-                    AudiobookShelfAddCollectionButton(series: series)
-                        .buttonStyle(.capsule(height: 46))
-                        .frame(maxWidth: 420)
+                    VStack(spacing: 10) {
+                        if !loaded.toHear.isEmpty {
+                            AudiobookShelfStreamAllButton(series: loaded).buttonStyle(.capsule(height: 50))
+                        }
+                        AudiobookShelfAddCollectionButton(series: series).buttonStyle(.capsule(.quiet, height: 46))
+                    }
+                    .frame(maxWidth: 420)
                     AudiobookShelfBookGridContent(items: books ?? [], showsSequence: !series.isServerCollection)
                 }
                 .padding(16)

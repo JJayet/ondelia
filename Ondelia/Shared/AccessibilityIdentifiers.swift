@@ -67,6 +67,7 @@ enum AccessibilityIdentifiers {
         static let listenAfterRow = "collection_listen_after_row"
         static let sideStories = "collection_side_stories"
         static let addServerCollection = "library.addServerCollection"
+        static let streamAllButton = "library.streamAll"
         static let wantVolume = "collection_want_volume"
         static let seriesLine = "collection_series_line"
         static let seriesOption = "collection_series_option"

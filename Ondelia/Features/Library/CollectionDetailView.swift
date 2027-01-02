@@ -190,6 +190,12 @@ struct CollectionDetailContent: View {
             .buttonStyle(.capsule())
             .padding(.bottom, 6)
             .rises(2, after: 0.09, when: arrives)
+        } else if group.isStreamed {
+            // None of its audiobooks in the Library is left to hear: the others play from a server.
+            AudiobookShelfStreamAllButton(group: group)
+                .buttonStyle(.capsule())
+                .padding(.bottom, 6)
+                .rises(2, after: 0.09, when: arrives)
         }
         upNextRows.rises(3, after: 0.09, when: arrives)
     }

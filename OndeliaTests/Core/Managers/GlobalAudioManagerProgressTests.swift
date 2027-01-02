@@ -356,6 +356,31 @@ struct GlobalAudioManagerProgressTests {
         #expect(manager.currentAudiobook?.id == next.id)
     }
 
+    @Test("A collection played in a row starts with the first that can play, or goes on with the one under way")
+    func playsInARow() async throws {
+        let missing = AudiobookModel(title: "Missing", duration: 3600)
+        let (first, second, third) = (try fixtureBook("First"), try fixtureBook("Second"), try fixtureBook("Third"))
+        let (library, queue, saga) = (AudiobookManager.shared, PlayQueue.shared, UUID())
+        let books = [missing, first, second, third]
+        manager.unload()
+        defer {
+            manager.unload()
+            queue.remove(books, of: saga)
+        }
+
+        let played = await library.playInARow(books.map(LibraryEntry.book), of: saga, named: "Saga", books: books)
+        #expect(played?.id == first.id)
+        #expect(manager.currentAudiobook?.id == first.id)
+        #expect(Array(queue.bookIDs.prefix(2)) == [second.id, third.id])
+
+        // In the player already, the second is not left for the first.
+        manager.loadAudiobook(second)
+        let goesOn = await library.playInARow([first, third].map(LibraryEntry.book), of: saga, named: "Saga", books: books)
+        #expect(goesOn?.id == second.id)
+        #expect(manager.currentAudiobook?.id == second.id)
+        #expect(Array(queue.bookIDs.prefix(2)) == [first.id, third.id])
+    }
+
     @Test("Playing a finished book again starts it from the beginning")
     func finishedBookReplaysFromStart() async throws {
         let book = try await loadFixtureBook(into: manager)

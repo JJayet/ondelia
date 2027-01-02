@@ -40,6 +40,7 @@ In your Library
 - Download All and Up Next are in a menu on the page of a server series, and Download All is on an author's page.
 - A tap on a bookmark, from an audiobook's page, starts playing there.
 - Recent searches are on iPhone too.
+- Stream All plays a whole series or collection of your server, one audiobook after another, without downloading it.
 - Up Next no longer lists, or counts, the audiobook you are already listening to.
 
 And also
@@ -82,6 +83,7 @@ Dans votre bibliothèque
 - Tout télécharger et « À suivre » sont dans un menu sur la page d'une série du serveur, et Tout télécharger est sur la page d'un auteur.
 - Toucher un signet, depuis la page d'un livre, lance la lecture à cet endroit.
 - Les recherches récentes sont aussi sur iPhone.
+- Tout lire en streaming enchaîne les livres d'une série ou d'une collection de votre serveur, sans les télécharger.
 - « À suivre » ne montre plus, et ne compte plus, le livre que vous écoutez déjà.
 
 Et aussi

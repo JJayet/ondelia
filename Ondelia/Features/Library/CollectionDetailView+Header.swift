@@ -23,6 +23,7 @@ extension CollectionDetailContent {
 
     @ViewBuilder
     var menuItems: some View {
+        CollectionStreamAllButton(group: group)
         CollectionUpNextButton(group: group)
         Toggle(isOn: Binding(
             get: { collection.autoContinue },
@@ -69,6 +70,15 @@ struct RemoveCollectionButton: View {
             }
         }
         .tint(.red)
+    }
+}
+
+/// Plays what is left of a collection, where some of it is on a server. In the same menus as Up Next.
+struct CollectionStreamAllButton: View {
+    let group: CollectionGroup
+
+    var body: some View {
+        if group.isStreamed { AudiobookShelfStreamAllButton(group: group) }
     }
 }
 

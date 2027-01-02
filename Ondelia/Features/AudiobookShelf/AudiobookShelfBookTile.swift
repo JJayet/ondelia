@@ -69,6 +69,7 @@ struct AudiobookShelfGroupActions: View {
 
     var body: some View {
         if case .series(let series) = group {
+            if !series.toHear.isEmpty { AudiobookShelfStreamAllButton(series: series) }
             Button { withHapticFeedback { series.addToUpNext() } } label: {
                 Label(
                     NSLocalizedString("Add to “Up Next”", comment: "Put an audiobook first in Up Next, with none playing"),

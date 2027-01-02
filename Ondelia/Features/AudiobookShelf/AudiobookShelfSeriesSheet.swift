@@ -32,8 +32,6 @@ struct AudiobookShelfSeriesSheet: View {
     /// nil: the server's order.
     @Binding var order: AudiobookShelfSeriesOrder?
 
-    @Environment(\.audiobookShelfPlay) private var play
-
     private var service: AudiobookShelfService { .shared }
 
     private var onDevice: Int {
@@ -98,23 +96,16 @@ struct AudiobookShelfSeriesSheet: View {
         }
     }
 
+    /// With its books in the order on screen, which is the one they play in.
+    private var shown: AudiobookShelfAPI.Series {
+        var shown = series
+        shown.books = order?.sorted(books) ?? books
+        return shown
+    }
+
     private var actions: some View {
         VStack(spacing: 10) {
-            if let first = (order?.sorted(books) ?? books).first {
-                Button {
-                    withHapticFeedback(.medium) {
-                        service.play(first, local: service.libraryBooks[first.id], with: play?.run)
-                    }
-                } label: {
-                    Label(NSLocalizedString("Play the First", comment: "Server series: play its first book"), systemImage: "play.fill")
-                        .scaledFont(16, weight: .semibold)
-                        .foregroundStyle(Color.onAccent)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 50)
-                        .background(.tint, in: Capsule())
-                }
-                .buttonStyle(.plain)
-            }
+            if !shown.toHear.isEmpty { AudiobookShelfStreamAllButton(series: shown).buttonStyle(.capsule(height: 50)) }
             AudiobookShelfAddCollectionButton(series: series)
                 .buttonStyle(.capsule(.quiet, height: 46))
             Button {
