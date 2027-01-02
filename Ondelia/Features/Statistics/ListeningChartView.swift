@@ -12,6 +12,7 @@ struct ListeningChartView: View {
     @Binding var period: ListeningStats.Period
     @Binding var selected: Date?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let bars = stats.bars(for: period)
@@ -118,7 +119,7 @@ struct ListeningChartView: View {
                     .opacity(selected == nil || isSelected ? 1 : 0.38)
                     .frame(width: period.barWidth * (totalSize > 50 ? 1.5 : 1), height: height)
                 Rectangle().fill(.primary.opacity(0.28)).frame(height: 1)
-                Text(period.label(of: bar))
+                Text(period.label(of: bar, isShort: dynamicTypeSize.isAccessibilitySize))
                     .scaledFont(12.5, weight: isSelected ? .bold : .medium)
                     .foregroundStyle(.primary.opacity(isSelected ? 1 : 0.78))
                     .lineLimit(1)
@@ -185,14 +186,14 @@ private extension ListeningStats.Period {
         }
     }
 
-    /// Under the bar: "M", "7–13", "D".
-    func label(of bar: ListeningStats.Bar) -> String {
+    /// Under the bar: "M", "7–13", "D". In short, a week is the day it starts on: "7".
+    func label(of bar: ListeningStats.Bar, isShort: Bool) -> String {
         let start = bar.interval.start
         switch self {
         case .week: return start.formatted(.dateTime.weekday(.narrow))
         case .month:
             let days = [start, bar.lastDay].map { $0.formatted(.dateTime.day()) }
-            return days[0] == days[1] ? days[0] : days.joined(separator: "–")
+            return isShort || days[0] == days[1] ? days[0] : days.joined(separator: "–")
         case .year: return start.formatted(.dateTime.month(.narrow))
         }
     }
