@@ -11,9 +11,6 @@ final class ScreenshotUITests: AudiobookUITestCase {
         if name.contains("LeftAside") { arguments.append("--seed-left-aside") }
         if name.contains("WithChatGPT") { arguments.append("--chatgpt-signed-in") }
         if ProcessInfo.processInfo.environment["SCREENSHOT_DARK"] == "1" { arguments += ["-selectedTheme", "2"] }
-        if ProcessInfo.processInfo.environment["SCREENSHOT_LARGE"] == "1" {
-            arguments.append("--dynamic-type-accessibility-xxxlarge")
-        }
         // Streamed books are only on the shelf with their server; the last value of a key wins.
         if extraLaunchEnvironment["SHOWCASE_SERVER"]?.isEmpty == false { arguments += ["-audiobookshelf.showInLibrary", "YES"] }
         return arguments
@@ -59,7 +56,10 @@ final class ScreenshotUITests: AudiobookUITestCase {
         statisticsTab.tap()
         snap("05-statistics")
         // A week that starts on Sunday has a single bar on that day.
-        app.buttons[language == "fr" ? "Mois" : "Month"].firstMatch.tap()
+        let month = app.buttons[language == "fr" ? "Mois" : "Month"].firstMatch
+        // In a menu at the largest text sizes.
+        if !month.exists { app.buttons[language == "fr" ? "Période" : "Period"].firstMatch.tap() }
+        month.tap()
         snap("05b-statistics-month")
 
         settingsTab.tap()
@@ -75,7 +75,10 @@ final class ScreenshotUITests: AudiobookUITestCase {
             let row = app.buttons[AccessibilityIdentifiers.Library.upNextRow]
             if !row.waitForExistence(timeout: 2) { libraryTab.tap() }
             XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+            // In large text the shelf comes back scrolled, with the row under the bar: XCTest still calls it hittable.
+            for _ in 0..<5 where row.frame.minY < 120 { app.swipeDown() }
             row.tap()
+            XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Player.upNextCloseButton].waitForExistence(timeout: 5))
         }
         snap("07-up-next")
     }
@@ -83,7 +86,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
     /// What Ondelia keeps around an audiobook: the Librarian, Want to Read, the recap, "About the Book".
     func testCaptureBookLeftAside() throws {
         libraryTab.tap()
-        XCTAssertTrue(audiobookRows.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        waitForLibrary()
         snap("10-library-arrival")
 
         // Tabs of their own on iPad.
@@ -144,7 +147,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
     /// The Librarian once ChatGPT answers for it, from the first yes on.
     func testCaptureLeftAsideWithChatGPT() throws {
         libraryTab.tap()
-        XCTAssertTrue(audiobookRows.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        waitForLibrary()
         let librarianTab = app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.librarianTab].firstMatch
         if librarianTab.exists { librarianTab.tap() } else { app.buttons[AccessibilityIdentifiers.Library.librarianButton].tap() }
 
@@ -186,11 +189,18 @@ final class ScreenshotUITests: AudiobookUITestCase {
         backButton.tap()
     }
 
+    /// Not for its audiobooks: at the largest text sizes, the first is two screens down.
+    private func waitForLibrary() {
+        let librarian = app.buttons[AccessibilityIdentifiers.Library.librarianButton]
+        let librarianTab = app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.librarianTab].firstMatch
+        XCTAssertTrue(librarian.waitForExistence(timeout: 20) || librarianTab.exists, app.debugDescription)
+    }
+
     private func scroll(to element: XCUIElement, down: Bool = true) {
         // Right of the middle: with two columns, that one has the rows.
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.72))
         let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.36))
-        for _ in 0..<10 where !(element.exists && element.isHittable) {
+        for _ in 0..<40 where !(element.exists && element.isHittable) {
             (down ? low : high).press(forDuration: 0.05, thenDragTo: down ? high : low)
         }
     }

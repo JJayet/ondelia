@@ -34,6 +34,13 @@ shoot() {
   # Watch simulators have no status bar to override.
   xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 2>/dev/null || true
 
+  # The simulator's own setting: the app's sheets do not follow a size forced on its window.
+  if [[ $LARGE == 1 && $scheme == Ondelia ]]; then
+    local size; size=$(xcrun simctl ui "$udid" content_size)
+    trap "xcrun simctl ui $udid content_size $size" EXIT
+    xcrun simctl ui "$udid" content_size accessibility-extra-extra-extra-large
+  fi
+
   for lang in ${=LANGS}; do
     local slug=${device// /-}; slug=${slug//[()]/}
     local dest="$OUT/$lang/$slug"; [[ $DARK == 1 ]] && dest="$dest-dark"
@@ -42,7 +49,6 @@ shoot() {
     echo "▶ $device · $lang"
     # TEST_RUNNER_ variables reach the test process only from the environment, not as arguments.
     TEST_RUNNER_SCREENSHOT_LANGUAGE="$lang" TEST_RUNNER_SCREENSHOT_DARK="$DARK" \
-    TEST_RUNNER_SCREENSHOT_LARGE="$LARGE" \
     TEST_RUNNER_SHOWCASE_SERVER="${SHOWCASE_SERVER-}" TEST_RUNNER_SHOWCASE_USER="${SHOWCASE_USER-}" \
     TEST_RUNNER_SHOWCASE_PASSWORD="${SHOWCASE_PASSWORD-}" \
     xcodebuild test -project Ondelia.xcodeproj -scheme "$scheme" \
@@ -62,6 +68,7 @@ shoot() {
     ls "$dest"
   done
   xcrun simctl status_bar "$udid" clear 2>/dev/null || true
+  if [[ -n ${size-} ]]; then xcrun simctl ui "$udid" content_size "$size"; trap - EXIT; fi
 }
 
 for device in ${(s:|:)DEVICES}; do
