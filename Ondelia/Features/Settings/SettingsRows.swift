@@ -29,10 +29,12 @@ struct SettingsRow<Trailing: View>: View {
     var iconTint: Color?
     var titleColor: Color = .primary
     @ViewBuilder let trailing: Trailing
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(spacing: 12) {
-            if let icon {
+            // The largest text needs the whole width, or the title breaks in the middle of a word.
+            if let icon, !dynamicTypeSize.isAccessibilitySize {
                 Image(systemName: icon)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(iconTint ?? .chosenAccent)
@@ -82,8 +84,28 @@ struct SettingsToggle: View {
                 }
             }
         }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 15)
+        .toggleStyle(StackingSwitch())
+        .padding(.horizontal, 18)
+        .padding(.vertical, 15)
+    }
+}
+
+/// A switch that goes under its title at the accessibility sizes: beside it, the title would break mid-word.
+private struct StackingSwitch: ToggleStyle {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        let toggle = Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                // The switch says it itself.
+                configuration.label.accessibilityHidden(true)
+                toggle.labelsHidden()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            toggle
+        }
     }
 }
 
@@ -186,7 +208,7 @@ struct HardcoverStatusLine: View {
                 .scaledFont(11.5)
                 .foregroundStyle(needsSignIn ? Color.hardcoverAmber : Color.quietText)
                 .multilineTextAlignment(.leading)
-                .lineLimit(2)
+                .wrapsWhenLarge(2)
         }
     }
 

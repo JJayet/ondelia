@@ -122,12 +122,15 @@ extension SettingsView {
                 HardcoverSettingsView()
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "books.vertical")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.tint)
-                        .frame(width: 28, height: 28)
-                        .background(Color.chosenAccent.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .accessibilityHidden(true)
+                    // As in `SettingsRow`.
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Image(systemName: "books.vertical")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.tint)
+                            .frame(width: 28, height: 28)
+                            .background(Color.chosenAccent.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .accessibilityHidden(true)
+                    }
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Hardcover").scaledFont(15)

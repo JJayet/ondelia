@@ -3,15 +3,44 @@ import SwiftUI
 // What Settings and the first launch both choose the app's look with.
 
 /// A row of segments, the chosen one filled with the listener's colour. The system's control
-/// cannot be filled, and is too low for a finger.
+/// cannot be filled, and is too low for a finger. Where its words no longer fit side by side, a menu.
 struct SegmentedChoice<Value: Hashable>: View {
     let title: String
     let choices: [Value]
     let selection: Value
     let name: @MainActor (Value) -> String
     let onSelect: @MainActor (Value) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        if dynamicTypeSize.isAccessibilitySize { menu } else { segments }
+    }
+
+    private var menu: some View {
+        Menu {
+            Picker(title, selection: Binding(get: { selection }, set: { choice in withHapticFeedback { onSelect(choice) } })) {
+                ForEach(choices, id: \.self) { Text(name($0)).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text(name(selection))
+                    .scaledFont(14.5, weight: .semibold)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.up.chevron.down").scaledSymbol(12, weight: .medium)
+            }
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .frame(minHeight: 52)
+            .background(Color.quietFill, in: .rect(cornerRadius: 24))
+            .contentShape(.rect)
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(name(selection))
+    }
+
+    private var segments: some View {
         HStack(spacing: 4) {
             ForEach(choices, id: \.self) { choice in
                 let isSelected = choice == selection
