@@ -30,6 +30,8 @@ struct ChatGPTConsentSheet: View {
                     .padding(.horizontal, 24)
                     .padding(.bottom, 28)
             }
+            // One of its own for each, or the welcome opens as far down as the consent was read.
+            .id(isWelcoming)
         }
         .tintedSheet()
         .presentationDetents([.fraction(0.68), .large])
