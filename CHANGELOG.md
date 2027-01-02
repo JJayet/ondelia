@@ -25,12 +25,12 @@ Nothing lost by mistake
 - Mark as Read can be undone: your place in the audiobook comes back.
 - In Up Next, the Undo that follows a removal stays until you use it or close it.
 - Deleting a collection, signing out of a server or of Hardcover, and clearing your Apple Watch ask first.
-- On Apple Watch, a turn of the Digital Crown that took you away can be taken back.
+- On Apple Watch, the Digital Crown moves the playback as soon as the player opens, 15 seconds a notch, and a turn that took you away can be taken back.
 - While your iPhone plays, Apple Watch keeps up with it, and the Digital Crown starts from where you really are.
 
 Easier to read and to hear
 
-- At the largest text sizes, covers grow, titles show in full, and chapters, Read Along and statistics follow.
+- At the largest text sizes, covers grow, titles show in full, and chapters, Read Along, statistics and settings follow.
 - VoiceOver says when a bookmark is added, when credits are skipped, when playback fails and when the Librarian answers. At the end of an audiobook, the next one waits for you to start it.
 - Small text stands out more, and buttons are easier to hit.
 
@@ -65,12 +65,12 @@ Rien de perdu par erreur
 - Marquer comme terminé peut s'annuler : vous retrouvez votre position dans le livre.
 - Dans « À suivre », après un retrait, Annuler reste affiché jusqu'à ce que vous l'utilisiez ou le fermiez.
 - Supprimer une collection, se déconnecter d'un serveur ou de Hardcover et vider votre Apple Watch demandent d'abord confirmation.
-- Sur Apple Watch, un tour de Digital Crown qui vous a éloigné de votre position peut s'annuler.
+- Sur Apple Watch, la Digital Crown déplace la lecture dès l'ouverture du lecteur, par crans de 15 secondes, et un tour qui vous a éloigné de votre position peut s'annuler.
 - Pendant la lecture sur votre iPhone, l'Apple Watch suit votre position, et la Digital Crown part de l'endroit où vous en êtes vraiment.
 
 Plus facile à lire et à entendre
 
-- Aux plus grandes tailles de texte, les couvertures grandissent, les titres s'affichent en entier, et les chapitres, Lire en écoutant et les statistiques suivent.
+- Aux plus grandes tailles de texte, les couvertures grandissent, les titres s'affichent en entier, et les chapitres, Lire en écoutant, les statistiques et les réglages suivent.
 - VoiceOver annonce un signet ajouté, un générique passé, une lecture qui échoue et les réponses du Libraire. À la fin d'un livre, le suivant attend que vous le lanciez.
 - Les petits textes ressortent mieux, et les boutons sont plus faciles à toucher.
 
