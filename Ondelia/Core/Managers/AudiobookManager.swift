@@ -1,6 +1,7 @@
 import Foundation
 import LibraryModels
 import SwiftData
+import SwiftUI
 import UIKit
 
 @MainActor
@@ -35,6 +36,10 @@ final class AudiobookManager {
     var importRun = ImportRun()
     /// Inbox files already handed to an import, so a second scan does not import them again.
     var inboxHandedOff: Set<String> = []
+    /// Speaks to VoiceOver; replaced in tests.
+    @ObservationIgnored var announce: @MainActor (String) -> Void = {
+        AccessibilityNotification.Announcement($0).post()
+    }
     /// The titles and authors last given to Spotlight and Siri.
     @ObservationIgnored var publishedSignature: Int?
     /// See `+RemoteChanges`.

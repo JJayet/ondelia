@@ -85,6 +85,8 @@ final class LibrarianConversation {
     @ObservationIgnored private let wanted: WantedBooks
     @ObservationIgnored private let look: @MainActor (WantedBook) async -> WantedBook?
     @ObservationIgnored private let history: LibrarianHistory
+    /// For VoiceOver: nothing else says that the answer is there, or that none will come.
+    @ObservationIgnored private let announce: @MainActor (String) -> Void
 
     /// Off, it is nowhere but in Settings. On unless the listener says otherwise.
     static let isOnKey = "librarian.isOn"
@@ -100,6 +102,7 @@ final class LibrarianConversation {
     static var finishedBook: AudiobookModel? {
         GlobalAudioManager.shared.currentAudiobook.flatMap { $0.isFinished ? $0 : nil }
     }
+    static var noAnswer: String { NSLocalizedString("I couldn’t answer you.", comment: "The Librarian: no answer came") }
     static var hasChatGPT: Bool { ChatGPTAccount.shared.answers(for: .librarian) }
 
     static func chosenMind() -> any LibrarianMind {
@@ -111,7 +114,8 @@ final class LibrarianConversation {
         shelf: @escaping @MainActor () -> LibrarianShelf = LibrarianShelf.current,
         mind: @escaping @MainActor () -> any LibrarianMind = LibrarianConversation.chosenMind,
         look: @escaping @MainActor (WantedBook) async -> WantedBook? = HardcoverService.onHardcover,
-        history: LibrarianHistory = .shared
+        history: LibrarianHistory = .shared,
+        announce: @escaping @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
     ) {
         self.tastes = tastes
         self.wanted = wanted
@@ -119,6 +123,7 @@ final class LibrarianConversation {
         self.mind = mind
         self.look = look
         self.history = history
+        self.announce = announce
     }
 
     #if DEBUG
@@ -266,9 +271,13 @@ final class LibrarianConversation {
         guard let index = turns.firstIndex(where: { $0.id == id }) else { return }
         isSlow = false
         turns[index].state = state
-        if case .answered(let reply) = state {
+        switch state {
+        case .thinking: break
+        case .answered(let reply):
             history.keep(turns, as: self.id)
-            AccessibilityNotification.Announcement([reply.say, reply.offer?.title].compactMap { $0 }.joined(separator: " ")).post()
+            announce([reply.say, reply.offer?.title].compactMap { $0 }.joined(separator: " "))
+        case .failed(let failure):
+            announce(Self.noAnswer + " " + failure.message)
         }
     }
 }

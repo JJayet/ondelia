@@ -5,6 +5,7 @@ struct MilestonesGridView: View {
     let statistics: ReadingStatistics
     let stats: ListeningStats
     var columns = 3
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private struct Badge: Identifiable {
         let milestone: Milestone
@@ -26,6 +27,12 @@ struct MilestonesGridView: View {
         return all.filter(\.isEarned) + all.filter { !$0.isEarned }
     }
 
+    /// As many as leave room for their titles.
+    private var fitting: Int {
+        if dynamicTypeSize >= .accessibility3 { return columns / 3 }
+        return dynamicTypeSize.isAccessibilitySize ? (columns + 1) / 2 : columns
+    }
+
     var body: some View {
         let all = badges
         VStack(spacing: 10) {
@@ -44,7 +51,7 @@ struct MilestonesGridView: View {
             .padding(.horizontal, 6)
 
             LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: columns), spacing: 20
+                columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: fitting), spacing: 20
             ) {
                 ForEach(all) { cell($0) }
             }
@@ -67,20 +74,25 @@ struct MilestonesGridView: View {
                 } else {
                     ring(Double(badge.progress) / Double(milestone.target))
                         .overlay {
-                            Text(verbatim: "\(badge.progress)/\(milestone.target)")
-                                .font(.system(size: 13, weight: .semibold))
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                                .padding(.horizontal, 7)
+                            Image(systemName: milestone.symbol)
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(.primary.opacity(0.7))
                         }
                 }
             }
             .frame(width: 62, height: 62)
-            Text(milestone.title)
-                .scaledFont(13, weight: .medium)
-                .foregroundStyle(.primary.opacity(0.88))
-                .multilineTextAlignment(.center)
+            VStack(spacing: 2) {
+                Text(milestone.title)
+                    .scaledFont(13, weight: .medium)
+                    .foregroundStyle(.primary.opacity(0.88))
+                if !badge.isEarned {
+                    Text(verbatim: "\(badge.progress)/\(milestone.target)")
+                        .scaledFont(12)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.quietText)
+                }
+            }
+            .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -106,30 +118,35 @@ struct MilestonesGridView: View {
     }
 }
 
-/// Slides in from the top when a badge is earned, and leaves on its own.
+/// Slides in from the top when a badge is earned, and leaves on its own or at a tap.
 struct MilestoneToast: View {
     let milestone: Milestone
     let dismiss: () -> Void
+    private static var heading: String { NSLocalizedString("Milestone earned", comment: "Toast title") }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: milestone.symbol)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.tint)
-            VStack(alignment: .leading, spacing: 2) {
-                SectionLabel(NSLocalizedString("Milestone earned", comment: "Toast title"))
-                Text(milestone.title).scaledFont(15, weight: .semibold)
+        Button(action: dismiss) {
+            HStack(spacing: 12) {
+                Image(systemName: milestone.symbol)
+                    .scaledSymbol(20, weight: .semibold)
+                    .foregroundStyle(.tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    SectionLabel(Self.heading)
+                    Text(milestone.title).scaledFont(15, weight: .semibold)
+                }
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            // Opaque: it passes over a list that scrolls.
+            .background(Color.sheet, in: .rect(cornerRadius: 22, style: .continuous))
+            .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .card(cornerRadius: 22)
+        .buttonStyle(.plain)
+        .accessibilityHint(NSLocalizedString("Closes this message.", comment: "Accessibility: what a tap on a passing message does"))
         .padding(.horizontal, 16)
-        .onTapGesture(perform: dismiss)
-        .task {
-            try? await Task.sleep(for: .seconds(4))
-            dismiss()
-        }
+        .onAppear { AccessibilityNotification.Announcement("\(Self.heading). \(milestone.title)").post() }
+        .passes(after: 10, leave: dismiss)
         .transition(.move(edge: .top).combined(with: .opacity))
         .sensoryFeedback(.success, trigger: milestone)
     }

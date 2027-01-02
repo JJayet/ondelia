@@ -7,22 +7,25 @@ extension HardcoverService {
     ///
     /// Safe to call on anything: a book with no link, or one whose series is already known, is
     /// skipped without touching the network. Pass `force` to re-ask Hardcover for a book that
-    /// came back standalone.
-    func refreshSeries(for audiobook: AudiobookModel, force: Bool = false) async {
+    /// came back standalone. False when Hardcover had to be asked and did not answer.
+    @discardableResult
+    func refreshSeries(for audiobook: AudiobookModel, force: Bool = false) async -> Bool {
         // The cheap check first: the Library asks this for every book each time it appears.
-        guard let link = audiobook.hardcover, force || link.seriesChecked != true else { return }
-        guard let token = await validToken() else { return }
+        guard let link = audiobook.hardcover, force || link.seriesChecked != true else { return true }
+        guard let token = await validToken() else { return false }
 
         do {
             let options = try await HardcoverAPI.seriesOptions(bookID: link.id, token: token)
             SeriesCatalog.store(options, forBook: link.id)
             // Re-read: an await let the book be unlinked or relinked while the request was out.
-            guard let current = audiobook.hardcover, current.id == link.id else { return }
+            guard let current = audiobook.hardcover, current.id == link.id else { return true }
             let series = Self.choose(from: options, keeping: current.seriesID)
             apply(series, to: audiobook)
             if let series { await refreshCatalog(seriesID: series.id, force: force) }
+            return true
         } catch {
             Log.hardcover.error("Failed to read series: \(error.localizedDescription)")
+            return false
         }
     }
 
@@ -106,23 +109,59 @@ extension HardcoverService {
         audiobook.hardcover = current
     }
 
+    /// What reading every linked book again came to.
+    struct MetadataRefresh: Equatable {
+        var books = 0
+        var inSeries = 0
+        /// Those Hardcover did not answer about, or not fully.
+        var failed = 0
+
+        /// For the listener.
+        var summary: String {
+            if failed == 0 {
+                return String(
+                    format: NSLocalizedString(
+                        "Refreshed %d linked books. %d belong to a series.", comment: "Hardcover metadata refresh result"
+                    ),
+                    books, inSeries
+                )
+            }
+            if books == 0 {
+                return NSLocalizedString(
+                    "Hardcover did not answer: nothing was refreshed. Check your connection, then try again.",
+                    comment: "Hardcover metadata refresh result: it failed for every book"
+                )
+            }
+            return String(
+                format: NSLocalizedString(
+                    "Refreshed %d of %d linked books. Hardcover did not answer for the others.",
+                    comment: "Hardcover metadata refresh result: it failed for some books"
+                ),
+                books, books + failed
+            )
+        }
+    }
+
     /// Everything Hardcover knows, for every linked book — what Settings' "Refresh metadata"
     /// runs: the series and its catalogue, the blurb, the tags.
     ///
     /// Sequential, and forcing: this is the button someone presses when the shelf looks stale.
     @discardableResult
-    func refreshMetadata(for audiobooks: [AudiobookModel]) async -> (books: Int, inSeries: Int) {
-        guard isLinked else { return (0, 0) }
-        var refreshed = 0
-        var inSeries = 0
+    func refreshMetadata(for audiobooks: [AudiobookModel]) async -> MetadataRefresh {
+        var result = MetadataRefresh()
+        guard isLinked else { return result }
         for audiobook in audiobooks where audiobook.hardcover != nil {
-            await refreshSeries(for: audiobook, force: true)
-            await refreshDetails(for: audiobook, force: true)
-            refreshed += 1
-            if audiobook.hardcover?.seriesName != nil { inSeries += 1 }
+            let hasSeries = await refreshSeries(for: audiobook, force: true)
+            let hasDetails = await refreshDetails(for: audiobook, force: true)
+            guard hasSeries, hasDetails else {
+                result.failed += 1
+                continue
+            }
+            result.books += 1
+            if audiobook.hardcover?.seriesName != nil { result.inSeries += 1 }
         }
-        lastSyncedAt = Date()
-        return (refreshed, inSeries)
+        if result.failed == 0 { lastSyncedAt = Date() }
+        return result
     }
 
     /// Series lookup for a whole library — the library's own backfill.

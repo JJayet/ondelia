@@ -5,8 +5,19 @@ import SwiftUI
 extension BookDetailView {
     /// One request, then the dialog — only when there is something to choose from.
     func openSeriesPicker() async {
-        seriesOptions = await HardcoverService.shared.seriesOptions(for: audiobook) ?? []
-        guard !seriesOptions.isEmpty else { return }
+        guard let options = await HardcoverService.shared.seriesOptions(for: audiobook) else {
+            seriesProblem = NSLocalizedString(
+                "Hardcover did not answer. Try again in a moment.", comment: "Collection page: the series could not be changed"
+            )
+            return
+        }
+        guard !options.isEmpty else {
+            seriesProblem = NSLocalizedString(
+                "Hardcover lists no series for this audiobook.", comment: "Book page: there is no series to choose from"
+            )
+            return
+        }
+        seriesOptions = options
         withHapticFeedback { showingSeriesPicker = true }
     }
 

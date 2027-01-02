@@ -17,23 +17,36 @@ struct WatchChaptersView: View {
     var body: some View {
         List(book.sortedChapters, id: \.id) { chapter in
             let number = Int(chapter.chapterNumber)
+            let isCurrent = number == currentNumber
             Button {
                 tap(number)
             } label: {
-                row(chapter, number: number)
+                row(chapter, number: number, isCurrent: isCurrent)
             }
-            .listItemTint(number == currentNumber ? .accentColor.opacity(0.25) : nil)
+            .listItemTint(isCurrent ? .accentColor.opacity(0.25) : nil)
+            .accessibilityLabel(title(of: chapter))
+            .accessibilityValue("\(length(of: chapter).spelledOut), \(transfers.state(bookID: book.id, chapter: number).spoken)")
+            .accessibilityAddTraits(isCurrent ? .isSelected : [])
         }
         .navigationTitle(Text(String(localized: "Chapters")))
     }
 
-    private func row(_ chapter: ChapterModel, number: Int) -> some View {
+    private func title(of chapter: ChapterModel) -> String {
+        chapter.ownTitle ?? "\(String(localized: "Ch.")) \(chapter.chapterNumber)"
+    }
+
+    private func length(of chapter: ChapterModel) -> TimeInterval {
+        max(chapter.endTime - chapter.startTime, 0)
+    }
+
+    private func row(_ chapter: ChapterModel, number: Int, isCurrent: Bool) -> some View {
         HStack(spacing: 6) {
+            if isCurrent { Image(systemName: "waveform").font(.caption2.weight(.semibold)) }
             VStack(alignment: .leading, spacing: 1) {
-                Text(chapter.ownTitle ?? "\(String(localized: "Ch.")) \(number)")
-                    .font(.footnote)
-                    .lineLimit(1)
-                Text(max(chapter.endTime - chapter.startTime, 0).hoursMinutesFormatted)
+                Text(title(of: chapter))
+                    .font(.footnote.weight(isCurrent ? .semibold : .regular))
+                    .lineLimit(2)
+                Text(length(of: chapter).hoursMinutesFormatted)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -63,7 +76,7 @@ struct ChapterStateBadgeView: View {
         case .ready:
             Circle().fill(.green).frame(width: 6, height: 6)
         case .receiving(let fraction):
-            Text("\(Int((fraction * 100).rounded())) %")
+            Text(fraction.percentFormatted)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         case .queued:
@@ -74,6 +87,18 @@ struct ChapterStateBadgeView: View {
             Image(systemName: "iphone")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension ChapterTransferState {
+    /// The badge in words, for VoiceOver.
+    var spoken: String {
+        switch self {
+        case .ready: String(localized: "On the watch")
+        case .receiving(let fraction): "\(String(localized: "receiving")), \(fraction.percentFormatted)"
+        case .queued: String(localized: "waiting")
+        case .missing: String(localized: "on iPhone")
         }
     }
 }

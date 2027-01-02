@@ -121,6 +121,20 @@ public struct NowPlayingState: Codable, Sendable, Equatable {
         self.rate = rate
         self.isPlaying = isPlaying
     }
+
+    /// It is heard from every half minute: past this without a word, it is taken to have stopped.
+    private static let longestSilence: TimeInterval = 10 * 60
+
+    /// Where it is `seconds` after this was written: an audiobook that plays goes on without a word.
+    public func position(after seconds: TimeInterval) -> TimeInterval {
+        guard isPlaying else { return position }
+        return position + min(max(seconds, 0), Self.longestSilence) * Double(rate)
+    }
+
+    /// The same, heard from again at `position`.
+    public func moved(to position: TimeInterval) -> NowPlayingState {
+        NowPlayingState(bookID: bookID, position: position, rate: rate, isPlaying: isPlaying)
+    }
 }
 
 /// One-shot facts, sent through `transferUserInfo` so they are queued and guaranteed.

@@ -9,6 +9,7 @@ extension LibraryView {
         case importFailed(String)
         case confirmDelete(AudiobookModel)
         case confirmDeleteMany([AudiobookModel])
+        case confirmDeleteCollection(CollectionModel)
         case renameCollection
         case createCollection(CollectionPrompt)
 
@@ -18,6 +19,7 @@ extension LibraryView {
             case .importFailed: return "importFailed"
             case .confirmDelete(let book): return "delete-\(book.id)"
             case .confirmDeleteMany: return "delete-many"
+            case .confirmDeleteCollection(let collection): return "delete-collection-\(collection.id)"
             case .renameCollection: return "rename-collection"
             case .createCollection(let prompt): return prompt.id.uuidString
             }
@@ -33,6 +35,10 @@ extension LibraryView {
                 return NSLocalizedString("Delete Audiobook", comment: "Delete confirmation alert title")
             case .confirmDeleteMany:
                 return NSLocalizedString("Delete Audiobooks", comment: "Bulk delete confirmation alert title")
+            case .confirmDeleteCollection(let collection):
+                return collection.isSeries
+                    ? NSLocalizedString("Hide Series", comment: "Hide a Hardcover series: alert title")
+                    : NSLocalizedString("Delete Collection", comment: "Delete a collection, keeping its books")
             case .renameCollection:
                 return NSLocalizedString("Rename Collection", comment: "Rename collection alert title")
             case .createCollection(let prompt):
@@ -60,7 +66,7 @@ extension LibraryView {
             audiobookManager.importErrorMessage = nil
         case .createCollection(let prompt):
             audiobookManager.respondToCollectionPrompt(prompt, create: false)
-        case .confirmDelete, .confirmDeleteMany, .renameCollection, .none:
+        case .confirmDelete, .confirmDeleteMany, .confirmDeleteCollection, .renameCollection, .none:
             break
         }
         collectionToRename = nil
@@ -98,6 +104,17 @@ extension LibraryView {
             Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
             Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
                 withAnimation(.easeInOut(duration: 0.3)) { deleteSelected(books) }
+            }
+
+        case .confirmDeleteCollection(let collection):
+            Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
+            Button(
+                collection.isSeries
+                    ? NSLocalizedString("Hide", comment: "Hide a server audiobook, series or author")
+                    : NSLocalizedString("Delete", comment: "Delete button"),
+                role: .destructive
+            ) {
+                withAnimation(.easeInOut(duration: 0.3)) { removeCollection(collection) }
             }
 
         case .renameCollection:
@@ -139,6 +156,19 @@ extension LibraryView {
                     comment: "Bulk delete confirmation alert message"
                 ),
                 books.count
+            ))
+        case .confirmDeleteCollection(let collection):
+            Text(String(
+                format: collection.isSeries
+                    ? NSLocalizedString(
+                        "“%@” will no longer be a collection, and this cannot be undone. Its audiobooks stay in your library.",
+                        comment: "Hide a Hardcover series: alert message"
+                    )
+                    : NSLocalizedString(
+                        "“%@” will be deleted. Its audiobooks stay in your library.",
+                        comment: "Delete a hand-made collection: alert message"
+                    ),
+                collection.name
             ))
         case .renameCollection:
             EmptyView()

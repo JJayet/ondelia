@@ -10,10 +10,17 @@ import Testing
 @MainActor
 func loadFixtureBook(into manager: GlobalAudioManager) async throws -> AudiobookModel {
     manager.unload()
-    let book = AudiobookModel(title: "Fixture", author: "Test", duration: 3600)
-    book.fileURL = try #require(Bundle(for: TestBundleAnchor.self).url(forResource: "sample", withExtension: "m4a")).path
+    let book = try fixtureBook("Fixture")
     manager.loadAudiobook(book)
     try #require(await waitUntil(timeout: 5) { manager.isReady && manager.player != nil })
+    return book
+}
+
+/// An audiobook whose file is there to play.
+@MainActor
+func fixtureBook(_ title: String) throws -> AudiobookModel {
+    let book = AudiobookModel(title: title, author: "Test", duration: 3600)
+    book.fileURL = try #require(Bundle(for: TestBundleAnchor.self).url(forResource: "sample", withExtension: "m4a")).path
     return book
 }
 

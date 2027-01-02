@@ -17,8 +17,9 @@ final class LibrarySelectionUITests: AudiobookUITestCase {
             "Tapping the mark should select the row. On screen instead:\n\(app.debugDescription)"
         )
 
+        // The row's own: the bar under the shelf has one too.
         row.swipeLeft()
-        app.buttons["Delete"].firstMatch.tap()
+        app.collectionViews.buttons["Delete"].firstMatch.tap()
         app.alerts.buttons["Delete"].tap()
 
         XCTAssertTrue(

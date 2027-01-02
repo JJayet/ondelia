@@ -15,7 +15,7 @@ struct SpeedMenu: View, Equatable {
             label(speed)
         }
         .playerMenu(style)
-        .accessibilityLabel(NSLocalizedString("Playback speed", comment: "Playback speed accessibility label"))
+        .accessibilityLabel(NSLocalizedString("Playback Speed", comment: "Playback speed accessibility label"))
         // The button's own text is the rate; without this the label alone reaches VoiceOver.
         .accessibilityValue(speed)
     }
@@ -33,7 +33,7 @@ struct SpeedMenu: View, Equatable {
         case .miniPlayer:
             Text(speed)
                 .monospacedDigit()
-                .glassPill(height: 36)
+                .miniPlayerPill()
         }
     }
 }

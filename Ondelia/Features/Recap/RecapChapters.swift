@@ -51,7 +51,6 @@ struct RecapChapters: View {
                         .buttonStyle(.capsule(.quiet, height: 48))
                         .padding(.top, 14)
                     }
-                    if !entries.isEmpty { RecapFootnote().padding(.top, 16) }
                 }
                 .padding(.horizontal, margin)
                 .padding(.top, 12)

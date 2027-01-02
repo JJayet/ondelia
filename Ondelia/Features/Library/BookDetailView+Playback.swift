@@ -24,7 +24,7 @@ extension BookDetailView {
                     comment: "Missing audio explanation"
                 ))
                 .scaledFont(12.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .multilineTextAlignment(.center)
                 progressLine
             }
@@ -35,21 +35,15 @@ extension BookDetailView {
         Button(action: togglePlayback) {
             HStack(spacing: 9) {
                 if isLoaded {
-                    PlayPauseIcon(tint: .onAccent).font(.system(size: 16, weight: .bold))
+                    PlayPauseIcon(tint: .onAccent).scaledSymbol(16, weight: .bold)
                 } else {
-                    Image(systemName: "play.fill").font(.system(size: 16, weight: .bold))
+                    Image(systemName: "play.fill").scaledSymbol(16, weight: .bold)
                 }
                 Text(playTitle)
-                    .scaledFont(16.5, weight: .bold)
-                    .lineLimit(1)
             }
-            .foregroundStyle(Color.onAccent)
-            .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .background(.tint, in: Capsule())
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.capsule())
+        .accessibilityValue(isLoaded ? audioManager.waitNotice : "")
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.resumeButton)
     }
 
@@ -91,17 +85,17 @@ extension BookDetailView {
         if audiobook.currentPosition > 0 {
             VStack(spacing: 8) {
                 ProgressLine(value: audiobook.latestProgress, height: 5)
-                HStack {
+                RowOrColumn(columnSpacing: 2) {
                     Text(String(
                         format: NSLocalizedString("%d%% listened", comment: "Percent of the book heard"),
                         Int(audiobook.latestProgress * 100)
                     ))
-                    Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     Text(audiobook.timeLeft.timeLeftLabel)
                 }
                 .scaledFont(13)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
             }
             .padding(.top, 18)
         } else {
@@ -114,7 +108,7 @@ extension BookDetailView {
                 ].compactMap { $0 }.joined(separator: " · ")
             )
             .scaledFont(13.5)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .padding(.top, 14)
         }
     }

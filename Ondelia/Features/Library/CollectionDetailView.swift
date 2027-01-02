@@ -105,8 +105,6 @@ struct CollectionDetailContent: View {
                 scroll {
                     if embedded {
                         moreMenu
-                            .frame(width: 40, height: 40)
-                            .glassEffect(.regular, in: Circle())
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     if isShortScreen { flatHero } else { hero(coverSize: 178) }
@@ -185,20 +183,19 @@ struct CollectionDetailContent: View {
         if let current = group.currentBook {
             Button { play(current) } label: {
                 HStack(spacing: 11) {
-                    Image(systemName: "play.fill").font(.system(size: 15, weight: .bold))
+                    Image(systemName: "play.fill").scaledSymbol(15, weight: .bold)
                     Text(resumeTitle(for: current))
-                        .scaledFont(16.5, weight: .bold)
-                        .lineLimit(1)
                 }
-                .foregroundStyle(Color.onAccent)
-                .padding(.horizontal, 20)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(.tint, in: Capsule())
-                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.capsule())
             .padding(.bottom, 6)
             .rises(2, after: 0.09, when: arrives)
+        } else if group.isStreamed {
+            // None of its audiobooks in the Library is left to hear: the others play from a server.
+            AudiobookShelfStreamAllButton(group: group)
+                .buttonStyle(.capsule())
+                .padding(.bottom, 6)
+                .rises(2, after: 0.09, when: arrives)
         }
         upNextRows.rises(3, after: 0.09, when: arrives)
     }

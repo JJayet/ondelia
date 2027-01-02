@@ -88,6 +88,8 @@ struct AudiobookEditView: View {
                 isPresented: $couldNotReadPhoto
             ) {
                 Button(NSLocalizedString("OK", comment: "OK button"), role: .cancel) {}
+            } message: {
+                Text(NSLocalizedString("Try another photo.", comment: "Edit audiobook: what to do when the picked cover is unusable"))
             }
         }
         .tintedSheet()

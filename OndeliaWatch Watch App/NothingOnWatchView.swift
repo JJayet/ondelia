@@ -7,24 +7,27 @@ struct NothingOnWatchView: View {
     var onRequest: (() -> Void)?
 
     var body: some View {
-        VStack(spacing: 12) {
-            Spacer(minLength: 0)
-            icon
-            Text(String(localized: "Nothing on the watch"))
-                .font(.headline)
-                .multilineTextAlignment(.center)
-            Text(String(localized: "Books are sent from the iPhone: open a book, then “Send to Apple Watch”."))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Spacer(minLength: 0)
-            if let requestTitle, let onRequest {
-                Button(requestTitle, action: onRequest)
-                    .buttonStyle(.borderedProminent)
-                    .frame(maxWidth: .infinity)
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 12) {
+                    icon
+                    Text(String(localized: "Nothing on the watch"))
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                    Text(String(localized: "Books are sent from the iPhone: open a book, then “Send to Apple Watch”."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    if let requestTitle, let onRequest {
+                        Button(requestTitle, action: onRequest)
+                            .buttonStyle(.borderedProminent)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
         }
-        .padding(.horizontal, 8)
     }
 
     private var icon: some View {
@@ -36,6 +39,7 @@ struct NothingOnWatchView: View {
                     .font(.system(size: 24, weight: .medium))
                     .foregroundStyle(.secondary)
             }
+            .accessibilityHidden(true)
     }
 }
 

@@ -30,6 +30,8 @@ struct BookDetailView: View {
     @State var fileBytes: Int64?
     @State var seriesOptions: [HardcoverAPI.SeriesRef] = []
     @State var showingSeriesPicker = false
+    /// Why there is no series to choose from.
+    @State var seriesProblem: String?
     @Environment(\.isShortScreen) var isShortScreen
 
     var chapters: [ChapterModel] { audiobook.sortedChapters }

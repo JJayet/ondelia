@@ -14,7 +14,6 @@ enum WidgetStrings {
     static let configurationDescription = String(localized: "Resume what you're currently listening to.")
     static let emptyState = String(localized: "No book")
     static let chapterAbbreviation = String(localized: "ch.")
-    static let percentChapterSuffix = String(localized: "% CH.")
     static let separator = " · "
 }
 
@@ -69,17 +68,20 @@ private struct CircularNowPlayingView: View {
 
     var body: some View {
         Gauge(value: Double(snapshot.progressPercent), in: 0...100) {
-            Image(systemName: "waveform")
-        } currentValueLabel: {
-            VStack(spacing: 0) {
-                Text(verbatim: "\(snapshot.progressPercent)")
-                    .font(.system(.title3, design: .rounded).bold())
-                Text(WidgetStrings.percentChapterSuffix)
-                    .font(.system(size: 6))
+            // What it is a part of.
+            if let chapter = snapshot.measuredChapter {
+                Text(verbatim: "\(WidgetStrings.chapterAbbreviation) \(chapter.number)").minimumScaleFactor(0.8)
+            } else {
+                Image(systemName: "waveform")
             }
+        } currentValueLabel: {
+            Text(snapshot.percentText)
+                .font(.system(.title3, design: .rounded).bold())
+                .minimumScaleFactor(0.6)
         }
         .gaugeStyle(.accessoryCircular)
         .widgetAccentable()
+        .reads(snapshot)
     }
 }
 
@@ -104,6 +106,9 @@ private struct RectangularNowPlayingView: View {
                 .widgetAccentable()
             }
         }
+        .reads(snapshot, and: String(
+            format: NSLocalizedString("%@ left", comment: "Remaining listening time"), snapshot.remainingInBook.spelledOut
+        ))
     }
 
     @ViewBuilder
@@ -111,6 +116,8 @@ private struct RectangularNowPlayingView: View {
         if let data = snapshot.cover, let image = UIImage(data: data) {
             Image(uiImage: image)
                 .resizable()
+                // On a tinted face, its colours would all become one.
+                .widgetAccentedRenderingMode(.desaturated)
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 40, height: 40)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -136,7 +143,8 @@ private struct CornerNowPlayingView: View {
     let snapshot: NowPlayingSnapshot
 
     var body: some View {
-        Image(systemName: snapshot.isPlaying ? "play.fill" : "pause.fill")
+        // What a tap does; while it plays, that it does.
+        Image(systemName: snapshot.isPlaying ? "waveform" : "play.fill")
             .widgetLabel {
                 Gauge(value: Double(snapshot.progressPercent), in: 0...100) {
                     EmptyView()
@@ -144,6 +152,7 @@ private struct CornerNowPlayingView: View {
                 .gaugeStyle(.accessoryLinearCapacity)
                 .widgetAccentable()
             }
+            .reads(snapshot)
     }
 }
 
@@ -151,9 +160,26 @@ private struct InlineNowPlayingView: View {
     let snapshot: NowPlayingSnapshot
 
     var body: some View {
-        let chapter = snapshot.chapter.map { "\(WidgetStrings.chapterAbbreviation) \($0.number)" }
-        let parts = [WidgetStrings.configurationDisplayName, chapter, "\(snapshot.progressPercent) %"]
+        let chapter = snapshot.measuredChapter.map { "\(WidgetStrings.chapterAbbreviation) \($0.number)" }
+        let parts = [WidgetStrings.configurationDisplayName, chapter, snapshot.percentText]
             .compactMap { $0 }
         Text(parts.joined(separator: WidgetStrings.separator))
+    }
+}
+
+private extension NowPlayingSnapshot {
+    /// "45%", or "45 %" in French.
+    var percentText: String { (Double(progressPercent) / 100).formatted(.percent.precision(.fractionLength(0))) }
+}
+
+private extension View {
+    /// For VoiceOver: a gauge alone says a number, and not of what.
+    func reads(_ snapshot: NowPlayingSnapshot, and detail: String? = nil) -> some View {
+        let chapter = snapshot.measuredChapter.map {
+            String(format: NSLocalizedString("Chapter %d", comment: "Chapter number"), $0.number)
+        }
+        return accessibilityElement(children: .ignore)
+            .accessibilityLabel(snapshot.title ?? "")
+            .accessibilityValue([chapter, snapshot.percentText, detail].compactMap { $0 }.joined(separator: ", "))
     }
 }

@@ -148,7 +148,8 @@ extension BookDetailView {
                     lastListened
                 ))
                 .scaledFont(14)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
+                .multilineTextAlignment(.center)
                 .rises(1, by: 70, after: 0.07, when: arrives)
             }
         }
@@ -168,7 +169,7 @@ extension BookDetailView {
                 if let lastListened {
                     Text(lastListened.prefix(1).localizedUppercase + lastListened.dropFirst())
                         .scaledFont(13)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

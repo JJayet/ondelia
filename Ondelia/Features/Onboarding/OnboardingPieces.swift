@@ -42,6 +42,7 @@ extension View {
 
 struct OnboardingTitle: View {
     let text: String
+    @AccessibilityFocusState private var isFocused: Bool
 
     var body: some View {
         Text(text)
@@ -51,6 +52,12 @@ struct OnboardingTitle: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($isFocused)
+            // One step replaces another without a word: VoiceOver goes on from its title, once it is up.
+            .task {
+                try? await Task.sleep(for: .milliseconds(900))
+                if !Task.isCancelled { isFocused = true }
+            }
     }
 }
 
@@ -122,8 +129,9 @@ struct OnboardingDropZone: View {
         } label: {
             VStack(spacing: 9) {
                 Image(systemName: "folder")
-                    .font(.system(size: 29))
+                    .scaledSymbol(29)
                     .foregroundStyle(Color.chosenAccent)
+                    .accessibilityHidden(true)
                 Text(NSLocalizedString("Drag your books or a folder here", comment: "Onboarding: drop area, on a Mac"))
                     .scaledFont(16.5, weight: .semibold)
                     .foregroundStyle(Color.ink)
@@ -167,9 +175,10 @@ struct OnboardingSourceRow<Detail: View>: View {
             } label: {
                 HStack(spacing: 15) {
                     Image(systemName: systemImage)
-                        .font(.system(size: 21, weight: .medium))
+                        .scaledSymbol(21, weight: .medium)
                         .foregroundStyle(Color.chosenAccent)
-                        .frame(width: 26)
+                        .frame(minWidth: 26)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
                             .scaledFont(16.5, weight: .semibold)
@@ -181,9 +190,10 @@ struct OnboardingSourceRow<Detail: View>: View {
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     Image(systemName: isExpanded == nil ? "chevron.right" : "chevron.down")
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledSymbol(14, weight: .semibold)
                         .foregroundStyle(Color.ink.opacity(0.7))
                         .rotationEffect(.degrees(isExpanded == true ? 180 : 0))
+                        .accessibilityHidden(true)
                 }
                 .padding(.vertical, 12)
                 .frame(minHeight: 72)

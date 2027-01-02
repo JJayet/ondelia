@@ -5,11 +5,14 @@ final class SearchTabFocusUITests: AudiobookUITestCase {
     func testRetappingSearchTabFocusesField() {
         let searchTab = app.buttons.matching(NSPredicate(format: "label == 'Search'")).firstMatch
         XCTAssertTrue(searchTab.waitForExistence(timeout: 5))
-        searchTab.tap()
+        // Open, the tab is the search field itself on iPhone: its button is gone, and its place stays.
+        let place = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: searchTab.frame.midX, dy: searchTab.frame.midY))
+        place.tap()
         XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.keyboards.firstMatch.exists, "The first tap only opens the tab")
 
-        searchTab.tap()
+        place.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
     }
 }

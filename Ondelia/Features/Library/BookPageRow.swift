@@ -21,6 +21,7 @@ struct BookPageRow: View {
     /// Something is left to do: the value in amber, behind a dot.
     var needsAttention = false
     var action: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let action {
@@ -33,16 +34,19 @@ struct BookPageRow: View {
 
     private var row: some View {
         HStack(spacing: 12) {
-            Text(title)
-                .scaledFont(16, weight: .semibold)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            if needsAttention { Circle().fill(Color.hardcoverAmber).frame(width: 7, height: 7).accessibilityHidden(true) }
-            Text(value)
-                .scaledFont(15, weight: needsAttention ? .semibold : .regular)
-                .monospacedDigit()
-                .foregroundStyle(needsAttention ? AnyShapeStyle(Color.hardcoverAmber) : valueStyle)
-                .lineLimit(1)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    name
+                    if !value.isEmpty { HStack(spacing: 12) { answer } }
+                }
+                .multilineTextAlignment(.leading)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                name
+                Spacer(minLength: 0)
+                answer
+            }
             if let symbol {
                 Image(systemName: symbol)
                     .scaledSymbol(17, weight: .semibold)
@@ -55,6 +59,18 @@ struct BookPageRow: View {
         .overlay(alignment: .bottom) { RowHairline() }
         .contentShape(Rectangle())
     }
+
+    private var name: some View { Text(title).scaledFont(16, weight: .semibold).wrapsWhenLarge() }
+
+    @ViewBuilder
+    private var answer: some View {
+        if needsAttention { Circle().fill(Color.hardcoverAmber).frame(width: 7, height: 7).accessibilityHidden(true) }
+        Text(value)
+            .scaledFont(15, weight: needsAttention ? .semibold : .regular)
+            .monospacedDigit()
+            .foregroundStyle(needsAttention ? AnyShapeStyle(Color.hardcoverAmber) : valueStyle)
+            .wrapsWhenLarge()
+    }
 }
 
 /// A fact about the audiobook, under the rows and quieter than them: what it is dim, the answer
@@ -63,6 +79,7 @@ struct BookDetailLine: View {
     let title: String
     let value: String
     var action: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let action {
@@ -74,13 +91,16 @@ struct BookDetailLine: View {
     }
 
     private var line: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(title).foregroundStyle(Color.quietText)
-            Spacer(minLength: 0)
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        return RowOrColumn(alignment: .firstTextBaseline, spacing: 16, columnSpacing: 2) {
+            Text(title)
+                .foregroundStyle(Color.quietText)
+                .multilineTextAlignment(.leading)
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(value).multilineTextAlignment(.trailing)
+                Text(value).multilineTextAlignment(isLarge ? .leading : .trailing)
                 if action != nil { RowChevron() }
             }
+            .frame(maxWidth: .infinity, alignment: isLarge ? .leading : .trailing)
         }
         .scaledFont(14)
         .padding(.vertical, 7)
@@ -155,11 +175,14 @@ struct BookCreditsLine: View {
             .scaledFont(14)
             .foregroundStyle(Color.quietText)
             .multilineTextAlignment(alignment == .leading ? .leading : .center)
-            .frame(minHeight: 32)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(.vertical, -6)
         .allowsHitTesting(narrators.count > 1)
+        // With one narrator there is nothing to spell out.
+        .accessibilityRemoveTraits(narrators.count > 1 ? [] : .isButton)
     }
 }
 
@@ -186,14 +209,12 @@ struct BookSummaryView: View {
                 if isFoldable {
                     Button(action: toggle) {
                         Text(isExpanded
-                            ? NSLocalizedString("Show less", comment: "Book page: fold the summary")
-                            : NSLocalizedString("Read more", comment: "Book page: unfold the summary"))
+                            ? NSLocalizedString("Show Less", comment: "Book page: fold the summary")
+                            : NSLocalizedString("Read More", comment: "Book page: unfold the summary"))
                             .scaledFont(14, weight: .semibold)
                             .accentText()
-                            .frame(minHeight: 36)
-                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.text)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -205,78 +226,5 @@ struct BookSummaryView: View {
 
     private func toggle() {
         withHapticFeedback { withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() } }
-    }
-}
-
-/// What can be done to an audiobook, as a sheet with room for the words (design 18c). An action
-/// that opens a screen of its own waits for this one to be gone: one sheet at a time.
-struct BookOptionsSheet: View {
-    let audiobook: AudiobookModel
-    /// What removing the download would free.
-    var downloadBytes: Int64?
-    let actions: BookActions
-    @Binding var pending: (() -> Void)?
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 0) {
-            SheetHeader(
-                subtitle: audiobook.title, closeIdentifier: AccessibilityIdentifiers.Library.optionsCloseButton
-            ) {
-                Text(NSLocalizedString("Options", comment: "Book page: the sheet with everything to do to an audiobook"))
-                    .scaledFont(20, weight: .bold)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            ScrollView {
-                VStack(spacing: 0) {
-                    BookActionsMenu(audiobook: audiobook, actions: deferred, downloadBytes: downloadBytes)
-                }
-                .buttonStyle(BookOptionStyle { dismiss() })
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .tintedSheet()
-    }
-
-    private var deferred: BookActions {
-        BookActions(
-            edit: { book in pending = { actions.edit(book) } },
-            linkHardcover: { book in pending = { actions.linkHardcover(book) } },
-            addToCollection: { book in pending = { actions.addToCollection(book) } },
-            linkServer: { book in pending = { actions.linkServer(book) } },
-            reset: { book in pending = { actions.reset(book) } },
-            delete: { book in pending = { actions.delete(book) } }
-        )
-    }
-}
-
-private struct BookOptionStyle: PrimitiveButtonStyle {
-    let onDone: () -> Void
-
-    func makeBody(configuration: Configuration) -> some View {
-        Button {
-            withHapticFeedback { configuration.trigger() }
-            onDone()
-        } label: {
-            configuration.label
-                .labelStyle(BookOptionLabelStyle())
-                .scaledFont(16.5, weight: .medium)
-                .foregroundStyle(configuration.role == .destructive ? AnyShapeStyle(Color.deleteRed) : AnyShapeStyle(.primary))
-                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// The symbols in a column of their own, whatever their widths.
-private struct BookOptionLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 16) {
-            configuration.icon.frame(width: 26)
-            configuration.title.frame(maxWidth: .infinity, alignment: .leading)
-        }
     }
 }

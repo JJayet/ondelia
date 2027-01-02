@@ -45,4 +45,32 @@ struct ImportFolderTests {
         #expect(manager.importRun.books.count == 2)
         #expect(Set(manager.audiobooks.map(\.id)) == Set(manager.importRun.books.map(\.id)))
     }
+
+    @Test("VoiceOver hears the end of an import, but not that of a server download")
+    func importIsAnnounced() async throws {
+        final class Spoken { var words: [String] = [] }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let sources = (0..<2).map { _ in folder.appendingPathComponent("\(UUID().uuidString).wav") }
+        for (index, source) in sources.enumerated() {
+            try UITestBootstrap.writeSilentWave(to: source, seconds: UInt32(3 + index))
+        }
+
+        let spoken = Spoken()
+        let manager = AudiobookManager(swiftDataController: .inMemory())
+        manager.announce = { spoken.words.append($0) }
+        defer {
+            for url in manager.audiobooks.compactMap(\.resolvedFileURL) { try? FileManager.default.removeItem(at: url) }
+        }
+
+        for (index, source) in sources.enumerated() {
+            let isDownload = index == 0
+            manager.handleImportRequest(urls: [source], mergesWithoutAsking: isDownload)
+            // Announced in the same breath as the IDs are noted.
+            let isImported = await waitUntil(timeout: 30) { manager.importedIDs.count == index + 1 }
+            try #require(isImported)
+            #expect(spoken.words.count == (isDownload ? 0 : 1))
+        }
+    }
 }

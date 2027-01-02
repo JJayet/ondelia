@@ -24,9 +24,9 @@ struct BookActionsMenu: View {
                 PlayQueue.shared.toggle(audiobook)
             } label: {
                 if PlayQueue.shared.contains(audiobook) {
-                    Label(NSLocalizedString("Remove from Queue", comment: "Remove from queue button"), systemImage: "text.badge.minus")
+                    Label(NSLocalizedString("Remove from “Up Next”", comment: "Take an audiobook or a collection out of Up Next"), systemImage: "text.badge.minus")
                 } else {
-                    Label(NSLocalizedString("Add to Queue", comment: "Add to queue button"), systemImage: "text.badge.plus")
+                    Label(NSLocalizedString("Add to “Up Next”", comment: "Put an audiobook or a collection in Up Next"), systemImage: "text.badge.plus")
                 }
             }
         }
@@ -38,7 +38,7 @@ struct BookActionsMenu: View {
         }
 
         Button {
-            ListenerState.shared.apply(audiobook.isFinished ? .unfinish : .finish, to: audiobook, from: .listener)
+            ReadMarks.shared.toggle(audiobook)
         } label: {
             if audiobook.isFinished {
                 Label(NSLocalizedString("Mark as Unread", comment: "Mark as unread"), systemImage: "circle")
@@ -78,12 +78,12 @@ struct BookActionsMenu: View {
                     )
                 } else if CreditsStore.shared.isScanned(audiobook.id, detectorVersion: CreditsDetector.version) {
                     Label(
-                        NSLocalizedString("Redetect credits", comment: "Scan an audiobook for its credits again"),
+                        NSLocalizedString("Redetect Credits", comment: "Scan an audiobook for its credits again"),
                         systemImage: "wand.and.stars"
                     )
                 } else {
                     Label(
-                        NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
+                        NSLocalizedString("Detect Credits", comment: "Find an audiobook's opening and closing credits"),
                         systemImage: "wand.and.stars"
                     )
                 }

@@ -43,6 +43,7 @@ extension PlayerView {
     /// What there is to look through in the audiobook, always in sight.
     private var contentsPanel: some View {
         BookContentsView(audiobook: audiobook, opensOn: .chapters, isPanel: true).equatable()
+            .takesOwnTextSize()
             .fadesInFlight(2, with: playerRouter?.morph)
     }
 
@@ -114,6 +115,9 @@ extension PlayerView {
         .buttonStyle(.plain)
         .keyboardShortcut(.cancelAction)
         .accessibilityLabel(NSLocalizedString("Close Player", comment: "Close player accessibility label"))
+        .accessibilityShowsLargeContentViewer {
+            Label(NSLocalizedString("Close Player", comment: "Close player accessibility label"), systemImage: "chevron.down")
+        }
         .accessibilityIdentifier(AccessibilityIdentifiers.Player.closeButton)
     }
 }

@@ -5,7 +5,17 @@ import TipKit
 // MARK: - The menu
 extension CollectionDetailContent {
     var moreMenu: some View {
-        Menu { menuItems } label: { Image(systemName: "ellipsis") }
+        Menu { menuItems } label: {
+            // In its pane the button is ours to draw; in a bar it is the system's.
+            if embedded {
+                Image(systemName: "ellipsis")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+                    .glassEffect(.regular, in: Circle())
+            } else {
+                Image(systemName: "ellipsis")
+            }
+        }
             .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} })
             .popoverTip(AutoContinueTip())
             .accessibilityLabel(NSLocalizedString("More", comment: "Book actions menu"))
@@ -13,12 +23,13 @@ extension CollectionDetailContent {
 
     @ViewBuilder
     var menuItems: some View {
+        CollectionStreamAllButton(group: group)
         CollectionUpNextButton(group: group)
         Toggle(isOn: Binding(
             get: { collection.autoContinue },
             set: { manager.setAutoContinue($0, for: collection) }
         )) {
-            Text(NSLocalizedString("Play back to back", comment: "Collection toggle: chain the books"))
+            Text(NSLocalizedString("Play Back to Back", comment: "Collection toggle: chain the books"))
             Text(NSLocalizedString("The next book starts when this one ends", comment: "Collection toggle explanation"))
         }
         Divider()
@@ -40,10 +51,34 @@ extension CollectionDetailContent {
                 Label(NSLocalizedString("Rename", comment: "Rename button"), systemImage: "pencil")
             }
         }
-        Button(role: .destructive) { onDelete(collection) } label: {
-            Label(NSLocalizedString("Delete Collection", comment: "Delete a collection, keeping its books"), systemImage: "trash")
+        RemoveCollectionButton(group: group) { onDelete(collection) }
+    }
+}
+
+/// Deletes a collection made by hand. A series, a server's or Hardcover's, is hidden, which is what deleting it
+/// does (`deleteCollection`).
+struct RemoveCollectionButton: View {
+    let group: CollectionGroup
+    let action: () -> Void
+
+    var body: some View {
+        Button(role: .destructive, action: action) {
+            if group.isSeries || group.serverSeries != nil {
+                Label(NSLocalizedString("Hide", comment: "Hide a server audiobook, series or author"), systemImage: "eye.slash")
+            } else {
+                Label(NSLocalizedString("Delete Collection", comment: "Delete a collection, keeping its books"), systemImage: "trash")
+            }
         }
         .tint(.red)
+    }
+}
+
+/// Plays what is left of a collection, where some of it is on a server. In the same menus as Up Next.
+struct CollectionStreamAllButton: View {
+    let group: CollectionGroup
+
+    var body: some View {
+        if group.isStreamed { AudiobookShelfStreamAllButton(group: group) }
     }
 }
 
@@ -55,11 +90,11 @@ struct CollectionUpNextButton: View {
     var body: some View {
         if group.isInUpNext {
             Button { withHapticFeedback { group.removeFromUpNext() } } label: {
-                Label(NSLocalizedString("Remove from Queue", comment: "Remove from queue button"), systemImage: "text.badge.minus")
+                Label(NSLocalizedString("Remove from “Up Next”", comment: "Take an audiobook or a collection out of Up Next"), systemImage: "text.badge.minus")
             }
         } else if !group.toHear.isEmpty {
             Button { withHapticFeedback { group.addToUpNext(next: false) } } label: {
-                Label(NSLocalizedString("Add to Queue", comment: "Add to queue button"), systemImage: "text.badge.plus")
+                Label(NSLocalizedString("Add to “Up Next”", comment: "Put an audiobook or a collection in Up Next"), systemImage: "text.badge.plus")
             }
         }
     }

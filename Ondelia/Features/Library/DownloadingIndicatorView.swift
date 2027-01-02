@@ -17,57 +17,80 @@ struct DownloadingIndicatorView: View {
     }
 
     private func row(id: String, progress: AudiobookShelfService.DownloadProgress) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: progress.isPaused ? "pause.circle.fill" : "arrow.down.circle.fill")
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(progress.status)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.primaryText)
-                if !progress.title.isEmpty {
-                    Text(progress.title)
-                        .font(.caption)
-                        .foregroundStyle(Color.secondaryText)
-                        .lineLimit(1)
-                }
-                Text(amount(progress))
-                    .font(.caption2)
-                    .foregroundStyle(Color.secondaryText)
-                    .monospacedDigit()
-                // A zipped folder is sent without a size, so only its bytes so far are known.
-                if let fraction = progress.fraction {
-                    ProgressLine(value: fraction, height: 3)
-                        .padding(.top, 4)
-                } else {
-                    ProgressView()
-                        .progressViewStyle(.linear)
-                        .controlSize(.mini)
-                        .padding(.top, 4)
-                }
+        RowOrColumn(spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: progress.isPaused ? "pause.circle.fill" : "arrow.down.circle.fill")
+                    .scaledSymbol(17)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+                lines(progress)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityValue(progress.fraction?.formatted(.percent.precision(.fractionLength(0))) ?? "")
             }
-            Spacer()
-            AudiobookShelfPauseButton(item: id, isPaused: progress.isPaused)
-                .font(.system(size: 20))
-                .foregroundStyle(.secondary)
-            Button {
-                withHapticFeedback { service.cancelDownload(id: id) }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
+            HStack(spacing: 4) {
+                AudiobookShelfPauseButton(item: id, isPaused: progress.isPaused)
                     .font(.system(size: 20))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
+                CardCrossButton(
+                    label: NSLocalizedString("Cancel Download", comment: "AudiobookShelf: cancel download button")
+                ) { service.cancelDownload(id: id) }
             }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(NSLocalizedString("Cancel Download", comment: "AudiobookShelf: cancel download button"))
         }
         .padding()
-        .glassEffect(in: .rect(cornerRadius: 12))
+        .card(cornerRadius: 20)
+    }
+
+    private func lines(_ progress: AudiobookShelfService.DownloadProgress) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(progress.status)
+                .font(.subheadline)
+                .foregroundStyle(Color.primaryText)
+            if !progress.title.isEmpty {
+                Text(progress.title)
+                    .font(.caption)
+                    .foregroundStyle(Color.quietText)
+                    .wrapsWhenLarge()
+            }
+            Text(amount(progress))
+                .font(.caption2)
+                .foregroundStyle(Color.quietText)
+                .monospacedDigit()
+            // A zipped folder is sent without a size, so only its bytes so far are known.
+            if let fraction = progress.fraction {
+                ProgressLine(value: fraction, height: 3)
+                    .padding(.top, 4)
+            } else {
+                ProgressView()
+                    .progressViewStyle(.linear)
+                    .controlSize(.mini)
+                    .padding(.top, 4)
+            }
+        }
     }
 
     private func amount(_ progress: AudiobookShelfService.DownloadProgress) -> String {
         let received = progress.received.formatted(.byteCount(style: .file))
         guard let expected = progress.expected else { return received }
         return "\(received) / \(expected.formatted(.byteCount(style: .file)))"
+    }
+}
+
+/// At the end of one of these cards: stops what it tells, or closes it.
+struct CardCrossButton: View {
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button { withHapticFeedback { action() } } label: {
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: 20))
+                .foregroundStyle(Color.quietText)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(label)
     }
 }
 
@@ -87,6 +110,8 @@ struct AudiobookShelfPauseButton: View {
                 Label(title, systemImage: isPaused ? "play" : "pause")
             } else {
                 Image(systemName: isPaused ? "play.circle.fill" : "pause.circle.fill")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
                     .accessibilityLabel(title)
             }
         }
@@ -103,12 +128,12 @@ struct AudiobookShelfPauseButton: View {
 extension AudiobookShelfService.DownloadProgress {
     @MainActor var isWaiting: Bool { isPaused || (isWiFiOnly && !NetworkPath.shared.hasWiFi) }
 
-    /// "Downloading...", or why it is not moving.
+    /// "Downloading…", or why it is not moving.
     @MainActor var status: String {
         if isPaused { return NSLocalizedString("Paused", comment: "AudiobookShelf download status: paused") }
         if isWiFiOnly, !NetworkPath.shared.hasWiFi {
             return NSLocalizedString("Waiting for Wi-Fi", comment: "AudiobookShelf download status: kept off mobile data")
         }
-        return NSLocalizedString("Downloading...", comment: "AudiobookShelf download status in the library")
+        return NSLocalizedString("Downloading…", comment: "AudiobookShelf download status in the library")
     }
 }

@@ -20,6 +20,14 @@ enum Distress {
         "don't want to live", "don't want to be alive", "i'm suicidal", "i am suicidal", "feel suicidal", "feeling suicidal"
     ]
 
+    /// Calls the number `answer` gives. Nil where it gives none.
+    static func helpline(region: Locale.Region? = Locale.current.region) -> URL? {
+        region == .france ? URL(string: "tel:3114") : nil
+    }
+
+    /// Whether an answer invites to call it: a model can hear distress in words that `isVoiced` does not know.
+    static func givesNumber(_ answer: String) -> Bool { answer.contains("3114") }
+
     /// "3114" is France's suicide prevention line: free, day and night.
     static func answer(region: Locale.Region? = Locale.current.region) -> String {
         region == .france

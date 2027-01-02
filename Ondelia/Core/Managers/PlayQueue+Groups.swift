@@ -55,9 +55,9 @@ extension PlayQueue {
         return rows
     }
 
-    /// Whether books of the Collection `id`, added whole, are still waiting.
-    func holds(_ id: UUID) -> Bool {
-        groups.contains { $0.id == id && $0.bookIDs.contains(where: bookIDs.contains) }
+    /// Whether books of the Collection `id`, added whole, are still to come after `current`, the one in the player.
+    func holds(_ id: UUID, after current: AudiobookModel? = nil) -> Bool {
+        groups.contains { $0.id == id && $0.bookIDs.contains { $0 != current?.id && bookIDs.contains($0) } }
     }
 
     /// Adds `books` as one, in the order given: right after the audiobook playing, or on the end.

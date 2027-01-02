@@ -20,14 +20,10 @@ struct AudiobookShelfSSOButton: View {
             withHapticFeedback {}
             Task { await signIn() }
         } label: {
-            HStack {
-                Text(title ?? NSLocalizedString("Single Sign-On", comment: "AudiobookShelf: sign in through the server's identity provider"))
-                if isSigningIn {
-                    Spacer()
-                    ProgressView()
-                }
-            }
-            .frame(maxWidth: .infinity)
+            AudiobookShelfSignInLabel(
+                title: title ?? NSLocalizedString("Single Sign-On", comment: "AudiobookShelf: sign in through the server's identity provider"),
+                isBusy: isSigningIn
+            )
         }
         .disabled(isSigningIn)
     }
@@ -35,6 +31,7 @@ struct AudiobookShelfSSOButton: View {
     private func signIn() async {
         isSigningIn = true
         defer { isSigningIn = false }
+        error = nil
         do {
             let request = try await AudiobookShelfHeaders.$trial.withValue(headers) {
                 try await AudiobookShelfAPI.beginSSO(server: server)
@@ -44,12 +41,11 @@ struct AudiobookShelfSSOButton: View {
                 callbackURLScheme: AudiobookShelfAPI.ssoCallbackScheme
             )
             try await AudiobookShelfService.shared.signIn(with: request, callback: callback, headers: headers)
-            error = nil
             await onSignedIn()
         } catch let failure as ASWebAuthenticationSessionError where failure.code == .canceledLogin {
             // The listener closed the sheet: nothing went wrong.
         } catch {
-            self.error = error.localizedDescription
+            self.error = AudiobookShelfAPI.signInMessage(for: error)
         }
     }
 }

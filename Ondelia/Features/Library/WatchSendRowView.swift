@@ -14,23 +14,39 @@ struct WatchSendRowView: View {
             VStack(spacing: 6) {
                 Button { withHapticFeedback { sync.sendToWatch(book: audiobook) } } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "applewatch").font(.system(size: 13, weight: .semibold))
+                        Image(systemName: "applewatch").scaledSymbol(13, weight: .semibold)
                         Text("Send to Apple Watch")
                     }
                     .scaledFont(13.5, weight: .semibold)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
-                    .glassEffect(.regular, in: Capsule())
+                    .background(.primary.opacity(0.1), in: Capsule())
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
 
-                if let status {
-                    Text(status)
-                        .scaledFont(11.5)
-                        .foregroundStyle(.secondary)
+                Group {
+                    if let status { Text(status) }
+                    if let chapter = failedChapters.first { Text(failure(of: chapter)) }
                 }
+                .scaledFont(11.5)
+                .foregroundStyle(Color.quietText)
+                .multilineTextAlignment(.center)
+            }
+            .onChange(of: failedChapters) { old, new in
+                guard let chapter = new.first(where: { !old.contains($0) }) else { return }
+                AccessibilityNotification.Announcement(failure(of: chapter)).post()
             }
         }
+    }
+
+    /// Pressing the button again puts them back in line.
+    private var failedChapters: [Int] {
+        WatchTransferQueue.shared.failedChapters(of: audiobook.id)
+    }
+
+    private func failure(of chapter: Int) -> String {
+        String(localized: "Chapter \(chapter) could not be sent. Try again.")
     }
 
     /// What is happening right now beats what is already there, since only one of them moves.

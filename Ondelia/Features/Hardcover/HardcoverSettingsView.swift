@@ -14,7 +14,8 @@ struct HardcoverSettingsView: View {
     @State private var isLinked = false
     @State private var isRefreshing = false
     /// What the last refresh found, for the row's footer.
-    @State private var lastResult: (books: Int, inSeries: Int)?
+    @State private var lastResult: HardcoverService.MetadataRefresh?
+    @State private var isConfirmingSignOut = false
     @Environment(\.isFoldSplit) private var isFoldSplit
 
     var body: some View {
@@ -111,10 +112,15 @@ struct HardcoverSettingsView: View {
         } header: {
             Text(NSLocalizedString("Automation", comment: "Hardcover settings section: automation"))
         } footer: {
-            Text(NSLocalizedString(
+            let matching = NSLocalizedString(
                 "Imported books, and server books as they join your Library, are matched to their closest Hardcover result. A book that matches the same result as another book in the same import is left unmatched.",
                 comment: "Hardcover automation section footer"
-            ))
+            )
+            let wanting = NSLocalizedString(
+                "With Add to Want to Read, linking a book also puts it on your Want to Read shelf on Hardcover, unless it is already on one of your shelves.",
+                comment: "Hardcover automation section footer: what Add to Want to Read writes"
+            )
+            Text(verbatim: "\(matching) \(wanting)")
         }
     }
 
@@ -126,7 +132,7 @@ struct HardcoverSettingsView: View {
                         .foregroundStyle(Color.primaryText)
                     Spacer()
                     Text(readingThreshold / 100, format: .percent.precision(.fractionLength(0)))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                         .monospacedDigit()
                 }
 
@@ -153,7 +159,9 @@ struct HardcoverSettingsView: View {
                 Task {
                     isRefreshing = true
                     defer { isRefreshing = false }
-                    lastResult = await service.refreshMetadata(for: AudiobookManager.shared.audiobooks)
+                    let result = await service.refreshMetadata(for: AudiobookManager.shared.audiobooks)
+                    lastResult = result
+                    AccessibilityNotification.Announcement(result.summary).post()
                 }
             } label: {
                 HStack {
@@ -171,16 +179,7 @@ struct HardcoverSettingsView: View {
             Text(NSLocalizedString("Metadata", comment: "Hardcover settings section: metadata"))
         } footer: {
             if let lastResult {
-                Text(
-                    String(
-                        format: NSLocalizedString(
-                            "Refreshed %d linked books. %d belong to a series.",
-                            comment: "Hardcover metadata refresh result"
-                        ),
-                        lastResult.books,
-                        lastResult.inSeries
-                    )
-                )
+                Text(lastResult.summary)
             } else {
                 Text(NSLocalizedString(
                     "Re-reads the series, summary, genres, moods and content warnings of every linked book.",
@@ -193,14 +192,28 @@ struct HardcoverSettingsView: View {
     private var signOutSection: some View {
         Section {
             Button(role: .destructive) {
-                withHapticFeedback {}
-                Task {
-                    await service.signOut()
-                    isLinked = service.isLinked
-                }
+                withHapticFeedback { isConfirmingSignOut = true }
             } label: {
                 Text(NSLocalizedString("Sign Out", comment: "Hardcover sign-out button"))
+                    .foregroundStyle(Color.deleteRed)
                     .frame(maxWidth: .infinity)
+            }
+            .alert(
+                String(format: NSLocalizedString("Sign out of %@?", comment: "AudiobookShelf: sign-out confirmation, %@ is the server"), "Hardcover"),
+                isPresented: $isConfirmingSignOut
+            ) {
+                Button(NSLocalizedString("Sign Out", comment: "Hardcover sign-out button"), role: .destructive) {
+                    Task {
+                        await service.signOut()
+                        isLinked = service.isLinked
+                    }
+                }
+                Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
+            } message: {
+                Text(NSLocalizedString(
+                    "Your listening is no longer sent to Hardcover. Your books keep their summary and series.",
+                    comment: "Hardcover: what signing out changes"
+                ))
             }
         }
     }

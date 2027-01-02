@@ -42,9 +42,9 @@ extension SettingsView {
                 name: {
                     switch $0 {
                     case .seconds:
-                        NSLocalizedString("Skip back or forward", comment: "Bluetooth Behavior: the buttons skip by the chosen number of seconds")
+                        NSLocalizedString("Skip Back or Forward", comment: "Bluetooth Behavior: the buttons skip by the chosen number of seconds")
                     case .chapter:
-                        NSLocalizedString("Change chapter", comment: "Bluetooth Behavior: the buttons change chapter")
+                        NSLocalizedString("Change Chapter", comment: "Bluetooth Behavior: the buttons change chapter")
                     }
                 }
             )
@@ -67,7 +67,9 @@ extension SettingsView {
             Button {
                 withHapticFeedback { showingRecap = true }
             } label: {
-                SettingsRow(title: RecapSettingsView.title) { SettingsValue(text: RecapSettingsView.name(of: recapDays)) }
+                SettingsRow(title: RecapSettingsView.title) {
+                    SettingsValue(text: RecapSettingsView.name(of: recapDays), chevron: false)
+                }
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(AccessibilityIdentifiers.Recap.settingsRow)
@@ -127,7 +129,7 @@ extension SettingsView {
         SettingsSection(title: NSLocalizedString("Speed and Credits", comment: "Settings section: Speed and Credits")) {
             // Off by default: a speed picked for one narrator rarely suits the next one.
             SettingsToggle(
-                title: NSLocalizedString("Same Speed For All Books", comment: "Global playback speed toggle"),
+                title: NSLocalizedString("Same Speed for All Books", comment: "Global playback speed toggle"),
                 isOn: Binding(
                     get: { themeManager.globalSpeedEnabled },
                     set: { themeManager.setGlobalSpeedEnabled($0) }
@@ -165,7 +167,7 @@ extension SettingsView {
         // On: an audiobook is listened through for its credits when it is imported or first played, on this
         // device. Off: they play like the rest.
         SettingsToggle(
-            title: NSLocalizedString("Detect credits", comment: "Find an audiobook's opening and closing credits"),
+            title: NSLocalizedString("Detect Credits", comment: "Find an audiobook's opening and closing credits"),
             isOn: Binding(
                 get: { detectsCredits && creditsMode != .off },
                 set: { isOn in
@@ -185,8 +187,8 @@ extension SettingsView {
                 choices: [.button, .automatic],
                 name: {
                     $0 == .automatic
-                        ? NSLocalizedString("Skip", comment: "Onboarding: skip button")
-                        : NSLocalizedString("Skip button", comment: "Credits setting: offer a Skip button while credits play")
+                        ? NSLocalizedString("Skip Automatically", comment: "Credits setting: playback jumps over credits on its own")
+                        : NSLocalizedString("Show Skip Button", comment: "Credits setting: offer a Skip button while credits play")
                 }
             )
 
@@ -203,7 +205,8 @@ extension SettingsView {
         SettingsSection(title: NSLocalizedString("End of Book", comment: "Settings section: End of Book")) {
             // Off by default: the file, its progress and its bookmarks go the moment the book ends.
             SettingsToggle(
-                title: NSLocalizedString("Delete book when finished", comment: "Delete on completion toggle"),
+                title: NSLocalizedString("Delete Book When Finished", comment: "Delete on completion toggle"),
+                subtitle: NSLocalizedString("Its progress and bookmarks go with it.", comment: "Settings: explains Delete Book When Finished"),
                 isOn: $deleteOnCompletion
             )
         }

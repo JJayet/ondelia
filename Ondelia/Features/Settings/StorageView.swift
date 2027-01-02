@@ -4,6 +4,7 @@ import SwiftUI
 /// What the library weighs on disk, book by book, with a way to drop the heavy ones.
 struct StorageView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let manager = AudiobookManager.shared
     @State private var report: StorageReport?
     @State private var pendingDelete: AudiobookModel?
@@ -17,9 +18,13 @@ struct StorageView: View {
             List {
                 if let report {
                     Section {
-                        sizeRow(NSLocalizedString("Audio files", comment: "Storage row: every book's audio"), report.booksBytes)
+                        sizeRow(NSLocalizedString("Audio Files", comment: "Storage row: every book's audio"), report.booksBytes)
                         if report.otherBytes > 0 {
-                            sizeRow(NSLocalizedString("Other files", comment: "Storage row: library files no book uses"), report.otherBytes)
+                            sizeRow(NSLocalizedString("Other Files", comment: "Storage row: library files no book uses"), report.otherBytes)
+                            deleteButton(NSLocalizedString("Delete Other Files", comment: "Remove library files no book uses")) {
+                                confirmingOrphanDelete = true
+                            }
+                            .disabled(manager.isImportRunning)
                         }
                     } header: {
                         Text(String(
@@ -28,16 +33,10 @@ struct StorageView: View {
                         ))
                     } footer: {
                         if report.otherBytes > 0 {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(NSLocalizedString(
-                                    "Other files are in the library folder but belong to no book: an interrupted import, or a book deleted on another device.",
-                                    comment: "Storage footer explaining orphan files"
-                                ))
-                                Button(NSLocalizedString("Delete other files", comment: "Remove library files no book uses"), role: .destructive) {
-                                    confirmingOrphanDelete = true
-                                }
-                                .disabled(manager.isImportRunning)
-                            }
+                            Text(NSLocalizedString(
+                                "Other files are in the library folder but belong to no book: an interrupted import, or a book deleted on another device.",
+                                comment: "Storage footer explaining orphan files"
+                            ))
                         }
                     }
                     .cardRows()
@@ -48,29 +47,21 @@ struct StorageView: View {
                                 Text(NSLocalizedString("Transcripts", comment: "Storage row: cached transcripts"))
                                 Spacer()
                                 Text(transcriptCount, format: .number)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.quietText)
                                     .monospacedDigit()
                             }
-                        } footer: {
-                            Button(
-                                NSLocalizedString("Delete transcripts", comment: "Remove every cached transcript"),
-                                role: .destructive
-                            ) {
+                            deleteButton(NSLocalizedString("Delete Transcripts", comment: "Remove every cached transcript")) {
                                 confirmingTranscriptDelete = true
                             }
                         }
                         .cardRows()
                     }
 
-                    Section(NSLocalizedString("By book", comment: "Storage section: per-book sizes")) {
+                    Section(NSLocalizedString("By Book", comment: "Storage section: per-book sizes")) {
                         ForEach(report.books) { entry in
                             sizeRow(entry.title, entry.bytes)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button(NSLocalizedString("Delete", comment: "Delete button"), role: .destructive) {
-                                        pendingDelete = manager.audiobooks.first { $0.id == entry.id }
-                                    }
-                                    .tint(.red)
-                                }
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) { deleteAction(entry).tint(.red) }
+                                .contextMenu { deleteAction(entry) }
                         }
                     }
                     .cardRows()
@@ -87,7 +78,7 @@ struct StorageView: View {
             }
             .task { await refresh() }
             .alert(
-                NSLocalizedString("Delete other files", comment: "Remove library files no book uses"),
+                NSLocalizedString("Delete Other Files", comment: "Remove library files no book uses"),
                 isPresented: $confirmingOrphanDelete
             ) {
                 Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
@@ -104,7 +95,7 @@ struct StorageView: View {
                 ))
             }
             .alert(
-                NSLocalizedString("Delete transcripts", comment: "Remove every cached transcript"),
+                NSLocalizedString("Delete Transcripts", comment: "Remove every cached transcript"),
                 isPresented: $confirmingTranscriptDelete
             ) {
                 Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
@@ -144,15 +135,32 @@ struct StorageView: View {
                 ))
             }
         }
+        .tintedSheet()
     }
 
     private func sizeRow(_ title: String, _ bytes: Int64) -> some View {
-        HStack {
-            Text(title).lineLimit(1)
-            Spacer()
+        RowOrColumn(columnSpacing: 2) {
+            Text(title)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text(bytes.formatted(.byteCount(style: .file)))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .monospacedDigit()
+                .layoutPriority(1)
+        }
+    }
+
+    private func deleteButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(role: .destructive) { withHapticFeedback { action() } } label: {
+            Text(title).foregroundStyle(Color.deleteRed)
+        }
+    }
+
+    private func deleteAction(_ entry: StorageReport.Entry) -> some View {
+        Button(role: .destructive) {
+            pendingDelete = manager.audiobooks.first { $0.id == entry.id }
+        } label: {
+            Label(NSLocalizedString("Delete", comment: "Delete button"), systemImage: "trash")
         }
     }
 

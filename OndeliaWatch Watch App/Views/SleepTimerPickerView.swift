@@ -15,13 +15,13 @@ struct SleepTimerPickerView: View {
                     Text(option.label)
                     Spacer(minLength: 0)
                     if option == audio.sleepTimer {
-                        Image(systemName: "checkmark").font(.caption)
+                        Image(systemName: "checkmark").font(.caption).accessibilityHidden(true)
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .accessibilityAddTraits(option == audio.sleepTimer ? .isSelected : [])
         }
-        .navigationTitle(Text(String(localized: "Sleep timer")))
+        .navigationTitle(Text(String(localized: "Sleep Timer")))
     }
 }
 

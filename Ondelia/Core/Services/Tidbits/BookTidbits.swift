@@ -16,7 +16,7 @@ final class BookTidbits {
     private(set) var isOn: Bool?
     /// By audiobook, as named when it was looked up: under another title or author it is another one.
     private var found: [String: Tidbits] = [:]
-    @ObservationIgnored private var looking: Set<String> = []
+    @ObservationIgnored private var looking: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var last: Task<Tidbits?, Never>?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let folder: URL
@@ -56,7 +56,8 @@ final class BookTidbits {
     // MARK: - Looking
 
     /// Finds what there is around `audiobook`, unless it is known. One audiobook at a time: the on-device
-    /// model has one answer in it at once, and Wikipedia is not to be hurried.
+    /// model has one answer in it at once, and Wikipedia is not to be hurried. Nil when there is nothing to look for;
+    /// without anything to show once it is over, nobody answered.
     @discardableResult
     func look(around audiobook: AudiobookModel) -> Task<Void, Never>? {
         guard isOn == true, var query = TidbitQuery(audiobook) else { return nil }
@@ -68,7 +69,7 @@ final class BookTidbits {
         let isRead = kept.map { !$0.isStale && ($0.tidbits.isWritten || mind == nil) } ?? false
         let search = searchesAgain < .now ? search() : nil
         guard !isRead || (search != nil && kept?.tidbits.isSearched == false) else { return nil }
-        guard looking.insert(key).inserted else { return nil }
+        if let underway = looking[key] { return underway }
 
         query.others = LibraryEntry.others(by: query.authors.map { LibraryPerson(role: .author, name: $0) }, than: audiobook).map(\.title)
         let finder = TidbitFinder(query: query, mind: mind)
@@ -97,11 +98,13 @@ final class BookTidbits {
         }
         if !isRead { last = reading }
         // The next audiobook does not wait for this: ChatGPT may take a minute over it.
-        return Task {
-            defer { looking.remove(key) }
+        let task = Task {
+            defer { looking[key] = nil }
             guard let tidbits = await reading.value, let search, isOn == true else { return }
             await look(further: tidbits, for: finder.query, as: key, with: search)
         }
+        looking[key] = task
+        return task
     }
 
     /// Asks the listener's ChatGPT for what Wikipedia did not have.

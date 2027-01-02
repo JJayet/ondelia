@@ -8,9 +8,16 @@ struct WatchServerBrowseView: View {
     @State private var items: [AudiobookShelfAPI.Item] = []
     @State private var total: Int?
     @State private var query = ""
-    /// Nil while not searching, so the paged list shows instead.
+    /// What `query` found. Nil until its answer is there.
     @State private var results: [AudiobookShelfAPI.Item]?
     @State private var failure: String?
+    @State private var searchFailure: String?
+    /// Why the audiobook tapped did not open.
+    @State private var openFailure: String?
+    @State private var isLoading = false
+    @State private var isSearching = false
+    /// One more each time a search is asked for again.
+    @State private var attempt = 0
     @State private var opening: String?
     @State private var opened: AudiobookModel?
 
@@ -28,7 +35,7 @@ struct WatchServerBrowseView: View {
                     }
                 }
             }
-            ForEach(results ?? items) { item in
+            ForEach(isQueryEmpty ? items : results ?? []) { item in
                 Button {
                     Task { await open(item) }
                 } label: {
@@ -36,15 +43,11 @@ struct WatchServerBrowseView: View {
                 }
                 .disabled(opening != nil)
                 .onAppear {
-                    guard results == nil, item.id == items.last?.id else { return }
+                    guard isQueryEmpty, item.id == items.last?.id else { return }
                     Task { await loadPage() }
                 }
             }
-            if let failure {
-                Text(failure)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
+            state
         }
         .navigationTitle(Text(String(localized: "Server")))
         .searchable(text: $query)
@@ -52,12 +55,45 @@ struct WatchServerBrowseView: View {
             // Another server: start its list over.
             items = []
             total = nil
-            results = nil
+            failure = nil
             await loadPage()
         }
-        .task(id: query) { await search() }
+        .task(id: [query, account.browsingKey ?? "", "\(attempt)"]) { await search() }
         .navigationDestination(item: $opened) { WatchPlayerView(book: $0) }
+        .alert(
+            Text(openFailure ?? ""),
+            isPresented: Binding(get: { openFailure != nil }, set: { if !$0 { openFailure = nil } })
+        ) {
+            Button(String(localized: "OK"), role: .cancel) {}
+        }
     }
+
+    /// Under the audiobooks, all of them or those found: what is coming, what went wrong, or that there is nothing.
+    @ViewBuilder
+    private var state: some View {
+        if isQueryEmpty ? isLoading : isSearching {
+            ProgressView().frame(maxWidth: .infinity)
+        } else if let failure = isQueryEmpty ? failure : searchFailure {
+            Text(failure).font(.footnote).foregroundStyle(.secondary)
+            Button(String(localized: "Try Again")) {
+                guard isQueryEmpty else {
+                    attempt += 1
+                    return
+                }
+                Task { await loadPage() }
+            }
+        } else if !isQueryEmpty {
+            if results?.isEmpty == true { note(String(localized: "No results")) }
+        } else if total == 0 {
+            note(String(localized: "No Audiobooks"))
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.footnote).foregroundStyle(.secondary)
+    }
+
+    private var isQueryEmpty: Bool { query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     private func row(_ item: AudiobookShelfAPI.Item) -> some View {
         HStack(spacing: 6) {
@@ -75,6 +111,7 @@ struct WatchServerBrowseView: View {
             Spacer(minLength: 0)
             if opening == item.id { ProgressView().frame(width: 20) }
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Loading
@@ -82,6 +119,9 @@ struct WatchServerBrowseView: View {
     private func loadPage() async {
         guard let server = account.server, let token = account.token, let library = account.library,
               total.map({ items.count < $0 }) ?? true else { return }
+        isLoading = true
+        // Cancelled, another one has taken over.
+        defer { if !Task.isCancelled { isLoading = false } }
         do {
             let page = items.count / AudiobookShelfAPI.pageSize
             let (more, count) = try await AudiobookShelfAPI.items(
@@ -93,27 +133,33 @@ struct WatchServerBrowseView: View {
             total = more.isEmpty ? items.count : count
             failure = nil
         } catch {
+            // Another server was chosen meanwhile: its own list is on its way.
+            guard !Task.isCancelled else { return }
             failure = error.localizedDescription
         }
     }
 
     private func search() async {
+        // What an earlier search found, or failed with, is not about these words.
+        (results, searchFailure) = (nil, nil)
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else {
-            results = nil
-            return
-        }
+        isSearching = !text.isEmpty
+        guard isSearching else { return }
+        // Cancelled, another one has taken over.
+        defer { if !Task.isCancelled { isSearching = false } }
         try? await Task.sleep(for: .milliseconds(400))
         guard !Task.isCancelled, let server = account.server, let token = account.token,
               let library = account.library else { return }
         do {
-            results = try await AudiobookShelfAPI.search(
+            let found = try await AudiobookShelfAPI.search(
                 server: server, token: token, library: library, query: text
             ).books
-            failure = nil
-        } catch {
             guard !Task.isCancelled else { return }
-            failure = error.localizedDescription
+            results = found
+        } catch {
+            // The listener is still typing: the next search is under way.
+            guard !Task.isCancelled else { return }
+            searchFailure = error.localizedDescription
         }
     }
 
@@ -123,7 +169,7 @@ struct WatchServerBrowseView: View {
         do {
             opened = try await account.join(item)
         } catch {
-            failure = error.localizedDescription
+            openFailure = error.localizedDescription
         }
     }
 }

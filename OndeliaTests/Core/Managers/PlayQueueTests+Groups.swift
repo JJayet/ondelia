@@ -143,7 +143,7 @@ extension PlayQueueTests {
         for book in [circe, emma, volumes[1]] {
             let place = queue.place(of: book)
             queue.prepend(book)
-            #expect(queue.next == book.id)
+            #expect(queue.bookIDs.first == book.id)
             queue.putBack(book, at: place)
             #expect(shown(library) == before)
         }

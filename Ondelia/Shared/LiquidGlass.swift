@@ -130,7 +130,7 @@ struct SectionLabel: View {
     var body: some View {
         Text(text)
             .scaledFont(15, weight: .semibold)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.quietText)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

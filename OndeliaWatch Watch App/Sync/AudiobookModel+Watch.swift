@@ -26,6 +26,11 @@ extension Int64 {
     }
 }
 
+extension Double {
+    /// A share of one: "45%", or "45 %" in French.
+    var percentFormatted: String { formatted(.percent.precision(.fractionLength(0))) }
+}
+
 /// The sleep-timer choices, shared by the manager and its picker.
 enum SleepTimerOption: Equatable, Hashable, Identifiable {
     case off
@@ -46,7 +51,7 @@ enum SleepTimerOption: Equatable, Hashable, Identifiable {
         switch self {
         case .off: String(localized: "Off")
         case .minutes(let minutes): "\(minutes) min"
-        case .endOfChapter: String(localized: "End of chapter")
+        case .endOfChapter: String(localized: "End of Chapter")
         }
     }
 

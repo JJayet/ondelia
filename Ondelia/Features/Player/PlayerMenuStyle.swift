@@ -17,4 +17,14 @@ extension View {
         buttonStyle(.plain)
             .simultaneousGesture(TapGesture().onEnded { withHapticFeedback {} }, isEnabled: style != .miniPlayer)
     }
+
+    /// A menu's words in the mini player: on a plain fill, for the bar is glass already.
+    func miniPlayerPill() -> some View {
+        scaledFont(13, weight: .semibold)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 36)
+            .background(Color.quietFill, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+    }
 }

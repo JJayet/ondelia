@@ -70,20 +70,22 @@ struct LibraryHeroView: View {
             Button {
                 withHapticFeedback { onOpen() }
             } label: {
-                HStack(spacing: 16) {
+                RowOrColumn(spacing: 16, columnSpacing: 12) {
                     CoverArtView(audiobook: audiobook, size: coverSize, cornerRadius: 16)
+                        .accessibilityHidden(true)
                         .coverPlace(.hero, of: .book(audiobook), cornerRadius: 16)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(audiobook.title ?? AudiobookModel.unknownTitle)
                             .scaledFont(coverSize > 140 ? 21 : 17, weight: .bold)
-                            .lineLimit(2)
+                            .wrapsWhenLarge(2)
                             .truncationMode(.middle)
                             .multilineTextAlignment(.leading)
                         if !audiobook.isFinished, let chapter = audiobook.sortedChapters.current(at: audiobook.latestPosition) {
                             Text(chapter.displayTitle)
                                 .scaledFont(14)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .foregroundStyle(Color.quietText)
+                                .wrapsWhenLarge()
+                                .multilineTextAlignment(.leading)
                         }
                         Spacer(minLength: 4)
                         VStack(alignment: .leading, spacing: 5) {
@@ -93,8 +95,9 @@ struct LibraryHeroView: View {
                                 : audiobook.timeLeft.timeLeftLabel)
                                 .scaledFont(13)
                                 .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .foregroundStyle(Color.quietText)
+                                .wrapsWhenLarge()
+                                .multilineTextAlignment(.leading)
                         }
                         // The button beside them.
                         .padding(.trailing, 66)
@@ -143,6 +146,7 @@ struct LibraryHeroView: View {
         .accessibilityLabel(audiobook.isFinished
             ? NSLocalizedString("Listen Again", comment: "Book page: play a finished audiobook from its start")
             : PlayPauseIcon.label(for: isLoaded ? audio.playbackState : .paused))
+        .accessibilityValue(isLoaded ? audio.waitNotice : "")
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.heroPlayButton)
     }
 }
@@ -161,14 +165,13 @@ private struct TopRow<Leading: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).scaledFont(15, weight: .semibold)
                     if let subtitle {
-                        Text(subtitle).scaledFont(13).foregroundStyle(.secondary)
+                        Text(subtitle).scaledFont(13).foregroundStyle(Color.quietText)
                     }
                 }
-                .lineLimit(1)
+                .wrapsWhenLarge()
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                RowChevron()
             }
             .frame(minHeight: 58)
             .contentShape(Rectangle())
@@ -200,7 +203,7 @@ private struct UpNextRow: View {
             action: onTap
         ) {
             ZStack(alignment: .leading) {
-                if books.isEmpty { Image(systemName: "text.line.first.and.arrowtriangle.forward").foregroundStyle(.tint) }
+                if books.isEmpty { Image(systemName: "text.line.first.and.arrowtriangle.forward").scaledSymbol(17).foregroundStyle(.tint) }
                 ForEach(Array(books.prefix(3).enumerated().reversed()), id: \.element.id) { index, book in
                     CoverArtView(audiobook: book, size: 24, cornerRadius: 5, shadowOpacity: 0.3)
                         .coverPlace(.upNext, of: .book(book), cornerRadius: 5, pops: 1.3)

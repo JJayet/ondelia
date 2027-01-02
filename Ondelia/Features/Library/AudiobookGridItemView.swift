@@ -7,7 +7,6 @@ struct AudiobookGridItemView: View {
     let onTap: () -> Void
 
     private var titleFontSize: CGFloat { columns >= 3 ? 11.5 : 12.5 }
-    private var metaFontSize: CGFloat { columns >= 3 ? 10 : 11 }
 
     private var isStarted: Bool { audiobook.currentPosition > 0 && !audiobook.isFinished }
 
@@ -21,6 +20,7 @@ struct AudiobookGridItemView: View {
         Button(action: { withHapticFeedback { onTap() } }) {
             VStack(alignment: .leading, spacing: 8) {
                 CoverArtView(audiobook: audiobook, size: nil)
+                    .accessibilityHidden(true)
                     .overlay(alignment: .topLeading) {
                         if !AudiobookManager.shared.isOnDevice(audiobook) {
                             Image(systemName: "icloud.and.arrow.down")
@@ -36,19 +36,20 @@ struct AudiobookGridItemView: View {
 
                 Text(audiobook.title ?? AudiobookModel.unknownTitle)
                     .scaledFont(titleFontSize, weight: .semibold)
-                    .lineLimit(1)
+                    .lineLimit(columns >= 4 ? 1 : 2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
 
                 if columns < 4 {
                     HStack(spacing: 4) {
                         Text(meta)
-                            .scaledFont(metaFontSize)
-                            .foregroundStyle(isStarted ? .primary : .secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .scaledFont(11)
+                            .foregroundStyle(isStarted ? Color.primary : Color.quietText)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                         if audiobook.hardcover != nil {
-                            HardcoverLinkMark(size: metaFontSize - 1)
+                            HardcoverLinkMark()
                         }
-                        CreditsScanMark(audiobook: audiobook, size: metaFontSize - 1)
+                        CreditsScanMark(audiobook: audiobook)
                     }
                 }
             }

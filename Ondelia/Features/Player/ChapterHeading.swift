@@ -18,13 +18,13 @@ struct ChapterHeading: View {
                     .multilineTextAlignment(.center)
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .scaledSymbol(13, weight: .semibold)
+                        .foregroundStyle(Color.quietText)
                 }
             }
             Text(line)
                 .scaledFont(14)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .lineLimit(1)
         }
         .nudges(
@@ -56,11 +56,16 @@ struct ChapterArrow: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isNext
-            ? NSLocalizedString("Next Chapter", comment: "Next chapter accessibility label")
-            : NSLocalizedString("Previous Chapter", comment: "Previous chapter accessibility label"))
+        .accessibilityLabel(name)
+        .accessibilityShowsLargeContentViewer { Label(name, systemImage: isNext ? "chevron.right" : "chevron.left") }
         .accessibilityIdentifier(isNext
             ? AccessibilityIdentifiers.Player.nextChapterButton
             : AccessibilityIdentifiers.Player.previousChapterButton)
+    }
+
+    private var name: String {
+        isNext
+            ? NSLocalizedString("Next Chapter", comment: "Next chapter accessibility label")
+            : NSLocalizedString("Previous Chapter", comment: "Previous chapter accessibility label")
     }
 }

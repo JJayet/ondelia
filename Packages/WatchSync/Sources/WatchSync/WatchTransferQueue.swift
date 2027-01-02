@@ -117,6 +117,14 @@ public final class WatchTransferQueue {
         save()
     }
 
+    /// The chapters of `bookID` that did not get there, for the listener to try again.
+    public func failedChapters(of bookID: UUID) -> [Int] {
+        pending.compactMap {
+            guard $0.bookID == bookID, case .failed = $0.state else { return nil }
+            return $0.chapterNumber
+        }
+    }
+
     /// The next chapter to work on: the oldest one nobody has started.
     public func next() -> PendingChapter? {
         pending.first { $0.state == .queued }

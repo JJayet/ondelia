@@ -9,9 +9,9 @@ struct StartingView: View {
             ProgressView()
                 .scaleEffect(1.2)
                 .progressViewStyle(.circular)
-            Text(NSLocalizedString("Starting up...", comment: "App startup loading message"))
+            Text(NSLocalizedString("Starting up…", comment: "App startup loading message"))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
         }
         .opacity(isLong ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

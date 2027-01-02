@@ -21,6 +21,16 @@ extension CollectionGroup {
         return Card(covers: Array(coverSources(of: held).prefix(3)), count: count, summary: summary(held, count: count))
     }
 
+    /// What a tile says with VoiceOver: its line, and how far its progress bar goes.
+    @MainActor
+    func spoken(_ card: Card) -> String {
+        guard progressFraction > 0 else { return card.summary }
+        let heard = String(
+            format: NSLocalizedString("%d%% listened", comment: "Percent of the book heard"), Int(progressFraction * 100)
+        )
+        return card.summary + ", " + heard
+    }
+
     /// The page's line: how long the series is, when Hardcover also lists what goes around it.
     @MainActor
     var headline: String {

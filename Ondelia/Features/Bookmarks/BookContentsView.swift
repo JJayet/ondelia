@@ -20,12 +20,9 @@ struct BookContentsView: View, Equatable {
     private let audiobookManager = AudiobookManager.shared
     @Environment(\.dismiss) private var dismiss
     @State private var page: Page
-    @State private var showingAdd = false
-    @State private var newTitle = ""
-    @State private var newNote = ""
-    /// Where the listener was when they tapped +, not where they finish typing.
-    @State private var newTime: TimeInterval = 0
-    
+    /// The bookmark being written. A new one is where the listener was when they tapped +, not where they finish typing.
+    @State private var draft: BookmarkDraft?
+
     init(audiobook: AudiobookModel, opensOn page: Page, isPanel: Bool = false) {
         self.audiobook = audiobook
         self.isPanel = isPanel
@@ -52,18 +49,20 @@ struct BookContentsView: View, Equatable {
             : audiobook.currentPosition
     }
 
-    private func addBookmark() {
-        let time = newTime
-        audiobookManager.createBookmark(
-            for: audiobook,
-            at: time,
-            title: newTitle.isEmpty ? BookmarkModel.defaultTitle(at: time) : newTitle,
-            note: newNote.isEmpty ? nil : newNote
-        )
-        newTitle = ""
-        newNote = ""
+    private func save(_ draft: BookmarkDraft, title: String, note: String) {
+        switch draft {
+        case .new(let time):
+            audiobookManager.createBookmark(
+                for: audiobook,
+                at: time,
+                title: title.isEmpty ? BookmarkModel.defaultTitle(at: time) : title,
+                note: note.isEmpty ? nil : note
+            )
+        case .edit(let bookmark):
+            audiobookManager.updateBookmark(bookmark, title: title, note: note)
+        }
     }
-    
+
     /// The place belongs to this book, which is not necessarily the one playing: seeking alone
     /// would move that one.
     private func go(to time: TimeInterval) {
@@ -72,14 +71,38 @@ struct BookContentsView: View, Equatable {
         if !isPanel { dismiss() }
     }
 
+    /// From the page of an audiobook that is not in the player, a bookmark is asked for to be heard. In the player,
+    /// what is paused stays so.
+    private func open(_ bookmark: BookmarkModel) {
+        let isInPlayer = globalAudioManager.currentAudiobook?.id == audiobook.id
+        go(to: bookmark.timestamp)
+        if !isInPlayer { globalAudioManager.startPlaybackAfterOpeningBook() }
+    }
+
     var body: some View {
         if isPanel {
             contents
                 .scrollContentBackground(.hidden)
                 .background(Color.calmFill)
                 .clipShape(.rect(cornerRadius: 24, style: .continuous))
+                .sheet(item: $draft) { form($0).tintedSheet() }
         } else {
-            contents.listSheet()
+            contents
+                .accessibilityHidden(draft != nil)
+                // In this sheet rather than in another over it.
+                .overlay { if let draft { form(draft).id(draft.id).transition(.opacity) } }
+                .animation(.easeInOut(duration: 0.2), value: draft?.id)
+                .onChange(of: draft?.id) { AccessibilityNotification.ScreenChanged().post() }
+                .interactiveDismissDisabled(draft != nil)
+                .listSheet()
+        }
+    }
+
+    private func form(_ draft: BookmarkDraft) -> some View {
+        BookmarkFormView(draft: draft) { title, note in
+            save(draft, title: title, note: note)
+        } onClose: {
+            self.draft = nil
         }
     }
 
@@ -103,12 +126,6 @@ struct BookContentsView: View, Equatable {
             case .text:
                 ReadAlongView(audiobook: audiobook).id(audiobook.id).padding(.horizontal, 10)
             }
-        }
-        .sheet(isPresented: $showingAdd) {
-            BookmarkFormView(
-                heading: NSLocalizedString("Add Bookmark", comment: "Add bookmark view title"),
-                title: $newTitle, note: $newNote, onSave: addBookmark
-            )
         }
     }
 
@@ -165,7 +182,8 @@ struct BookContentsView: View, Equatable {
             List(bookmarks, id: \.id) { bookmark in
                 BookmarkRowView(
                     bookmark: bookmark,
-                    onTap: { go(to: bookmark.timestamp) },
+                    onTap: { open(bookmark) },
+                    onEdit: { draft = .edit(bookmark) },
                     onDelete: { audiobookManager.deleteBookmark(bookmark) }
                 )
                 .listSheetRow()
@@ -178,10 +196,7 @@ struct BookContentsView: View, Equatable {
     private var bookmarkFooter: some View {
         HStack {
             Button {
-                withHapticFeedback {
-                    newTime = bookmarkTime
-                    showingAdd = true
-                }
+                withHapticFeedback { draft = .new(at: bookmarkTime) }
             } label: {
                 Label(NSLocalizedString("Add Bookmark", comment: "Add bookmark button title"), systemImage: "plus")
                     .frame(minHeight: 44)

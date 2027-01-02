@@ -13,17 +13,17 @@ struct FinishedBooksView: View {
                 if !finishes.isEmpty {
                     LazyVStack(spacing: 0) {
                         ForEach(finishes, id: \.id) { finish in
-                            HStack(spacing: 12) {
+                            RowOrColumn(spacing: 12, columnSpacing: 2) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(finish.title).scaledFont(16, weight: .medium).lineLimit(2)
                                     if let author = finish.author, !author.isEmpty {
-                                        Text(author).scaledFont(14).foregroundStyle(.secondary).lineLimit(1)
+                                        Text(author).scaledFont(14).foregroundStyle(Color.quietText).lineLimit(2)
                                     }
                                 }
-                                Spacer(minLength: 0)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                                 Text(finish.startedAt.formatted(date: .abbreviated, time: .omitted))
                                     .scaledFont(14)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.quietText)
                             }
                             .padding(.vertical, 10)
                             .frame(minHeight: 54)

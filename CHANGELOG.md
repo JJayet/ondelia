@@ -5,6 +5,94 @@ ready to paste into App Store Connect, in English and French: promotional text (
 subtitle (max 30), keywords (max 100, comma-separated, no spaces, no words already in the name
 or subtitle) and "What's New".
 
+## 2.1.1 (1) — 2027-01-01
+
+### English
+
+Promotional text
+Larger text now brings larger covers, full titles and chapter names you can read. Marked an audiobook as read by mistake? Undo it, and your place comes back.
+
+Subtitle
+Audiobooks & AudiobookShelf
+
+Keywords
+m4b,mp3,player,recap,summary,plot,chapters,silence,sleep,bookmarks,carplay,watch,widget,hardcover
+
+What's New
+
+Nothing lost by mistake
+
+- Mark as Read can be undone: your place in the audiobook comes back.
+- In Up Next, the Undo that follows a removal stays until you use it or close it.
+- Deleting a collection, signing out of a server or of Hardcover, and clearing your Apple Watch ask first.
+- On Apple Watch, the Digital Crown moves the playback as soon as the player opens, 15 seconds a notch, and a turn that took you away can be taken back.
+- While your iPhone plays, Apple Watch keeps up with it, and the Digital Crown starts from where you really are.
+
+Easier to read and to hear
+
+- At the largest text sizes, covers grow, titles show in full, and chapters, Read Along, statistics and settings follow.
+- VoiceOver says when a bookmark is added, when credits are skipped, when playback fails and when the Librarian answers. At the end of an audiobook, the next one waits for you to start it.
+- Small text stands out more, and buttons are easier to hit.
+
+In your Library
+
+- While you select audiobooks, a bar holds Add to Collection, Mark as Read and Delete.
+- Download All and Up Next are in a menu on the page of a server series, and Download All is on an author's page.
+- A tap on a bookmark, from an audiobook's page, starts playing there.
+- Recent searches are on iPhone too.
+- Stream All plays a whole series or collection of your server, one audiobook after another, without downloading it.
+- Up Next no longer lists, or counts, the audiobook you are already listening to.
+
+And also
+
+- A tap on a widget opens the player, and so does a tap on the Apple Watch complication. The medium widget shows the time left.
+- Download Next Audiobook follows Download over Wi-Fi Only: with that one off, it uses mobile data too.
+- When a server, a search, Hardcover or a transcript fails, Ondelia says why and what to try.
+- What AI writes, and your ChatGPT plan, are explained in Settings only: the Librarian and the summaries have more room.
+
+### Français
+
+Texte promotionnel
+Texte agrandi : des couvertures plus grandes, des titres entiers et des chapitres lisibles. Un livre marqué terminé par erreur ? Annulez, et retrouvez votre position.
+
+Sous-titre
+Livre audio & AudiobookShelf
+
+Mots-clés
+m4b,mp3,lecteur,résumé,intrigue,chapitre,silence,sommeil,signets,montre,carplay,sso,hardcover
+
+Nouveautés
+
+Rien de perdu par erreur
+
+- Marquer comme terminé peut s'annuler : vous retrouvez votre position dans le livre.
+- Dans « À suivre », après un retrait, Annuler reste affiché jusqu'à ce que vous l'utilisiez ou le fermiez.
+- Supprimer une collection, se déconnecter d'un serveur ou de Hardcover et vider votre Apple Watch demandent d'abord confirmation.
+- Sur Apple Watch, la Digital Crown déplace la lecture dès l'ouverture du lecteur, par crans de 15 secondes, et un tour qui vous a éloigné de votre position peut s'annuler.
+- Pendant la lecture sur votre iPhone, l'Apple Watch suit votre position, et la Digital Crown part de l'endroit où vous en êtes vraiment.
+
+Plus facile à lire et à entendre
+
+- Aux plus grandes tailles de texte, les couvertures grandissent, les titres s'affichent en entier, et les chapitres, Lire en écoutant, les statistiques et les réglages suivent.
+- VoiceOver annonce un signet ajouté, un générique passé, une lecture qui échoue et les réponses du Libraire. À la fin d'un livre, le suivant attend que vous le lanciez.
+- Les petits textes ressortent mieux, et les boutons sont plus faciles à toucher.
+
+Dans votre bibliothèque
+
+- Pendant que vous sélectionnez des livres, une barre réunit Ajouter à une collection, Marquer comme terminé et Supprimer.
+- Tout télécharger et « À suivre » sont dans un menu sur la page d'une série du serveur, et Tout télécharger est sur la page d'un auteur.
+- Toucher un signet, depuis la page d'un livre, lance la lecture à cet endroit.
+- Les recherches récentes sont aussi sur iPhone.
+- Tout lire en streaming enchaîne les livres d'une série ou d'une collection de votre serveur, sans les télécharger.
+- « À suivre » ne montre plus, et ne compte plus, le livre que vous écoutez déjà.
+
+Et aussi
+
+- Toucher un widget ouvre le lecteur, tout comme toucher la complication de l'Apple Watch. Le widget moyen affiche le temps restant.
+- Télécharger le livre audio suivant respecte Télécharger en Wi-Fi uniquement : si vous désactivez ce dernier, les données mobiles servent aussi.
+- Quand un serveur, une recherche, Hardcover ou une transcription échoue, Ondelia dit pourquoi et quoi essayer.
+- Ce qu'écrit l'IA et votre abonnement ChatGPT sont expliqués dans les réglages seulement : le Libraire et les résumés ont plus de place.
+
 ## 2.1.0 (1) — 2026-12-28
 
 ### English

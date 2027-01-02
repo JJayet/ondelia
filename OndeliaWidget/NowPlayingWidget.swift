@@ -116,7 +116,8 @@ struct NowPlayingWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NowPlayingProvider()) { entry in
             NowPlayingWidgetView(entry: entry)
-                .containerBackground(.regularMaterial, for: .widget)
+                // What is not the play button opens the player.
+                .widgetURL(entry.audiobook == nil ? nil : URL(string: "ondelia://player"))
         }
         .configurationDisplayName("Now Playing")
         .description("See what's currently playing and control playback")

@@ -30,6 +30,10 @@ struct MainTabView: View {
     @Environment(\.openWindow) private var openWindow
     @AppStorage(OnboardingView.completedKey) private var onboardingCompleted = false
 
+    private var upNextCount: Int {
+        PlayQueue.shared.books(in: audiobookManager.audiobooks, after: globalAudioManager.currentAudiobook).count
+    }
+
     var body: some View {
         // Applied once here: sheets and covers presented from the tabs inherit both, so no
         // other view sets them.
@@ -52,6 +56,8 @@ struct MainTabView: View {
                     MilestoneToast(milestone: milestone) {
                         withAnimation { statistics.newlyUnlocked = nil }
                     }
+                    // One that comes right after another is announced and stays as long.
+                    .id(milestone.id)
                 }
             }
             .animation(.spring(duration: 0.4), value: statistics.newlyUnlocked)
@@ -113,7 +119,7 @@ struct MainTabView: View {
             if isLargeScreen { searchTab }
 
             Tab(value: "library") {
-                LibraryView().reportsSidebar($showsSidebar)
+                LibraryView().offersReadUndo().reportsSidebar($showsSidebar)
             } label: {
                 Label(NSLocalizedString("Library", comment: "Library tab title"), systemImage: "books.vertical.fill")
             }
@@ -121,7 +127,7 @@ struct MainTabView: View {
 
             if isLargeScreen {
                 Tab(value: "wantToRead") {
-                    WantToReadTabView().reportsSidebar($showsSidebar)
+                    WantToReadTabView().offersReadUndo().reportsSidebar($showsSidebar)
                 } label: {
                     Label(
                         NSLocalizedString("Want to Read", comment: "The books the listener wants and does not have yet"),
@@ -133,7 +139,7 @@ struct MainTabView: View {
 
                 if isLibrarianOn {
                     Tab(value: "librarian") {
-                        LibrarianTabView().reportsSidebar($showsSidebar)
+                        LibrarianTabView().offersReadUndo().reportsSidebar($showsSidebar)
                     } label: {
                         Label {
                             Text(NSLocalizedString("The Librarian", comment: "Who recommends books, in a conversation"))
@@ -145,7 +151,7 @@ struct MainTabView: View {
                 }
 
                 Tab(value: "upNext") {
-                    UpNextTabView().reportsSidebar($showsSidebar)
+                    UpNextTabView().offersReadUndo().reportsSidebar($showsSidebar)
                 } label: {
                     Label(
                         NSLocalizedString("Up Next", comment: "Section title for the play queue"),
@@ -153,7 +159,7 @@ struct MainTabView: View {
                     )
                 }
                 // On the bar at the top it would be a red dot.
-                .badge(showsSidebar ? PlayQueue.shared.books(in: audiobookManager.audiobooks).count : 0)
+                .badge(showsSidebar ? upNextCount : 0)
                 .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.upNextTab)
             }
 
@@ -276,7 +282,7 @@ struct MainTabView: View {
             role: .search
         ) {
             // Searchable inside: around the iPhone Duo's fold the view draws its own field.
-            SearchView(query: $searchText, focusRequest: searchFocusRequest).reportsSidebar($showsSidebar)
+            SearchView(query: $searchText, focusRequest: searchFocusRequest).offersReadUndo().reportsSidebar($showsSidebar)
         }
     }
 

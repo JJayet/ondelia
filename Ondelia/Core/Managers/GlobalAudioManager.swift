@@ -70,8 +70,8 @@ final class GlobalAudioManager {
     /// The server's audiobook to go on with, on its way into the Library.
     @ObservationIgnored var joining: Task<Void, Never>?
     @ObservationIgnored var isPlayerOpen = false
-    /// The one in the player, unless it is finished: what another would be listened to after.
-    var bookUnderway: AudiobookModel? { currentAudiobook.flatMap { $0.isFinished ? nil : $0 } }
+    /// Tells VoiceOver what playback did by itself.
+    @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
     /// How many times the position jumped rather than played on.
     var jumps = 0
     var undoSeekTask: Task<Void, Never>?
@@ -238,6 +238,7 @@ final class GlobalAudioManager {
             newPlayer.tearDown()
             isLoading = false
             playbackState = .failed
+            if pendingAutoplay { announceFailure() }
             publishPlaybackSnapshot()
             return
         }

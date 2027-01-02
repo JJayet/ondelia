@@ -17,6 +17,8 @@ struct AudiobookShelfServerView: View {
     @State private var isSigningIn = false
     @State private var signInError: String?
     @State private var signInOptions = AudiobookShelfAPI.SignInOptions()
+    @State private var isConfirmingSignOut = false
+    @AppStorage(AudiobookShelfCatalog.enabledKey) private var showsServersInLibrary = false
 
     private var account: AudiobookShelfAccount? { service.account(id: accountID) }
 
@@ -26,7 +28,7 @@ struct AudiobookShelfServerView: View {
                 if let account {
                     signOutButton(account)
                         .buttonStyle(.glass)
-                        .tint(.red)
+                        .tint(Color.deleteRed)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 12)
                 }
@@ -84,6 +86,7 @@ struct AudiobookShelfServerView: View {
                     }
                 )
             )
+            .disabled(!showsServersInLibrary)
             if libraries.count > 1 {
                 Picker(
                     NSLocalizedString("Library", comment: "AudiobookShelf library picker"),
@@ -99,7 +102,12 @@ struct AudiobookShelfServerView: View {
                 }
             }
         } footer: {
-            if libraries.count > 1 {
+            if !showsServersInLibrary {
+                Text(NSLocalizedString(
+                    "To show this server, first turn on “Show Server Audiobooks in Library” in the AudiobookShelf settings.",
+                    comment: "AudiobookShelf server settings footer: why Show in Library is unavailable"
+                ))
+            } else if libraries.count > 1 {
                 Text(NSLocalizedString(
                     "The server library to browse and download from.",
                     comment: "AudiobookShelf settings: which server library is used"
@@ -138,16 +146,13 @@ struct AudiobookShelfServerView: View {
             if signInOptions.takesPassword {
                 SecureField(NSLocalizedString("Password", comment: "AudiobookShelf password field"), text: $password)
                     .textContentType(.password)
+                    .submitLabel(.go)
                     .onSubmit { signInAgain(account) }
                 Button { signInAgain(account) } label: {
-                    HStack {
-                        Text(NSLocalizedString("Sign In", comment: "AudiobookShelf sign-in button"))
-                        if isSigningIn {
-                            Spacer()
-                            ProgressView()
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
+                    AudiobookShelfSignInLabel(
+                        title: NSLocalizedString("Sign In", comment: "AudiobookShelf sign-in button"),
+                        isBusy: isSigningIn
+                    )
                 }
                 .disabled(isSigningIn || password.isEmpty)
             }
@@ -165,7 +170,7 @@ struct AudiobookShelfServerView: View {
             Text(NSLocalizedString("Sign in again", comment: "AudiobookShelf: the server asks for a new sign-in"))
         } footer: {
             if let signInError {
-                Text(signInError).foregroundStyle(.red)
+                AudiobookShelfSignInError(message: signInError)
             } else {
                 Text(NSLocalizedString(
                     "AudiobookShelf 3 replaced the old sign-in. Enter your password once on each device; your books and progress stay as they are.",
@@ -178,6 +183,7 @@ struct AudiobookShelfServerView: View {
     private func signInAgain(_ account: AudiobookShelfAccount) {
         guard !isSigningIn, !password.isEmpty else { return }
         withHapticFeedback {}
+        signInError = nil
         Task {
             isSigningIn = true
             defer { isSigningIn = false }
@@ -187,22 +193,41 @@ struct AudiobookShelfServerView: View {
                     headers: AudiobookShelfHeaders.headers(for: account.server)
                 )
                 password = ""
-                signInError = nil
                 await AudiobookShelfCatalog.shared.refresh(force: true)
             } catch {
-                signInError = error.localizedDescription
+                signInError = AudiobookShelfAPI.signInMessage(for: error)
             }
         }
     }
 
     private func signOutButton(_ account: AudiobookShelfAccount) -> some View {
         Button(role: .destructive) {
-            withHapticFeedback { service.signOut(account) }
-            if !besideList { dismiss() }
+            withHapticFeedback { isConfirmingSignOut = true }
         } label: {
             Text(NSLocalizedString("Sign Out", comment: "AudiobookShelf sign-out button"))
+                .foregroundStyle(Color.deleteRed)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: besideList ? 36 : nil)
+        }
+        .alert(
+            String(format: NSLocalizedString("Sign out of %@?", comment: "AudiobookShelf: sign-out confirmation, %@ is the server"), account.displayName),
+            isPresented: $isConfirmingSignOut
+        ) {
+            Button(NSLocalizedString("Sign Out", comment: "AudiobookShelf sign-out button"), role: .destructive) {
+                service.signOut(account)
+                if !besideList { dismiss() }
+            }
+            Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
+        } message: {
+            Text(service.syncsAccount
+                ? NSLocalizedString(
+                    "Your other devices are signed out too. The audiobooks you downloaded stay; the others cannot be played until you sign in again.",
+                    comment: "AudiobookShelf: sign-out confirmation, servers synced with iCloud"
+                )
+                : NSLocalizedString(
+                    "The audiobooks you downloaded stay; the others cannot be played until you sign in again.",
+                    comment: "AudiobookShelf: sign-out confirmation"
+                ))
         }
     }
 

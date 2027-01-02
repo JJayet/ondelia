@@ -14,7 +14,7 @@ extension LibraryView {
     @ViewBuilder
     func wideHeader(_ shelfBooks: [AudiobookModel]) -> some View {
         HStack(alignment: .center, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
+            RowOrColumn(alignment: .firstTextBaseline, spacing: 14, columnSpacing: 2) {
                 Text(screenTitle)
                     .scaledFont(34, weight: .bold)
                     .lineLimit(1)
@@ -27,41 +27,37 @@ extension LibraryView {
                         shelfBooks.count { audiobookManager.isOnDevice($0) }
                     ))
                     .scaledFont(15)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                 }
             }
 
             Spacer(minLength: 0)
 
             if selecting {
-                Button(NSLocalizedString("Cancel", comment: "Cancel button")) {
-                    withHapticFeedback { endSelecting() }
+                Button { withHapticFeedback { endSelecting() } } label: {
+                    Text(NSLocalizedString("Cancel", comment: "Cancel button"))
+                        .glassPill(height: 44)
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .glassPill(height: 34)
 
                 Menu { bulkMenuItems(shelfBooks) } label: {
                     Text(String(
                         format: NSLocalizedString("%d selected", comment: "Selection count in the library toolbar"),
                         selectedIDs.count
                     ))
-                    .glassPill(height: 34, tinted: true)
+                    .glassPill(height: 44, tinted: true)
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             } else {
-                if !showsServer {
-                    selectButton
-                        .buttonStyle(.plain)
-                        .disabled(shelfBooks.isEmpty)
-                }
+                if !showsServer { selectButton.disabled(shelfBooks.isEmpty) }
 
                 Group {
                     serverUnreachableButton
                     hardcoverSignInButton
                 }
-                .buttonStyle(.plain)
-                .frame(width: 34, height: 34)
-                .glassEffect(.regular, in: Circle())
+                .buttonStyle(RoundGlassStyle())
 
                 if showsLibrarianButton { librarianButton }
 
@@ -72,7 +68,8 @@ extension LibraryView {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 15, weight: .bold))
-                        .frame(width: 34, height: 34)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                         .glassEffect(.regular, in: Circle())
                 }
                 .buttonStyle(.plain)
@@ -94,10 +91,25 @@ extension LibraryView {
             Button(title, systemImage: "checkmark.circle", action: select)
                 .labelStyle(.iconOnly)
                 .font(.system(size: 15, weight: .bold))
-                .frame(width: 34, height: 34)
-                .glassEffect(.regular, in: Circle())
+                .buttonStyle(RoundGlassStyle())
         } else {
-            Button(title, action: select).glassPill(height: 34)
+            Button(action: select) {
+                Text(title).glassPill(height: 44).contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
         }
+    }
+}
+
+/// A symbol on its own round glass, all of which answers.
+private struct RoundGlassStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+            .glassEffect(.regular.interactive(), in: Circle())
+            .opacity(isEnabled ? 1 : 0.4)
     }
 }

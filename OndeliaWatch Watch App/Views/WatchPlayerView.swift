@@ -1,17 +1,46 @@
+import Accessibility
 import LibraryModels
 import SwiftUI
 import WatchKit
 import WatchSync
 
 /// The player screen. Drives the local player when the audio is here, and the phone when it
-/// is not — same layout either way, with a caption saying which.
+/// is not — same layout either way, with a line under the title saying which.
 struct WatchPlayerView: View {
     let book: AudiobookModel
 
+    private var sync: PhoneSyncService { .shared }
+
+    private var isPlayingOnPhone: Bool {
+        sync.phoneNowPlaying?.bookID == book.id && sync.phoneNowPlaying?.isPlaying == true
+    }
+
+    var body: some View {
+        // Nothing here moves by itself while the phone plays, so its seconds are counted for it. Otherwise
+        // once an hour is as good as never. The system slows this down with the wrist down.
+        TimelineView(.periodic(from: .now, by: isPlayingOnPhone ? 1 : 3600)) { timeline in
+            WatchPlayerContentView(book: book, now: timeline.date)
+        }
+    }
+}
+
+private struct WatchPlayerContentView: View {
+    let book: AudiobookModel
+    /// The moment this is drawn for.
+    let now: Date
+
+    /// What one notch of the Crown moves, in seconds.
+    private static let notch: TimeInterval = 15
+
     @State private var scrub: Double = 0
     @State private var isScrubbing = false
+    /// Where the audiobook was when the Crown began to turn.
+    @State private var scrubOrigin: TimeInterval = 0
+    @State private var jump: CrownJump?
+    @FocusState private var hasCrown: Bool
     @State private var showSpeed = false
     @State private var showSleep = false
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     private var audio: WatchAudioManager { .shared }
     private var sync: PhoneSyncService { .shared }
@@ -24,9 +53,13 @@ struct WatchPlayerView: View {
 
     private var elapsed: TimeInterval {
         if isScrubbing { return scrub }
+        // It goes on over there, past what is written here and past a copy paused here.
+        if isRemote, isPlaying, let position = sync.phonePosition(at: now) {
+            return duration > 0 ? min(position, duration) : position
+        }
         if isLoaded { return audio.player.currentTime }
-        // The phone may be playing another book.
-        return isRemote ? sync.phoneNowPlaying?.position ?? book.currentPosition : book.currentPosition
+        // Whichever side paused last wrote it.
+        return book.currentPosition
     }
 
     private var duration: TimeInterval {
@@ -36,30 +69,16 @@ struct WatchPlayerView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                header
+                // About as tall as each other: the play button stays under the finger.
+                if let jump, isInReach { undoButton(jump) } else { header }
                 progress
                 transport
                 WatchPlayerChipsView(book: book, showSpeed: $showSpeed, showSleep: $showSleep)
-                captions
+                    // Its chips answer over more than they draw.
+                    .padding(.top, -8)
             }
             .padding(.horizontal, 4)
         }
-        .focusable()
-        .digitalCrownRotation(
-            detent: $scrub,
-            from: 0,
-            through: max(duration, 1),
-            by: 15,
-            sensitivity: .low,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true,
-            onChange: { _ in isScrubbing = true },
-            onIdle: {
-                guard isScrubbing else { return }
-                isScrubbing = false
-                commitScrub()
-            }
-        )
         // The Crown turns on from where the binding stands: left at 0, or at where the screen
         // opened, one notch sent the listener back there.
         .onChange(of: Int(elapsed / 5), initial: true) {
@@ -67,9 +86,22 @@ struct WatchPlayerView: View {
         }
         .navigationTitle(Text(book.displayTitle))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await loadIfPossible() }
-        .sheet(isPresented: $showSpeed) { SpeedPickerView(book: book) }
-        .sheet(isPresented: $showSleep) { SleepTimerPickerView() }
+        .task {
+            // Or the ScrollView has the Crown: a default focus is not enough to take it.
+            hasCrown = true
+            await loadIfPossible()
+        }
+        .task(id: jump?.id) {
+            guard jump != nil else { return }
+            try? await Task.sleep(for: CrownJump.lifetime)
+            if !Task.isCancelled { jump = nil }
+        }
+        .onChange(of: obstacle) { _, obstacle in
+            if let obstacle { AccessibilityNotification.Announcement(obstacle).post() }
+        }
+        // A sheet takes the Crown, and does not give it back.
+        .sheet(isPresented: $showSpeed, onDismiss: { hasCrown = true }) { SpeedPickerView(book: book) }
+        .sheet(isPresented: $showSleep, onDismiss: { hasCrown = true }) { SleepTimerPickerView() }
         .userActivity("io.jayet.Isora.listening", isActive: true) { activity in
             activity.userInfo = ["bookID": book.id.uuidString, "position": elapsed]
             activity.isEligibleForHandoff = true
@@ -85,14 +117,56 @@ struct WatchPlayerView: View {
                 Text(book.displayTitle)
                     .font(.footnote.weight(.semibold))
                     .lineLimit(2)
-                if let number = chapterNumber {
-                    Text("\(String(localized: "Ch.")) \(number)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
+                if let status { statusLine(status) }
             }
             Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func undoButton(_ jump: CrownJump) -> some View {
+        Button {
+            WKInterfaceDevice.current().play(.click)
+            self.jump = nil
+            seek(to: jump.origin)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Back to \(jump.origin.clockFormatted)"))
+                        .font(.footnote.weight(.semibold))
+                    if let status { statusLine(status) }
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func statusLine(_ text: String) -> some View {
+        Text(text)
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+    }
+
+    /// Why it does not play, when something stops it; otherwise the chapter, and who plays it.
+    private var status: String? {
+        if let obstacle { return obstacle }
+        var parts: [String] = []
+        if let chapterNumber { parts.append("\(String(localized: "Ch.")) \(chapterNumber)") }
+        if isRemote { parts.append(String(localized: "on iPhone")) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private var obstacle: String? {
+        if audio.needsHeadphones { return String(localized: "Connect AirPods") }
+        return audio.waitingForChapter.map { "\(String(localized: "Waiting for ch.")) \($0)" }
     }
 
     private var progress: some View {
@@ -100,59 +174,76 @@ struct WatchPlayerView: View {
             ProgressView(value: min(max(elapsed, 0), max(duration, 1)), total: max(duration, 1))
                 .tint(tint)
             HStack {
-                Text(elapsed.clockFormatted)
+                Text(clock(elapsed))
                 Spacer()
-                Text("-\(max(duration - elapsed, 0).clockFormatted)")
+                Text("-\(clock(duration - elapsed))")
             }
             .font(.caption2)
             .foregroundStyle(.secondary)
             .monospacedDigit()
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Playback position"))
+        .accessibilityValue(
+            String(localized: "\(elapsed.spelledOut) elapsed, \((duration - elapsed).spelledOut) left")
+        )
+        .focusable()
+        .focused($hasCrown)
+        // Counted in notches: counted in seconds, one notch of 15 took the Crown several turns.
+        .digitalCrownRotation(
+            detent: Binding(get: { scrub / Self.notch }, set: { scrub = $0 * Self.notch }),
+            from: 0,
+            through: max(duration, 1) / Self.notch,
+            by: 1,
+            sensitivity: .low,
+            isContinuous: false,
+            isHapticFeedbackEnabled: true,
+            onChange: { _ in beginScrub() },
+            onIdle: endScrub
+        )
+    }
+
+    /// With the wrist down the screen is redrawn too rarely for the seconds to be right.
+    private func clock(_ time: TimeInterval) -> String {
+        isLuminanceReduced ? max(time, 0).hoursMinutesFormatted : time.clockFormatted
     }
 
     private var transport: some View {
-        HStack(spacing: 12) {
-            roundButton("gobackward.\(Int(sync.skipBackSeconds))", size: 38) { skip(-sync.skipBackSeconds) }
-                .disabled(!canSeek)
+        HStack(spacing: 6) {
+            skipButton(.backward)
             Button(action: togglePlayback) {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 22, weight: .bold))
                     .frame(width: 52, height: 52)
+                    .background(tint.opacity(0.35), in: Circle())
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .background(tint.opacity(0.35), in: Circle())
-            roundButton("goforward.\(Int(sync.skipForwardSeconds))", size: 38) { skip(sync.skipForwardSeconds) }
-                .disabled(!canSeek)
+            .accessibilityLabel(isPlaying ? String(localized: "Pause") : String(localized: "Play"))
+            skipButton(.forward)
         }
     }
 
-    @ViewBuilder
-    private var captions: some View {
-        if isRemote {
-            caption(String(localized: "on iPhone"))
-        }
-        if audio.needsHeadphones {
-            caption(String(localized: "Connect AirPods"))
-        }
-        if let waiting = audio.waitingForChapter {
-            caption("\(String(localized: "Waiting for ch.")) \(waiting)")
-        }
-    }
+    private enum Skip { case backward, forward }
 
-    private func caption(_ text: String) -> some View {
-        Text(text)
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-    }
-
-    private func roundButton(_ system: String, size: CGFloat, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: system)
+    /// 38 pt across, in the 44 a finger needs.
+    private func skipButton(_ direction: Skip) -> some View {
+        let isBack = direction == .backward
+        let seconds = isBack ? sync.skipBackSeconds : sync.skipForwardSeconds
+        return Button {
+            skip(isBack ? -seconds : seconds)
+        } label: {
+            Image(systemName: "\(isBack ? "gobackward" : "goforward").\(Int(seconds))")
                 .font(.system(size: 15, weight: .semibold))
-                .frame(width: size, height: size)
+                .frame(width: 38, height: 38)
+                .background(.quaternary, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background(.quaternary, in: Circle())
+        .disabled(!canSeek)
+        .accessibilityLabel(isBack ? String(localized: "Skip Backward") : String(localized: "Skip Forward"))
+        .accessibilityValue(seconds.spelledOut)
     }
 
     // MARK: - State
@@ -160,6 +251,9 @@ struct WatchPlayerView: View {
     /// There is a position to move: the phone's, or this book's once it is loaded here. The
     /// player may still hold another book.
     private var canSeek: Bool { isRemote || isLoaded }
+
+    /// Whether a seek gets to what plays: a phone out of reach does not hear of it.
+    private var isInReach: Bool { isRemote ? sync.isReachable : isLoaded }
 
     private var isPlaying: Bool {
         isRemote ? (sync.phoneNowPlaying?.isPlaying ?? false) : (isLoaded && audio.player.isPlaying)
@@ -204,12 +298,32 @@ struct WatchPlayerView: View {
         seconds > 0 ? audio.skipForward() : audio.skipBackward()
     }
 
-    private func commitScrub() {
-        guard canSeek else { return }
-        guard !isRemote else {
-            sync.send(RemoteCommand.seek(scrub))
+    private func beginScrub() {
+        guard canSeek, !isScrubbing else { return }
+        scrubOrigin = elapsed
+        isScrubbing = true
+    }
+
+    private func endScrub() {
+        // It turned with nothing to move: back to where it stands for.
+        guard isScrubbing else {
+            scrub = elapsed
             return
         }
-        audio.seek(to: scrub)
+        isScrubbing = false
+        guard canSeek else { return }
+        if isInReach { jump = CrownJump(from: scrubOrigin, to: scrub, after: jump) }
+        seek(to: scrub)
+    }
+
+    private func seek(to time: TimeInterval) {
+        guard !isRemote else {
+            sync.send(RemoteCommand.seek(time))
+            // Until it answers, or a second turn would start from where the first one did.
+            if sync.isReachable { sync.followPhone(bookID: book.id, position: time, at: .now) }
+            return
+        }
+        guard isLoaded else { return }
+        audio.seek(to: time)
     }
 }

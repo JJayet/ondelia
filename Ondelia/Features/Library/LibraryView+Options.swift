@@ -13,6 +13,13 @@ extension LibraryView {
         }
     }
 
+    /// The density kept to, as large text allows: under a cover as narrow as the listener chose, a title would be
+    /// a word or two. Two covers on a phone, then one.
+    static func gridColumns(for density: Int, at size: DynamicTypeSize) -> Int {
+        guard size.isAccessibilitySize else { return density }
+        return size >= .accessibility3 ? 1 : min(density, 2)
+    }
+
     enum ViewMode: String, CaseIterable {
         case grid = "grid"
         case list = "list"

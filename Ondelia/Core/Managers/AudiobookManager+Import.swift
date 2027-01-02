@@ -39,6 +39,13 @@ extension AudiobookManager {
         // taking over its download); a deleted model must not reach the matcher.
         let remaining = imported.filter { !$0.isDeleted && $0.modelContext != nil }
         importedIDs += remaining.map(\.id)
+        // A server download says so where it was asked for.
+        if !request.mergesWithoutAsking, !remaining.isEmpty {
+            announce(String(
+                format: NSLocalizedString("%d audiobooks imported", comment: "VoiceOver: an import is over"),
+                remaining.count
+            ))
+        }
         // No-op unless Hardcover auto-match is switched on and a token is saved.
         Task { await HardcoverService.shared.autoMatch(remaining) }
     }

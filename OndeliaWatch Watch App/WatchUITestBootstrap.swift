@@ -1,4 +1,5 @@
 #if DEBUG
+import AVFoundation
 import LibraryModels
 import SwiftData
 import SwiftUI
@@ -15,6 +16,7 @@ enum WatchUITestBootstrap {
         try context.save()
         WatchLibraryDisk.deleteEverything()
 
+        let silence = try silentChapter()
         let french = Locale.current.language.languageCode == "fr"
         let books: [(String, String, Double, Color, Color, Bool)] = [
             ("The Final Empire", "Brandon Sanderson", 0.42, Color(red: 0.55, green: 0.12, blue: 0.18), Color(red: 0.12, green: 0.08, blue: 0.14), false),
@@ -42,16 +44,33 @@ enum WatchUITestBootstrap {
                 context.insert(chapter)
             }
             context.insert(book)
-            // The row reads "on the watch" from the files on disk; their content never plays here.
+            // The row reads "on the watch" from the files on disk, and the player loads them.
             if onWatch {
                 let folder = WatchLibraryDisk.bookFolder(book.id)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 for number in 1...12 {
-                    try Data(count: 2_400_000).write(to: WatchLibraryDisk.chapterURL(bookID: book.id, number: number))
+                    try silence.write(to: WatchLibraryDisk.chapterURL(bookID: book.id, number: number))
                 }
             }
         }
         try context.save()
+    }
+
+    /// Five minutes the player can load: with files it cannot read, nothing moves in it.
+    private static func silentChapter() throws -> Data {
+        let url = FileManager.default.temporaryDirectory.appending(path: "silence.m4a")
+        try writeSilence(to: url)
+        return try Data(contentsOf: url)
+    }
+
+    /// On its own, as the file is only complete once its `AVAudioFile` is gone.
+    private static func writeSilence(to url: URL) throws {
+        let file = try AVAudioFile(forWriting: url, settings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1
+        ])
+        guard let second = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 16_000) else { return }
+        second.frameLength = 16_000
+        for _ in 0..<300 { try file.write(from: second) }
     }
 
     private static func cover(title: String, top: Color, bottom: Color) -> Data? {

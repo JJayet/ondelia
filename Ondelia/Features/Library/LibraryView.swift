@@ -69,6 +69,7 @@ struct LibraryView: View {
     @State var selecting = false
     @State var selectedIDs: Set<UUID> = []
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.isFoldSplit) var isFoldSplit
@@ -194,9 +195,9 @@ struct LibraryView: View {
         FoldSplit {
             foldPicks(shelf)
         } secondary: {
-            foldShelf(shelf)
+            foldShelf(shelf).safeAreaInset(edge: .bottom, spacing: 0) { if selecting { selectionBar } }
         } fallback: {
-            fullShelf(shelf)
+            fullShelf(shelf).safeAreaInset(edge: .bottom, spacing: 0) { if selecting { selectionBar } }
         }
         .modifier(LibraryRefresh())
         .modifier(librarianTip)

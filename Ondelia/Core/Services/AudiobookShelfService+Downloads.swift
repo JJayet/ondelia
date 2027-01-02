@@ -10,7 +10,7 @@ extension AudiobookShelfService {
 
     /// `size` stands in for the length a zipped download is sent without.
     /// `renewing` when the server just refused this download for its token. One the listener did
-    /// not start never uses mobile data, and shows no Live Activity.
+    /// not start shows no Live Activity; it uses mobile data as the others do, where the listener allows it.
     func download(
         id: String,
         title: String,
@@ -30,8 +30,10 @@ extension AudiobookShelfService {
             importDownload(kept.file, item: id, account: owner?.id, title: title, author: author)
             return
         }
-        let isWiFiOnly = !byListener || UserDefaults.standard.bool(forKey: Defaults.wifiOnly)
-        downloads[id] = DownloadProgress(title: title, author: author, expected: size, isWiFiOnly: isWiFiOnly)
+        let isWiFiOnly = UserDefaults.standard.bool(forKey: Defaults.wifiOnly)
+        downloads[id] = DownloadProgress(
+            title: title, author: author, expected: size, isWiFiOnly: isWiFiOnly, isAutomatic: !byListener
+        )
         if byListener, !isWiFiOnly || NetworkPath.shared.hasWiFi {
             DownloadActivity.shared.start(id, title: title, expected: size)
         }
@@ -123,7 +125,7 @@ extension AudiobookShelfService {
             restartedDownloads.insert(id)
             download(
                 id: id, title: finished?.title ?? "", author: finished?.author, size: finished?.expected, renewing: true,
-                byListener: finished?.isWiFiOnly != true
+                byListener: finished?.isAutomatic != true
             )
         case .failure(let error):
             restartedDownloads.remove(id)
@@ -243,7 +245,7 @@ extension AudiobookShelfService {
         // Once per launch and audiobook: one the listener cancelled does not come back.
         preparedNext.insert(book.id)
         let library = AudiobookManager.shared
-        let queued = PlayQueue.shared.books(in: library.audiobooks).first { $0.id != book.id }
+        let queued = PlayQueue.shared.books(in: library.audiobooks, after: book).first
         switch library.nextEntry(after: book) ?? queued.map(LibraryEntry.book) ?? library.nextEntry(after: book, chainedOnly: false) {
         case .book(let next)?:
             if canStream(next) { download(next, byListener: false) }

@@ -26,7 +26,10 @@ struct CollectionCovers: View {
     /// Whose they are: they fly to its page.
     var collection: UUID?
 
-    var body: some View {
+    var body: some View { fan.accessibilityHidden(true) }
+
+    @ViewBuilder
+    private var fan: some View {
         if let size {
             HStack(spacing: -size * overlap) { covers(size: size) }
                 .frame(height: size, alignment: .leading)
@@ -158,7 +161,7 @@ struct CollectionGridItemView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(group.name)
-        .accessibilityValue(card.count)
+        .accessibilityValue(group.spoken(card))
     }
 }
 
@@ -180,9 +183,9 @@ struct ServerOnlyCollectionGridItemView: View {
                     series.books?.count ?? 0
                 ),
                 progress: 0,
-                columns: columns
+                columns: columns,
+                coverOpacity: 0.7
             )
-            .opacity(0.7)
         }
         .buttonStyle(.plain)
         .audiobookShelfDownloadAllMenu(.series(series), name: series.name)
@@ -198,10 +201,12 @@ private struct CollectionGridCell: View {
     let meta: String
     let progress: Double
     let columns: Int
+    var coverOpacity = 1.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             CollectionCovers(sources: covers, collection: collection)
+                .opacity(coverOpacity)
                 .overlay(alignment: .bottom) {
                     if progress > 0 { ProgressLine(value: progress, height: 3) }
                 }
@@ -211,9 +216,10 @@ private struct CollectionGridCell: View {
                 .multilineTextAlignment(.leading)
             if columns < 4 {
                 Text(meta)
-                    .scaledFont(columns >= 3 ? 10 : 11)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .scaledFont(11)
+                    .foregroundStyle(Color.quietText)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

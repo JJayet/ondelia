@@ -8,6 +8,8 @@ import SwiftUI
 /// misses, and takes a link to the book on Hardcover too.
 struct HardcoverBookPickerView: View {
     let audiobook: AudiobookModel
+    /// On the navigation stack of another sheet, which has the way back.
+    var isPushed = false
 
     @Environment(\.dismiss) private var dismiss
     private let service = HardcoverService.shared
@@ -19,28 +21,35 @@ struct HardcoverBookPickerView: View {
     @State private var searchTask: Task<Void, Never>?
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle(NSLocalizedString("Link to Hardcover", comment: "Hardcover link menu item"))
-                .navigationSubtitle(NSLocalizedString("Adds the summary, publication date and series.", comment: "Hardcover picker: what a link does"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
+        if isPushed {
+            page.scrollContentBackground(.hidden).background(Color.sheet)
+        } else {
+            NavigationStack {
+                page.toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(NSLocalizedString("Cancel", comment: "Cancel button")) {
                             withHapticFeedback { dismiss() }
                         }
                     }
                 }
-                .searchable(
-                    text: $query,
-                    prompt: Text(NSLocalizedString("Title and author", comment: "Hardcover search prompt"))
-                )
-                .safeAreaInset(edge: .bottom) { footer }
-                .onChange(of: query) { _, newValue in scheduleSearch(newValue) }
-                .task { await runSearch(service.searchQuery(for: audiobook)) }
-                .onDisappear { searchTask?.cancel() }
+            }
+            .tintedSheet()
         }
-        .tintedSheet()
+    }
+
+    private var page: some View {
+        content
+            .navigationTitle(NSLocalizedString("Link to Hardcover", comment: "Hardcover link menu item"))
+            .navigationSubtitle(NSLocalizedString("Adds the summary, publication date and series.", comment: "Hardcover picker: what a link does"))
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(
+                text: $query,
+                prompt: Text(NSLocalizedString("Title and author", comment: "Hardcover search prompt"))
+            )
+            .safeAreaInset(edge: .bottom) { footer }
+            .onChange(of: query) { _, newValue in scheduleSearch(newValue) }
+            .task { await runSearch(service.searchQuery(for: audiobook)) }
+            .onDisappear { searchTask?.cancel() }
     }
 
     @ViewBuilder
@@ -52,7 +61,7 @@ struct HardcoverBookPickerView: View {
             ContentUnavailableView(
                 NSLocalizedString("Search Failed", comment: "Hardcover search failure title"),
                 systemImage: "exclamationmark.triangle",
-                description: Text(errorMessage)
+                description: Text(errorMessage).foregroundStyle(Color.quietText)
             )
         } else if matches.isEmpty {
             ContentUnavailableView(
@@ -61,7 +70,7 @@ struct HardcoverBookPickerView: View {
                 description: Text(NSLocalizedString(
                     "Try fewer words, or the author's name.",
                     comment: "Hardcover empty results message"
-                ))
+                )).foregroundStyle(Color.quietText)
             )
         } else {
             List(matches) { match in
@@ -115,8 +124,7 @@ struct HardcoverBookPickerView: View {
                 }
                 .scaledFont(14.5, weight: .semibold)
                 .foregroundStyle(Color.deleteRed)
-                .frame(minHeight: 44)
-                .buttonStyle(.plain)
+                .buttonStyle(.text)
             }
         }
         .padding(.horizontal, 20)
@@ -180,7 +188,7 @@ struct HardcoverBookRow: View {
                     .lineLimit(2)
                 Text(author)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 if let reason {

@@ -6,6 +6,7 @@ import TipKit
 /// no watch is paired.
 struct WatchSettingsSection: View {
     private let sync = WatchSyncService.shared
+    @State private var isConfirmingClear = false
 
     var body: some View {
         if sync.isPaired && sync.isWatchAppInstalled {
@@ -21,10 +22,24 @@ struct WatchSettingsSection: View {
                         SettingsDivider()
                     }
 
-                    Button { withHapticFeedback { sync.clearWatch() } } label: {
-                        SettingsRow(title: String(localized: "Clear Watch"), titleColor: .red)
+                    Button { withHapticFeedback { isConfirmingClear = true } } label: {
+                        SettingsRow(title: String(localized: "Clear Watch"), titleColor: .deleteRed)
                     }
                     .buttonStyle(.plain)
+                    .alert(
+                        NSLocalizedString("Clear the watch?", comment: "Settings: confirmation before erasing everything on the watch"),
+                        isPresented: $isConfirmingClear
+                    ) {
+                        Button(NSLocalizedString("Clear Watch", comment: "Settings: erase everything on the watch"), role: .destructive) {
+                            withHapticFeedback { sync.clearWatch() }
+                        }
+                        Button(NSLocalizedString("Cancel", comment: "Cancel button"), role: .cancel) {}
+                    } message: {
+                        Text(NSLocalizedString(
+                            "The audiobooks on your Apple Watch are deleted from it. Those on this device stay.",
+                            comment: "Settings: what erasing everything on the watch does"
+                        ))
+                    }
                 }
             }
         }

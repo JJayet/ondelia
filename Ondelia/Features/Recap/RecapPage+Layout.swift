@@ -185,7 +185,7 @@ extension RecapPage {
         }
         .frame(maxWidth: 460)
         // They stay on the screen: past this size, there would be no room for the story.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private var resumeTitle: String {

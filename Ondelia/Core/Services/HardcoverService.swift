@@ -258,15 +258,17 @@ final class HardcoverService {
     ///
     /// Asked for once, the first time the book's detail screen is opened, and stored on the
     /// link: the description does not change, and the screen should not wait on the network
-    /// every time it is pushed.
-    func refreshDetails(for audiobook: AudiobookModel, force: Bool = false) async {
-        guard let link = audiobook.hardcover, let token = await validToken() else { return }
-        guard force || link.detailsChecked != true || link.releaseDateChecked != true else { return }
+    /// every time it is pushed. False when Hardcover had to be asked and did not answer.
+    @discardableResult
+    func refreshDetails(for audiobook: AudiobookModel, force: Bool = false) async -> Bool {
+        guard let link = audiobook.hardcover else { return true }
+        guard force || link.detailsChecked != true || link.releaseDateChecked != true else { return true }
+        guard let token = await validToken() else { return false }
 
         do {
             let details = try await HardcoverAPI.details(bookID: link.id, token: token)
             // Re-read: an await let the book be unlinked or relinked while the request was out.
-            guard var current = audiobook.hardcover, current.id == link.id else { return }
+            guard var current = audiobook.hardcover, current.id == link.id else { return true }
             current.summary = details?.summary
             current.genres = details?.genres
             current.moods = details?.moods
@@ -276,8 +278,10 @@ final class HardcoverService {
             current.releaseDateChecked = true
             audiobook.hardcover = current
             save()
+            return true
         } catch {
             Log.hardcover.error("Failed to read book details: \(error.localizedDescription)")
+            return false
         }
     }
 

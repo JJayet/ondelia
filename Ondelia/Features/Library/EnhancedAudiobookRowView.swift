@@ -8,54 +8,58 @@ struct EnhancedAudiobookRowView: View {
     let onTap: () -> Void
 
     /// The cover grows with the text beside it, so the row keeps its proportions at every type
-    /// size instead of pinning a 56-point square next to accessibility-sized words.
-    @ScaledMetric(relativeTo: .subheadline) private var coverSize: CGFloat = 56
+    /// size instead of pinning a 56-point square next to accessibility-sized words. Over them, it grows no more.
+    @ScaledMetric(relativeTo: .subheadline) private var scaledCover: CGFloat = 56
+    private var coverSize: CGFloat { min(scaledCover, 96) }
 
     private var progressPercentage: Double { audiobook.latestProgress }
 
     var body: some View {
         Button(action: { withHapticFeedback { onTap() } }) {
             HStack(spacing: 13) {
-                CoverArtView(audiobook: audiobook, size: coverSize, cornerRadius: 13)
-                    .coverPlace(.shelf, of: .book(audiobook), cornerRadius: 13, pops: 1.08)
+                RowOrColumn(spacing: 13) {
+                    CoverArtView(audiobook: audiobook, size: coverSize, cornerRadius: 13)
+                        .accessibilityHidden(true)
+                        .coverPlace(.shelf, of: .book(audiobook), cornerRadius: 13, pops: 1.08)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(audiobook.title ?? AudiobookModel.unknownTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(audiobook.title ?? AudiobookModel.unknownTitle)
+                            .font(.subheadline.weight(.semibold))
+                            .wrapsWhenLarge(2)
 
-                    if audiobook.currentPosition > 0 && !audiobook.isFinished {
-                        ProgressLine(value: progressPercentage)
-                    }
-
-                    HStack(spacing: 5) {
-                        Text(status)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        if audiobook.hardcover != nil {
-                            HardcoverLinkMark()
+                        if audiobook.currentPosition > 0 && !audiobook.isFinished {
+                            ProgressLine(value: progressPercentage)
                         }
-                        CreditsScanMark(audiobook: audiobook)
+
+                        HStack(spacing: 5) {
+                            Text(status)
+                                .font(.caption)
+                                .foregroundStyle(Color.quietText)
+                                .wrapsWhenLarge()
+                            if audiobook.hardcover != nil {
+                                HardcoverLinkMark()
+                            }
+                            CreditsScanMark(audiobook: audiobook)
+                        }
                     }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
 
                 if let selection {
                     SelectionMark(isSelected: selection)
                 } else if !hasFile {
                     Image(systemName: "icloud.and.arrow.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .scaledSymbol(12, weight: .semibold)
+                        .foregroundStyle(Color.quietText)
+                        .accessibilityHidden(true)
                 } else if audiobook.isFinished {
                     Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.green)
+                        .scaledSymbol(12, weight: .bold)
+                        .foregroundStyle(Color.okGreen)
+                        .accessibilityHidden(true)
                 } else {
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                    RowChevron()
                 }
             }
             .padding(16)
@@ -99,12 +103,12 @@ struct EnhancedAudiobookRowView: View {
 
 /// The small chain glyph on a book linked to Hardcover: quiet, inline with the meta line.
 struct HardcoverLinkMark: View {
-    var size: CGFloat = 10
+    var size: CGFloat = 11
 
     var body: some View {
         Image(systemName: "link")
-            .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(.tertiary)
+            .scaledSymbol(size, weight: .semibold)
+            .foregroundStyle(Color.quietText)
             .accessibilityLabel(NSLocalizedString("Linked to Hardcover", comment: "Book is linked to a Hardcover entry"))
     }
 }

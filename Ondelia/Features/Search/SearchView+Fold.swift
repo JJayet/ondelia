@@ -5,21 +5,6 @@ import SwiftUI
 // iPhone Duo: the field, the filter as a list with its counts (four segments do not fit half a
 // screen), the sort and the recent searches on the left; the answer on the right.
 extension SearchView {
-    /// Kept short: the left half lists these under the filter.
-    static let recentLimit = 5
-
-    var recents: [String] {
-        recentSearches.split(separator: "\n").map(String.init)
-    }
-
-    /// The query that led to a tapped book, at the top of the recent searches.
-    func rememberSearch() {
-        let term = debouncedQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return }
-        let others = recents.filter { $0.caseInsensitiveCompare(term) != .orderedSame }
-        recentSearches = ([term] + others).prefix(Self.recentLimit).joined(separator: "\n")
-    }
-
     var foldQuestion: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -49,25 +34,7 @@ extension SearchView {
                 .padding(.top, 14)
 
                 if !recents.isEmpty {
-                    SectionLabel(NSLocalizedString("Recent", comment: "Collections sort: in progress, then recently played"))
-                        .padding(.top, 22)
-                        .padding(.bottom, 4)
-                    ForEach(recents, id: \.self) { term in
-                        Button {
-                            withHapticFeedback { query = term }
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "clock.arrow.circlepath").foregroundStyle(.secondary)
-                                Text(term)
-                                Spacer()
-                                Image(systemName: "arrow.up.left").foregroundStyle(.tertiary)
-                            }
-                            .scaledFont(15)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    VStack(alignment: .leading, spacing: 0) { recentSearchRows }.padding(.top, 10)
                 }
             }
             .padding(.horizontal, 16)
@@ -77,7 +44,7 @@ extension SearchView {
 
     private var field: some View {
         HStack(spacing: 9) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            Image(systemName: "magnifyingglass").foregroundStyle(Color.quietText).accessibilityHidden(true)
             TextField(NSLocalizedString("Search", comment: "Search view title"), text: $query)
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
@@ -87,15 +54,16 @@ extension SearchView {
                 Button {
                     withHapticFeedback { query = "" }
                 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(Color.quietText).frame(width: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.text)
                 .accessibilityLabel(NSLocalizedString("Clear", comment: "Clear filters short label"))
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.leading, 14)
+        .padding(.trailing, query.isEmpty ? 14 : 0)
         .frame(minHeight: 44)
-        .glassEffect(.regular, in: Capsule())
+        .background(Color.quietFill, in: Capsule())
     }
 
     private var filterList: some View {
@@ -109,12 +77,13 @@ extension SearchView {
                         Spacer()
                         Text(verbatim: "\(entries(for: choice).count)")
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.quietText)
                         Image(systemName: "checkmark")
-                            .font(.system(size: 13, weight: .bold))
+                            .scaledSymbol(13, weight: .bold)
                             .foregroundStyle(.tint)
                             .opacity(filter == choice ? 1 : 0)
-                            .frame(width: 20)
+                            .frame(minWidth: 20)
+                            .accessibilityHidden(true)
                     }
                     .scaledFont(16)
                     .padding(.horizontal, 18)
@@ -148,7 +117,7 @@ extension SearchView {
                         results.count
                     ))
                     .scaledFont(13)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .listRowSeparator(.hidden)
 
                     if let pickedAuthor {
@@ -193,17 +162,20 @@ extension SearchView {
         } label: {
             HStack(spacing: 12) {
                 Text(name.split(separator: " ").compactMap(\.first).prefix(2).map(String.init).joined())
-                    .scaledFont(15, weight: .semibold)
+                    .scaledSymbol(15, weight: .semibold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .frame(width: 44, height: 44)
                     .background(.quaternary, in: Circle())
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name).font(.headline)
                     Text(String(format: NSLocalizedString("%d books", comment: "AudiobookShelf: number of books in a series or by an author"), books))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").foregroundStyle(.tertiary).accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }

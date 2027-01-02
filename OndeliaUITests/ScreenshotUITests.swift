@@ -56,7 +56,10 @@ final class ScreenshotUITests: AudiobookUITestCase {
         statisticsTab.tap()
         snap("05-statistics")
         // A week that starts on Sunday has a single bar on that day.
-        app.buttons[language == "fr" ? "Mois" : "Month"].firstMatch.tap()
+        let month = app.buttons[language == "fr" ? "Mois" : "Month"].firstMatch
+        // In a menu at the largest text sizes.
+        if !month.exists { app.buttons[language == "fr" ? "Période" : "Period"].firstMatch.tap() }
+        month.tap()
         snap("05b-statistics-month")
 
         settingsTab.tap()
@@ -72,7 +75,10 @@ final class ScreenshotUITests: AudiobookUITestCase {
             let row = app.buttons[AccessibilityIdentifiers.Library.upNextRow]
             if !row.waitForExistence(timeout: 2) { libraryTab.tap() }
             XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+            // In large text the shelf comes back scrolled, with the row under the bar: XCTest still calls it hittable.
+            for _ in 0..<5 where row.frame.minY < 120 { app.swipeDown() }
             row.tap()
+            XCTAssertTrue(app.buttons[AccessibilityIdentifiers.Player.upNextCloseButton].waitForExistence(timeout: 5))
         }
         snap("07-up-next")
     }
@@ -80,7 +86,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
     /// What Ondelia keeps around an audiobook: the Librarian, Want to Read, the recap, "About the Book".
     func testCaptureBookLeftAside() throws {
         libraryTab.tap()
-        XCTAssertTrue(audiobookRows.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        waitForLibrary()
         snap("10-library-arrival")
 
         // Tabs of their own on iPad.
@@ -141,7 +147,7 @@ final class ScreenshotUITests: AudiobookUITestCase {
     /// The Librarian once ChatGPT answers for it, from the first yes on.
     func testCaptureLeftAsideWithChatGPT() throws {
         libraryTab.tap()
-        XCTAssertTrue(audiobookRows.firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        waitForLibrary()
         let librarianTab = app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.librarianTab].firstMatch
         if librarianTab.exists { librarianTab.tap() } else { app.buttons[AccessibilityIdentifiers.Library.librarianButton].tap() }
 
@@ -158,7 +164,9 @@ final class ScreenshotUITests: AudiobookUITestCase {
         XCTAssertTrue(gotItButton.waitForExistence(timeout: 5), app.debugDescription)
         snap("23-plan-in-use")
         gotItButton.tap()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.ChatGPT.usageLink].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)[AccessibilityIdentifiers.Librarian.messageField].firstMatch.waitForExistence(timeout: 5)
+        )
         snap("24-librarian-chatgpt")
 
         // Its page hides the tabs on a phone.
@@ -169,6 +177,8 @@ final class ScreenshotUITests: AudiobookUITestCase {
         if category.waitForExistence(timeout: 2) { category.tap() }
         let toggle = app.switches[AccessibilityIdentifiers.Librarian.settingsToggle].firstMatch
         scroll(to: toggle)
+        // Whose plan is used is said here, and nowhere else.
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.ChatGPT.usageLink].firstMatch.exists)
         snap("25-settings-librarian")
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         snap("26-settings-librarian-off")
@@ -183,11 +193,18 @@ final class ScreenshotUITests: AudiobookUITestCase {
         backButton.tap()
     }
 
+    /// Not for its audiobooks: at the largest text sizes, the first is two screens down.
+    private func waitForLibrary() {
+        let librarian = app.buttons[AccessibilityIdentifiers.Library.librarianButton]
+        let librarianTab = app.descendants(matching: .any)[AccessibilityIdentifiers.TabBar.librarianTab].firstMatch
+        XCTAssertTrue(librarian.waitForExistence(timeout: 20) || librarianTab.exists, app.debugDescription)
+    }
+
     private func scroll(to element: XCUIElement, down: Bool = true) {
         // Right of the middle: with two columns, that one has the rows.
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.72))
         let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.36))
-        for _ in 0..<10 where !(element.exists && element.isHittable) {
+        for _ in 0..<40 where !(element.exists && element.isHittable) {
             (down ? low : high).press(forDuration: 0.05, thenDragTo: down ? high : low)
         }
     }

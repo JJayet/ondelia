@@ -139,7 +139,7 @@ private struct TranscriptRows: View, Equatable {
             } label: {
                 Label(
                     NSLocalizedString(
-                        "Back to current line",
+                        "Back to Current Line",
                         comment: "Transcript: scroll back to the line being spoken and follow playback again"
                     ),
                     systemImage: "arrow.up.and.down.text.horizontal"
@@ -164,7 +164,7 @@ private struct TranscriptRows: View, Equatable {
         return min(max(index - first + 1, 0), 10)
     }
 
-    /// The sentence with every occurrence of the search highlighted, the focused one in orange.
+    /// The sentence with every occurrence of the search highlighted, the focused one in orange and underlined.
     private func highlighted(_ sentence: TranscriptSentence) -> AttributedString {
         var attributed = AttributedString(sentence.text)
         let focused = searchFocus?.sentenceID == sentence.id ? searchFocus?.occurrence : nil
@@ -172,22 +172,29 @@ private struct TranscriptRows: View, Equatable {
             // No highlight rather than a crash if the range does not map across.
             guard let range = Range(range, in: attributed) else { continue }
             attributed[range].backgroundColor = index == focused ? .orange : .yellow
+            if index == focused { attributed[range].underlineStyle = Text.LineStyle.single }
             attributed[range].foregroundColor = .black
         }
         return attributed
     }
 
     private func row(_ sentence: TranscriptSentence, isActive: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        RowOrColumn(alignment: .firstTextBaseline, columnSpacing: 2) {
             Text(sentence.start.clockFormatted)
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.quietText))
             Text(highlighted(sentence))
                 .font(.body)
                 .lineSpacing(4)
                 .foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .overlay(alignment: .leading) {
+            if isActive { Capsule().fill(.tint).frame(width: 3).offset(x: -10) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(sentence.text)
+        .accessibilityValue(sentence.start.spelledOut)
     }
 }
 

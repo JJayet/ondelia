@@ -18,7 +18,7 @@ extension MainTabView {
                 // Library's: one joined book of sixteen reads as 16.
                 let server = AudiobookShelfCatalog.shared.seriesByCollection[collection.id]
                 Tab(value: "collection:\(collection.id.uuidString)") {
-                    LibraryView(collection: collection).reportsSidebar($showsSidebar)
+                    LibraryView(collection: collection).offersReadUndo().reportsSidebar($showsSidebar)
                 } label: {
                     if let cover = sidebarCovers[collection] {
                         Label { Text(collection.name) } icon: { Image(uiImage: cover) }
@@ -65,13 +65,14 @@ struct SidebarFooterView: View {
     let onSettings: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 5) {
                 Text(verbatim: "Hardcover ·")
                     .scaledFont(11.5)
                     .foregroundStyle(.secondary)
                 HardcoverStatusLine()
             }
+            .padding(.bottom, 4)
             Button(action: onImport) {
                 Label(NSLocalizedString("Import Files", comment: "Sidebar: import audiobook files"), systemImage: "square.and.arrow.down")
                     .scaledFont(13.5, weight: .medium)
@@ -85,12 +86,12 @@ struct SidebarFooterView: View {
                 .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.settingsTab)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.text)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Under the rows above, which the system insets and this bar it does not.
         .padding(.horizontal, Platform.isMac ? 8 : 34)
         // The bar sits flush on the window edge on the Mac; without this the import row is cut.
         .padding(.top, 6)
-        .padding(.bottom, 14)
+        .padding(.bottom, 4)
     }
 }

@@ -13,7 +13,7 @@ struct LibrarianCollectionsView: View {
                     ? NSLocalizedString("Part of this collection, which you might also like", comment: "The Librarian: over the server collection that holds the offered book")
                     : NSLocalizedString("Part of these collections, which you might also like", comment: "The Librarian: over the server collections that hold the offered book"))
                     .scaledFont(13.5)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .padding(.bottom, 4)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(groups) { LibrarianCollectionRow(series: $0) }
@@ -42,7 +42,7 @@ struct LibrarianCollectionRow: View {
                 CollectionStack(sources: series.coverSources, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(series.name).scaledFont(15.5, weight: .semibold).lineLimit(2)
-                    Text(series.facts).scaledFont(13).foregroundStyle(.secondary).lineLimit(1)
+                    Text(series.facts).scaledFont(13).foregroundStyle(Color.quietText).lineLimit(2)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -90,7 +90,7 @@ struct LibrarianCollectionActions: View {
             } label: {
                 row(NSLocalizedString("Listen in a Row", comment: "Collection page: put its remaining books in Up Next")) {
                     Image(systemName: isQueued ? "checkmark" : "plus")
-                        .font(.system(size: 17, weight: .bold))
+                        .scaledSymbol(17, weight: .bold)
                         .foregroundStyle(isQueued ? AnyShapeStyle(Color.okGreen) : AnyShapeStyle(.tint))
                         .accessibilityHidden(true)
                 }

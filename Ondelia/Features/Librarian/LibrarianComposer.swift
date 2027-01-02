@@ -4,6 +4,7 @@ import SwiftUI
 struct LibrarianComposer: View {
     @State private var dictation = Dictation()
     @FocusState private var isFocused: Bool
+    @Environment(\.openURL) private var openURL
     private let conversation = LibrarianConversation.shared
 
     private var hasDraft: Bool { !conversation.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -39,19 +40,21 @@ struct LibrarianComposer: View {
         VStack(spacing: 10) {
             if !suggestions.isEmpty { chips }
             field.rises(by: 120, after: 0.38, when: arrives)
-            if LibrarianConversation.hasChatGPT { plan }
         }
         .padding(.top, 8)
-        .padding(.bottom, LibrarianConversation.hasChatGPT ? 0 : 12)
-        .onChange(of: dictation.text) { _, text in
-            if !text.isEmpty { conversation.draft = text }
+        .padding(.bottom, 12)
+        .onChange(of: dictation.text) { old, new in
+            if !new.isEmpty { conversation.draft = Dictation.draft(conversation.draft, with: new, after: old) }
         }
         .onDisappear { dictation.stop(discarding: true) }
         .alert(
             NSLocalizedString("I can’t hear you", comment: "The Librarian: dictation did not start"),
             isPresented: Binding(get: { dictation.problem != nil }, set: { if !$0 { dictation.problem = nil } }),
             presenting: dictation.problem
-        ) { _ in
+        ) { problem in
+            if problem == .microphoneOff, let settings = URL(string: UIApplication.openSettingsURLString) {
+                Button(NSLocalizedString("Open Settings", comment: "The Librarian: allow the microphone")) { openURL(settings) }
+            }
             Button(NSLocalizedString("OK", comment: "OK button"), role: .cancel) {}
         } message: { problem in
             Text(problem == .microphoneOff
@@ -60,43 +63,23 @@ struct LibrarianComposer: View {
         }
     }
 
-    /// Whose plan the answers use, and where to see what is left of it: OpenAI asks for both, by the field.
-    private var plan: some View {
-        HStack(spacing: 6) {
-            Text(NSLocalizedString("Using your ChatGPT plan", comment: "The Librarian: under the field, when ChatGPT answers"))
-                .foregroundStyle(.secondary)
-            if let usage = ChatGPTAccount.usageURL {
-                Text(verbatim: "·").foregroundStyle(.secondary).accessibilityHidden(true)
-                Link(destination: usage) {
-                    Text(ChatGPTAccountRow.usageTitle)
-                        .fontWeight(.semibold)
-                        .accentText()
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.usageLink)
-            }
-        }
-        .scaledFont(12.5)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        // Tall enough to tap, and close to the field all the same.
-        .padding(.top, -10)
-    }
-
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(Array(suggestions.enumerated()), id: \.element) { index, reply in
-                    Button(reply) { send(reply) }
-                        .buttonStyle(.plain)
-                        .scaledFont(14.5, weight: .semibold)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 44)
-                        .background(.primary.opacity(0.11), in: Capsule())
-                        .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.reply)
-                        .rises(index, by: 40, every: 0.055, after: LibrarianOpening.wordsEnd + 0.14, when: arrives)
+                    Button {
+                        send(reply)
+                    } label: {
+                        Text(reply)
+                            .scaledFont(14.5, weight: .semibold)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 44)
+                            .background(.primary.opacity(0.11), in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.reply)
+                    .rises(index, by: 40, every: 0.055, after: LibrarianOpening.wordsEnd + 0.14, when: arrives)
                 }
             }
         }
@@ -143,12 +126,12 @@ struct LibrarianComposer: View {
     private var button: some View {
         if conversation.isThinking {
             roundButton("stop.fill", NSLocalizedString("Stop", comment: "The Librarian: take the message back"), .stopButton) { conversation.stop() }
-        } else if hasDraft {
+        } else if hasDraft, !dictation.isOn {
             roundButton("arrow.up", NSLocalizedString("Send", comment: "The Librarian: send the message"), .sendButton) { send(conversation.draft) }
         } else if Dictation.isSupported {
             Button {
                 withHapticFeedback {
-                    if dictation.isListening {
+                    if dictation.isOn {
                         dictation.stop()
                     } else {
                         isFocused = false
@@ -156,15 +139,21 @@ struct LibrarianComposer: View {
                     }
                 }
             } label: {
-                Image(systemName: dictation.isListening ? "waveform" : "mic")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(.tint)
-                    .symbolEffect(.variableColor.iterative, isActive: dictation.isListening)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
+                Group {
+                    if dictation.isStarting {
+                        ProgressView()
+                    } else {
+                        Image(systemName: dictation.isListening ? "waveform" : "mic")
+                            .font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(.tint)
+                            .symbolEffect(.variableColor.iterative, isActive: dictation.isListening)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(dictation.isListening
+            .accessibilityLabel(dictation.isOn
                 ? NSLocalizedString("Stop Dictating", comment: "The Librarian: end the dictation")
                 : NSLocalizedString("Dictate", comment: "The Librarian: say the message instead of writing it"))
             .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.dictateButton)

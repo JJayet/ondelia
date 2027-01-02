@@ -82,7 +82,7 @@ struct StatisticsView: View {
 
     private var streakCard: some View {
         VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline, spacing: 9) {
+            RowOrColumn(alignment: .firstTextBaseline, spacing: 9, columnSpacing: 0) {
                 Text(String(
                     format: NSLocalizedString("%d days", comment: "Stats: the current streak, before \"in a row\""),
                     statistics.currentStreak
@@ -136,11 +136,14 @@ struct StatisticsView: View {
 
     private func row(_ title: String, value: String) -> some View {
         HStack(spacing: 12) {
-            Text(title).scaledFont(16, weight: .medium)
-            Spacer(minLength: 0)
-            Text(value).scaledFont(15.5).foregroundStyle(.primary.opacity(0.78))
+            RowOrColumn(spacing: 12, columnSpacing: 2) {
+                Text(title).scaledFont(16, weight: .medium).frame(maxWidth: .infinity, alignment: .leading)
+                if !value.isEmpty { Text(value).scaledFont(15.5).foregroundStyle(.primary.opacity(0.78)) }
+            }
+            .multilineTextAlignment(.leading)
             RowChevron()
         }
+        .padding(.vertical, 4)
         .frame(minHeight: 54)
         .contentShape(Rectangle())
     }

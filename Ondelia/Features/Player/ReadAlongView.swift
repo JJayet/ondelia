@@ -56,13 +56,12 @@ struct ReadAlongView: View {
         if transcript.isStreamed {
             TranscriptionStreamedView(audiobook: audiobook)
         } else if transcript.failed || transcript.isMissing {
-            TranscriptionEmptyView { withHapticFeedback { transcript.retry() } }
+            TranscriptionEmptyView(reason: transcript.problem) { withHapticFeedback { transcript.retry() } }
         } else if transcript.sentences.isEmpty {
             if transcript.isLoaded {
-                // Transcribed before the words were timed.
-                TranscriptionEmptyView { withHapticFeedback { transcript.refresh() } }
+                TranscriptionEmptyView(reason: transcript.problem) { withHapticFeedback { transcript.refresh() } }
             } else {
-                PreparingText()
+                PreparingText().scrollsWhenLarge()
             }
         } else {
             GeometryReader { geometry in

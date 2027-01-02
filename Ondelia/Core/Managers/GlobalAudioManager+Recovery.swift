@@ -13,9 +13,14 @@ extension GlobalAudioManager {
         playbackState = .failed
         playbackStateDidChange()
         guard let audiobook = currentAudiobook, AudiobookShelfService.shared.canStream(audiobook),
-              Self.mayRecover(lastRecovery: lastRecovery) else { return }
+              Self.mayRecover(lastRecovery: lastRecovery) else { return announceFailure() }
         lastRecovery = Date()
         retryPlayback()
+    }
+
+    /// What the player shows in place of the time left.
+    func announceFailure() {
+        if let playbackNotice { announce(playbackNotice) }
     }
 
     /// Pure: whether a streamed book that just failed may try again without being asked.

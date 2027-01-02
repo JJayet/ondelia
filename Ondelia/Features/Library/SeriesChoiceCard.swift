@@ -18,7 +18,7 @@ struct SeriesChoiceCard: View {
                 .accessibilityAddTraits(.isHeader)
             Text(hasFailed ? Self.failure : Self.reason)
                 .scaledFont(14)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .padding(.top, 3)
                 .padding(.bottom, 6)
             ForEach(options) { series in
@@ -55,18 +55,19 @@ struct SeriesChoiceCard: View {
     private func row(_ series: HardcoverAPI.SeriesRef) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(series.name).scaledFont(16, weight: .semibold).lineLimit(2)
+                Text(series.name).scaledFont(16, weight: .semibold).wrapsWhenLarge(2)
                 if let count = series.mainCount {
                     Text(String(format: NSLocalizedString("%d books", comment: "Number of books in a collection"), count))
                         .scaledFont(13.5)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if series.id == picked ?? current {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 16, weight: .bold))
+                    .scaledSymbol(16, weight: .bold)
                     .foregroundStyle(Color.okGreen)
+                    .accessibilityHidden(true)
                     .transition(.scale)
             }
         }

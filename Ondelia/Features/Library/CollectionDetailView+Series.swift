@@ -7,14 +7,14 @@ extension CollectionDetailContent {
     /// which one to follow.
     @ViewBuilder
     var seriesLine: some View {
-        let line = Text(catalogueReads >= 0 ? group.headline : "").scaledFont(14.5).foregroundStyle(.secondary)
+        let line = Text(catalogueReads >= 0 ? group.headline : "").scaledFont(14.5).foregroundStyle(Color.quietText)
         if seriesOptions.count > 1, !isChoosingSeries {
             Button {
                 withHapticFeedback { withAnimation(.snappy) { isChoosingSeries = true } }
             } label: {
                 HStack(spacing: 7) {
                     line
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(.tint)
+                    Image(systemName: "chevron.down").scaledSymbol(11, weight: .bold).foregroundStyle(.tint).accessibilityHidden(true)
                 }
                 .frame(minHeight: 44)
                 .contentShape(.rect)
@@ -84,14 +84,15 @@ extension CollectionDetailContent {
                             .scaledFont(16, weight: .semibold)
                         Text(Self.upNextLine(count, isIn: isInUpNext))
                             .scaledFont(13.5)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.quietText)
                     }
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: isInUpNext ? "checkmark" : "plus")
-                        .font(.system(size: 17, weight: .semibold))
+                        .scaledSymbol(17, weight: .semibold)
                         .foregroundStyle(isInUpNext ? AnyShapeStyle(Color.okGreen) : AnyShapeStyle(.tint))
                         .contentTransition(.symbolEffect(.replace))
+                        .accessibilityHidden(true)
                 }
                 .frame(minHeight: 62)
                 .overlay(alignment: .bottom) { RowHairline() }

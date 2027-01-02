@@ -63,6 +63,20 @@ extension WikimediaTests {
             #expect(next.tidbits(around: audiobook)?.author != nil)
         }
 
+        @Test("Asked again while it is being looked up, it is the same lookup to wait for")
+        func underway() async throws {
+            let store = store()
+            store.setOn(true)
+            let server = try #require(servers.first)
+            let (first, second) = await server.run {
+                let tasks = (store.look(around: audiobook), store.look(around: audiobook))
+                await tasks.1?.value
+                return tasks
+            }
+            #expect(first != nil && first == second)
+            #expect(store.tidbits(around: audiobook)?.author != nil)
+        }
+
         @Test("Switched off, what was found is forgotten")
         func forgotten() async throws {
             let store = store()

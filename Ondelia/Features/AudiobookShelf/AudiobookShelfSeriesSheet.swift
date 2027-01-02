@@ -32,8 +32,6 @@ struct AudiobookShelfSeriesSheet: View {
     /// nil: the server's order.
     @Binding var order: AudiobookShelfSeriesOrder?
 
-    @Environment(\.audiobookShelfPlay) private var play
-
     private var service: AudiobookShelfService { .shared }
 
     private var onDevice: Int {
@@ -67,7 +65,7 @@ struct AudiobookShelfSeriesSheet: View {
                 )
                 .scaledFont(11, weight: .semibold)
                 .tracking(1.5)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
 
                 Text(series.name)
                     .scaledFont(30, weight: .bold)
@@ -75,7 +73,7 @@ struct AudiobookShelfSeriesSheet: View {
 
                 Text(facts)
                     .scaledFont(14)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .padding(.top, 5)
 
                 actions.padding(.top, 22)
@@ -86,7 +84,7 @@ struct AudiobookShelfSeriesSheet: View {
                         size
                     ))
                     .scaledFont(12.5)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .padding(.top, 12)
                 }
 
@@ -98,56 +96,36 @@ struct AudiobookShelfSeriesSheet: View {
         }
     }
 
+    /// With its books in the order on screen, which is the one they play in.
+    private var shown: AudiobookShelfAPI.Series {
+        var shown = series
+        shown.books = order?.sorted(books) ?? books
+        return shown
+    }
+
     private var actions: some View {
         VStack(spacing: 10) {
-            if let first = (order?.sorted(books) ?? books).first {
-                Button {
-                    withHapticFeedback(.medium) {
-                        service.play(first, local: service.libraryBooks[first.id], with: play?.run)
-                    }
-                } label: {
-                    Label(NSLocalizedString("Play the First", comment: "Server series: play its first book"), systemImage: "play.fill")
-                        .scaledFont(16, weight: .semibold)
-                        .foregroundStyle(Color.onAccent)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 50)
-                        .background(.tint, in: Capsule())
-                }
-                .buttonStyle(.plain)
-            }
+            if !shown.toHear.isEmpty { AudiobookShelfStreamAllButton(series: shown).buttonStyle(.capsule(height: 50)) }
             AudiobookShelfAddCollectionButton(series: series)
-                .scaledFont(15, weight: .semibold)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 46)
-                .glassEffect(.regular, in: Capsule())
-                .buttonStyle(.plain)
+                .buttonStyle(.capsule(.quiet, height: 46))
             Button {
                 withHapticFeedback(.medium) {}
                 Task { await service.downloadAll(.series(series), library: library) }
             } label: {
                 Label(NSLocalizedString("Download All", comment: "AudiobookShelf: download every book of a series or author"), systemImage: "arrow.down.circle")
-                    .scaledFont(15, weight: .semibold)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 46)
-                    .glassEffect(.regular, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.capsule(.quiet, height: 46))
             .disabled(onDevice == books.count)
         }
     }
 
     /// One chip per order; the lit one again goes back to the server's order.
     private var orderChips: some View {
-        HStack(spacing: 8) {
+        RowOrColumn(spacing: 8, columnSpacing: 0) {
             ForEach(AudiobookShelfSeriesOrder.allCases, id: \.self) { choice in
-                Button {
-                    withHapticFeedback { order = order == choice ? nil : choice }
-                } label: {
-                    Text(choice.title)
-                        .glassPill(height: 34, tinted: order == choice)
+                ChoiceChip(title: choice.title, isChosen: order == choice) {
+                    order = order == choice ? nil : choice
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(order == choice ? .isSelected : [])
             }
         }
     }

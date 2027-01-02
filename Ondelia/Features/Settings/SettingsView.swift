@@ -7,6 +7,7 @@ struct SettingsView: View {
     let themeManager = ThemeManager.shared
     let statistics = ReadingStatistics.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @AppStorage(GlobalAudioManager.autoSleepTimerKey) var autoSleepTimer = false
     @AppStorage(TrackButtons.key) var trackButtons = TrackButtons.fallback
     @AppStorage(PauseSkip.key) var shortensPauses = false

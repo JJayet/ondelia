@@ -88,6 +88,17 @@
         }
       }
     },
+    "Pause" : {
+      "comment" : "Widget: accessibility label of the play button",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
     "Paused" : {
       "comment" : "Control widget state",
       "localizations" : {
@@ -95,6 +106,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En pause"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "comment" : "Widget: accessibility label of the play button",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture"
           }
         }
       }

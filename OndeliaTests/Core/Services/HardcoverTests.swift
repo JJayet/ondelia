@@ -172,4 +172,18 @@ struct HardcoverTests {
             #"{"series": [{"book_series": [{"position": 1, \#(book)}, {"position": null, \#(side)}], "unnumbered": [{"position": null, \#(side)}]}]}"#
         ) == [1, 2])
     }
+
+    @Test("A refresh says how many books it reached, and never counts those Hardcover did not answer about")
+    func refreshSummary() {
+        typealias Refresh = HardcoverService.MetadataRefresh
+        let whole = Refresh(books: 12, inSeries: 7).summary
+        #expect(whole.contains("12") && whole.contains("7"))
+
+        let partial = Refresh(books: 12, inSeries: 7, failed: 3).summary
+        #expect(partial.contains("12") && partial.contains("15"))
+
+        let none = Refresh(failed: 15).summary
+        #expect(!none.contains("15"))
+        #expect(none != whole)
+    }
 }

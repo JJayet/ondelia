@@ -12,7 +12,7 @@ struct LibrarianMemory: View {
             if showsTitle {
                 Text(LibrarianMemorySheet.title)
                     .scaledFont(14, weight: .semibold)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.bottom, 4)
             }
@@ -29,10 +29,10 @@ struct LibrarianMemory: View {
             if tastes.notes.isEmpty {
                 Text(NSLocalizedString("Nothing for now.", comment: "The Librarian: no taste of the listener was noted"))
                     .scaledFont(showsTitle ? 14.5 : 16)
-                    .foregroundStyle(showsTitle ? .secondary : .primary)
+                    .foregroundStyle(showsTitle ? Color.quietText : .primary)
                     .padding(.vertical, showsTitle ? 4 : 16)
             }
-            ChatGPTPicker(title: Self.whoAnswers, use: .librarian)
+            ChatGPTPicker(title: Self.whoAnswers, use: .librarian, showsPlan: false)
                 .background(.primary.opacity(0.07), in: .rect(cornerRadius: 20, style: .continuous))
                 .padding(.top, 14)
         }
@@ -60,7 +60,7 @@ struct LibrarianMemorySheet: View {
                             comment: "The Librarian: over the tastes it noted"
                         ))
                     .scaledFont(15)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
                     LibrarianMemory()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -96,7 +96,7 @@ struct LibrarianSettingsSection: View {
             }
             Text(explanation)
                 .scaledFont(12)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.quietText)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 18)
                 .padding(.bottom, 14)
@@ -120,6 +120,13 @@ struct LibrarianSettingsSection: View {
         .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.settingsMemoryRow)
     }
 
+    /// Who answers, and what that is worth. Said here, and not over again where the listener reads.
+    private var writer: String {
+        LibrarianConversation.hasChatGPT
+            ? NSLocalizedString("Answers by your ChatGPT, which can make mistakes.", comment: "Settings: who answers as the Librarian")
+            : NSLocalizedString("Answers by AI on your device, which can make mistakes.", comment: "Settings: who answers as the Librarian")
+    }
+
     private var explanation: String {
         guard isOn else {
             let kept = NSLocalizedString("What it remembers about you stays on this device.", comment: "Settings: the Librarian is switched off")
@@ -131,12 +138,12 @@ struct LibrarianSettingsSection: View {
             )
         }
         if LibrarianConversation.hasChatGPT {
-            return NSLocalizedString(
+            return writer + " " + NSLocalizedString(
                 "Your messages, your titles and how far you are go to OpenAI. Your audio files and your bookmarks stay here.",
                 comment: "Settings: what the Librarian sends when ChatGPT answers"
             )
         }
-        return LibrarianConversation.silence?.message ?? NSLocalizedString(
+        return LibrarianConversation.silence?.message ?? writer + " " + NSLocalizedString(
             "It all happens on this device: it only knows your own books.",
             comment: "Settings: the Librarian when this device answers"
         )
@@ -150,10 +157,9 @@ struct ForgetButton: View {
         Button(NSLocalizedString("Forget", comment: "The Librarian: drop a taste it noted")) {
             withHapticFeedback { LibrarianTastes.shared.forget(note) }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.text)
         .scaledFont(14.5, weight: .semibold)
         .accentText()
-        .frame(minHeight: 44)
         .accessibilityLabel(String(format: NSLocalizedString("Forget: %@", comment: "The Librarian: drop a taste it noted, read aloud"), note))
         .accessibilityIdentifier(AccessibilityIdentifiers.Librarian.forgetButton)
     }

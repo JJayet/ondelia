@@ -7,16 +7,17 @@ struct PlayingRow: View {
     let audiobook: AudiobookModel
 
     var body: some View {
-        HStack(spacing: 13) {
+        RowOrColumn(spacing: 13) {
             CoverArtView(audiobook: audiobook, size: 54, cornerRadius: 11, shadowOpacity: 0)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(audiobook.title ?? AudiobookModel.unknownTitle).scaledFont(15.5, weight: .semibold)
                 Text(audiobook.timeLeft.timeLeftLabel)
                     .scaledFont(13)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.quietText)
             }
-            .lineLimit(1)
+            .wrapsWhenLarge()
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 12)

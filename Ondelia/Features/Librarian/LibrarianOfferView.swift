@@ -22,7 +22,7 @@ struct LibrarianOfferView: View {
         VStack(alignment: .leading, spacing: 0) {
             switch layout {
             case .inline(let cover):
-                HStack(spacing: 16) {
+                RowOrColumn(spacing: 16, columnSpacing: 14) {
                     LibrarianOfferCover(offer: offer, size: cover, cornerRadius: 14)
                     words(titleSize: 19).frame(maxWidth: .infinity, alignment: .leading)
                 }

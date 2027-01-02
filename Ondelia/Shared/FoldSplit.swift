@@ -78,17 +78,9 @@ private struct FoldMiniPlayer: View {
 
     var body: some View {
         if let book = audio.currentAudiobook, audio.showMiniPlayer {
-            MiniPlayerBar(morph: playerRouter?.morph, docked: true)
+            MiniPlayerBar(morph: playerRouter?.morph, docked: true, onOpen: { playerRouter?.present(book) })
                 .frame(height: 60)
                 .glassEffect(.regular, in: Capsule())
-                // The gaps between cover, text and buttons would swallow the tap otherwise.
-                .contentShape(Capsule())
-                .onTapGesture { withHapticFeedback { playerRouter?.present(book) } }
-                .accessibilityAction(
-                    named: Text(NSLocalizedString("Open Player", comment: "Accessibility action: expand the mini player"))
-                ) {
-                    playerRouter?.present(book)
-                }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
         }

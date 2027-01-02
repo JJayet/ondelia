@@ -168,7 +168,7 @@ extension ChapterRows {
                 withHapticFeedback { onMark(item, nil) }
             } label: {
                 Label(
-                    NSLocalizedString("Not credits", comment: "Chapter list: this chapter is not opening or closing credits"),
+                    NSLocalizedString("Not Credits", comment: "Chapter list: this chapter is not opening or closing credits"),
                     systemImage: "text.badge.xmark"
                 )
             }
@@ -177,7 +177,7 @@ extension ChapterRows {
                 withHapticFeedback { onMark(item, .opening) }
             } label: {
                 Label(
-                    NSLocalizedString("Mark as opening credits", comment: "Chapter list: mark a chapter as opening credits"),
+                    NSLocalizedString("Mark as Opening Credits", comment: "Chapter list: mark a chapter as opening credits"),
                     systemImage: "text.badge.checkmark"
                 )
             }
@@ -185,7 +185,7 @@ extension ChapterRows {
                 withHapticFeedback { onMark(item, .closing) }
             } label: {
                 Label(
-                    NSLocalizedString("Mark as closing credits", comment: "Chapter list: mark a chapter as closing credits"),
+                    NSLocalizedString("Mark as Closing Credits", comment: "Chapter list: mark a chapter as closing credits"),
                     systemImage: "text.badge.checkmark"
                 )
             }
@@ -200,89 +200,5 @@ extension CreditsSpan.Kind {
         case .opening: NSLocalizedString("Opening credits", comment: "The credits at the start of an audiobook or one of its parts")
         case .closing: NSLocalizedString("Closing credits", comment: "The credits at the end of an audiobook or one of its parts")
         }
-    }
-}
-
-struct ChapterRowView: View {
-    let chapter: ChapterListItem
-    var isCurrent = false
-    /// False rests the playing mark: playback is paused, or this audiobook is not the one loaded.
-    var isPlaying = false
-    /// How far from here the mark was before this chapter became the current one.
-    var markGlide: CGFloat = 0
-    let onTap: () -> Void
-
-    var body: some View {
-        Button(action: { withHapticFeedback { onTap() } }) {
-            HStack(spacing: 12) {
-                // The playing chapter trades its number for the design's three-bar meter.
-                Group {
-                    if isCurrent {
-                        PlayingBars(animated: isPlaying)
-                    } else {
-                        Text(verbatim: "\(chapter.number)")
-                            .scaledFont(13, weight: .medium)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                }
-                .frame(width: 28, alignment: .leading)
-
-                Text(chapter.displayTitle)
-                    .scaledFont(15.5, weight: .semibold)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(Color.chosenAccent) : AnyShapeStyle(.primary))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Text(max(chapter.endTime - chapter.startTime, 0).clockFormatted)
-                    .scaledFont(13)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-            // Credits read as set aside, whether or not playback skips them.
-            .opacity(chapter.credits != nil && !isCurrent ? 0.55 : 1)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 54)
-            .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(.primary.opacity(isCurrent ? 0.1 : 0))
-                    .nudges(from: CGSize(width: 0, height: isCurrent ? markGlide : 0), trigger: isCurrent)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(chapter.credits?.title ?? "")
-    }
-}
-
-/// Three bars breathing at different rates — the "this one is playing" mark in the design.
-struct PlayingBars: View {
-    /// False rests the bars: playback is paused.
-    var animated = true
-    @State private var animating = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private let heights: [(CGFloat, CGFloat, Double)] = [(4, 13, 0), (11, 5, 0.15), (7, 14, 0.3)]
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 2) {
-            ForEach(Array(heights.enumerated()), id: \.offset) { _, bar in
-                Capsule()
-                    .fill(.tint)
-                    .frame(width: 2.5, height: animating ? bar.1 : bar.0)
-                    .animation(
-                        reduceMotion || !animated
-                            ? nil
-                            : .easeInOut(duration: 0.45).repeatForever(autoreverses: true).delay(bar.2),
-                        value: animating
-                    )
-            }
-        }
-        .frame(height: 14, alignment: .bottom)
-        .onChange(of: animated, initial: true) { _, animated in animating = animated }
-        .accessibilityHidden(true)
     }
 }

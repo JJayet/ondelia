@@ -4,6 +4,30 @@ import LibraryModels
 
 // MARK: - A Collection in Up Next
 extension AudiobookManager {
+    /// Plays `entries`, what is left of the Collection `id`, in the order given: the first now, the others from Up
+    /// Next. The server's stream, and none is downloaded for it. When one of its `books` is under way in the player,
+    /// that one goes on, and the others follow.
+    ///
+    /// The audiobook that plays, for the player to open on; nil when the first could not be had, which its service says.
+    func playInARow(
+        _ entries: [LibraryEntry], of id: UUID, named name: String, books: [AudiobookModel]
+    ) async -> AudiobookModel? {
+        let audio = GlobalAudioManager.shared
+        // One whose audio is missing would stop everything there.
+        var left = entries.filter { $0.book.map(isPlayable) ?? true }
+        let first: AudiobookModel
+        if let underway = audio.bookUnderway, books.contains(where: { $0.id == underway.id }) {
+            first = underway
+        } else {
+            guard !left.isEmpty, let joined = await left.removeFirst().joined() else { return nil }
+            first = joined
+        }
+        audio.loadAudiobook(first)
+        audio.startPlaybackAfterOpeningBook()
+        addToUpNext(left, of: id, named: name, next: true)
+        return first
+    }
+
     /// Adds `entries`, what is left of the Collection `id`, to Up Next as one, in the order given:
     /// right after the audiobook playing, or on the end.
     ///
@@ -70,12 +94,23 @@ extension CollectionGroup {
     @MainActor
     var isInUpNext: Bool {
         let queue = PlayQueue.shared
-        if queue.holds(id) { return true }
+        if queue.holds(id, after: GlobalAudioManager.shared.currentAudiobook) { return true }
         let left = toHear
         return !left.isEmpty && left.allSatisfy { entry in
             guard let book = entry.book else { return false }
             return queue.contains(book)
         }
+    }
+
+    /// Whether something of what is left of it would play from a server.
+    @MainActor
+    var isStreamed: Bool {
+        toHear.contains { $0.book.map(AudiobookShelfService.shared.canStream) ?? true }
+    }
+
+    @MainActor
+    func playInARow() async -> AudiobookModel? {
+        await AudiobookManager.shared.playInARow(toHear, of: id, named: name, books: books)
     }
 
     @MainActor
@@ -90,16 +125,26 @@ extension CollectionGroup {
 }
 
 extension AudiobookShelfAPI.Series {
-    /// What there is still to hear of it, in its order.
+    /// What there is still to hear of it, in its order: neither finished nor in the player.
     @MainActor
     var toHear: [LibraryEntry] {
         let service = AudiobookShelfService.shared
         let linked = service.libraryBooks
+        let playing = GlobalAudioManager.shared.currentAudiobook?.id
         return (books ?? []).compactMap { item in
             guard !service.isFinished(item.id) else { return nil }
             guard let book = linked[item.id] else { return .server(item) }
-            return book.isFinished ? nil : .book(book)
+            return book.isFinished || book.id == playing ? nil : .book(book)
         }
+    }
+
+    @MainActor
+    func playInARow() async -> AudiobookModel? {
+        let linked = AudiobookShelfService.shared.libraryBooks
+        return await AudiobookManager.shared.playInARow(
+            toHear, of: AudiobookShelfCatalog.collectionID(for: self), named: name,
+            books: (books ?? []).compactMap { linked[$0.id] }
+        )
     }
 
     /// On the end of Up Next, for a server series or collection with nothing in the Library yet.

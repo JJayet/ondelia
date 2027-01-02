@@ -9,10 +9,8 @@ struct TranscriptionView: View {
     private let audio = GlobalAudioManager.shared
     private let transcriptionManager = SpeechTranscriptionManager.shared
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var searchText = ""
-    @State private var highlightedRange: Range<String.Index>?
     @State private var searchMatches: [TranscriptMatch] = []
     @State private var searchIndex: Int?
     @State private var showingLanguagePicker = false
@@ -39,82 +37,41 @@ struct TranscriptionView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                TranscriptionHeaderView(
-                    searchText: $searchText,
-                    transcriptionText: .constant(transcript.text),
-                    highlightedRange: $highlightedRange,
-                    matchCount: sentences.isEmpty ? nil : searchMatches.count,
-                    matchIndex: searchIndex,
-                    onPrevious: { stepMatch(-1) },
-                    onNext: { stepMatch(1) }
-                )
+                if !searchText.isEmpty, !sentences.isEmpty {
+                    TranscriptMatchBar(count: searchMatches.count, index: searchIndex) { stepMatch($0) }
+                }
 
                 if !transcript.isLoaded, !transcript.text.isEmpty {
                     // Text is arriving: a thin bar shows how much of the window is left.
                     ProgressView(value: transcriptionManager.transcriptionProgress)
                         .progressViewStyle(.linear)
                         .padding(.horizontal)
+                        .accessibilityLabel(NSLocalizedString(
+                            "The text of this chapter is on its way", comment: "Reading along: the chapter is being transcribed"
+                        ))
                 }
 
-                if transcript.text.isEmpty {
-                    if transcript.isStreamed {
-                        TranscriptionStreamedView(audiobook: audiobook)
-                    } else if transcript.request == nil || transcript.failed {
-                        TranscriptionEmptyView { withHapticFeedback { transcript.retry() } }
-                    } else {
-                        Spacer()
-                        TranscriptionLoader(
-                            progress: transcriptionManager.transcriptionProgress,
-                            isDownloadingModel: transcriptionManager.isDownloadingModel
-                        )
-                        Spacer()
-                    }
-                } else if !sentences.isEmpty {
-                    TranscriptSyncView(
-                        sentences: sentences,
-                        searchText: searchText,
-                        searchFocus: searchFocus,
-                        isFollowing: $transcript.followsPlayback
-                    ) { time in
-                        audio.seek(to: time)
-                    }
-                } else {
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            TranscriptionTextView(
-                                text: transcript.text,
-                                searchText: searchText,
-                                highlightedRange: highlightedRange
-                            )
-                            .id("transcriptionText")
-                            .padding()
-                        }
-                        .onChange(of: highlightedRange) { _, range in
-                            guard range != nil else { return }
-                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) {
-                                proxy.scrollTo("transcriptionText", anchor: .center)
-                            }
-                        }
-                    }
-                }
+                text
             }
+            .searchable(
+                text: $searchText, prompt: NSLocalizedString("Search the Text", comment: "Transcript: search field placeholder")
+            )
+            .onSubmit(of: .search) { stepMatch(1) }
             // Typing restarts at the first match; a growing or new window keeps the place.
             .onChange(of: searchText) { refreshMatches(restart: true) }
             .onChange(of: sentences) { refreshMatches(restart: false) }
             .navigationTitle(transcript.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // Plain: the bar already draws glass around its items, and a second capsule
-                // on Done sat over the neighbouring buttons.
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Done", comment: "Done button")) { withHapticFeedback { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { withHapticFeedback { dismiss() } }
                 }
 
-                ToolbarItemGroup(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
                     Button(action: { withHapticFeedback { showingLanguagePicker = true } }) {
                         Image(systemName: "globe")
                     }
-                    .accessibilityLabel(NSLocalizedString("Transcription language", comment: "Transcription language picker title"))
+                    .accessibilityLabel(NSLocalizedString("Transcription Language", comment: "Transcription language picker title"))
 
                     Button(action: { withHapticFeedback { transcript.refresh() } }) {
                         Image(systemName: "arrow.clockwise")
@@ -123,22 +80,46 @@ struct TranscriptionView: View {
                     .accessibilityLabel(NSLocalizedString("Refresh Transcription", comment: "Transcription: transcribe the chapter again"))
                 }
             }
+            .navigationDestination(isPresented: $showingLanguagePicker) {
+                TranscriptionLanguagePicker(
+                    detected: TranscriptionRequest.detectedLanguage(for: audiobook.id),
+                    selection: languageOverride
+                )
+            }
         }
         .tintedSheet()
-        .sheet(isPresented: $showingLanguagePicker) {
-            TranscriptionLanguagePicker(
-                detected: TranscriptionRequest.detectedLanguage(for: audiobook.id),
-                selection: languageOverride
-            )
-        }
-        .alert(NSLocalizedString("Transcription Error", comment: "Transcription error alert title"), isPresented: Binding(
-            get: { transcript.errorMessage != nil }, set: { if !$0 { transcript.errorMessage = nil } }
-        )) {
-            Button(NSLocalizedString("OK", comment: "OK button")) { withHapticFeedback {} }
-        } message: {
-            Text(transcript.errorMessage ?? "")
-        }
         .follows(transcript)
+    }
+
+    @ViewBuilder
+    private var text: some View {
+        if !sentences.isEmpty {
+            TranscriptSyncView(
+                sentences: sentences,
+                searchText: searchText,
+                searchFocus: searchFocus,
+                isFollowing: $transcript.followsPlayback
+            ) { time in
+                audio.seek(to: time)
+            }
+        } else if !transcript.text.isEmpty {
+            ScrollView {
+                TranscriptionTextView(text: transcript.text, searchText: searchText).padding()
+            }
+        } else if transcript.isStreamed {
+            TranscriptionStreamedView(audiobook: audiobook)
+        } else if transcript.isLoaded {
+            TranscriptionEmptyView(reason: transcript.problem) { withHapticFeedback { transcript.refresh() } }
+        } else if transcript.failed || transcript.isMissing {
+            TranscriptionEmptyView(reason: transcript.problem) { withHapticFeedback { transcript.retry() } }
+        } else {
+            TranscriptionLoader(
+                progress: transcriptionManager.transcriptionProgress,
+                isDownloadingModel: transcriptionManager.isDownloadingModel
+            )
+            .frame(maxHeight: .infinity)
+            .scrollsWhenLarge()
+        }
     }
 
     // MARK: - Search

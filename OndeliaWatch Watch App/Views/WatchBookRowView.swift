@@ -23,10 +23,11 @@ struct WatchBookRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(book.displayTitle)
                     .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(2)
                 status
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
             action
         }
         .padding(.vertical, 2)
@@ -43,7 +44,7 @@ struct WatchBookRowView: View {
             Text(statusText)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(2)
         }
     }
 
@@ -54,12 +55,12 @@ struct WatchBookRowView: View {
     private var statusText: String {
         if hasContent { return String(localized: "On the watch") }
         if let fraction = transfers.incomingFraction(bookID: book.id) {
-            return "\(Int((fraction * 100).rounded())) % · \(String(localized: "receiving"))"
+            return "\(fraction.percentFormatted) · \(String(localized: "receiving"))"
         }
         if case .queued = chapterState { return String(localized: "waiting") }
-        let percent = Int((book.progressFraction * 100).rounded())
-        if streamsHere { return "\(percent) % · \(String(localized: "on server"))" }
-        return "\(percent) % · \(String(localized: "on iPhone"))"
+        let percent = book.progressFraction.percentFormatted
+        if streamsHere { return "\(percent) · \(String(localized: "on server"))" }
+        return "\(percent) · \(String(localized: "on iPhone"))"
     }
 
     // MARK: - Action
@@ -69,13 +70,18 @@ struct WatchBookRowView: View {
         Button {
             act()
         } label: {
-            Image(systemName: actionIcon)
+            Image(systemName: plays ? "play.fill" : "arrow.down")
                 .font(.system(size: 15, weight: .semibold))
+                .frame(width: 34, height: 34)
+                .background(.quaternary, in: Circle())
+                // Taller than it looks: the rest of the row opens the player.
+                .frame(width: 38, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .buttonBorderShape(.circle)
-        .frame(width: 34, height: 34)
-        .background(.quaternary, in: Circle())
+        .accessibilityLabel(plays
+            ? String(localized: "Listen to \(book.displayTitle)")
+            : String(localized: "Ask the iPhone for \(book.displayTitle)"))
     }
 
     /// Away from the phone, a linked book plays from the server instead of waiting for files.
@@ -83,9 +89,8 @@ struct WatchBookRowView: View {
         !sync.isReachable && WatchServerAccount.shared.canStream(book)
     }
 
-    private var actionIcon: String {
-        chapterState.isReady || sync.isReachable || streamsHere ? "play.fill" : "arrow.down"
-    }
+    /// Otherwise its audio has to come first.
+    private var plays: Bool { chapterState.isReady || sync.isReachable || streamsHere }
 
     private func act() {
         if chapterState.isReady || streamsHere {

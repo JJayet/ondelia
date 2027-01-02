@@ -184,32 +184,7 @@ struct RecapStory: View {
         VStack(alignment: .leading, spacing: 22) {
             if length != .lately { OpenPlotlines(audiobook: audiobook, onOpen: onPlotline) }
             RecapQuestionButton(action: onQuestion)
-            Text(origin).scaledFont(14).foregroundStyle(Color.quietText)
         }
-    }
-
-    private var origin: String {
-        let isChatGPT = (recap ?? shown)?.writer == ChapterNoteModel.Writer.chatGPT.rawValue
-        if length == .lately {
-            return isChatGPT
-                ? NSLocalizedString(
-                    "Written by your ChatGPT, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes.",
-                    comment: "Under the summary of the last five minutes"
-                )
-                : NSLocalizedString(
-                    "Written by AI on your device, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes.",
-                    comment: "Under the summary of the last five minutes"
-                )
-        }
-        return isChatGPT
-            ? NSLocalizedString(
-                "Written by your ChatGPT, from the chapters you heard. It says nothing about what comes next, and can contain mistakes.",
-                comment: "Under the recap of an audiobook"
-            )
-            : NSLocalizedString(
-                "Written by AI on your device, from the chapters you heard. It says nothing about what comes next, and can contain mistakes.",
-                comment: "Under the recap of an audiobook"
-            )
     }
 }
 

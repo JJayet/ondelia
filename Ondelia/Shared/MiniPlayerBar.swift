@@ -8,6 +8,7 @@ struct MiniPlayerBar: View {
     var morph: PlayerMorph?
     /// A row of the left half on iPhone Duo (see `FoldSplit`) rather than the tab accessory.
     var docked = false
+    var onOpen: () -> Void = {}
 
     /// The system moves the accessory into the minimized tab bar when the user scrolls down.
     /// That strip is one tab-bar row tall: cover, title and play/pause fit, nothing else does.
@@ -21,7 +22,7 @@ struct MiniPlayerBar: View {
 
     var body: some View {
         // The accessory's height is the system's and does not grow with the text.
-        placedBar.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        placedBar.holdsTextSize(at: .xxLarge)
     }
 
     @ViewBuilder private var placedBar: some View {
@@ -37,11 +38,11 @@ struct MiniPlayerBar: View {
         .buttonStyle(.plain)
         .frame(maxHeight: .infinity)
         .flies(.bar, on: side, with: morph)
-        // The accessory is one tap target: without a shape, the gaps between cover, text and
-        // buttons swallow the tap that expands the player.
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.container)
+        // The gaps between the buttons open the player too. VoiceOver has `opener` for that.
+        .onTapGesture { open() }
     }
 
     /// Not from the player's clock, which ticks four times a second. See `latestPosition`.
@@ -90,9 +91,11 @@ struct MiniPlayerBar: View {
 
     private func bar(canSkip: Bool) -> some View {
         HStack(spacing: 12) {
-            cover(size: isInline ? 28 : 40)
-            titleAndDetails
-                .frame(minWidth: 0, idealWidth: Self.readableTitle, maxWidth: .infinity, alignment: .leading)
+            opener(spacing: 12) {
+                cover(size: isInline ? 28 : 40)
+                titleAndDetails
+                    .frame(minWidth: 0, idealWidth: Self.readableTitle, maxWidth: .infinity, alignment: .leading)
+            }
 
             Button {
                 if audio.playbackState != .loading {
@@ -104,18 +107,10 @@ struct MiniPlayerBar: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel(PlayPauseIcon.label(for: audio.playbackState))
-            .accessibilityIdentifier(AccessibilityIdentifiers.MiniPlayer.playPauseButton)
+            .namesPlayButton(for: audio)
 
             if canSkip {
-                Button {
-                    withHapticFeedback { audio.skipForward() }
-                } label: {
-                    Image(systemName: "goforward.\(ThemeManager.shared.skipForwardInterval.rawValue)")
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel(NSLocalizedString("Skip Forward", comment: "Skip forward accessibility label"))
+                skipButton(.forward) { Image(systemName: $0) }
             }
         }
         .font(.title3)
@@ -123,8 +118,22 @@ struct MiniPlayerBar: View {
         .padding(.trailing, 4)
     }
 
+    /// The cover and the name, one button: what is playing, and the way to the player.
+    func opener(spacing: CGFloat, @ViewBuilder label: () -> some View) -> some View {
+        Button { open() } label: {
+            HStack(spacing: spacing) { label() }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .accessibilityHint(NSLocalizedString("Opens the player.", comment: "Mini player: accessibility hint of the cover and the title"))
+        .accessibilityShowsLargeContentViewer { Text(book?.title ?? AudiobookModel.unknownTitle) }
+    }
+
+    private func open() { withHapticFeedback { onOpen() } }
+
     func cover(size: CGFloat) -> some View {
         CoverArtView(audiobook: book, size: size, cornerRadius: side.coverCornerRadius)
+            .accessibilityHidden(true)
             .flies(.cover, on: side, with: morph)
     }
 

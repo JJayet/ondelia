@@ -20,7 +20,8 @@ final class AudiobookShelfService {
         static let tapAction = "audiobookshelf.tapAction"
         /// Server books the server has as finished are left out of the shelves. On by default.
         static let hidesFinished = "audiobookshelf.hidesFinished"
-        /// Downloads wait for Wi-Fi. Off by default, and per device: the other may have no other network.
+        /// Downloads wait for Wi-Fi, those the app starts itself too. Off by default, and per device: the other may
+        /// have no other network.
         static let wifiOnly = "audiobookshelf.wifiOnly"
         /// What plays after the current audiobook is downloaded ahead of time. Off by default.
         static let downloadsNext = "audiobookshelf.downloadsNext"
@@ -45,6 +46,8 @@ final class AudiobookShelfService {
         var isPaused = false
         /// Kept off mobile data.
         var isWiFiOnly = false
+        /// The app's own doing, as what plays next is. Not kept across a relaunch either.
+        var isAutomatic = false
 
         var fraction: Double? {
             guard let expected, expected > 0 else { return nil }

@@ -24,6 +24,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
     @AppStorage("library.gridColumns") private var gridColumns = 3
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isFoldSplit) private var isFoldSplit
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The right half's Collection; the first one listed until a row is tapped.
     @State private var pickedID: UUID?
 
@@ -58,11 +59,21 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
         return group.isSeries ? .series : .mine
     }
 
+    /// All and Mine, then those that hold something: no Server without one.
+    private var scopes: [Scope] { Scope.allCases.filter { $0 == .all || $0 == .mine || count($0) > 0 } }
+
+    /// The one picked, for as long as it is offered.
+    private var shownScope: Scope { scopes.contains(scope) ? scope : .all }
+
+    private var columns: Int { LibraryView.gridColumns(for: gridColumns, at: dynamicTypeSize) }
+
     private func matches(_ name: String) -> Bool {
         query.isEmpty || name.localizedStandardContains(query)
     }
 
     private var shownGroups: [CollectionGroup] {
+        // Read once: it goes through all of them.
+        let scope = shownScope
         let shown = groups.filter { (scope == .all || Self.scope(of: $0) == scope) && matches($0.name) }
         switch sort {
         case .name: return shown.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -72,7 +83,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
     }
 
     private var shownServerOnly: [AudiobookShelfAPI.Series] {
-        scope == .all || scope == .server ? serverOnly.filter { matches($0.name) } : []
+        shownScope == .all || shownScope == .server ? serverOnly.filter { matches($0.name) } : []
     }
 
     private func count(_ scope: Scope) -> Int {
@@ -95,14 +106,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
         FoldSplit {
             ScrollView {
                 // The navigation bar's search drawer would run across the fold.
-                TextField(NSLocalizedString("Search Collections", comment: "Collections screen: search field prompt"), text: $query)
-                    .textFieldStyle(.plain)
-                    .padding(.leading, 34)
-                    .frame(minHeight: 40)
-                    .overlay(alignment: .leading) {
-                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary).padding(.leading, 13)
-                    }
-                    .glassEffect(.regular, in: Capsule())
+                CollectionSearchField(query: $query)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                 collections
@@ -110,8 +114,10 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
         } secondary: {
             if let picked {
                 detail(picked).id(picked.id)
+            } else if !shownServerOnly.isEmpty {
+                ServerOnlyLabel(count: shownServerOnly.count).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ContentUnavailableView.search(text: query)
+                NoCollectionsView(query: query)
             }
         } fallback: {
             ScrollView { collections }
@@ -135,8 +141,8 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
 
     private var collections: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Picker(NSLocalizedString("Filter", comment: "Search filter picker label"), selection: $scope) {
-                ForEach(Scope.allCases, id: \.self) { scope in
+            Picker(NSLocalizedString("Filter", comment: "Search filter picker label"), selection: Binding(get: { shownScope }, set: { scope = $0 })) {
+                ForEach(scopes, id: \.self) { scope in
                     Text(verbatim: "\(scope.title) \(count(scope))").tag(scope)
                 }
             }
@@ -147,7 +153,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
             sortBar.padding(.horizontal, 20).padding(.bottom, 6)
 
             if shownGroups.isEmpty && shownServerOnly.isEmpty {
-                ContentUnavailableView.search(text: query).padding(.top, 40)
+                NoCollectionsView(query: query).padding(.top, 40)
             } else if viewMode == .grid {
                 grid
             } else {
@@ -166,14 +172,17 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
             } label: {
                 HStack(spacing: 6) {
                     Text(NSLocalizedString("Sort:", comment: "Collections screen: label before the sort choice"))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                     Text(sort.title)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.secondary)
+                        .scaledSymbol(9, weight: .bold)
+                        .foregroundStyle(Color.quietText)
+                        .accessibilityHidden(true)
                 }
                 .scaledFont(13, weight: .medium)
                 .foregroundStyle(.primary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
 
             Spacer(minLength: 0)
@@ -192,6 +201,7 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
     private var list: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(shownGroups) { group in
+                let isShown = isFoldSplit && picked?.id == group.id
                 Button {
                     withHapticFeedback { open(group) }
                 } label: {
@@ -200,16 +210,17 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
                 .buttonStyle(.plain)
                 // The row the right half shows.
                 .background {
-                    if isFoldSplit, picked?.id == group.id {
+                    if isShown {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .fill(.tint.opacity(0.12))
                             .padding(.horizontal, -8)
                     }
                 }
+                .accessibilityAddTraits(isShown ? .isSelected : [])
                 .contextMenu { menu(group) }
                 Divider()
             }
-            serverOnlyLabel
+            if !shownServerOnly.isEmpty { ServerOnlyLabel(count: shownServerOnly.count) }
             ForEach(shownServerOnly) { series in
                 Button {
                     withHapticFeedback { openedServerSeries = series }
@@ -225,44 +236,26 @@ struct CollectionsView<MenuContent: View, Detail: View>: View {
     }
 
     private var grid: some View {
-        let spacing: CGFloat = gridColumns >= 4 ? 10 : 16
+        let spacing: CGFloat = columns >= 4 ? 10 : 16
         return LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 300 / CGFloat(gridColumns)), spacing: spacing)],
+            columns: [GridItem(.adaptive(minimum: 300 / CGFloat(columns)), spacing: spacing)],
             alignment: .leading,
             spacing: spacing
         ) {
             ForEach(shownGroups) { group in
-                CollectionGridItemView(group: group, columns: gridColumns) { open(group) }
+                CollectionGridItemView(group: group, columns: columns) { open(group) }
                     .contextMenu { menu(group) }
             }
             if !shownServerOnly.isEmpty {
                 Section {
                     ForEach(shownServerOnly) { series in
-                        ServerOnlyCollectionGridItemView(series: series, columns: gridColumns) { openedServerSeries = series }
+                        ServerOnlyCollectionGridItemView(series: series, columns: columns) { openedServerSeries = series }
                     }
                 } header: {
-                    serverOnlyLabel
+                    ServerOnlyLabel(count: shownServerOnly.count)
                 }
             }
         }
         .padding(.horizontal, 16)
-    }
-
-    @ViewBuilder
-    private var serverOnlyLabel: some View {
-        if !shownServerOnly.isEmpty {
-            Label(
-                String(
-                    format: NSLocalizedString("On the server, none here · %d", comment: "Collections screen: server series and collections with no book in the Library"),
-                    shownServerOnly.count
-                ).uppercased(),
-                systemImage: "icloud"
-            )
-            .scaledFont(11.5, weight: .semibold)
-            .tracking(1.1)
-            .foregroundStyle(.secondary)
-            .padding(.top, 18)
-            .padding(.bottom, 4)
-        }
     }
 }

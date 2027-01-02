@@ -31,11 +31,12 @@ struct LibrarianConversationTests {
 
     private func conversation(
         hangs: Bool = false, look: @escaping @MainActor (WantedBook) async -> WantedBook? = { _ in nil },
+        announce: @escaping @MainActor (String) -> Void = { _ in },
         _ answer: @escaping @Sendable (LibrarianRequest) throws -> LibrarianAnswer
     ) -> LibrarianConversation {
         LibrarianConversation(
             tastes: tastes, wanted: WantedBooks(store: .inMemory()), shelf: { [shelf] in shelf },
-            mind: { Script(answer: answer, hangs: hangs) }, look: look, history: history
+            mind: { Script(answer: answer, hangs: hangs) }, look: look, history: history, announce: announce
         )
     }
 
@@ -100,6 +101,30 @@ struct LibrarianConversationTests {
         #expect(!conversation.isThinking)
         #expect(conversation.turns.last?.reply?.say == Distress.answer())
         #expect(conversation.offers.isEmpty)
+    }
+
+    @Test("The number to call is the one the answer gives, and there is none where it gives none")
+    func helpline() {
+        #expect(Distress.helpline(region: .france)?.absoluteString == "tel:3114")
+        #expect(Distress.givesNumber(Distress.answer(region: .france)))
+        for region in [Locale.Region.belgium, .unitedStates, nil] {
+            #expect(Distress.helpline(region: region) == nil)
+            #expect(!Distress.givesNumber(Distress.answer(region: region)))
+        }
+    }
+
+    @Test("An answer is read out loud, and so is the lack of one, with the reason")
+    func announcements() async throws {
+        var heard: [String] = []
+        let conversation = conversation(announce: { heard.append($0) }) { request in
+            guard request.message == "Tired" else { throw LibrarianFailure.refused }
+            return LibrarianAnswer(say: "Here.", book: .shelf("emma"), why: "Light.")
+        }
+        conversation.send("Tired")
+        try await settled(conversation)
+        conversation.send("Sad")
+        try await settled(conversation)
+        #expect(heard == ["Here. Emma", LibrarianConversation.noAnswer + " " + LibrarianFailure.refused.message])
     }
 
     @Test("What was said in distress is shown to no model afterwards, which is only told to be gentle")

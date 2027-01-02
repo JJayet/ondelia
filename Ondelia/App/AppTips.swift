@@ -84,7 +84,7 @@ struct LongPressBookTip: Tip {
 struct AutoContinueTip: Tip {
     var title: Text { Text(NSLocalizedString("Play the whole series", comment: "Tip title: collection auto-continue")) }
     var message: Text? {
-        Text(NSLocalizedString("Choose \"Play back to back\" here and the next volume always starts when this one ends.", comment: "Tip message: collection auto-continue"))
+        Text(NSLocalizedString("Choose “Play Back to Back” here and the next volume always starts when this one ends.", comment: "Tip message: collection auto-continue"))
     }
     var image: Image? { Image(systemName: "books.vertical.fill") }
 }

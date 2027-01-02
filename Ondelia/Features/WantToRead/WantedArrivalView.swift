@@ -63,8 +63,9 @@ struct WantedArrivalView: View {
 
     private func card(_ arrival: WantedArrival, _ entry: LibraryEntry) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
+            RowOrColumn(spacing: 14, columnSpacing: 10) {
                 EntryCoverView(entry: entry, size: 72, cornerRadius: 11)
+                    .accessibilityHidden(true)
                     .coverPlace(.arrival, of: entry.cover, cornerRadius: 11, pops: 1.16)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(arrival.isSure
@@ -73,11 +74,11 @@ struct WantedArrivalView: View {
                         .scaledFont(13, weight: .semibold)
                         .accentText()
                         .rises(by: 14, after: 0.11)
-                    Text(entry.title).scaledFont(18, weight: .bold).lineLimit(3).rises(by: 14, after: 0.14)
+                    Text(entry.title).scaledFont(18, weight: .bold).wrapsWhenLarge(3).rises(by: 14, after: 0.14)
                     Text([entry.author, entry.duration.hoursMinutesFormatted].filter { !$0.isEmpty }.joined(separator: " · "))
                         .scaledFont(13)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .foregroundStyle(Color.quietText)
+                        .wrapsWhenLarge()
                         .rises(by: 14, after: 0.165)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -101,7 +102,7 @@ struct WantedArrivalView: View {
         Text([arrival.wanted.origin + ".", arrival.wanted.reason].compactMap { $0 }.joined(separator: " "))
             .scaledFont(14.5)
             .rises(by: 14, after: 0.2)
-        HStack(spacing: 8) {
+        RowOrColumn(spacing: 8) {
             Button {
                 open(arrival, entry) { book in
                     audio.loadAudiobook(book)
@@ -151,7 +152,7 @@ struct WantedArrivalView: View {
                 .scaledFont(17, weight: .bold)
             Text(hint(arrival, entry)).scaledFont(14.5)
         }
-        HStack(spacing: 8) {
+        RowOrColumn(spacing: 8) {
             Button(NSLocalizedString("Yes, That’s It", comment: "The audiobook that came is the one the listener wanted")) {
                 withHapticFeedback(.medium) { animated { wanted.confirm(arrival) } }
             }
@@ -216,20 +217,21 @@ struct WantedArrivalView: View {
                 arrival.wanted.title
             )
         }
-        return HStack(spacing: 12) {
-            if case .queued = note {
-                Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(.tint)
+        return RowOrColumn(spacing: 12, columnSpacing: 0) {
+            HStack(spacing: 12) {
+                if case .queued = note {
+                    Image(systemName: "checkmark").scaledSymbol(14, weight: .bold).foregroundStyle(.tint).accessibilityHidden(true)
+                }
+                Text(text)
+                    .scaledFont(15, weight: .medium)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text(text)
-                .scaledFont(15, weight: .medium)
-                .frame(maxWidth: .infinity, alignment: .leading)
             Button(NSLocalizedString("Undo", comment: "Up Next: put back what was just taken out")) {
                 withHapticFeedback { undo(note) }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.text)
             .scaledFont(15, weight: .semibold)
             .accentText()
-            .frame(minHeight: 44)
             .accessibilityIdentifier(AccessibilityIdentifiers.WantToRead.undoButton)
         }
         .padding(.horizontal, 16)

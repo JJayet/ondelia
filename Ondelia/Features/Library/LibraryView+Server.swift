@@ -85,7 +85,7 @@ extension LibraryView {
             } label: {
                 Image(systemName: "person.crop.circle.badge.exclamationmark")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.hardcoverAmber)
             }
             .accessibilityLabel(String(
                 format: NSLocalizedString("Sign in again to %@", comment: "AudiobookShelf server that asks for a new sign-in, %@ is its address"),
@@ -140,7 +140,7 @@ extension LibraryView {
     func gridCell(_ entry: LibraryEntry) -> some View {
         switch entry {
         case .book(let audiobook):
-            AudiobookGridItemView(audiobook: audiobook, columns: gridColumns) { tapBook(audiobook) }
+            AudiobookGridItemView(audiobook: audiobook, columns: shownColumns) { tapBook(audiobook) }
                 .overlay(alignment: .topTrailing) { selectionBadge(for: audiobook) }
                 .accessibilityAddTraits(selecting && selectedIDs.contains(audiobook.id) ? .isSelected : [])
                 .accessibilityIdentifier(AccessibilityIdentifiers.Library.audiobookCell)
@@ -148,7 +148,7 @@ extension LibraryView {
                     BookActionsMenu(audiobook: audiobook, actions: bookActions)
                 }
         case .server(let item):
-            AudiobookShelfBookTile(item: item, columns: gridColumns)
+            AudiobookShelfBookTile(item: item, columns: shownColumns)
         }
     }
 }

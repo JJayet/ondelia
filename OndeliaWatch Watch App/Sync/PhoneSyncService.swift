@@ -14,6 +14,8 @@ final class PhoneSyncService: NSObject, WCSessionDelegate {
 
     /// What the phone says it is playing, nil when it is silent.
     var phoneNowPlaying: NowPlayingState?
+    /// When it last said where that is.
+    var phoneHeardAt = Date.distantPast
     /// Book order as the phone sent it — "content on the watch first, then most recent".
     var bookOrder: [UUID] = []
     /// Mirrors the phone's skip settings; 15 s until the first snapshot says otherwise.
@@ -22,6 +24,11 @@ final class PhoneSyncService: NSObject, WCSessionDelegate {
     var isReachable = false
     /// Speeds chosen here, by book, until the phone's snapshot carries them.
     @ObservationIgnored var pendingSpeeds: [UUID: PendingSpeed] = [:]
+
+    /// Where the phone has got to at `date`: while it plays, it goes on between two words from it.
+    func phonePosition(at date: Date) -> TimeInterval? {
+        phoneNowPlaying?.position(after: date.timeIntervalSince(phoneHeardAt))
+    }
 
     private override init() { super.init() }
 

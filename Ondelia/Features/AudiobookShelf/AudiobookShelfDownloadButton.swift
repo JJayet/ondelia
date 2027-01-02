@@ -30,7 +30,7 @@ struct AudiobookShelfDownloadButton: View {
             } else if let item, service.importing.contains(item) {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text(NSLocalizedString("Importing...", comment: "Importing audiobook status"))
+                    Text(NSLocalizedString("Importing…", comment: "Importing audiobook status"))
                 }
                 .scaledFont(13.5, weight: .semibold)
             } else {
@@ -42,7 +42,8 @@ struct AudiobookShelfDownloadButton: View {
                         systemImage: "arrow.down.circle"
                     )
                     .scaledFont(15.5, weight: .semibold)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }

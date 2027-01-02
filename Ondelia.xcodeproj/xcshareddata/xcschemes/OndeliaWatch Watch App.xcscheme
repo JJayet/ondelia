@@ -41,6 +41,17 @@
                ReferencedContainer = "container:Ondelia.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F140E5E8304DE9B8004492CC"
+               BuildableName = "OndeliaWatch Watch AppUITests.xctest"
+               BlueprintName = "OndeliaWatch Watch AppUITests"
+               ReferencedContainer = "container:Ondelia.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

@@ -32,7 +32,10 @@ extension LibraryView {
         let shown = shownSection(shelf)
         return VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 0) {
-                GlidingTabs(items: tabs(shelf), shown: shown) { pick($0, from: shown) }.layoutPriority(1)
+                GlidingTabs(items: tabs(shelf), shown: shown) { pick($0, from: shown) }
+                    // The names that scroll stop at the sort, rather than going under it.
+                    .clipShape(Rectangle().inset(by: -4))
+                    .layoutPriority(1)
                 Spacer(minLength: 0)
                 if shown != .wanted {
                     if Platform.isMac, hasUpNextTab { viewModeToggle }
@@ -111,31 +114,12 @@ extension LibraryView {
         section = picked
     }
 
-    /// What the shelf is narrowed to, each a tap away from everything again.
-    @ViewBuilder
-    private var activeFilters: some View {
-        if filterOption != .all || person != nil {
-            HStack(spacing: 9) {
-                if filterOption != .all {
-                    LibraryFilterChip(name: filterOption.displayName, hint: NSLocalizedString("Shows all audiobooks again", comment: "Library: removes the filter")) {
-                        filterOption = .all
-                    }
-                }
-                if let person {
-                    LibraryFilterChip(name: person.name, hint: NSLocalizedString("Shows everyone’s audiobooks again", comment: "Library: removes the author or narrator filter")) {
-                        self.person = nil
-                    }
-                }
-            }
-        }
-    }
-
     /// Two tiles a row, or as many as fit on iPad and Mac, and at the end the way to the screen that
     /// manages them all.
     func shelfCollections(_ shelf: LibraryShelf.Content) -> some View {
         let columns = hasUpNextTab
             ? [GridItem(.adaptive(minimum: 230), spacing: 14)]
-            : [GridItem(.flexible(), spacing: 12), GridItem(.flexible())]
+            : Array(repeating: GridItem(.flexible(), spacing: 12), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
         return VStack(spacing: 14) {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(shelf.recentGroups) { group in
@@ -150,8 +134,7 @@ extension LibraryView {
             }
             .scaledFont(14.5, weight: .semibold)
             .accentText()
-            .buttonStyle(.plain)
-            .frame(minHeight: 44)
+            .buttonStyle(.text)
             .accessibilityIdentifier(AccessibilityIdentifiers.Library.seeAllCollections)
         }
     }
@@ -200,7 +183,7 @@ struct LibrarySortMenu: View {
             }
             .pickerStyle(.menu)
             if viewMode == .grid {
-                Picker(NSLocalizedString("Grid density", comment: "Grid density menu title"), selection: $gridColumns) {
+                Picker(NSLocalizedString("Grid Density", comment: "Grid density menu title"), selection: $gridColumns) {
                     ForEach(LibraryView.gridDensityChoices, id: \.self) { Text(LibraryView.gridDensityName($0)) }
                 }
                 .pickerStyle(.menu)
@@ -212,34 +195,8 @@ struct LibrarySortMenu: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(NSLocalizedString("Sort by", comment: "Search sort picker label"))
+        .accessibilityLabel(NSLocalizedString("Sort and Filter", comment: "Library: the menu that orders, narrows and draws the shelf"))
         .accessibilityValue(sortOption.displayName)
         .accessibilityIdentifier(AccessibilityIdentifiers.Library.sortButton)
-    }
-}
-
-/// A filter in force; a tap removes it.
-struct LibraryFilterChip: View {
-    let name: String
-    let hint: String
-    let onRemove: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Button {
-            withHapticFeedback {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { onRemove() }
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Text(name).lineLimit(1)
-                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).opacity(0.6)
-            }
-            .accentText()
-            .glassPill(height: 34, tinted: true)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(name)
-        .accessibilityHint(hint)
     }
 }

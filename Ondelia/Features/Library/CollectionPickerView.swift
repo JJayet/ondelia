@@ -31,17 +31,19 @@ struct CollectionPickerView: View {
                 if !manual.isEmpty {
                     Section(NSLocalizedString("Collections", comment: "Existing collections section")) {
                         ForEach(manual, id: \.id) { collection in
+                            let isPicked = containsAll(collection)
                             Button {
                                 withHapticFeedback { toggle(collection) }
                             } label: {
                                 HStack {
                                     Text(collection.name).foregroundStyle(.primary)
                                     Spacer()
-                                    if containsAll(collection) {
-                                        Image(systemName: "checkmark").foregroundStyle(.tint)
+                                    if isPicked {
+                                        Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityHidden(true)
                                     }
                                 }
                             }
+                            .accessibilityAddTraits(isPicked ? .isSelected : [])
                         }
                     }
                     .cardRows()

@@ -15,14 +15,14 @@ struct AudiobookShelfTabContent: View {
     var body: some View {
         switch tab {
         case .books:
-            paged(shelves.books) { items in
+            paged(shelves.books, empty: NSLocalizedString("No Books", comment: "AudiobookShelf empty library title")) { items in
                 let shown = items.filter { !hidden.isHidden($0, on: serverID) }
                 AudiobookShelfBookGridContent(items: shown) { item in
                     if item.id == shown.last?.id { Task { await shelves.books.loadMore() } }
                 }
             }
         case .series:
-            paged(shelves.series) { items in
+            paged(shelves.series, empty: NSLocalizedString("No Series", comment: "AudiobookShelf: the server library has no series")) { items in
                 let shown = items.filter { !hidden.isHidden(.series, $0.id, on: serverID) }
                 LazyVStack(spacing: 12) {
                     ForEach(shown) { series in
@@ -34,7 +34,7 @@ struct AudiobookShelfTabContent: View {
                 }
             }
         case .authors:
-            paged(shelves.authors) { items in
+            paged(shelves.authors, empty: NSLocalizedString("No Authors", comment: "Browse by person: no audiobook names an author")) { items in
                 LazyVStack(spacing: 8) {
                     ForEach(items.filter { !hidden.isHidden(.author, $0.id, on: serverID) }) {
                         AudiobookShelfAuthorRow(author: $0)
@@ -47,25 +47,25 @@ struct AudiobookShelfTabContent: View {
     /// The list, then a spinner or the error while more is coming, and the first page on appear.
     private func paged<Element: Identifiable, Content: View>(
         _ pager: AudiobookShelfPager<Element>,
+        empty: String,
         @ViewBuilder content: @escaping ([Element]) -> Content
     ) -> some View {
         VStack(spacing: 16) {
             content(pager.items)
             if let error = pager.error {
                 VStack(spacing: 8) {
-                    Text(error).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(error).font(.footnote).foregroundStyle(Color.quietText).multilineTextAlignment(.center)
                     Button(NSLocalizedString("Try Again", comment: "Retry loading button")) {
                         Task { await pager.loadMore() }
                     }
+                    .buttonStyle(.text)
+                    .accentText()
                 }
                 .frame(maxWidth: .infinity)
             } else if pager.isLoading || pager.total == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(.vertical, 12)
             } else if pager.items.isEmpty {
-                ContentUnavailableView(
-                    NSLocalizedString("No Books", comment: "AudiobookShelf empty library title"),
-                    systemImage: "books.vertical"
-                )
+                ContentUnavailableView(empty, systemImage: "books.vertical")
             }
         }
         .task(id: ObjectIdentifier(pager)) {
@@ -90,12 +90,15 @@ struct AudiobookShelfAuthorRow: View {
                             Image(uiImage: image).resizable().scaledToFill()
                         } else {
                             Text(initials)
-                                .scaledFont(15, weight: .semibold)
-                                .foregroundStyle(.secondary)
+                                .scaledSymbol(15, weight: .semibold)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .foregroundStyle(Color.quietText)
                         }
                     }
                     .frame(width: 44, height: 44)
                     .clipShape(Circle())
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(author.name)
@@ -107,13 +110,14 @@ struct AudiobookShelfAuthorRow: View {
                             count
                         ))
                         .scaledFont(12)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.quietText)
                     }
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .scaledSymbol(12, weight: .semibold)
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
