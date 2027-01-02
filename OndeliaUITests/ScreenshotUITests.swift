@@ -164,7 +164,9 @@ final class ScreenshotUITests: AudiobookUITestCase {
         XCTAssertTrue(gotItButton.waitForExistence(timeout: 5), app.debugDescription)
         snap("23-plan-in-use")
         gotItButton.tap()
-        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.ChatGPT.usageLink].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.descendants(matching: .any)[AccessibilityIdentifiers.Librarian.messageField].firstMatch.waitForExistence(timeout: 5)
+        )
         snap("24-librarian-chatgpt")
 
         // Its page hides the tabs on a phone.
@@ -175,6 +177,8 @@ final class ScreenshotUITests: AudiobookUITestCase {
         if category.waitForExistence(timeout: 2) { category.tap() }
         let toggle = app.switches[AccessibilityIdentifiers.Librarian.settingsToggle].firstMatch
         scroll(to: toggle)
+        // Whose plan is used is said here, and nowhere else.
+        XCTAssertTrue(app.descendants(matching: .any)[AccessibilityIdentifiers.ChatGPT.usageLink].firstMatch.exists)
         snap("25-settings-librarian")
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         snap("26-settings-librarian-off")

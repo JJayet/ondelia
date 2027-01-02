@@ -4,22 +4,71 @@ import SwiftUI
 struct ChatGPTPicker: View {
     let title: String
     let use: ChatGPTAccount.Use
+    /// In Settings only.
+    var showsPlan = true
     @State private var isAsking = false
     private let account = ChatGPTAccount.shared
 
     var body: some View {
-        SettingsPicker(
-            title: title,
-            selection: Binding(get: { account.answers(for: use) }, set: { isOn in
-                if isOn { isAsking = !account.answers(for: use) } else { account.setAnswers(false, for: use) }
-            }),
-            choices: [false, true]
-        ) { isChatGPT in
-            isChatGPT
-                ? NSLocalizedString("Your ChatGPT", comment: "Who answers: the listener's own ChatGPT")
-                : NSLocalizedString("This Device", comment: "Who answers: Apple's model, on the device")
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsPicker(
+                title: title,
+                selection: Binding(get: { account.answers(for: use) }, set: { isOn in
+                    if isOn { isAsking = !account.answers(for: use) } else { account.setAnswers(false, for: use) }
+                }),
+                choices: [false, true]
+            ) { isChatGPT in
+                isChatGPT
+                    ? NSLocalizedString("Your ChatGPT", comment: "Who answers: the listener's own ChatGPT")
+                    : NSLocalizedString("This Device", comment: "Who answers: Apple's model, on the device")
+            }
+            if showsPlan, account.answers(for: use) { ChatGPTPlanLine() }
         }
         .sheet(isPresented: $isAsking) { ChatGPTConsentSheet(use: use) }
+    }
+}
+
+/// Whose plan is used, and where to see what is left of it: OpenAI asks for both, by the field or by what chooses who
+/// answers. By the field, it took the room of the conversation.
+private struct ChatGPTPlanLine: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                title.lineLimit(1)
+                Text(verbatim: "·").foregroundStyle(Color.quietText).accessibilityHidden(true)
+                link.lineLimit(1)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                title
+                link
+            }
+        }
+        .scaledFont(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18)
+        // Tall enough to tap, and close to the row over it all the same.
+        .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : -18)
+    }
+
+    private var title: some View {
+        Text(NSLocalizedString("Using your ChatGPT plan", comment: "Settings: under who answers, when it is ChatGPT"))
+            .foregroundStyle(Color.quietText)
+    }
+
+    @ViewBuilder
+    private var link: some View {
+        if let usage = ChatGPTAccount.usageURL {
+            Link(destination: usage) {
+                Text(ChatGPTAccountRow.usageTitle)
+                    .fontWeight(.semibold)
+                    .accentText()
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.usageLink)
+        }
     }
 }
 

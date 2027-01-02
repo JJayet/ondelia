@@ -46,7 +46,7 @@ And also
 
 - A tap on a widget opens the player, and so does a tap on the Apple Watch complication. The medium widget shows the time left.
 - When a server, a search, Hardcover or a transcript fails, Ondelia says why and what to try.
-- The Librarian and the tidbits say when AI wrote what you read.
+- What AI writes, and your ChatGPT plan, are explained in Settings only: the Librarian and the summaries have more room.
 
 ### Français
 
@@ -87,7 +87,7 @@ Et aussi
 
 - Toucher un widget ouvre le lecteur, tout comme toucher la complication de l'Apple Watch. Le widget moyen affiche le temps restant.
 - Quand un serveur, une recherche, Hardcover ou une transcription échoue, Ondelia dit pourquoi et quoi essayer.
-- Le Libraire et les anecdotes disent quand une IA a écrit ce que vous lisez.
+- Ce qu'écrit l'IA et votre abonnement ChatGPT sont expliqués dans les réglages seulement : le Libraire et les résumés ont plus de place.
 
 ## 2.1.0 (1) — 2026-12-28
 

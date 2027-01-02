@@ -84,7 +84,10 @@ extension SettingsView {
                         "Tidbits from Wikipedia and your ChatGPT on each book’s page.",
                         comment: "Settings: explains About the Book, when ChatGPT is connected"
                     )
-                    : NSLocalizedString("Tidbits from Wikipedia on each book’s page.", comment: "Settings: explains About the Book"),
+                    : NSLocalizedString(
+                        "Tidbits from Wikipedia on each book’s page, picked and reworded by AI.",
+                        comment: "Settings: explains About the Book"
+                    ),
                 isOn: Binding(get: { BookTidbits.shared.isOn == true }, set: { BookTidbits.shared.setOn($0) })
             )
             .accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.settingsToggle)

@@ -21,7 +21,7 @@ struct Recap: Codable, Equatable, Sendable {
     var position: TimeInterval
     /// What it is written in, for the voice.
     var language: String
-    /// `ChapterNoteModel.Writer`: the page says who wrote it.
+    /// `ChapterNoteModel.Writer`: who wrote it.
     var writer: String?
     /// What `chapters` counts. Nil in those kept before there were parts.
     var unit: RecapUnit?

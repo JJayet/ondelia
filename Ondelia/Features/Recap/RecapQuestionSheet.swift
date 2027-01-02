@@ -45,15 +45,15 @@ struct RecapQuestionSheet: View {
     /// Larger text goes with the talk: over it, it would leave no room.
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
-    /// Who answers, what that is worth, and where they stop.
+    /// Where the answers stop.
+    @ViewBuilder
     private var terms: some View {
-        let writer = ChatGPTAccount.shared.answers(for: .recap)
-            ? NSLocalizedString("Answers by your ChatGPT, which can make mistakes.", comment: "The story so far: over the questions")
-            : NSLocalizedString("Answers by AI on your device, which can make mistakes.", comment: "The story so far: over the questions")
-        return Text([writer, last.map(unit.promise)].compactMap(\.self).joined(separator: "\n"))
-            .scaledFont(13.5)
-            .foregroundStyle(Color.quietText)
-            .fixedSize(horizontal: false, vertical: true)
+        if let last {
+            Text(unit.promise(last))
+                .scaledFont(13.5)
+                .foregroundStyle(Color.quietText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var suggestions: [String] {

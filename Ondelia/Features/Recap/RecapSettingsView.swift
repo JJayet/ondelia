@@ -66,6 +66,17 @@ struct RecapSettingsView: View {
                 title: NSLocalizedString("Who Writes the Summaries", comment: "Recap setting: this device, or the listener's ChatGPT"),
                 use: .recap
             )
+            // Said here, and not over again under everything that is written.
+            Text(NSLocalizedString(
+                "Summaries, plotlines and answers are written by AI, which can make mistakes. They say nothing about what comes next.",
+                comment: "Settings: under who writes the summaries"
+            ))
+            .scaledFont(12)
+            .foregroundStyle(Color.quietText)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 14)
         }
     }
 

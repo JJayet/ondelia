@@ -73,7 +73,6 @@ struct LibrarianOpening: View {
     let isTight: Bool
     @State private var isConnecting = false
     @Environment(\.isShortScreen) private var isShort
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -99,8 +98,6 @@ struct LibrarianOpening: View {
                 .rises(by: 30, after: Self.wordsEnd + 0.14, when: arrives)
                 .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.connectButton)
             }
-            // Under the field otherwise, where large words would leave no room for the conversation.
-            if dynamicTypeSize.isAccessibilitySize { LibrarianWriter().padding(.top, 12) }
         }
         .padding(.top, isShort || isTight ? 26 : 54)
         .padding(.bottom, 40)
@@ -128,24 +125,6 @@ struct LibrarianOpening: View {
             $0.message + " "
                 + NSLocalizedString("With ChatGPT, I can answer all the same.", comment: "The Librarian's opening, after why this device cannot answer")
         }
-    }
-}
-
-/// Who answers, and what that is worth. Nothing where nobody can.
-struct LibrarianWriter: View {
-    var body: some View {
-        if LibrarianConversation.silence == nil {
-            Text(Self.words)
-                .scaledFont(12.5)
-                .foregroundStyle(Color.quietText)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    static var words: String {
-        LibrarianConversation.hasChatGPT
-            ? NSLocalizedString("Answers by your ChatGPT, which can make mistakes.", comment: "The Librarian: by the field")
-            : NSLocalizedString("Answers by AI on your device, which can make mistakes.", comment: "The Librarian: by the field")
     }
 }
 

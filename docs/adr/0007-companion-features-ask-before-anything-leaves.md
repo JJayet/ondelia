@@ -14,7 +14,8 @@ Ondelia promises that books stay on the device. The Librarian, the tidbits and t
 
 ## Consequences
 
-- Every text of these features exists in two versions of who wrote it, and the screen says which.
+- Settings say who writes for each feature, and that an AI can make mistakes. The pages do not say it over again: the same
+  small print under everything took the room of what there was to read.
 - Without ChatGPT, tidbits can be missing or few for a recent audiobook. That is preferred to a wrong one.
 - With it, a line is as good as the page it comes from. The app checks that the page was opened, not that the page is right, nor that the line says what the page says.
 - The tastes the Librarian noted and its conversations stay on the device, out of iCloud.

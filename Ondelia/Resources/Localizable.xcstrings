@@ -59,17 +59,6 @@
         }
       }
     },
-    "%@, found by ChatGPT" : {
-      "comment" : "Where a tidbit comes from: a site, as in \\\"audible.com\\\"",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, trouvé par ChatGPT"
-          }
-        }
-      }
-    },
     "%@ in all" : {
       "comment" : "Stats: the time listened since the first day",
       "localizations" : {
@@ -713,7 +702,7 @@
       }
     },
     "Answers by AI on your device, which can make mistakes." : {
-      "comment" : "The Librarian: by the field\nThe story so far: over the questions",
+      "comment" : "Settings: who answers as the Librarian",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -724,7 +713,7 @@
       }
     },
     "Answers by your ChatGPT, which can make mistakes." : {
-      "comment" : "The Librarian: by the field\nThe story so far: over the questions",
+      "comment" : "Settings: who answers as the Librarian",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3954,6 +3943,17 @@
         }
       }
     },
+    "Summaries, plotlines and answers are written by AI, which can make mistakes. They say nothing about what comes next." : {
+      "comment" : "Settings: under who writes the summaries",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les résumés, les intrigues et les réponses sont écrits par une IA, qui peut se tromper. Ils ne disent rien de la suite."
+          }
+        }
+      }
+    },
     "Summarize the Chapters You Hear" : {
       "comment" : "Setting: turns the summaries on and off",
       "localizations" : {
@@ -4481,13 +4481,13 @@
         }
       }
     },
-    "Tidbits from Wikipedia on each book’s page." : {
+    "Tidbits from Wikipedia on each book’s page, picked and reworded by AI." : {
       "comment" : "Settings: explains About the Book",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Des anecdotes de Wikipédia sur la page de chaque livre."
+            "value" : "Des anecdotes de Wikipédia sur la page de chaque livre, choisies et reformulées par une IA."
           }
         }
       }
@@ -4690,24 +4690,24 @@
         }
       }
     },
-    "Wikipedia in English, translated by AI on this device" : {
+    "Wikipedia in English, translated" : {
       "comment" : "Where a tidbit comes from",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wikipédia en anglais, traduit par une IA sur cet appareil"
+            "value" : "Wikipédia en anglais, traduit"
           }
         }
       }
     },
-    "Wikipedia, reworded by AI" : {
+    "Wikipedia, reworded" : {
       "comment" : "Where a tidbit comes from",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wikipédia, reformulé par une IA"
+            "value" : "Wikipédia, reformulé"
           }
         }
       }
@@ -4719,61 +4719,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avec Ajouter à « À lire », associer un livre le met aussi sur votre étagère « À lire » de Hardcover, sauf s’il est déjà sur l’une de vos étagères."
-          }
-        }
-      }
-    },
-    "Written by AI on your device, from the chapters you heard. It says nothing about what comes next, and can contain mistakes." : {
-      "comment" : "Under the recap of an audiobook",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résumé écrit par une IA sur votre appareil, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite, et peut contenir des erreurs."
-          }
-        }
-      }
-    },
-    "Written by AI on your device, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes." : {
-      "comment" : "Under the summary of the last five minutes",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résumé écrit par une IA sur votre appareil, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite, et peut contenir des erreurs."
-          }
-        }
-      }
-    },
-    "Written by AI, which can make mistakes." : {
-      "comment" : "The story so far: under its plotlines, its characters, its chapters",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écrit par une IA, qui peut se tromper."
-          }
-        }
-      }
-    },
-    "Written by your ChatGPT, from the chapters you heard. It says nothing about what comes next, and can contain mistakes." : {
-      "comment" : "Under the recap of an audiobook",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résumé écrit par votre ChatGPT, à partir des chapitres que vous avez écoutés. Il ne dit rien de la suite, et peut contenir des erreurs."
-          }
-        }
-      }
-    },
-    "Written by your ChatGPT, from the five minutes you just heard. It says nothing about what comes next, and can contain mistakes." : {
-      "comment" : "Under the summary of the last five minutes",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résumé écrit par votre ChatGPT, à partir des cinq minutes que vous venez d'écouter. Il ne dit rien de la suite, et peut contenir des erreurs."
           }
         }
       }
@@ -12153,7 +12098,7 @@
       }
     },
     "Using your ChatGPT plan" : {
-      "comment" : "The Librarian: under the field, when ChatGPT answers",
+      "comment" : "Settings: under who answers, when it is ChatGPT",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -12547,17 +12492,6 @@
         }
       }
     },
-    "Wikipedia in English, translated by ChatGPT" : {
-      "comment" : "Where a tidbit comes from",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wikipédia en anglais, traduit par ChatGPT"
-          }
-        }
-      }
-    },
     "With ChatGPT, I can answer all the same." : {
       "comment" : "The Librarian's opening, after why this device cannot answer",
       "localizations" : {
@@ -12598,17 +12532,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Résumé écrit sur votre appareil, sans rien dévoiler de la suite."
-          }
-        }
-      }
-    },
-    "Written with your ChatGPT, with nothing about what comes next." : {
-      "comment" : "Under the recap of an audiobook",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résumé écrit avec votre ChatGPT, sans rien dévoiler de la suite."
           }
         }
       }

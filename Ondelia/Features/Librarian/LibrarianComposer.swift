@@ -5,7 +5,6 @@ struct LibrarianComposer: View {
     @State private var dictation = Dictation()
     @FocusState private var isFocused: Bool
     @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let conversation = LibrarianConversation.shared
 
     private var hasDraft: Bool { !conversation.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -41,12 +40,9 @@ struct LibrarianComposer: View {
         VStack(spacing: 10) {
             if !suggestions.isEmpty { chips }
             field.rises(by: 120, after: 0.38, when: arrives)
-            // With the opening question otherwise: large words here would leave no room for the conversation.
-            if !dynamicTypeSize.isAccessibilitySize { LibrarianWriter().multilineTextAlignment(.center) }
-            if LibrarianConversation.hasChatGPT { plan }
         }
         .padding(.top, 8)
-        .padding(.bottom, LibrarianConversation.hasChatGPT ? 0 : 12)
+        .padding(.bottom, 12)
         .onChange(of: dictation.text) { old, new in
             if !new.isEmpty { conversation.draft = Dictation.draft(conversation.draft, with: new, after: old) }
         }
@@ -64,45 +60,6 @@ struct LibrarianComposer: View {
             Text(problem == .microphoneOff
                 ? NSLocalizedString("Allow the microphone for Ondelia in the Settings app.", comment: "The Librarian: dictation did not start")
                 : NSLocalizedString("Dictation isn’t available right now. You can still write.", comment: "The Librarian: dictation did not start"))
-        }
-    }
-
-    /// Whose plan the answers use, and where to see what is left of it: OpenAI asks for both, by the field.
-    private var plan: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                planTitle.lineLimit(1)
-                Text(verbatim: "·").foregroundStyle(Color.quietText).accessibilityHidden(true)
-                usageLink.lineLimit(1)
-            }
-            VStack(spacing: 0) {
-                planTitle
-                usageLink
-            }
-            .multilineTextAlignment(.center)
-        }
-        .scaledFont(12.5)
-        .frame(maxWidth: .infinity)
-        // Tall enough to tap, and close to the line over it all the same.
-        .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : -18)
-    }
-
-    private var planTitle: some View {
-        Text(NSLocalizedString("Using your ChatGPT plan", comment: "The Librarian: under the field, when ChatGPT answers"))
-            .foregroundStyle(Color.quietText)
-    }
-
-    @ViewBuilder
-    private var usageLink: some View {
-        if let usage = ChatGPTAccount.usageURL {
-            Link(destination: usage) {
-                Text(ChatGPTAccountRow.usageTitle)
-                    .fontWeight(.semibold)
-                    .accentText()
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityIdentifier(AccessibilityIdentifiers.ChatGPT.usageLink)
         }
     }
 

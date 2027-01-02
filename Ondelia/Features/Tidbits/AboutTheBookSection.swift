@@ -262,28 +262,22 @@ struct TidbitSourceLink: View {
 }
 
 extension Tidbits.Source {
-    /// "Wikipedia", or "audible.com, found by ChatGPT"
+    /// "Wikipedia", or "audible.com"
     var name: String {
         switch self {
         case .article: NSLocalizedString("Wikipedia", comment: "Where a tidbit comes from")
-        case .page(let url):
-            String(
-                format: NSLocalizedString("%@, found by ChatGPT", comment: "Where a tidbit comes from: a site, as in \"audible.com\""),
-                url.host()?.replacing(/^www\./, with: "") ?? ""
-            )
+        case .page(let url): url.host()?.replacing(/^www\./, with: "") ?? ""
         }
     }
 }
 
 extension Tidbits.Line {
-    /// "Wikipedia in English, translated by AI on this device". Even in the listener's language, a model
-    /// chose each line and shortened it.
+    /// "Wikipedia in English, translated". Even in the listener's language, a model chose each line and shortened it:
+    /// the licence asks that changes be said. Settings say who made them.
     var origin: String {
         guard isFromWikipedia else { return source.name }
-        return switch translator {
-        case nil: NSLocalizedString("Wikipedia, reworded by AI", comment: "Where a tidbit comes from")
-        case .device: NSLocalizedString("Wikipedia in English, translated by AI on this device", comment: "Where a tidbit comes from")
-        case .chatGPT: NSLocalizedString("Wikipedia in English, translated by ChatGPT", comment: "Where a tidbit comes from")
-        }
+        return translator == nil
+            ? NSLocalizedString("Wikipedia, reworded", comment: "Where a tidbit comes from")
+            : NSLocalizedString("Wikipedia in English, translated", comment: "Where a tidbit comes from")
     }
 }

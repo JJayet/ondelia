@@ -50,7 +50,8 @@ The listener signs in with their own account and the app uses their plan, as Ope
   JSON is asked for by schema and in words: when a model refuses the schema, the words are enough, and text that is not
   JSON is still what the Librarian says.
 - **The plan is in sight**, as OpenAI asks: the first yes ends on "You're Using Your ChatGPT Plan", once per device, and
-  "Using your ChatGPT plan · Manage Usage" stays under the Librarian's field while ChatGPT answers.
+  "Using your ChatGPT plan · Manage Usage" stays in Settings, under who answers, while that is ChatGPT. OpenAI takes it
+  by the field or by the choice of the model: by the field, it took the room of the conversation.
 - **The logo** (`ChatGPTLogo`) is OpenAI's file, unaltered, on "Continue with ChatGPT" and in that first message. The
   button is black on a light page and white on a dark one, the two looks OpenAI allows.
 - **At the plan's limit** the way to ChatGPT's settings comes first. Nothing falls back to this device in silence.
@@ -139,8 +140,8 @@ OpenAI documents this for open-source tools in general, not for iOS by name; pai
   place (`PassagePlayer`).
 - From headphones, the lock screen or the player, the same page comes up over what is there. The audiobook goes on at the
   end, unless the listener is reading something else of the page.
-- Under each tab and over the questions, a line says that an AI wrote it, and that it can make mistakes. VoiceOver reads an
-  answer once it is whole.
+- That an AI writes, and can make mistakes, is said in Settings, under who writes, and not over again on each page.
+  VoiceOver reads an answer once it is whole.
 - "Previously…" is the spoken recap, on the audiobook's page and the lock screen. Elsewhere, listeners read "Summary".
 - It never tells what comes after the listener's place, the step back on resuming aside: gone back while it is
   written, they get another.
