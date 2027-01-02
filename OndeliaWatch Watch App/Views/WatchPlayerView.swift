@@ -29,11 +29,15 @@ private struct WatchPlayerContentView: View {
     /// The moment this is drawn for.
     let now: Date
 
+    /// What one notch of the Crown moves, in seconds.
+    private static let notch: TimeInterval = 15
+
     @State private var scrub: Double = 0
     @State private var isScrubbing = false
     /// Where the audiobook was when the Crown began to turn.
     @State private var scrubOrigin: TimeInterval = 0
     @State private var jump: CrownJump?
+    @FocusState private var hasCrown: Bool
     @State private var showSpeed = false
     @State private var showSleep = false
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
@@ -75,26 +79,6 @@ private struct WatchPlayerContentView: View {
             }
             .padding(.horizontal, 4)
         }
-        .focusable()
-        .digitalCrownRotation(
-            detent: $scrub,
-            from: 0,
-            through: max(duration, 1),
-            by: 15,
-            sensitivity: .low,
-            isContinuous: false,
-            isHapticFeedbackEnabled: true,
-            onChange: { _ in beginScrub() },
-            onIdle: {
-                // It turned with nothing to move: back to where it stands for.
-                guard isScrubbing else {
-                    scrub = elapsed
-                    return
-                }
-                isScrubbing = false
-                commitScrub()
-            }
-        )
         // The Crown turns on from where the binding stands: left at 0, or at where the screen
         // opened, one notch sent the listener back there.
         .onChange(of: Int(elapsed / 5), initial: true) {
@@ -102,7 +86,11 @@ private struct WatchPlayerContentView: View {
         }
         .navigationTitle(Text(book.displayTitle))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await loadIfPossible() }
+        .task {
+            // Or the ScrollView has the Crown: a default focus is not enough to take it.
+            hasCrown = true
+            await loadIfPossible()
+        }
         .task(id: jump?.id) {
             guard jump != nil else { return }
             try? await Task.sleep(for: CrownJump.lifetime)
@@ -111,8 +99,9 @@ private struct WatchPlayerContentView: View {
         .onChange(of: obstacle) { _, obstacle in
             if let obstacle { AccessibilityNotification.Announcement(obstacle).post() }
         }
-        .sheet(isPresented: $showSpeed) { SpeedPickerView(book: book) }
-        .sheet(isPresented: $showSleep) { SleepTimerPickerView() }
+        // A sheet takes the Crown, and does not give it back.
+        .sheet(isPresented: $showSpeed, onDismiss: { hasCrown = true }) { SpeedPickerView(book: book) }
+        .sheet(isPresented: $showSleep, onDismiss: { hasCrown = true }) { SleepTimerPickerView() }
         .userActivity("io.jayet.Isora.listening", isActive: true) { activity in
             activity.userInfo = ["bookID": book.id.uuidString, "position": elapsed]
             activity.isEligibleForHandoff = true
@@ -197,6 +186,20 @@ private struct WatchPlayerContentView: View {
         .accessibilityLabel(String(localized: "Playback position"))
         .accessibilityValue(
             String(localized: "\(elapsed.spelledOut) elapsed, \((duration - elapsed).spelledOut) left")
+        )
+        .focusable()
+        .focused($hasCrown)
+        // Counted in notches: counted in seconds, one notch of 15 took the Crown several turns.
+        .digitalCrownRotation(
+            detent: Binding(get: { scrub / Self.notch }, set: { scrub = $0 * Self.notch }),
+            from: 0,
+            through: max(duration, 1) / Self.notch,
+            by: 1,
+            sensitivity: .low,
+            isContinuous: false,
+            isHapticFeedbackEnabled: true,
+            onChange: { _ in beginScrub() },
+            onIdle: endScrub
         )
     }
 
@@ -301,7 +304,13 @@ private struct WatchPlayerContentView: View {
         isScrubbing = true
     }
 
-    private func commitScrub() {
+    private func endScrub() {
+        // It turned with nothing to move: back to where it stands for.
+        guard isScrubbing else {
+            scrub = elapsed
+            return
+        }
+        isScrubbing = false
         guard canSeek else { return }
         if isInReach { jump = CrownJump(from: scrubOrigin, to: scrub, after: jump) }
         seek(to: scrub)
