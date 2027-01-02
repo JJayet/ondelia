@@ -45,6 +45,7 @@ In your Library
 And also
 
 - A tap on a widget opens the player, and so does a tap on the Apple Watch complication. The medium widget shows the time left.
+- Download Next Audiobook follows Download over Wi-Fi Only: with that one off, it uses mobile data too.
 - When a server, a search, Hardcover or a transcript fails, Ondelia says why and what to try.
 - What AI writes, and your ChatGPT plan, are explained in Settings only: the Librarian and the summaries have more room.
 
@@ -86,6 +87,7 @@ Dans votre bibliothèque
 Et aussi
 
 - Toucher un widget ouvre le lecteur, tout comme toucher la complication de l'Apple Watch. Le widget moyen affiche le temps restant.
+- Télécharger le livre audio suivant respecte Télécharger en Wi-Fi uniquement : si vous désactivez ce dernier, les données mobiles servent aussi.
 - Quand un serveur, une recherche, Hardcover ou une transcription échoue, Ondelia dit pourquoi et quoi essayer.
 - Ce qu'écrit l'IA et votre abonnement ChatGPT sont expliqués dans les réglages seulement : le Libraire et les résumés ont plus de place.
 

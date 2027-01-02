@@ -159,19 +159,27 @@ struct AudiobookShelfSettingsView: View {
         }
 
         Section {
-            Toggle(
-                NSLocalizedString("Download over Wi-Fi Only", comment: "AudiobookShelf setting: keep downloads off mobile data"),
-                isOn: $downloadsOverWiFiOnly
-            )
-            Toggle(
-                NSLocalizedString("Download Next Audiobook", comment: "AudiobookShelf setting: download what plays next ahead of time"),
-                isOn: $downloadsNext
-            )
+            Toggle(isOn: $downloadsOverWiFiOnly) {
+                Text(NSLocalizedString("Download over Wi-Fi Only", comment: "AudiobookShelf setting: keep downloads off mobile data"))
+                Text(NSLocalizedString(
+                    "Turned off, downloads also use mobile data. A change applies to the next ones.",
+                    comment: "AudiobookShelf settings: explains Download over Wi-Fi Only"
+                ))
+                .foregroundStyle(Color.quietText)
+            }
+            Toggle(isOn: $downloadsNext) {
+                Text(NSLocalizedString("Download Next Audiobook", comment: "AudiobookShelf setting: download what plays next ahead of time"))
+                Text(NSLocalizedString(
+                    "On its own, during the last hour of the one playing.",
+                    comment: "AudiobookShelf settings: explains Download Next Audiobook"
+                ))
+                .foregroundStyle(Color.quietText)
+            }
         } header: {
             Text(NSLocalizedString("Downloads", comment: "AudiobookShelf settings section: downloads"))
         } footer: {
             Text(NSLocalizedString(
-                "During the last hour of an audiobook, the next one in Up Next or its collection is downloaded over Wi-Fi. Wi-Fi Only applies to downloads started from now on.",
+                "Adding an audiobook to Up Next does not download it. If it is still on the server when its turn comes, it streams.",
                 comment: "AudiobookShelf settings footer: downloads"
             ))
         }

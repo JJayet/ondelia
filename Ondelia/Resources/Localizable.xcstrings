@@ -506,6 +506,17 @@
         }
       }
     },
+    "Adding an audiobook to Up Next does not download it. If it is still on the server when its turn comes, it streams." : {
+      "comment" : "AudiobookShelf settings footer: downloads",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un livre à « À suivre » ne le télécharge pas. S'il est encore sur le serveur quand vient son tour, il est lu en streaming."
+          }
+        }
+      }
+    },
     "After %d days" : {
       "comment" : "Setting: when the recap is offered",
       "localizations" : {
@@ -2898,6 +2909,17 @@
         }
       }
     },
+    "On its own, during the last hour of the one playing." : {
+      "comment" : "AudiobookShelf settings: explains Download Next Audiobook",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout seul, pendant la dernière heure du livre en cours."
+          }
+        }
+      }
+    },
     "On my Mac" : {
       "comment" : "Onboarding: import source",
       "localizations" : {
@@ -4532,6 +4554,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Essayez avec une autre photo."
+          }
+        }
+      }
+    },
+    "Turned off, downloads also use mobile data. A change applies to the next ones." : {
+      "comment" : "AudiobookShelf settings: explains Download over Wi-Fi Only",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé, les téléchargements utilisent aussi les données mobiles. Un changement vaut pour les prochains."
           }
         }
       }
@@ -7670,17 +7703,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durée"
-          }
-        }
-      }
-    },
-    "During the last hour of an audiobook, the next one in Up Next or its collection is downloaded over Wi-Fi. Wi-Fi Only applies to downloads started from now on." : {
-      "comment" : "AudiobookShelf settings footer: downloads",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pendant la dernière heure d’un livre audio, le suivant dans À suivre ou dans sa collection est téléchargé en Wi-Fi. Wi-Fi uniquement s’applique aux téléchargements lancés à partir de maintenant."
           }
         }
       }
