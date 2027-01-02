@@ -6,7 +6,7 @@ import TipKit
 extension LibraryView {
     /// Books stacked to play next, in queue order.
     var queuedBooks: [AudiobookModel] {
-        PlayQueue.shared.books(in: visibleAudiobooks)
+        PlayQueue.shared.books(in: visibleAudiobooks, after: GlobalAudioManager.shared.currentAudiobook)
     }
 
     /// How far the shelf stands from the edges.

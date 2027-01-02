@@ -227,10 +227,11 @@ extension LibrarianShelf {
             }
         let items = catalog.unjoined(linked: service.libraryBooks)
             .map { ShelfBook($0, isFinished: service.isFinished($0.id)) }
+        let current = GlobalAudioManager.shared.currentAudiobook
         return LibrarianShelf(
-            books: books + items, currentID: GlobalAudioManager.shared.currentAudiobook?.id.uuidString,
+            books: books + items, currentID: current?.id.uuidString,
             gone: gone(from: ReadingStatistics.shared.sessions, library: Set(library.audiobooks.map(\.id))),
-            upNext: PlayQueue.shared.books(in: library.audiobooks).compactMap(\.title),
+            upNext: PlayQueue.shared.books(in: library.audiobooks, after: current).compactMap(\.title),
             collections: currentCollections()
         )
     }

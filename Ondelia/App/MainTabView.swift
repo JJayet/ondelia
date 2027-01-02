@@ -30,6 +30,10 @@ struct MainTabView: View {
     @Environment(\.openWindow) private var openWindow
     @AppStorage(OnboardingView.completedKey) private var onboardingCompleted = false
 
+    private var upNextCount: Int {
+        PlayQueue.shared.books(in: audiobookManager.audiobooks, after: globalAudioManager.currentAudiobook).count
+    }
+
     var body: some View {
         // Applied once here: sheets and covers presented from the tabs inherit both, so no
         // other view sets them.
@@ -155,7 +159,7 @@ struct MainTabView: View {
                     )
                 }
                 // On the bar at the top it would be a red dot.
-                .badge(showsSidebar ? PlayQueue.shared.books(in: audiobookManager.audiobooks).count : 0)
+                .badge(showsSidebar ? upNextCount : 0)
                 .accessibilityIdentifier(AccessibilityIdentifiers.TabBar.upNextTab)
             }
 

@@ -59,9 +59,9 @@ final class PlayQueue {
     func contains(_ book: AudiobookModel) -> Bool { bookIDs.contains(book.id) }
 
     /// Whether a menu can offer to add or remove `book`. The one in the player, `current`, is not
-    /// still to come: it can only be taken out.
+    /// still to come.
     func offers(_ book: AudiobookModel, whilePlaying current: AudiobookModel?) -> Bool {
-        contains(book) || book.id != current?.id
+        book.id != current?.id
     }
 
     func append(_ book: AudiobookModel) {
@@ -71,7 +71,10 @@ final class PlayQueue {
         save()
     }
 
-    var next: UUID? { bookIDs.first }
+    /// Whether `book` is what comes after `current`, the one in the player.
+    func isNext(_ book: AudiobookModel, after current: AudiobookModel?) -> Bool {
+        bookIDs.first { $0 != current?.id } == book.id
+    }
 
     /// Right after the audiobook playing, ahead of the rest.
     func prepend(_ book: AudiobookModel) {
@@ -129,7 +132,7 @@ final class PlayQueue {
         save()
     }
 
-    /// `book` goes to the player with none before it.
+    /// `book` goes to the player with none before it, or plays there after it opened by itself.
     func start(_ book: AudiobookModel) {
         if contains(book) { defaults.set(book.id.uuidString, forKey: Self.startedKey) }
         remove(book)
@@ -177,10 +180,19 @@ final class PlayQueue {
         return bookIDs.compactMap { byID[$0] }
     }
 
-    /// The first queued book in `library` that can play, nil if there is none. One whose audio is missing keeps its
-    /// place, for when it is back, and so does one the library does not hold yet.
-    func firstPlayable(in library: [AudiobookModel], where isPlayable: (AudiobookModel) -> Bool = { _ in true }) -> AudiobookModel? {
-        books(in: library).first(where: isPlayable)
+    /// What comes after `current`, the audiobook in the player: never that one. The queue can hold it all the same,
+    /// until it plays: it opened by itself at launch, or another device has it waiting.
+    func books(in library: [AudiobookModel], after current: AudiobookModel?) -> [AudiobookModel] {
+        books(in: library).filter { $0.id != current?.id }
+    }
+
+    /// The first queued book in `library` that can play after `current`, nil if there is none. One whose audio is
+    /// missing keeps its place, for when it is back, and so does one the library does not hold yet.
+    func firstPlayable(
+        in library: [AudiobookModel], after current: AudiobookModel? = nil,
+        where isPlayable: (AudiobookModel) -> Bool = { _ in true }
+    ) -> AudiobookModel? {
+        books(in: library, after: current).first(where: isPlayable)
     }
 
     func save() {

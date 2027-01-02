@@ -287,7 +287,7 @@ struct GlobalAudioManagerProgressTests {
         PlayQueue.shared.start(book)
 
         manager.loadAudiobook(next)
-        #expect(PlayQueue.shared.next == book.id)
+        #expect(PlayQueue.shared.bookIDs.first == book.id)
 
         manager.loadAudiobook(book)
         #expect(!PlayQueue.shared.contains(book))
@@ -311,6 +311,49 @@ struct GlobalAudioManagerProgressTests {
         manager.unload()
         manager.loadAudiobook(book)
         #expect(!PlayQueue.shared.contains(book))
+    }
+
+    @Test("The audiobook that opened by itself at launch is not next after itself, and leaves Up Next once it plays")
+    func openedAtLaunchLeavesUpNext() async throws {
+        let book = try fixtureBook("Fixture")
+        let library = AudiobookManager.shared
+        manager.unload()
+        library.audiobooks.append(book)
+        PlayQueue.shared.prepend(book)
+        defer {
+            manager.unload()
+            PlayQueue.shared.remove(book)
+            library.audiobooks.removeAll { $0.id == book.id }
+        }
+
+        manager.loadAudiobook(book, activatesSession: false)
+        try #require(await waitUntil(timeout: 5) { manager.isReady && manager.player != nil })
+        #expect(PlayQueue.shared.contains(book))
+        #expect(library.upNextEntry(after: book)?.book?.id != book.id)
+
+        manager.resumePlayback()
+        #expect(await waitUntil { !PlayQueue.shared.contains(book) })
+    }
+
+    @Test("The end of an audiobook starts the next one, not itself, when Up Next still holds it")
+    func endGoesPastItself() async throws {
+        let book = try await loadFixtureBook(into: manager)
+        // Already finished, so the end logs no Finish and leaves the library as it is.
+        book.isFinished = true
+        let next = try fixtureBook("Queued")
+        let library = AudiobookManager.shared
+        library.audiobooks += [book, next]
+        PlayQueue.shared.prepend(next)
+        PlayQueue.shared.prepend(book)
+        defer {
+            manager.unload()
+            for book in [book, next] { PlayQueue.shared.remove(book) }
+            library.audiobooks.removeAll { [book.id, next.id].contains($0.id) }
+        }
+
+        manager.player?.onPlaybackEnded?()
+
+        #expect(manager.currentAudiobook?.id == next.id)
     }
 
     @Test("Playing a finished book again starts it from the beginning")

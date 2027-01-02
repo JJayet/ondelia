@@ -11,7 +11,7 @@ extension BookDetailView {
     var listenAfterRow: some View {
         if audioManager.currentAudiobook?.id != audiobook.id,
            audioManager.bookUnderway == nil || audioManager.playbackState == .playing {
-            let isNext = PlayQueue.shared.next == audiobook.id
+            let isNext = PlayQueue.shared.isNext(audiobook, after: audioManager.currentAudiobook)
             BookPageRow(
                 title: PlayQueue.addTitle,
                 value: isNext ? NSLocalizedString("Added", comment: "Book page: it is first in Up Next") : "",

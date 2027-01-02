@@ -56,6 +56,8 @@ extension GlobalAudioManager {
         playbackStateDidChange()
         startAutomaticSleepTimerIfEnabled()
         if let currentAudiobook {
+            // One that opened by itself at launch may still be waiting there.
+            PlayQueue.shared.start(currentAudiobook)
             // An audiobook played for the first time: its opening credits are found within a second
             // or two, the rest while it plays. Does nothing for one that was scanned before.
             if awaitsCreditsScan {

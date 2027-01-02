@@ -25,7 +25,8 @@ extension GlobalAudioManager {
         // A collection that chains its books names the next one; the play queue is the fallback.
         // Decided before the book can be deleted below, which would take it out of its collections.
         let next = currentAudiobook.flatMap { library.nextEntry(after: $0) }
-            ?? PlayQueue.shared.firstPlayable(in: library.audiobooks, where: library.isPlayable).map(LibraryEntry.book)
+            ?? PlayQueue.shared.firstPlayable(in: library.audiobooks, after: currentAudiobook, where: library.isPlayable)
+                .map(LibraryEntry.book)
         // Read before the delete below, whose unload cancels the timer.
         let sleepsHere = sleepChapterEnd != nil
         let finished = currentAudiobook

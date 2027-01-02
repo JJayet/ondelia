@@ -3,12 +3,11 @@ import SwiftUI
 
 extension AudiobookManager {
     /// What starts when `book` ends, the same way `handlePlaybackEnded` decides it: a
-    /// collection playing back to back names the next book; otherwise the head of Up Next,
-    /// unless that is this book. A server series can name one that has not joined the Library.
+    /// collection playing back to back names the next book; otherwise the first in Up Next
+    /// after this one. A server series can name one that has not joined the Library.
     func upNextEntry(after book: AudiobookModel) -> LibraryEntry? {
         if let chained = nextEntry(after: book) { return chained }
-        guard let next = PlayQueue.shared.books(in: audiobooks).first, next.id != book.id else { return nil }
-        return .book(next)
+        return PlayQueue.shared.books(in: audiobooks, after: book).first.map(LibraryEntry.book)
     }
 }
 

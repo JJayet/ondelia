@@ -243,7 +243,7 @@ extension AudiobookShelfService {
         // Once per launch and audiobook: one the listener cancelled does not come back.
         preparedNext.insert(book.id)
         let library = AudiobookManager.shared
-        let queued = PlayQueue.shared.books(in: library.audiobooks).first { $0.id != book.id }
+        let queued = PlayQueue.shared.books(in: library.audiobooks, after: book).first
         switch library.nextEntry(after: book) ?? queued.map(LibraryEntry.book) ?? library.nextEntry(after: book, chainedOnly: false) {
         case .book(let next)?:
             if canStream(next) { download(next, byListener: false) }

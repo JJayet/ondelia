@@ -49,7 +49,7 @@ struct PlayQueueTests {
         #expect(queue.bookIDs.isEmpty)
     }
 
-    @Test("The audiobook in the player is not offered for Up Next, only taken out of it")
+    @Test("The audiobook in the player is not offered for Up Next, even when it waits there")
     func playingIsNotOffered() {
         let (playing, other) = (book("Playing"), book("Other"))
         #expect(!queue.offers(playing, whilePlaying: playing))
@@ -57,7 +57,23 @@ struct PlayQueueTests {
         #expect(queue.offers(playing, whilePlaying: nil))
 
         queue.append(playing)
-        #expect(queue.offers(playing, whilePlaying: playing))
+        #expect(!queue.offers(playing, whilePlaying: playing))
+    }
+
+    @Test("The audiobook in the player never comes after itself, though the queue can hold it")
+    func playingIsNotNext() {
+        let (playing, next, last) = (book("Playing"), book("Next"), book("Last"))
+        let library = [last, next, playing]
+        for book in [playing, next, last] { queue.append(book) }
+
+        #expect(queue.books(in: library, after: playing).map(\.id) == [next.id, last.id])
+        #expect(queue.firstPlayable(in: library, after: playing)?.id == next.id)
+        #expect(queue.isNext(next, after: playing))
+        #expect(!queue.isNext(playing, after: playing))
+
+        // Nothing in the player: it is the first again.
+        #expect(queue.books(in: library, after: nil).map(\.id) == queue.bookIDs)
+        #expect(queue.isNext(playing, after: nil))
     }
 
     @Test("An audiobook left under way is next again, ahead of the rest")

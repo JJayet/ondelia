@@ -26,7 +26,7 @@ struct UpNextView: View {
     var body: some View {
         // Read once and handed down: each read goes through the whole library.
         let chained = audio.currentAudiobook.flatMap { library.nextEntry(after: $0) }
-        let queued = queue.books(in: library.audiobooks).filter { $0.id != chained?.book?.id }
+        let queued = queue.books(in: library.audiobooks, after: audio.currentAudiobook).filter { $0.id != chained?.book?.id }
         let rows = queue.rows(queued)
         let entries = (chained.map { [$0] } ?? []) + queued.map(LibraryEntry.book)
         Group {

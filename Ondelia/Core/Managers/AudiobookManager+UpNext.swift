@@ -70,7 +70,7 @@ extension CollectionGroup {
     @MainActor
     var isInUpNext: Bool {
         let queue = PlayQueue.shared
-        if queue.holds(id) { return true }
+        if queue.holds(id, after: GlobalAudioManager.shared.currentAudiobook) { return true }
         let left = toHear
         return !left.isEmpty && left.allSatisfy { entry in
             guard let book = entry.book else { return false }
@@ -90,15 +90,16 @@ extension CollectionGroup {
 }
 
 extension AudiobookShelfAPI.Series {
-    /// What there is still to hear of it, in its order.
+    /// What there is still to hear of it, in its order: neither finished nor in the player.
     @MainActor
     var toHear: [LibraryEntry] {
         let service = AudiobookShelfService.shared
         let linked = service.libraryBooks
+        let playing = GlobalAudioManager.shared.currentAudiobook?.id
         return (books ?? []).compactMap { item in
             guard !service.isFinished(item.id) else { return nil }
             guard let book = linked[item.id] else { return .server(item) }
-            return book.isFinished ? nil : .book(book)
+            return book.isFinished || book.id == playing ? nil : .book(book)
         }
     }
 
