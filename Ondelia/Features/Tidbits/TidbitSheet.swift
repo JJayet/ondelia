@@ -49,17 +49,22 @@ private struct TidbitPage<Content: View>: View {
     var detail: String?
     var isCharacter = false
     @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 14) {
-                SheetCloseButton().accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.closeButton)
-                TidbitInitials(name: name, isCharacter: isCharacter, size: 54)
+            RowOrColumn(spacing: 14) {
+                HStack(spacing: 14) {
+                    SheetCloseButton().accessibilityIdentifier(AccessibilityIdentifiers.Tidbits.closeButton)
+                    TidbitInitials(name: name, isCharacter: isCharacter, size: 54)
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name).scaledFont(21, weight: .bold).accessibilityAddTraits(.isHeader)
                     if let detail { Text(detail).scaledFont(14).foregroundStyle(Color.quietText) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Under the button, in line with the text of the page.
+                .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 8 : 0)
             }
             .padding(.leading, 16)
             .padding(.trailing, 24)
