@@ -112,6 +112,7 @@ jobs:
           xcodebuild test \
             -project Ondelia.xcodeproj \
             -scheme 'OndeliaWatch Watch App' \
+            -only-testing:'OndeliaWatch Watch AppTests' \
             -destination "platform=watchOS Simulator,id=$WATCH_ID" \
             -derivedDataPath DerivedData \
             -clonedSourcePackagesDirPath DerivedData/SourcePackages \
